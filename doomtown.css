@@ -1,0 +1,199 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * doomtown.css
+ *
+ * doomtown stylesheet
+ *
+ */
+
+/* Note: you must not use any @import directive */
+
+:root {
+    --sand-deep: #b89563;
+    --sand-mid: #d2b48c;
+    --sand-light: #e6d3a8;
+    --sand-pale: #f0e2c4;
+    --dust-shadow: #8a6a3e;
+    --leather: #5c3d22;
+    --leather-dark: #3a2414;
+    --badge-brass: #c9a227;
+    --outlaw-rust: #8b3a2a;
+}
+
+/********* Main table — old-west sand *********/
+
+#doomtown-table,
+.doomtown-table {
+    position: relative;
+    min-height: 520px;
+    padding: 28px 24px 40px;
+    border-radius: 4px;
+    color: var(--leather-dark);
+    background-color: var(--sand-mid);
+    background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(240, 226, 196, 0.55) 0%, transparent 45%),
+        radial-gradient(ellipse at 80% 90%, rgba(138, 106, 62, 0.28) 0%, transparent 50%),
+        linear-gradient(165deg, var(--sand-pale) 0%, var(--sand-mid) 42%, var(--sand-deep) 100%);
+    box-shadow:
+        inset 0 0 80px rgba(92, 61, 34, 0.18),
+        0 2px 0 rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+}
+
+/* Subtle dust grain without an image asset */
+.doomtown-table::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: 0.12;
+    background-image:
+        repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 2px,
+            rgba(90, 60, 30, 0.15) 2px,
+            rgba(90, 60, 30, 0.15) 3px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            transparent,
+            transparent 3px,
+            rgba(90, 60, 30, 0.08) 3px,
+            rgba(90, 60, 30, 0.08) 4px
+        );
+}
+
+.town-square {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.town-brand {
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 2.6rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--leather-dark);
+    text-shadow: 0 1px 0 rgba(240, 226, 196, 0.7);
+}
+
+.town-tagline {
+    margin-top: 6px;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 0.95rem;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    color: var(--dust-shadow);
+}
+
+/********* Deck picker *********/
+
+.deck-picker {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto 24px;
+    padding: 20px 18px 24px;
+    border: 2px solid rgba(92, 61, 34, 0.35);
+    border-radius: 2px;
+    background: linear-gradient(
+        180deg,
+        rgba(240, 226, 196, 0.55) 0%,
+        rgba(184, 149, 99, 0.35) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.deck-picker-title {
+    text-align: center;
+    margin-bottom: 18px;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 1.25rem;
+    color: var(--leather-dark);
+}
+
+.deck-picker-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+}
+
+.outfit-button {
+    flex: 1 1 260px;
+    max-width: 320px;
+    min-height: 120px;
+    padding: 18px 16px;
+    border: 2px solid var(--leather);
+    border-radius: 2px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--sand-pale);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.outfit-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(58, 36, 20, 0.35);
+}
+
+.outfit-button:disabled {
+    cursor: not-allowed;
+    filter: grayscale(0.55) brightness(0.85);
+    opacity: 0.7;
+}
+
+.outfit-button-name {
+    display: block;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.outfit-button-flavor {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    opacity: 0.9;
+}
+
+.outfit-law-dogs {
+    background: linear-gradient(145deg, #6b532e 0%, var(--leather-dark) 55%, #2a1a0e 100%);
+    border-color: var(--badge-brass);
+}
+
+.outfit-outlaws {
+    background: linear-gradient(145deg, #7a3f2e 0%, var(--outlaw-rust) 50%, #3a1812 100%);
+    border-color: #c45c3a;
+}
+
+.player-streets {
+    position: relative;
+    z-index: 1;
+    min-height: 40px;
+}
+
+@media (max-width: 740px) {
+    .town-brand {
+        font-size: 2rem;
+    }
+
+    .doomtown-table {
+        padding: 18px 12px 28px;
+        min-height: 420px;
+    }
+}

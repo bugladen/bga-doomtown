@@ -1,0 +1,84 @@
+---
+name: doomtown-bga
+description: >-
+  Adapt Doomtown (wild-west supernatural card game) for Board Game Arena by
+  studying BGA patterns in the sibling 7s5s project and official BGA Studio
+  docs. Use when implementing doomtown, bga-doomtown, BGA states/actions/
+  notifications, shootouts, ghost rock, outfits, deeds, dudes, or when
+  porting architecture ideas from 7s5s / City of Five Sails into this repo.
+---
+
+# Doomtown on BGA
+
+This project (`dt` / `bga-doomtown`) is a Board Game Arena adaptation of **Doomtown**: a weird-west / wild-west supernatural card game. It is **not** a pirate game and must not inherit 7th Sea lore, factions, locations, or rules text.
+
+Use the sibling repo `../7s5s` (7th Sea: City of Five Sails) as a **BGA architecture exemplar** only — state machines, events, card classes, JS hooks, SFTP deploy — not as a theme or rules source.
+
+## Required references (read before inventing)
+
+1. **Official BGA Studio docs** — [https://doc.studio.boardgamearena.com/](https://doc.studio.boardgamearena.com/)  
+   Authoritative for framework APIs, `states.inc.php`, `Game.php` / `Table`, notifications, material, options, stats, Studio workflow, and client JS. When 7s5s and the docs disagree, **docs win**.
+2. **Sibling exemplar** — `../7s5s` (especially `.cursor/rules/how-the-code-fits-together.mdc`, `CLAUDE.md`, `states.inc.php`, `modules/php/Game.php`, `theah/EventHub.php`).
+3. **Companion files in this skill** (progressive disclosure):
+   - [reference-bga-from-7s5s.md](reference-bga-from-7s5s.md) — what to copy structurally from 7s5s
+   - [reference-domain.md](reference-domain.md) — Doomtown domain vs 7s5s mapping / anti-patterns
+
+Fetch or open Studio docs pages for the feature you are touching (states, actions, notifications, Deck component, multiplayer active players, etc.) rather than guessing from memory.
+
+## Core intent
+
+| Do | Don't |
+|---|---|
+| Model Doomtown rules (Gamblin', Upkeep, High Noon, Sundown, shootouts, lowball) | Port 7s5s Dawn/Planning/High Drama/Plunder/Dusk as-is |
+| Name things in weird-west terms (outfit, dude, deed, ghost rock, boot, control, influence) | Keep pirate names (Theah, renown-as-7s5s, city docks/forum, crew cap, panache) |
+| Reuse BGA *patterns* (state hub + card-specific states, event queue, serialized cards) | Copy card IDs, namespaces, or ability text from 7s5s |
+| Prefer Studio docs for framework APIs | Assume undocumented 7s5s helpers are required |
+
+## Workflow
+
+When implementing anything in this project:
+
+1. **Confirm domain** — What Doomtown rule/object is this? (outfit, dude, deed, goods, spell, action, shootout round, lowball, town square / street, etc.) If unclear, ask; do not invent 7s5s-shaped mechanics.
+2. **Check Studio docs** — Open the relevant section on [doc.studio.boardgamearena.com](https://doc.studio.boardgamearena.com/) for the framework piece involved (state definition, `act*` methods, notifications, DB schema, game options).
+3. **Study the exemplar pattern in 7s5s** — Find the analogous *structure* (e.g. how `states.inc.php` + `States.php` + `StatesTrait` + JS `onEnteringState` wire together). Read [reference-bga-from-7s5s.md](reference-bga-from-7s5s.md).
+4. **Translate, don't transplant** — Redesign names, data model, and state graph for Doomtown. Use [reference-domain.md](reference-domain.md) for concept mapping.
+5. **Implement in `dt`** — PHP backend + JS frontend under this repo's BGA layout. Namespace should be Doomtown-specific (not `SeventhSeaCityOfFiveSails`).
+6. **Keep theme discipline** — UI copy, log strings, location constants, and art direction stay weird west / supernatural, never pirates.
+
+## BGA architecture checklist (from docs + 7s5s)
+
+Treat these as the backbone every feature must fit:
+
+- **State machine** — `states.inc.php` keyed by named constants; types `game` / `activeplayer` / `multipleactiveplayer` (+ manager for setup). Empty transition `""` only when it is the sole transition.
+- **Game class** — extends BGA `Table`; holds phase constants, location constants, options/stats keys.
+- **Actions** — `possibleactions` → PHP `act*` methods; client calls via BGA ajax helpers.
+- **Args** — state `args` PHP methods feed private/public client data.
+- **Notifications** — server `notify*` → client handlers for animation/UI sync.
+- **Cards / material** — prefer Deck + serialized card objects when state is rich (7s5s pattern), but schema must match Doomtown entities.
+- **Optional event hub** — 7s5s `EventHub` + `EventFactory` is a strong pattern for reaction windows; only adopt if Doomtown needs interruptible multi-step resolution (shootout plays, Noon abilities, etc.).
+
+## Project conventions
+
+- Backend: PHP (PSR-12 style, strict types when matching Studio/7s5s practice).
+- Frontend: JS with BGA client APIs; jQuery/Dojo as provided by the framework.
+- Deploy: SFTP to BGA Studio (no local npm build required unless this repo later adds one).
+- Prerequisites: complete BGA Studio tutorials (Reversi / Hearts) before deep framework work — same advice as 7s5s README.
+- Journal: if `.cursor/journal/` exists in this project, follow the same session-journal discipline as 7s5s (`YYYY-MM-DD-NN-topic.md`, capture WHY).
+
+## Anti-patterns
+
+- Cloning `modules/php/theah/` wholesale and renaming files to “Weird West” while keeping city-claim / renown / duel-threat semantics.
+- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes.
+- Skipping Studio docs because “7s5s already does it.”
+- Mixing pirate flavor into Doomtown player-facing strings.
+
+## Quick start for a new feature
+
+```
+Feature: [Doomtown rule or UI piece]
+Studio docs pages consulted: [URLs under doc.studio.boardgamearena.com]
+7s5s pattern studied: [files / concept — structure only]
+Doomtown domain objects: [outfit / dude / deed / …]
+States / actions / notifs planned: […]
+Theme check: weird west only — yes/no
+```
