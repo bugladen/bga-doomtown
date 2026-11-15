@@ -21,6 +21,7 @@ use Bga\Games\doomtown\Game;
 abstract class Outfit extends Card
 {
     public int $Production = 0;
+    public int $ModifiedProduction = 0;
     public int $Wealth = 0;
 
     public function __construct()
@@ -31,10 +32,17 @@ abstract class Outfit extends Card
         $this->TypeCode = 'outfit';
     }
 
+    public function resetCard(): void
+    {
+        parent::resetCard();
+        $this->ModifiedProduction = $this->Production;
+    }
+
     public function getPropertyArray(Game $game): array
     {
         $properties = parent::getPropertyArray($game);
         $properties['production'] = $this->Production;
+        $properties['modifiedProduction'] = $this->ModifiedProduction;
         $properties['wealth'] = $this->Wealth;
 
         return $properties;

@@ -138,7 +138,7 @@ export class Utilities {
     }
 
     /**
-     * Outfit (faction) hover: image + title / gang / production / wealth / text.
+     * Outfit (faction) hover: image + title / gang / production / current production / wealth / text.
      *
      * @param {object} card
      * @param {string} [nodeId]
@@ -159,6 +159,7 @@ export class Utilities {
             row(_('Gang'), card.gang ? _(card.gang) : ''),
             blank,
             row(_('Production'), card.production ?? ''),
+            row(_('Current&nbsp;Production'), card.modifiedProduction ?? ''),
             row(_('Wealth'), card.wealth ?? ''),
         ];
 
