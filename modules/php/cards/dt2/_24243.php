@@ -41,5 +41,7 @@ class _24243 extends Action
         $this->Rank = 9;
         $this->Value = 'Clubs9';
         $this->Cost = 0;
+
+        $this->resetCard();
     }
 }

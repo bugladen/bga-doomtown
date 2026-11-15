@@ -42,5 +42,7 @@ class _24259 extends Joker
         $this->Rank = null;
         $this->Value = '';
         $this->Cost = null;
+
+        $this->resetCard();
     }
 }

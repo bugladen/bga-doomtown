@@ -42,5 +42,7 @@ class _24184 extends Spell
         $this->Rank = 7;
         $this->Value = 'Hearts7';
         $this->Cost = 0;
+
+        $this->resetCard();
     }
 }

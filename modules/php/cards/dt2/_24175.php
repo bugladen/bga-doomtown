@@ -49,5 +49,7 @@ class _24175 extends Goods
         $this->Bullets = 2;
         $this->Influence = 1;
         $this->Shooter = clienttranslate('Bonus');
+
+        $this->resetCard();
     }
 }

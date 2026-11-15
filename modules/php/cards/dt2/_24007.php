@@ -45,5 +45,7 @@ class _24007 extends Outfit
         $this->Cost = null;
         $this->Production = 3;
         $this->Wealth = 19;
+
+        $this->resetCard();
     }
 }

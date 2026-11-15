@@ -67,6 +67,11 @@ abstract class Card
     {
     }
 
+    /** Reset runtime modifiers back to printed values; default is a no-op. */
+    public function resetCard(): void
+    {
+    }
+
     /** Veto illegal events by throwing; default allows everything. */
     public function eventCheck(Event $event): void
     {

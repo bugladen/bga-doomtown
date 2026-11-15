@@ -48,5 +48,7 @@ class _24073 extends Dude
         $this->Influence = 3;
         $this->Upkeep = 2;
         $this->Shooter = clienttranslate('Draw');
+
+        $this->resetCard();
     }
 }

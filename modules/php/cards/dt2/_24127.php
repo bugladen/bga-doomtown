@@ -46,5 +46,7 @@ class _24127 extends Deed
         $this->Cost = 1;
         $this->Control = 0;
         $this->Production = 1;
+
+        $this->resetCard();
     }
 }
