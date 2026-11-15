@@ -150,7 +150,7 @@
     font-weight: 700;
 }
 
-.street-home-tag {
+.street-tag {
     font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -191,6 +191,32 @@
     align-items: flex-end;
     min-width: 110px;
     padding: 4px;
+}
+
+.out-of-town {
+    margin-top: 12px;
+}
+
+.out-of-town-label {
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dust-shadow);
+    margin-bottom: 6px;
+}
+
+.out-of-town-deeds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    min-height: 100px;
+    padding: 8px;
+    border: 1px dashed rgba(92, 61, 34, 0.35);
+    border-radius: 2px;
+    background: rgba(58, 36, 20, 0.04);
 }
 
 /********* In-play cards *********/

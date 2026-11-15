@@ -84,12 +84,16 @@ export class Game extends Utilities {
                 `<div id="player-street-${playerId}" class="player-street" data-player-id="${playerId}" style="--player-color:#${color}">
                     <div class="street-label">
                         <span class="street-player-name">${nameHtml}</span>
-                        <span class="street-home-tag">${_('Home')}</span>
+                        <span class="street-tag">${_('Street')}</span>
                     </div>
                     <div class="street-row">
                         <div id="street-left-${playerId}" class="street-deeds street-deeds-left" aria-label="${_('Deeds')}"></div>
                         <div id="street-home-${playerId}" class="street-home" data-location="Home-${playerId}"></div>
                         <div id="street-right-${playerId}" class="street-deeds street-deeds-right" aria-label="${_('Deeds')}"></div>
+                    </div>
+                    <div class="out-of-town">
+                        <div class="out-of-town-label">${_('Out-of-town Deeds')}</div>
+                        <div id="street-out-of-town-${playerId}" class="out-of-town-deeds" aria-label="${_('Out-of-town Deeds')}"></div>
                     </div>
                 </div>`
             );
