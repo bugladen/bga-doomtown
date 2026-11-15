@@ -35,6 +35,9 @@ class Game extends \Table
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
 
+    // Globals
+    final const DEALER = 'dealer';
+
     public World $world;
 
     /** BGA Deck component over the `card` table. */
@@ -115,6 +118,7 @@ class Game extends \Table
             $this->getStarterDeckCatalog()
         );
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
+        $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;

@@ -195,6 +195,57 @@
     min-height: 40px;
 }
 
+/********* Player panel — game-specific content *********/
+
+.dt-player-board {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    margin-top: 4px;
+}
+
+.control-counter,
+.influence-counter {
+    display: inline-block;
+    width: 30px;
+    height: 31px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    text-align: center;
+    line-height: 31px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1208;
+    text-shadow: 0 0 2px rgba(240, 226, 196, 0.9);
+    flex-shrink: 0;
+}
+
+.control-counter {
+    background-image: url('img/icons/control.png');
+}
+
+.influence-counter {
+    background-image: url('img/icons/influence.png');
+}
+
+.dealer-chip {
+    display: inline-block;
+    width: 31px;
+    height: 29px;
+    background-image: url('img/icons/dealer.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.dealer-chip-hidden {
+    display: none;
+}
+
 @media (max-width: 740px) {
     .town-brand {
         font-size: 2rem;

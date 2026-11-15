@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\GameFramework\SystemException;
 use Bga\GameFramework\UserException;
 
 trait StatesTrait
@@ -72,5 +73,35 @@ trait StatesTrait
     public function stRunEvents(): void
     {
         $this->world->runEvents();
+    }
+
+    /**
+     * TOSS_COIN — pick a random Dealer for the opening turn (DT2e setup step 2).
+     * Only matters through the first Gamblin' phase; lowball chooses Dealer thereafter.
+     */
+    public function stTossCoin(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $playerIds = array_map('intval', array_keys($players));
+        if ($playerIds === []) {
+            throw new SystemException('stTossCoin: no players at the table');
+        }
+
+        $dealerId = $playerIds[bga_rand(0, count($playerIds) - 1)];
+        $this->globals->set(Game::DEALER, $dealerId);
+        $this->gamestate->changeActivePlayer($dealerId);
+
+        $this->notifyAllPlayers(
+            'dealer',
+            clienttranslate('${player_name} wins the coin toss and is the ${role}'),
+            [
+                'i18n' => ['role'],
+                'player_id' => $dealerId,
+                'player_name' => $players[$dealerId]['player_name'],
+                'role' => clienttranslate('Dealer'),
+            ]
+        );
+
+        $this->gamestate->nextState('');
     }
 }

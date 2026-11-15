@@ -110,9 +110,21 @@ $machinestates = [
         "type" => "game",
         "action" => "stRunEvents",
         "transitions" => [
-            // Placeholder until starting posse / Gamblin' lands.
-            "endOfEvents" => States::END_GAME,
+            "endOfEvents" => States::TOSS_COIN,
             "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // DT2e setup step 2: random Dealer for the first Gamblin' phase.
+    States::TOSS_COIN => [
+        "name" => "tossCoin",
+        "description" => clienttranslate('Tossing a coin for the Dealer...'),
+        "type" => "game",
+        "action" => "stTossCoin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            // Placeholder until choose starting dudes lands.
+            "" => States::END_GAME,
         ],
     ],
 

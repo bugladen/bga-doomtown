@@ -45,8 +45,76 @@ export class Game {
 
         document.getElementById('deck-picker-title').textContent = _('Choose your starter deck');
 
+        this.setupPlayerBoards(gamedatas);
         this.setupNotifications();
         console.log('Ending game setup');
+    }
+
+    /**
+     * Fill each BGA player-panel game-specific-content slot (7s5s / Studio pattern).
+     *
+     * @param {object} gamedatas
+     */
+    setupPlayerBoards(gamedatas) {
+        for (const playerId in gamedatas.players) {
+            const panel = this.bga.playerPanels.getElement(Number(playerId));
+            if (!panel) {
+                continue;
+            }
+            const player = gamedatas.players[playerId];
+            const control = Number(player.control ?? 0);
+            const influence = Number(player.influence ?? 0);
+            panel.insertAdjacentHTML(
+                'beforeend',
+                `<div id="player-board-${playerId}" class="dt-player-board">
+                    <div id="control-${playerId}" class="control-counter" title="${_('Control')}" aria-label="${_('Control')}">${control}</div>
+                    <div id="influence-${playerId}" class="influence-counter" title="${_('Influence')}" aria-label="${_('Influence')}">${influence}</div>
+                    <div id="dealer-chip-${playerId}" class="dealer-chip dealer-chip-hidden" title="${_('Dealer')}" aria-label="${_('Dealer')}"></div>
+                </div>`
+            );
+        }
+        this.updateDealerChip(gamedatas.dealer);
+    }
+
+    /**
+     * @param {number|string} playerId
+     * @param {number} control
+     * @param {number} influence
+     */
+    updateControlInfluence(playerId, control, influence) {
+        const controlEl = document.getElementById('control-' + playerId);
+        const influenceEl = document.getElementById('influence-' + playerId);
+        if (controlEl) {
+            controlEl.textContent = String(control);
+        }
+        if (influenceEl) {
+            influenceEl.textContent = String(influence);
+        }
+        if (this.gamedatas.players[playerId]) {
+            this.gamedatas.players[playerId].control = control;
+            this.gamedatas.players[playerId].influence = influence;
+        }
+    }
+
+    /**
+     * Show dealer.png on the current Dealer's player panel; hide elsewhere.
+     *
+     * @param {number|string|null|undefined} dealerId
+     */
+    updateDealerChip(dealerId) {
+        document.querySelectorAll('.dealer-chip').forEach((el) => {
+            el.classList.add('dealer-chip-hidden');
+        });
+
+        const id = Number(dealerId);
+        if (!id) {
+            return;
+        }
+
+        const chip = document.getElementById('dealer-chip-' + id);
+        if (chip) {
+            chip.classList.remove('dealer-chip-hidden');
+        }
     }
 
     ///////////////////////////////////////////////////
@@ -248,5 +316,16 @@ export class Game {
             }
             this.gamedatas.homeCards.push(args.outfit);
         }
+    }
+
+    /**
+     * Opening-turn Dealer from the coin toss.
+     *
+     * @param {object} args
+     */
+    notif_dealer(args) {
+        console.log('notif_dealer', args);
+        this.gamedatas.dealer = args.player_id;
+        this.updateDealerChip(args.player_id);
     }
 }

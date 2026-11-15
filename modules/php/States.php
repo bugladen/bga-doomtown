@@ -23,6 +23,7 @@ class States
     const BUILD_TABLE = 4;
     const SETUP_TABLE = 5;
     const SETUP_TABLE_EVENTS = 6;
+    const TOSS_COIN = 7;
 
     const END_GAME = 99;
 }

@@ -1,5 +1,5 @@
 ---
-description: BGA i18n — clienttranslate/_() for player-facing strings and exception messages
+description: BGA i18n — clienttranslate/_() for player-facing strings, exceptions, and notify args
 alwaysApply: true
 ---
 
@@ -14,6 +14,11 @@ All player-facing translatable strings must be wrapped for BGA extraction and ru
   - **Exception messages** (`UserException`, `BgaUserException`, and any other exception whose message can reach a player): always wrap the message (or `sprintf` format string) in `clienttranslate(...)`
 - **JavaScript**: wrap every translatable string in `_(...)`
   - Button labels, status text, dialog copy, client-side messages
+- **Notifications** (`notifyAllPlayers` / `notify->all` / `notifyPlayer`): follow the 7s5s / Studio pattern
+  - Wrap the log message in `clienttranslate(...)`
+  - Any **substitution arg that is itself a translated string** (card title, gang name, role label, location name, etc.) must be listed in `'i18n' => [...]` so the client runs `_()` on it
+  - Prefer `${arg}` placeholders for reusable game terms rather than baking English into the sentence
+  - Do **not** put `player_name` / `player_id` in `i18n` — BGA handles player names
 
 ## Do not translate
 
@@ -35,6 +40,17 @@ throw new UserException(sprintf(
     clienttranslate('A deck failed validation during setup: %s'),
     $detail
 ));
+
+$this->notifyAllPlayers(
+    'dealer',
+    clienttranslate('${player_name} wins the coin toss and is the ${role}'),
+    [
+        'i18n' => ['role'],
+        'player_id' => $dealerId,
+        'player_name' => $players[$dealerId]['player_name'],
+        'role' => clienttranslate('Dealer'),
+    ]
+);
 ```
 
 ```js
