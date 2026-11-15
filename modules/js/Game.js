@@ -14,8 +14,26 @@
  */
 
 export class Game {
+    /** DoomtownDB card scans — filename only lives on the card object (`image`). */
+    static CARD_IMAGE_URL = 'https://dtdb.co/images/cards/en/';
+
     constructor(bga) {
         this.bga = bga;
+    }
+
+    /**
+     * @param {string|null|undefined} image filename from card.image (e.g. 24009.jpg)
+     * @returns {string}
+     */
+    getCardImageUrl(image) {
+        if (!image) {
+            return '';
+        }
+        // Local theme assets (img/...) keep g_gamethemeurl; everything else is DTDB.
+        if (String(image).startsWith('img/')) {
+            return (typeof g_gamethemeurl !== 'undefined' ? g_gamethemeurl : '') + image;
+        }
+        return Game.CARD_IMAGE_URL + image;
     }
 
     /**
@@ -29,9 +47,9 @@ export class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML(
             'beforeend',
             `<div id="doomtown-table" class="doomtown-table">
-                <div id="town-square" class="town-square">
-                    <div class="town-brand">Doomtown</div>
-                    <div class="town-tagline">Weird West · Ghost Rock · Shootouts</div>
+                <div id="town-square" class="town-square" data-location="Town Square">
+                    <div class="location-label">${_('Town Square')}</div>
+                    <div id="town-square-cards" class="town-square-cards"></div>
                 </div>
 
                 <div id="deck-picker" class="deck-picker" style="display: none;">
@@ -45,9 +63,140 @@ export class Game {
 
         document.getElementById('deck-picker-title').textContent = _('Choose your starter deck');
 
+        this.setupStreets(gamedatas);
+        this.setupOutfitCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.setupNotifications();
         console.log('Ending game setup');
+    }
+
+    /**
+     * One street row per player under Town Square. Outfit/home sits in the
+     * middle; deed slots grow left and right (DT2e street layout).
+     *
+     * @param {object} gamedatas
+     */
+    setupStreets(gamedatas) {
+        const container = document.getElementById('player-streets');
+        if (!container) {
+            return;
+        }
+
+        container.innerHTML = '';
+
+        this.getStreetPlayerOrder(gamedatas).forEach((playerId) => {
+            const player = this.bga.players.getPlayerById(Number(playerId)) || gamedatas.players[playerId];
+            const color = player?.color || player?.player_color || '000000';
+            const nameHtml = this.bga.players.getFormattedPlayerName(Number(playerId));
+
+            container.insertAdjacentHTML(
+                'beforeend',
+                `<div id="player-street-${playerId}" class="player-street" data-player-id="${playerId}" style="--player-color:#${color}">
+                    <div class="street-label">
+                        <span class="street-player-name">${nameHtml}</span>
+                        <span class="street-home-tag">${_('Home')}</span>
+                    </div>
+                    <div class="street-row">
+                        <div id="street-left-${playerId}" class="street-deeds street-deeds-left" aria-label="${_('Deeds')}"></div>
+                        <div id="street-home-${playerId}" class="street-home" data-location="Home-${playerId}"></div>
+                        <div id="street-right-${playerId}" class="street-deeds street-deeds-right" aria-label="${_('Deeds')}"></div>
+                    </div>
+                </div>`
+            );
+        });
+    }
+
+    /**
+     * Current player last (closest to hand); otherwise table seat order.
+     *
+     * @param {object} gamedatas
+     * @returns {string[]}
+     */
+    getStreetPlayerOrder(gamedatas) {
+        const ids = (gamedatas.playerorder || Object.keys(gamedatas.players)).map(String);
+        const currentId = String(this.bga.players.getCurrentPlayerId());
+        if (!ids.includes(currentId) || this.bga.players.isCurrentPlayerSpectator()) {
+            return ids;
+        }
+        return [...ids.filter((id) => id !== currentId), currentId];
+    }
+
+    /**
+     * Place outfits already at home (page refresh after BUILD_TABLE).
+     *
+     * @param {object} gamedatas
+     */
+    setupOutfitCards(gamedatas) {
+        (gamedatas.homeCards || []).forEach((card) => {
+            if (card?.type === 'outfit') {
+                this.placeOutfitOnStreet(card);
+            }
+        });
+    }
+
+    /**
+     * @param {object} card
+     */
+    placeOutfitOnStreet(card) {
+        const playerId = card.ownerId || card.controllerId;
+        if (!playerId) {
+            return;
+        }
+
+        const home = document.getElementById('street-home-' + playerId);
+        if (!home) {
+            return;
+        }
+
+        const existing = document.getElementById('card-' + card.id);
+        if (existing) {
+            existing.remove();
+        }
+
+        home.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+    }
+
+    /**
+     * In-play card face. Art URL = common root + card.image filename.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createCardHtml(card) {
+        const title = _(card.title || '');
+        const gang = card.gang ? _(card.gang) : '';
+        const imageUrl = this.getCardImageUrl(card.image);
+        const faceStyle = imageUrl ? ` style="background-image:url('${imageUrl}')"` : '';
+        const gangClass = card.gangCode ? ' dt-card-gang-' + card.gangCode : '';
+
+        return `<div id="card-${card.id}" class="dt-card dt-card-${card.type || 'unknown'}${gangClass}" data-card-id="${card.id}" data-code="${card.code || ''}" title="${this.escapeAttr(title)}">
+            <div class="dt-card-face"${faceStyle}>
+                <div class="dt-card-fallback">
+                    <span class="dt-card-fallback-gang">${this.escapeHtml(gang)}</span>
+                    <span class="dt-card-fallback-title">${this.escapeHtml(title)}</span>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    /**
+     * @param {string} text
+     * @returns {string}
+     */
+    escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * @param {string} text
+     * @returns {string}
+     */
+    escapeAttr(text) {
+        return this.escapeHtml(text).replace(/'/g, '&#39;');
     }
 
     /**
@@ -315,6 +464,7 @@ export class Game {
                 this.gamedatas.homeCards = [];
             }
             this.gamedatas.homeCards.push(args.outfit);
+            this.placeOutfitOnStreet(args.outfit);
         }
     }
 

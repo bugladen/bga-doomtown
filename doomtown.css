@@ -71,30 +71,181 @@
         );
 }
 
+/********* Town Square (shared top location) *********/
+
 .town-square {
     position: relative;
     z-index: 1;
-    text-align: center;
-    margin-bottom: 28px;
+    margin-bottom: 20px;
+    padding: 14px 16px 18px;
+    border: 2px solid rgba(92, 61, 34, 0.4);
+    border-radius: 2px;
+    background: linear-gradient(
+        180deg,
+        rgba(240, 226, 196, 0.45) 0%,
+        rgba(184, 149, 99, 0.28) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
-.town-brand {
+.location-label {
     font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
-    font-size: 2.6rem;
+    font-size: 1.15rem;
     font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--leather-dark);
+    margin-bottom: 10px;
+}
+
+.town-square-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: flex-end;
+    min-height: 110px;
+}
+
+/********* Player streets *********/
+
+.player-streets {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.player-street {
+    padding: 10px 12px 14px;
+    border: 2px solid color-mix(in srgb, var(--player-color, #5c3d22) 55%, rgba(58, 36, 20, 0.55));
+    border-radius: 2px;
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.08) 0%,
+        rgba(92, 61, 34, 0.08) 50%,
+        rgba(255, 255, 255, 0.08) 100%
+    );
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+        0 0 0 3px color-mix(in srgb, var(--player-color, transparent) 22%, transparent);
+}
+
+.street-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.street-player-name {
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.street-home-tag {
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--leather-dark);
-    text-shadow: 0 1px 0 rgba(240, 226, 196, 0.7);
+    color: var(--dust-shadow);
 }
 
-.town-tagline {
-    margin-top: 6px;
+.street-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: stretch;
+    min-height: 150px;
+}
+
+.street-deeds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    min-height: 140px;
+    padding: 8px;
+    border: 1px dashed rgba(92, 61, 34, 0.35);
+    border-radius: 2px;
+    background: rgba(58, 36, 20, 0.04);
+}
+
+.street-deeds-left {
+    justify-content: flex-end;
+}
+
+.street-deeds-right {
+    justify-content: flex-start;
+}
+
+.street-home {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    min-width: 110px;
+    padding: 4px;
+}
+
+/********* In-play cards *********/
+
+.dt-card {
+    position: relative;
+    width: 100px;
+    height: 140px;
+    flex-shrink: 0;
+}
+
+.dt-card-face {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    border: 2px solid var(--leather-dark);
+    background-color: var(--leather);
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
+    overflow: hidden;
+}
+
+.dt-card-fallback {
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    height: 100%;
+    padding: 8px 6px;
+    background: linear-gradient(180deg, transparent 35%, rgba(58, 36, 20, 0.85) 100%);
+    color: var(--sand-pale);
+    text-align: center;
+}
+
+.dt-card-face:not([style*="background-image"]) .dt-card-fallback,
+.dt-card-face[style=""] .dt-card-fallback {
+    display: flex;
+    background: linear-gradient(160deg, #7a5a34 0%, var(--leather-dark) 100%);
+}
+
+.dt-card-fallback-gang {
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+}
+
+.dt-card-fallback-title {
     font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
-    font-size: 0.95rem;
-    font-style: italic;
-    letter-spacing: 0.04em;
-    color: var(--dust-shadow);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.dt-card-outfit .dt-card-face {
+    border-color: var(--badge-brass);
 }
 
 /********* Deck picker *********/
@@ -189,12 +340,6 @@
     border-color: #c45c3a;
 }
 
-.player-streets {
-    position: relative;
-    z-index: 1;
-    min-height: 40px;
-}
-
 /********* Player panel — game-specific content *********/
 
 .dt-player-board {
@@ -247,12 +392,27 @@
 }
 
 @media (max-width: 740px) {
-    .town-brand {
-        font-size: 2rem;
-    }
-
     .doomtown-table {
         padding: 18px 12px 28px;
         min-height: 420px;
+    }
+
+    .street-row {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+    }
+
+    .street-home {
+        order: -1;
+    }
+
+    .street-deeds {
+        min-height: 100px;
+        justify-content: center;
+    }
+
+    .dt-card {
+        width: 84px;
+        height: 118px;
     }
 }

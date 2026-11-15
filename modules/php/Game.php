@@ -82,7 +82,8 @@ class Game extends \Table
         $currentPlayerId = (int) $this->getCurrentPlayerId();
 
         $result['players'] = $this->getCollectionFromDb(
-            "SELECT player_id, player_score score, player_outfit outfit, deck_source, " .
+            "SELECT player_id id, player_id, player_score score, player_no no, " .
+            "player_color color, player_name name, player_outfit outfit, deck_source, " .
             "outfit_card_id, player_ghost_rock ghost_rock FROM player"
         );
 
