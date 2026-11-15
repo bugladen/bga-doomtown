@@ -1,0 +1,28 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * Spell card type (hexes, miracles, spirits, etc. — distinguished by Keywords).
+ * Concrete spells set printed values in their constructors.
+ */
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\cards;
+
+abstract class Spell extends Card
+{
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->Type = 'Spell';
+        $this->TypeCode = 'spell';
+    }
+}

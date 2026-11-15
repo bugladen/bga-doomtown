@@ -1,0 +1,23 @@
+---
+description: Pascal Case for PHP/JS class names and their file names across this Doomtown BGA project
+alwaysApply: true
+---
+
+# Naming: Pascal Case
+
+Use **Pascal Case** for class names and for the file names that define those classes.
+
+## Rules
+
+- Class names: `Outfit`, `DudeCard`, `HighNoonPlay`, `ShootoutRound`
+- File names that contain a class: match the class — `Outfit.php`, `DudeCard.php`, `HighNoonPlay.js`
+- Do **not** use 7s5s-style leading-underscore numeric files (`_01021.php`) or kebab/snake class files for new Doomtown classes
+- Framework/Studio root entry files that BGA requires by fixed name (e.g. `gameinfos.inc.php`, `states.inc.php`, `dbmodel.sql`) keep their Studio names; Pascal Case applies to *our* classes and modules
+
+## Examples
+
+| Good | Bad |
+|---|---|
+| `modules/php/Cards/Dude.php` → `class Dude` | `dude.php`, `dude_card.php`, `_01001.php` |
+| `modules/php/States/GamblinLowball.php` | `gamblin_lowball.php`, `state_gamblin.php` |
+| `modules/js/Notifications.js` (module / class-style) | `notifications_handler.js` for a `Notifications` class |

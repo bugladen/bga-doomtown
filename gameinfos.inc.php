@@ -23,7 +23,7 @@ $gameinfos = [
     'publisher_bgg_id' => 26572,
 
     // Board game geek ID of the game (Doomtown: Reloaded)
-    'bgg_id' => 192054,
+    'bgg_id' => 353782,
 
     // Players configuration that can be played (ex: 2 to 4 players)
     'players' => [2, 3, 4],

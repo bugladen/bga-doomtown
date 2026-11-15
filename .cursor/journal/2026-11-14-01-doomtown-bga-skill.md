@@ -12,7 +12,16 @@ User wants this repo adapted “similar to” 7s5s on the BGA framework, but the
 - `reference-bga-from-7s5s.md` — file map of what to study in sibling repo
 - `reference-domain.md` — phase/object mapping + shootout ≠ duel + theme checklist
 
+## Naming convention (2026-11-14 follow-up)
+
+User: Pascal Case for **class names and file names**. WHY: deliberate break from 7s5s `_01021.php` style — keep Doomtown modules readable and consistent. Captured in:
+
+- `.cursor/rules/pascal-case-names.mdc` (`alwaysApply: true`)
+- skill `SKILL.md` + `reference-bga-from-7s5s.md`
+
+Studio-fixed root filenames stay as BGA requires.
+
 ## Open
 
-- No game code in `dt` yet (README + LICENSE only). Next real work is Studio project scaffold + state graph for Gamblin'/Upkeep/High Noon/Sundown.
+- Studio scaffold is landing (`gameinfos.inc.php`, tpl, SFTP). Next: state graph for Gamblin'/Upkeep/High Noon/Sundown under Pascal Case module names.
 - Confirm which Doomtown edition/ruleset is authoritative when implementing (Reloaded vs classic vs later packs).

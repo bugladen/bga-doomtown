@@ -73,6 +73,10 @@ For each interactive state:
 
 Match Studio’s expected method names and ajax patterns from the docs.
 
+## Naming difference (important)
+
+7s5s often uses numeric / underscore card files (`_01021.php`, `Action_01026.php`). **Doomtown does not.** This project uses **Pascal Case** for class names and matching file names (`Dude.php`, `ActionCallOut.php`). Study 7s5s for wiring patterns; when creating files here, follow `.cursor/rules/pascal-case-names.mdc`.
+
 ## What not to lift verbatim
 
 - Namespaces `Bga\Games\SeventhSeaCityOfFiveSails\…`
@@ -80,6 +84,7 @@ Match Studio’s expected method names and ajax patterns from the docs.
 - Expansion folders `_7s5s` / `tac` / `faf` / `bas` / `cad`
 - Card-creation skills under `../7s5s/.claude/skills/create-*` (7s5s ability shapes)
 - Pirate UI chrome and faction flags
+- 7s5s `_NNNNN.php` / leading-underscore numeric file naming
 
 ## Suggested Studio doc topics to open alongside 7s5s
 

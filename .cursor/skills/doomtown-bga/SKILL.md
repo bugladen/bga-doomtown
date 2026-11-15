@@ -59,6 +59,7 @@ Treat these as the backbone every feature must fit:
 
 ## Project conventions
 
+- **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`. Do not copy 7s5s `_NNNNN.php` / leading-underscore numeric filenames. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. See `.cursor/rules/pascal-case-names.mdc`.
 - Backend: PHP (PSR-12 style, strict types when matching Studio/7s5s practice).
 - Frontend: JS with BGA client APIs; jQuery/Dojo as provided by the framework.
 - Deploy: SFTP to BGA Studio (no local npm build required unless this repo later adds one).
@@ -71,6 +72,7 @@ Treat these as the backbone every feature must fit:
 - Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes.
 - Skipping Studio docs because “7s5s already does it.”
 - Mixing pirate flavor into Doomtown player-facing strings.
+- Naming new classes/files in snake_case, kebab-case, or 7s5s `_01021.php` style instead of Pascal Case.
 
 ## Quick start for a new feature
 
