@@ -461,7 +461,8 @@
 }
 
 .control-counter,
-.influence-counter {
+.influence-counter,
+.ghostrock-counter {
     display: inline-block;
     width: 30px;
     height: 31px;
@@ -483,6 +484,12 @@
 
 .influence-counter {
     background-image: url('img/icons/influence.png');
+}
+
+.ghostrock-counter {
+    background-image: url('img/icons/ghostrock.png');
+    color: #fff;
+    text-shadow: 0 0 2px rgba(26, 18, 8, 0.85);
 }
 
 .dealer-chip {

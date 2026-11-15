@@ -19,6 +19,7 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\SystemException;
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Outfit;
 
 trait StatesTrait
 {
@@ -40,16 +41,16 @@ trait StatesTrait
     }
 
     /**
-     * SETUP_TABLE — re-check every deck_source, then queue EventTableSetup
-     * for cards with "during setup" text.
+     * SETUP_TABLE — re-check every deck_source, grant starting Ghost Rock from
+     * outfit Wealth, then queue EventTableSetup for cards with "during setup" text.
      */
     public function stSetupTable(): void
     {
         $players = $this->loadPlayersBasicInfos();
-        foreach (array_keys($players) as $playerId) {
+        foreach ($players as $playerId => $player) {
             $playerId = (int) $playerId;
             $row = $this->getObjectFromDB(
-                "SELECT deck_source FROM player WHERE player_id = {$playerId}"
+                "SELECT deck_source, outfit_card_id FROM player WHERE player_id = {$playerId}"
             );
             $deck = json_decode($row['deck_source'] ?? '');
             $errors = [];
@@ -60,6 +61,31 @@ trait StatesTrait
                     $detail
                 ));
             }
+
+            $outfitCardId = (int) ($row['outfit_card_id'] ?? 0);
+            if ($outfitCardId <= 0) {
+                throw new SystemException("Player {$playerId} has no outfit_card_id during setup");
+            }
+            $outfit = $this->getCardObjectFromDb($outfitCardId);
+            if (!$outfit instanceof Outfit) {
+                throw new SystemException("Player {$playerId} outfit_card_id is not an Outfit");
+            }
+
+            $ghostRock = $outfit->Wealth;
+            $this->DbQuery(
+                "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
+                "player_available_ghost_rock = {$ghostRock} WHERE player_id = {$playerId}"
+            );
+            $this->notifyAllPlayers(
+                'ghostRock',
+                clienttranslate('${player_name} starts with ${ghost_rock} Ghost Rock'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $player['player_name'],
+                    'ghost_rock' => $ghostRock,
+                    'available_ghost_rock' => $ghostRock,
+                ]
+            );
         }
 
         $event = EventFactory::createTableSetupEvent();

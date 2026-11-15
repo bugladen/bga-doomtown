@@ -74,6 +74,12 @@ class Game extends \Table
 
     public function upgradeTableDb($from_version)
     {
+        // AvailableGhostRock on player (starting posse budget / unspent stash).
+        if ($from_version <= 2611151521) {
+            $this->applyDbUpgradeToAllDB(
+                "ALTER TABLE DBPREFIX_player ADD `player_available_ghost_rock` INT NOT NULL DEFAULT 0"
+            );
+        }
     }
 
     protected function getAllDatas()
@@ -84,7 +90,8 @@ class Game extends \Table
         $result['players'] = $this->getCollectionFromDb(
             "SELECT player_id id, player_id, player_score score, player_no no, " .
             "player_color color, player_name name, player_outfit outfit, deck_source, " .
-            "outfit_card_id, player_ghost_rock ghost_rock FROM player"
+            "outfit_card_id, player_ghost_rock ghost_rock, " .
+            "player_available_ghost_rock available_ghost_rock FROM player"
         );
 
         foreach ($result['players'] as $playerId => $player) {
@@ -101,6 +108,9 @@ class Game extends \Table
             $result['players'][$playerId]['deck_id'] = $deckId;
             $result['players'][$playerId]['gang'] = $gang;
             $result['players'][$playerId]['ghost_rock'] = (int) ($player['ghost_rock'] ?? 0);
+            $result['players'][$playerId]['available_ghost_rock'] = (int) (
+                $player['available_ghost_rock'] ?? 0
+            );
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );

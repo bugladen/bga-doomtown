@@ -127,16 +127,38 @@ export class Game extends Utilities {
             const player = gamedatas.players[playerId];
             const control = Number(player.control ?? 0);
             const influence = Number(player.influence ?? 0);
+            const ghostRock = Number(
+                player.available_ghost_rock ?? player.ghost_rock ?? 0
+            );
             panel.insertAdjacentHTML(
                 'beforeend',
                 `<div id="player-board-${playerId}" class="dt-player-board">
                     <div id="control-${playerId}" class="control-counter" title="${_('Control')}" aria-label="${_('Control')}">${control}</div>
                     <div id="influence-${playerId}" class="influence-counter" title="${_('Influence')}" aria-label="${_('Influence')}">${influence}</div>
+                    <div id="ghostrock-${playerId}" class="ghostrock-counter" title="${_('Ghost Rock')}" aria-label="${_('Ghost Rock')}">${ghostRock}</div>
                     <div id="dealer-chip-${playerId}" class="dealer-chip dealer-chip-hidden" title="${_('Dealer')}" aria-label="${_('Dealer')}"></div>
                 </div>`
             );
         }
         this.updateDealerChip(gamedatas.dealer);
+    }
+
+    /**
+     * @param {number|string} playerId
+     * @param {number} ghostRock
+     * @param {number} [availableGhostRock]
+     */
+    updateGhostRock(playerId, ghostRock, availableGhostRock) {
+        const available =
+            availableGhostRock !== undefined ? availableGhostRock : ghostRock;
+        const el = document.getElementById('ghostrock-' + playerId);
+        if (el) {
+            el.textContent = String(available);
+        }
+        if (this.gamedatas.players[playerId]) {
+            this.gamedatas.players[playerId].ghost_rock = ghostRock;
+            this.gamedatas.players[playerId].available_ghost_rock = available;
+        }
     }
 
     ///////////////////////////////////////////////////
@@ -300,9 +322,15 @@ export class Game extends Utilities {
         console.log('notif_playOutfit', args);
 
         if (this.gamedatas.players[args.player_id]) {
-            this.gamedatas.players[args.player_id].ghost_rock = args.ghost_rock;
             this.gamedatas.players[args.player_id].deckCount = args.deckCount;
             this.gamedatas.players[args.player_id].gang = args.gang;
+        }
+        if (args.ghost_rock !== undefined) {
+            this.updateGhostRock(
+                args.player_id,
+                args.ghost_rock,
+                args.available_ghost_rock
+            );
         }
 
         if (args.outfit) {
@@ -312,6 +340,20 @@ export class Game extends Utilities {
             this.gamedatas.homeCards.push(args.outfit);
             this.placeOutfitOnStreet(args.outfit);
         }
+    }
+
+    /**
+     * Starting Ghost Rock from outfit Wealth (SETUP_TABLE).
+     *
+     * @param {object} args
+     */
+    notif_ghostRock(args) {
+        console.log('notif_ghostRock', args);
+        this.updateGhostRock(
+            args.player_id,
+            args.ghost_rock,
+            args.available_ghost_rock
+        );
     }
 
     /**

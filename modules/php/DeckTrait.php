@@ -147,7 +147,8 @@ trait DeckTrait
 
             $ghostRock = $outfit->Wealth;
             $this->DbQuery(
-                "UPDATE player SET outfit_card_id = {$outfit->Id}, player_ghost_rock = {$ghostRock} " .
+                "UPDATE player SET outfit_card_id = {$outfit->Id}, " .
+                "player_ghost_rock = {$ghostRock}, player_available_ghost_rock = {$ghostRock} " .
                 "WHERE player_id = {$playerId}"
             );
 
@@ -167,6 +168,7 @@ trait DeckTrait
                     'player_color' => $player['player_color'],
                     'outfit' => $outfit->getPropertyArray($this),
                     'ghost_rock' => $ghostRock,
+                    'available_ghost_rock' => $ghostRock,
                     'deckCount' => $deckCount,
                     'i18n' => ['gang', 'outfit_inject'],
                 ]
