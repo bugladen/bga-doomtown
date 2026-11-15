@@ -9,13 +9,15 @@
  *
  * modules/js/Utilities.js
  *
- * Shared client helpers mixed into Game (card HTML, tooltips, street order, escaping).
+ * Shared client helpers mixed into Game via Notifications (card HTML, tooltips,
+ * street order, escaping).
  *
  */
 
 /**
- * Utility methods for the Doomtown client. Game extends this so helpers remain
- * available as `this.*` (same shape as 7s5s utilities, ES-module style).
+ * Utility methods for the Doomtown client. Notifications (then Game) extend this
+ * so helpers remain available as `this.*` (same shape as 7s5s utilities,
+ * ES-module style).
  *
  * Expects the host instance to provide: bga, tippy, gamedatas, cardProperties.
  */

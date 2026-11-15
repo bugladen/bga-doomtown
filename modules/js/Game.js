@@ -14,9 +14,9 @@
  */
 
 import { Tippy } from './Tippy.js';
-import { Utilities } from './Utilities.js';
+import { Notifications } from './Notifications.js';
 
-export class Game extends Utilities {
+export class Game extends Notifications {
     constructor(bga) {
         super();
         this.bga = bga;
@@ -285,85 +285,5 @@ export class Game extends Utilities {
             deck_id: deckId,
             deck_json: '',
         });
-    }
-
-    ///////////////////////////////////////////////////
-    //// Reaction to cometD notifications
-
-    setupNotifications() {
-        console.log('notifications subscriptions setup');
-        this.bga.notifications.setupPromiseNotifications();
-    }
-
-    /**
-     * @param {object} args
-     */
-    notif_deckChosen(args) {
-        console.log('notif_deckChosen', args);
-
-        if (this.gamedatas.players[args.player_id]) {
-            this.gamedatas.players[args.player_id].outfit = args.outfit;
-            this.gamedatas.players[args.player_id].deck_id = args.deck_id;
-            this.gamedatas.players[args.player_id].gang = args.gang;
-        }
-
-        const btn = document.getElementById('deck-' + args.deck_id);
-        if (btn) {
-            btn.disabled = true;
-        }
-    }
-
-    /**
-     * Outfit placed at home during BUILD_TABLE.
-     *
-     * @param {object} args
-     */
-    notif_playOutfit(args) {
-        console.log('notif_playOutfit', args);
-
-        if (this.gamedatas.players[args.player_id]) {
-            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
-            this.gamedatas.players[args.player_id].gang = args.gang;
-        }
-        if (args.ghost_rock !== undefined) {
-            this.updateGhostRock(
-                args.player_id,
-                args.ghost_rock,
-                args.available_ghost_rock
-            );
-        }
-
-        if (args.outfit) {
-            if (!this.gamedatas.homeCards) {
-                this.gamedatas.homeCards = [];
-            }
-            this.gamedatas.homeCards.push(args.outfit);
-            this.placeOutfitOnStreet(args.outfit);
-        }
-    }
-
-    /**
-     * Starting Ghost Rock from outfit Wealth (SETUP_TABLE).
-     *
-     * @param {object} args
-     */
-    notif_ghostRock(args) {
-        console.log('notif_ghostRock', args);
-        this.updateGhostRock(
-            args.player_id,
-            args.ghost_rock,
-            args.available_ghost_rock
-        );
-    }
-
-    /**
-     * Opening-turn Dealer from the coin toss.
-     *
-     * @param {object} args
-     */
-    notif_dealer(args) {
-        console.log('notif_dealer', args);
-        this.gamedatas.dealer = args.player_id;
-        this.updateDealerChip(args.player_id);
     }
 }
