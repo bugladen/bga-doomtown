@@ -1,0 +1,79 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * EventFactory.php
+ *
+ * Typed constructors for World events. Prefer these over raw World::createEvent
+ * so callers set fields in one place.
+ *
+ */
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown;
+
+use Bga\Games\doomtown\world\Events;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventTransition;
+
+class EventFactory
+{
+    private static function createEvent(string $eventName): Event
+    {
+        $className = "\\Bga\\Games\\doomtown\\world\\events\\{$eventName}";
+        /** @var Event $event */
+        $event = new $className();
+        return $event;
+    }
+
+    public static function createChangeActivePlayerEvent(int $playerId): EventChangeActivePlayer
+    {
+        $event = self::createEvent(Events::ChangeActivePlayer);
+        if ($event instanceof EventChangeActivePlayer) {
+            $event->playerId = $playerId;
+        }
+
+        return $event;
+    }
+
+    public static function createTransitionEvent(
+        int $playerId,
+        int $sourceId,
+        string $transitionName,
+        string $internalId = ''
+    ): EventTransition {
+        $transition = self::createEvent(Events::Transition);
+        if ($transition instanceof EventTransition) {
+            $transition->playerId = $playerId;
+            $transition->sourceId = $sourceId;
+            $transition->transition = $transitionName;
+            $transition->internalId = $internalId;
+        }
+
+        return $transition;
+    }
+
+    public static function createReactionTransitionEvent(
+        int $playerId,
+        int $sourceId,
+        string $internalId
+    ): EventTransition {
+        $transition = self::createEvent(Events::Transition);
+        if ($transition instanceof EventTransition) {
+            $transition->playerId = $playerId;
+            $transition->sourceId = $sourceId;
+            $transition->internalId = $internalId;
+            $transition->transition = 'reaction';
+            $transition->priority = Event::REACTION_PRIORITY;
+        }
+
+        return $transition;
+    }
+}

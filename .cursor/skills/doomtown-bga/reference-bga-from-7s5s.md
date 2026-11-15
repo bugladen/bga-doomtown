@@ -19,14 +19,17 @@ Sibling path (from this repo): `../7s5s`.
 |---|---|---|---|
 | Meta | `gameinfos.inc.php`, `gameoptions.json`, `stats.json` | Publisher/BGG/player counts, options, stats keys | Doomtown name, outfits, victory stats |
 | States table | `states.inc.php` + `modules/php/States.php` | Named constants; hub states + card-specific states | Gamblin' / Upkeep / High Noon / Sundown (+ shootout subgraph) |
-| State behavior | `StatesTrait.php`, `modules/php/States/<exp>/State_*.php` | Hub `stRunEvents` + per-card GameState classes | Per-ability Noon/Shootout states as needed |
+| State behavior | `StatesTrait.php`, `modules/php/States/<exp>/State_*.php` | Hub `stRunEvents` + per-card GameState classes | `StatesTrait` for `st*`; per-ability Noon/Shootout states as needed |
+| State args | `ArgumentsTrait.php` | All `arg*` / `args*` live in the trait | Same — client payloads for each interactive state |
 | Game table | `modules/php/Game.php` | Phase/location constants, Deck usage, `moveCard` discipline | Ghost rock, boot, streets, town square |
+| Player actions | `FrameworkActionsTrait.php` | All `act*` handlers live in the trait, `use`d by `Game` | Same split — keep `Game.php` for setup/datas |
+| Zombie turns | `ZombieTrait.php` | `doZombieTurn` per state; thin `zombieTurn` on `Game` | Same — never `getCurrentPlayerId()` on the cron path |
 | World model | `modules/php/theah/Theah.php` + `DB.php` | In-memory card world + DB sync | Town / street / posse model (new names) |
-| Events | `EventFactory.php`, `theah/events/`, `EventHub.php` | Queued events + reaction windows | Only if Doomtown interrupts need the same |
+| Events | `EventFactory.php`, `theah/events/`, `EventHub.php` | Typed `EventFactory::create…` + queued drain + reaction windows | `modules/php/EventFactory.php` + `world/events/` + `EventHub` — grow factories as Doomtown events land |
 | Cards | `modules/php/cards/` + type base classes | One class per card; actions/reactions as composites | Dude / Deed / Goods / Spell / Action bases |
-| Client entry | `seventhseacityoffivesails.js` | Setup, state dispatch, notifs | `doomtown*.js` (or Studio-generated name) |
-| Client state UI | `modules/js/OnEnteringState*.js`, `OnUpdateActionButtons*.js` | Per-state selection UI + buttons | High Noon plays, call outs, shootout rounds |
-| Notifs / templates | `Notifications.js`, `Templates.js`, `Utilities.js` | Animate moves, log tooltips | Boot/unboot, posse, poker hand reveal |
+| Client entry | `seventhseacityoffivesails.js` (legacy AMD) | Setup, state dispatch, notifs | `modules/js/Game.js` (`export class Game`) — docs forbid `.tpl` / `view.php` for new projects |
+| Client state UI | `modules/js/OnEnteringState*.js`, `OnUpdateActionButtons*.js` | Per-state selection UI + buttons | High Noon plays, call outs, shootout rounds (JS state classes or Game hooks) |
+| Notifs / templates | `Notifications.js`, `Templates.js`, `Utilities.js` | Animate moves, log tooltips | Build HTML in `setup` via `this.bga.gameArea`; boot/unboot, posse, poker hand reveal |
 | Schema | `dbmodel.sql` | `card` + serialized blob; extra tables for combat | Lowball / shootout / draw-hand tables as needed |
 | Tests | `tests/run.php`, `tests/regression/` | Local PHP harness without PHPUnit | Add when core loop exists |
 | Deploy hygiene | `.githooks/`, SFTP ignore list in README | Pre-commit guards; ignore `.cursor`/tests on upload | Doomtown-specific hooks later |
@@ -67,11 +70,11 @@ For each interactive state:
 1. PHP `args*` returns what the active player may click.
 2. JS `onEnteringState` / expansion-specific overlay enables selection.
 3. JS `onUpdateActionButtons` adds confirm/cancel/pass.
-4. `PlayerActions` (or equivalent) ajax → PHP `act*`.
+4. `this.bga.actions.performAction('act…', …)` → PHP `act*` (auto-wired; no `.action.php`).
 5. PHP mutates + `notifyAllPlayers` / `notifyPlayer`.
-6. JS notification handlers update DOM.
+6. JS `notif_*` handlers (via `this.bga.notifications.setupPromiseNotifications`) update DOM.
 
-Match Studio’s expected method names and ajax patterns from the docs.
+Match Studio’s expected method names and action patterns from the docs.
 
 ## Naming difference (important)
 

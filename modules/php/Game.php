@@ -24,6 +24,11 @@ require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
 
 class Game extends \Table
 {
+    use StatesTrait;
+    use FrameworkActionsTrait;
+    use ArgumentsTrait;
+    use ZombieTrait;
+
     public const OUTFIT_LAW_DOGS = 'law_dogs';
     public const OUTFIT_OUTLAWS = 'outlaws';
 
@@ -40,92 +45,6 @@ class Game extends \Table
 
         $this->initGameStateLabels([]);
         $this->world = new World($this);
-    }
-
-    /**
-     * Make every player active so each can pick an outfit.
-     */
-    public function stDeckPicker(): void
-    {
-        $this->gamestate->setAllPlayersMultiactive();
-    }
-
-    /**
-     * @return array{availableOutfits: list<array{id: string, name: string}>, takenOutfits: array<string, int>}
-     */
-    public function argDeckPicker(): array
-    {
-        $taken = $this->getTakenOutfits();
-        $available = [];
-
-        foreach ($this->outfits as $outfitId => $outfit) {
-            if (!isset($taken[$outfitId])) {
-                $available[] = [
-                    'id' => $outfit['id'],
-                    'name' => $outfit['name'],
-                ];
-            }
-        }
-
-        return [
-            'availableOutfits' => $available,
-            'takenOutfits' => $taken,
-        ];
-    }
-
-    /**
-     * Player chooses Law Dogs or Outlaws.
-     */
-    public function actChooseOutfit(string $outfitId): void
-    {
-        $this->checkAction('actChooseOutfit');
-
-        $playerId = (int) $this->getCurrentPlayerId();
-
-        if (!isset($this->outfits[$outfitId])) {
-            throw new \BgaUserException(clienttranslate('Invalid outfit'));
-        }
-
-        $existing = $this->getUniqueValueFromDB(
-            "SELECT player_outfit FROM player WHERE player_id = {$playerId}"
-        );
-        if ($existing !== null && $existing !== '') {
-            throw new \BgaUserException(clienttranslate('You already chose an outfit'));
-        }
-
-        $taken = $this->getTakenOutfits();
-        if (isset($taken[$outfitId])) {
-            throw new \BgaUserException(clienttranslate('That outfit is already taken'));
-        }
-
-        $safeOutfitId = addslashes($outfitId);
-        self::DbQuery(
-            "UPDATE player SET player_outfit = '{$safeOutfitId}' WHERE player_id = {$playerId}"
-        );
-
-        $outfitName = $this->outfits[$outfitId]['name'];
-
-        $this->notifyAllPlayers(
-            'outfitChosen',
-            clienttranslate('${player_name} chose ${outfit_name}'),
-            [
-                'player_id' => $playerId,
-                'player_name' => $this->getCurrentPlayerName(),
-                'outfit_id' => $outfitId,
-                'outfit_name' => $outfitName,
-                'i18n' => ['outfit_name'],
-            ]
-        );
-
-        $this->gamestate->setPlayerNonMultiactive($playerId, 'deckPicked');
-    }
-
-    /**
-     * Placeholder after outfits are chosen — ends the stub table for now.
-     */
-    public function stAfterDeckPick(): void
-    {
-        $this->gamestate->nextState('');
     }
 
     public function getGameProgression()
@@ -201,42 +120,7 @@ class Game extends \Table
      */
     protected function zombieTurn(array $state, int $active_player): void
     {
-        $stateName = $state["name"];
-
-        if ($state["type"] === "activeplayer") {
-            $this->gamestate->nextState("zombiePass");
-            return;
-        }
-
-        if ($state["type"] === "multipleactiveplayer") {
-            if ($stateName === "deckPicker") {
-                $available = $this->argDeckPicker()['availableOutfits'];
-                if (!empty($available)) {
-                    // Zombie picks the first remaining outfit.
-                    $outfitId = $available[0]['id'];
-                    $safeOutfitId = addslashes($outfitId);
-                    self::DbQuery(
-                        "UPDATE player SET player_outfit = '{$safeOutfitId}' WHERE player_id = {$active_player}"
-                    );
-                    $this->notifyAllPlayers(
-                        'outfitChosen',
-                        clienttranslate('${player_name} chose ${outfit_name}'),
-                        [
-                            'player_id' => $active_player,
-                            'player_name' => $this->getPlayerNameById($active_player),
-                            'outfit_id' => $outfitId,
-                            'outfit_name' => $this->outfits[$outfitId]['name'],
-                            'i18n' => ['outfit_name'],
-                        ]
-                    );
-                }
-            }
-
-            $this->gamestate->setPlayerNonMultiactive($active_player, 'deckPicked');
-            return;
-        }
-
-        throw new \feException("Zombie mode not supported at this game state: \"{$stateName}\".");
+        $this->doZombieTurn($state, $active_player);
     }
 
     /**

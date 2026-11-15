@@ -8,7 +8,7 @@
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
  *
- * Short names for World event classes (passed to World::createEvent).
+ * Short names for World event classes (passed to World::createEvent / EventFactory).
  */
 
 declare(strict_types=1);
