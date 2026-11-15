@@ -31,8 +31,8 @@ class _24036 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 36;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While Billy has a Horse, he gets +1 bullets and +1 influence.
-<b>Noon/Shootout:</b> Boot Billy\'s Horse to draw a card. You may boot a dude at this location.');
+        $this->Text = clienttranslate('<p>While Billy has a Horse, he gets +1 bullets and +1 influence.</p>
+<p><b>Noon/Shootout:</b> Boot Billy\'s Horse to draw a card. You may boot a dude at this location.</p>');
         $this->Flavor = clienttranslate('"Swear he\'ll hurt his steed in a stunt, but he hasn\'t yet." - Irving Patterson');
         $this->Keywords = [];
         $this->Illustrator = 'Ambrose H. Hoilman';

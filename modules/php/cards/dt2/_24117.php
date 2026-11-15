@@ -31,8 +31,8 @@ class _24117 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 117;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While you control at least two Horses, this deed gets +2 production.
-<b>Controller Noon, Boot:</b> Attach a Horse from your hand to your dude, reducing its cost by 2 <i>(a Gadget still needs to be invented.)</i>');
+        $this->Text = clienttranslate('<p>While you control at least two Horses, this deed gets +2 production.</p>
+<p><b>Controller Noon, Boot:</b> Attach a Horse from your hand to your dude, reducing its cost by 2 <i>(a Gadget still needs to be invented.)</i></p>');
         $this->Flavor = clienttranslate('"Keep Diego\'s feed away from my herds. It ain\'t normal." -Jon Longstride');
         $this->Keywords = [
             clienttranslate('Private'),

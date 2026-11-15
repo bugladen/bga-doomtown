@@ -31,8 +31,8 @@ class _24107 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 107;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Controller Noon, Boot:</b> Place 2 ghost rock <i>(from the bank)</i> on this deed.
-<b>Controller Noon, Boot:</b> Take all ghost rock from this deed and add it to your stash.');
+        $this->Text = clienttranslate('<p><b>Controller Noon, Boot:</b> Place 2 ghost rock <i>(from the bank)</i> on this deed.</p>
+<p><b>Controller Noon, Boot:</b> Take all ghost rock from this deed and add it to your stash.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Private'),

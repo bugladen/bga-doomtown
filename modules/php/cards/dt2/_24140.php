@@ -31,8 +31,8 @@ class _24140 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 140;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This deed is adjacent to all other Open Wounds.
-<b> Controller Noon Repeat:</b> Pay 1 ghost rock to move one of your dudes from this location to an adjacent location.');
+        $this->Text = clienttranslate('<p>This deed is adjacent to all other Open Wounds.</p>
+<p><b> Controller Noon Repeat:</b> Pay 1 ghost rock to move one of your dudes from this location to an adjacent location.</p>');
         $this->Flavor = clienttranslate('"Even the land will bleed sometimes." -Lydia Bear-Hands');
         $this->Keywords = [
             clienttranslate('Non-Unique'),

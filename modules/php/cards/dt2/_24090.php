@@ -31,8 +31,8 @@ class _24090 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 90;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If you are <img src="/web/bundles/dtdbbuilder/images/outlaws-20.png" title="Outlaws">, reduce Jessica\'s cost by the number of wanted dudes you control.
-<b>Noon Job, Boot:</b> Mark the opposing dude with the highest bullets <i>(you choose in case of a tie).</i> If successful, ace the mark.');
+        $this->Text = clienttranslate('<p>If you are <img src="/web/bundles/dtdbbuilder/images/outlaws-20.png" title="Outlaws">, reduce Jessica\'s cost by the number of wanted dudes you control.</p>
+<p><b>Noon Job, Boot:</b> Mark the opposing dude with the highest bullets <i>(you choose in case of a tie).</i> If successful, ace the mark.</p>');
         $this->Flavor = clienttranslate('"I\'ve moved on from that life..."');
         $this->Keywords = [];
         $this->Illustrator = 'Gareth Keenan';

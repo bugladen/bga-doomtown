@@ -31,8 +31,8 @@ class _24152 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 152;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('After this Gadget is invented, gain 4 ghost rock.
-When this Gadget is discarded from play, its owner draws a card.');
+        $this->Text = clienttranslate('<p>After this Gadget is invented, gain 4 ghost rock.</p>
+<p>When this Gadget is discarded from play, its owner draws a card.</p>');
         $this->Flavor = clienttranslate('"Running a business is easy. Why don\'t more people just print their own money?" -Tallulah "Lula" Morgan');
         $this->Keywords = [
             clienttranslate('Gadget 5'),

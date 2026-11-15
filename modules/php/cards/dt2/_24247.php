@@ -31,8 +31,8 @@ class _24247 extends Action
         $this->CycleNumber = 14;
         $this->Number = 247;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon:</b> Boot a wanted dude.
-<b>Noon:</b> Boot a card worth one or more control points.');
+        $this->Text = clienttranslate('<p><b>Noon:</b> Boot a wanted dude.</p>
+<p><b>Noon:</b> Boot a card worth one or more control points.</p>');
         $this->Flavor = clienttranslate('"Which part o\'target folks that people won\'t miss\' did you not understand, Grimes?" - Ursula, the Worm Queen');
         $this->Keywords = [];
         $this->Illustrator = 'Larry Wilson';

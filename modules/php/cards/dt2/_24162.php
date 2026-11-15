@@ -31,8 +31,8 @@ class _24162 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 162;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Cheatin\' Resolution, Boot:</b> Increase your hand rank by this dude\'s bullet rating.
-<b>Resolution, Boot:</b> Only use this ability if this dude is a stud and your shooter. While, by including the top card of your discard pile with your draw hand, you have three pairs <i>(of different values)</i>, increase your hand rank by this dude\'s bullet rating.');
+        $this->Text = clienttranslate('<p><b>Cheatin\' Resolution, Boot:</b> Increase your hand rank by this dude\'s bullet rating.</p>
+<p><b>Resolution, Boot:</b> Only use this ability if this dude is a stud and your shooter. While, by including the top card of your discard pile with your draw hand, you have three pairs <i>(of different values)</i>, increase your hand rank by this dude\'s bullet rating.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Weapon'),

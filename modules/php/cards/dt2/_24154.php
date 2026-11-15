@@ -31,8 +31,8 @@ class _24154 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 154;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('After this card enters play, draw a card.
-This dude gets +5 value for the purpose of opposing card effects.');
+        $this->Text = clienttranslate('<p>After this card enters play, draw a card.</p>
+<p>This dude gets +5 value for the purpose of opposing card effects.</p>');
         $this->Flavor = clienttranslate('"Not a classier tool out there for hunting." -Shelby Hunt');
         $this->Keywords = [
             clienttranslate('Weapon'),

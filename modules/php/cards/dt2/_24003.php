@@ -31,8 +31,8 @@ class _24003 extends Outfit
         $this->CycleNumber = 14;
         $this->Number = 3;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('In-town deeds you own with one or more of your dudes present get +1 production.
-<b>Noon, boot:</b> If you have fewer cards in hand than each opponent, pay 2 ghost rock to draw a card.');
+        $this->Text = clienttranslate('<p>In-town deeds you own with one or more of your dudes present get +1 production.</p>
+<p><b>Noon, boot:</b> If you have fewer cards in hand than each opponent, pay 2 ghost rock to draw a card.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Ikaan Studio';

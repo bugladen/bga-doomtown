@@ -31,8 +31,8 @@ class _24243 extends Action
         $this->CycleNumber = 14;
         $this->Number = 243;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon:</b> Move your unbooted dude to another location.
-<b>React:</b> When forming a posse at an adjacent location, target dude does not boot to move to the shootout\'s location.');
+        $this->Text = clienttranslate('<p><b>Noon:</b> Move your unbooted dude to another location.</p>
+<p><b>React:</b> When forming a posse at an adjacent location, target dude does not boot to move to the shootout\'s location.</p>');
         $this->Flavor = clienttranslate('"I know this town inside and out."');
         $this->Keywords = [];
         $this->Illustrator = 'Edward Fetterman';

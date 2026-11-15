@@ -31,8 +31,8 @@ class _24051 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 51;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If you are <img src="/web/bundles/dtdbbuilder/images/fearmongers-20.png" title="Fearmongers">, reduce the cost to play Ursula by the number of Hucksters you control.
-<b>Noon:</b> Attach a Hex from another Huckster you own to Urusula. If that Hex is booted, you may discard a card to unboot it. If you do, its actions may be used an additional time this turn.');
+        $this->Text = clienttranslate('<p>If you are <img src="/web/bundles/dtdbbuilder/images/fearmongers-20.png" title="Fearmongers">, reduce the cost to play Ursula by the number of Hucksters you control.</p>
+<p><b>Noon:</b> Attach a Hex from another Huckster you own to Urusula. If that Hex is booted, you may discard a card to unboot it. If you do, its actions may be used an additional time this turn.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Huckster 2'),

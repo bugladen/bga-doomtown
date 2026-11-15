@@ -31,8 +31,8 @@ class _24175 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 175;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This dude gains the Gadget keyword.
-<b>React, Boot:</b> When this dude would be moved or booted by another player\'s ability, they do not move or boot.');
+        $this->Text = clienttranslate('<p>This dude gains the Gadget keyword.</p>
+<p><b>React, Boot:</b> When this dude would be moved or booted by another player\'s ability, they do not move or boot.</p>');
         $this->Flavor = clienttranslate('"Who\'s Yagn? Who cares, this is great!" - Chuan "Jen" Qi');
         $this->Keywords = [
             clienttranslate('Weapon'),

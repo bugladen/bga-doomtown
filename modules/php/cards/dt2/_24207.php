@@ -31,8 +31,8 @@ class _24207 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 207;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This location is adjacent to each other location that has a Spirit Trail attached.
-<b>Noon Spirit 6, Boot:</b> Move your dude from this location <i>(without booting, and even if booted).</i>');
+        $this->Text = clienttranslate('<p>This location is adjacent to each other location that has a Spirit Trail attached.</p>
+<p><b>Noon Spirit 6, Boot:</b> Move your dude from this location <i>(without booting, and even if booted).</i></p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Spirit'),

@@ -31,8 +31,8 @@ class _24073 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 73;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('Harry cannot be in your starting gang.
-<b>Noon Job, Boot:</b> Mark a wanted dude. A 2-stud Gunslinger token enters play booted and joins your posse. If successful, discard the mark.');
+        $this->Text = clienttranslate('<p>Harry cannot be in your starting gang.</p>
+<p><b>Noon Job, Boot:</b> Mark a wanted dude. A 2-stud Gunslinger token enters play booted and joins your posse. If successful, discard the mark.</p>');
         $this->Flavor = clienttranslate('"I find the defendant guilty as sin."');
         $this->Keywords = [
             clienttranslate('Deputy'),

@@ -31,8 +31,8 @@ class _24253 extends Action
         $this->CycleNumber = 14;
         $this->Number = 253;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon:</b> Ace a dude you own and control to gain ghost rock equal to their cost.
-<b>Resolution:</b> Ace a dude you own and control to reduce your casualties this round to zero. Target dude gets +2 bullets and becomes a stud until the end of the shootout. Your dudes cannot flee this round.');
+        $this->Text = clienttranslate('<p><b>Noon:</b> Ace a dude you own and control to gain ghost rock equal to their cost.</p>
+<p><b>Resolution:</b> Ace a dude you own and control to reduce your casualties this round to zero. Target dude gets +2 bullets and becomes a stud until the end of the shootout. Your dudes cannot flee this round.</p>');
         $this->Flavor = clienttranslate('"I knew it was a fight for our lives." - Wyatt Earp');
         $this->Keywords = [];
         $this->Illustrator = 'Charles Urbach';

@@ -31,8 +31,8 @@ class _24187 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 187;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon Hex 7, Boot:</b> Move this dude <i>(without booting).</i>
-<b>Shootout Hex 7, Boot:</b> This dude joins your posse. You may discard this Hex to make another Shootout play.');
+        $this->Text = clienttranslate('<p><b>Noon Hex 7, Boot:</b> Move this dude <i>(without booting).</i></p>
+<p><b>Shootout Hex 7, Boot:</b> This dude joins your posse. You may discard this Hex to make another Shootout play.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Hex'),

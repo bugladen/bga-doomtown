@@ -31,8 +31,8 @@ class _24007 extends Outfit
         $this->CycleNumber = 14;
         $this->Number = 7;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('Dudes may not refuse your call outs at Holy Grounds.
-<b>Shootout Repeat:</b> Boot a Holy Ground you control to move one of your dudes there into your posse.');
+        $this->Text = clienttranslate('<p>Dudes may not refuse your call outs at Holy Grounds.</p>
+<p><b>Shootout Repeat:</b> Boot a Holy Ground you control to move one of your dudes there into your posse.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Holy Ground'),

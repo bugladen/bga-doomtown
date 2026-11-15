@@ -31,8 +31,8 @@ class _24070 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 70;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While Erik has a Mystical goods, he gets +1 influence.
-While Erik has a melee Weapon, he is a stud.');
+        $this->Text = clienttranslate('<p>While Erik has a Mystical goods, he gets +1 influence.</p>
+<p>While Erik has a melee Weapon, he is a stud.</p>');
         $this->Flavor = clienttranslate('"I survived Ivor\'s horrors in Gomorra. God spared me to keep up the good fight."');
         $this->Keywords = [
             clienttranslate('Blessed 0'),

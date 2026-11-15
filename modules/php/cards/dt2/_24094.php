@@ -31,8 +31,8 @@ class _24094 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 94;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While Rattler Young \'Un is at a deed, he uses his bullet rating to determine control of the deed instead of his influence.
-<b>Shootout:</b> If there is only one dude in the opposing posse, Rattler Young \'Un becomes a stud');
+        $this->Text = clienttranslate('<p>While Rattler Young \'Un is at a deed, he uses his bullet rating to determine control of the deed instead of his influence.</p>
+<p><b>Shootout:</b> If there is only one dude in the opposing posse, Rattler Young \'Un becomes a stud</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Abomination'),

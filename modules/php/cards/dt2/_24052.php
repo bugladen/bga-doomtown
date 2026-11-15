@@ -31,8 +31,8 @@ class _24052 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 52;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While Alexander is in town square, you may discard an additional card at Nightfall.
-<b>Noon:</b> If Alexander is in town square, unboot Alexander.');
+        $this->Text = clienttranslate('<p>While Alexander is in town square, you may discard an additional card at Nightfall.</p>
+<p><b>Noon:</b> If Alexander is in town square, unboot Alexander.</p>');
         $this->Flavor = clienttranslate('"A man of bearing and influence, whomever he stands among." -Marcia Ridge');
         $this->Keywords = [];
         $this->Illustrator = 'David Su';

@@ -31,8 +31,8 @@ class _24082 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 82;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While Miranda has a control point, she gets +1 influence.
-While Miranda has at least 2 bounty, she gets +2 bullets.');
+        $this->Text = clienttranslate('<p>While Miranda has a control point, she gets +1 influence.</p>
+<p>While Miranda has at least 2 bounty, she gets +2 bullets.</p>');
         $this->Flavor = clienttranslate('"With Slim in charge of the gang, Gomorra\'s an interesting place to be again."');
         $this->Keywords = [];
         $this->Illustrator = 'Inna Vjuzhanina';

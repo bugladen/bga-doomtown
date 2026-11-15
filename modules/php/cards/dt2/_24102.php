@@ -31,8 +31,8 @@ class _24102 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 102;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While your dudes are at in-town deeds, they gain the ability: "<b>Noon, Boot:</b> If this dude has 1 or more influence, give Nicodemus a control point, to a maximum of 3."
-At Nightfall, or if he is ever at home, Nicodemus loses all his control points.');
+        $this->Text = clienttranslate('<p>While your dudes are at in-town deeds, they gain the ability: "<b>Noon, Boot:</b> If this dude has 1 or more influence, give Nicodemus a control point, to a maximum of 3."</p>
+<p>At Nightfall, or if he is ever at home, Nicodemus loses all his control points.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Huckster 3'),

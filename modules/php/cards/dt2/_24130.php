@@ -31,8 +31,8 @@ class _24130 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 130;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This deed is adjacent to all Out of Town Deeds.
-<b>Controller Noon, Boot:</b> Move your dude from this location to an adjacent location.');
+        $this->Text = clienttranslate('<p>This deed is adjacent to all Out of Town Deeds.</p>
+<p><b>Controller Noon, Boot:</b> Move your dude from this location to an adjacent location.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Private'),

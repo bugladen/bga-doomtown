@@ -31,8 +31,8 @@ class _24147 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 147;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This dude gains the Abomination keyword.
-During Sundown, this dude gets +1 influence and an additional +1 influence if there\'s an opposing dude at this deed.');
+        $this->Text = clienttranslate('<p>This dude gains the Abomination keyword.</p>
+<p>During Sundown, this dude gets +1 influence and an additional +1 influence if there\'s an opposing dude at this deed.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Mystical'),

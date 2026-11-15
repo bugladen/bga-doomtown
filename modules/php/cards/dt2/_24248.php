@@ -31,8 +31,8 @@ class _24248 extends Action
         $this->CycleNumber = 14;
         $this->Number = 248;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Shootout:</b> Boot a dude and give them -1 bullets. They cannot use their abilities.
-<b>Shootout:</b> Boot up to 2 cards attached to a dude. Those cards lose all traits, abilities, and bullet bonuses.');
+        $this->Text = clienttranslate('<p><b>Shootout:</b> Boot a dude and give them -1 bullets. They cannot use their abilities.</p>
+<p><b>Shootout:</b> Boot up to 2 cards attached to a dude. Those cards lose all traits, abilities, and bullet bonuses.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Gabriel Blain';

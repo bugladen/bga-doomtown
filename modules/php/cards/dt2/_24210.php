@@ -31,9 +31,9 @@ class _24210 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 210;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('Can only attach to a deed. This deed gains Holy Ground.
-Shamans get +2 Shaman while at a deed with one or more of this Totem.
-<b>Noon/Shootout Spirit 10, Boot:</b> Unboot a dude at a nearby deed. If that dude is at this deed, make another play.');
+        $this->Text = clienttranslate('<p>Can only attach to a deed. This deed gains Holy Ground.</p>
+<p>Shamans get +2 Shaman while at a deed with one or more of this Totem.</p>
+<p><b>Noon/Shootout Spirit 10, Boot:</b> Unboot a dude at a nearby deed. If that dude is at this deed, make another play.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Spirit'),

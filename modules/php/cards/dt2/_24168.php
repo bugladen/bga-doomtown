@@ -31,8 +31,8 @@ class _24168 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 168;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This dude gains the Deputy keyword.
-Wanted dudes cannot refuse this dude\'s call-outs.');
+        $this->Text = clienttranslate('<p>This dude gains the Deputy keyword.</p>
+<p>Wanted dudes cannot refuse this dude\'s call-outs.</p>');
         $this->Flavor = clienttranslate('"Recite after me Deborah: \'I follow the path of truth and honor. If I ever stray, this badge and God\'s word will lead me back..." -Abram Grothe');
         $this->Keywords = [];
         $this->Illustrator = 'Ikaan Studio';

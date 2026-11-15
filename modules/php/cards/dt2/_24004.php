@@ -31,8 +31,8 @@ class _24004 extends Outfit
         $this->CycleNumber = 14;
         $this->Number = 4;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If it is Sundown and there has not been a shootout this turn, each player\'s influence total at each location is limited to 5.
-<b>Noon, Boot:</b> Move your dude to the town square. If they have a Horse, unboot them.');
+        $this->Text = clienttranslate('<p>If it is Sundown and there has not been a shootout this turn, each player\'s influence total at each location is limited to 5.</p>
+<p><b>Noon, Boot:</b> Move your dude to the town square. If they have a Horse, unboot them.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Mirco Paganessi';

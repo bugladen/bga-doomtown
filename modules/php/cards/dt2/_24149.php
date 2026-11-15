@@ -31,8 +31,8 @@ class _24149 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 149;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('You may attach this card to your dude in a posse <i>(paying all costs)</i> as a Shootout play <i>(even to a booted dude, or at a location you don\'t control.)</i>
-This dude is a stud. If there is an unbooted non-Melee Weapon in the opposing posse, Bowie Knife provides no bullet bonus and does not make this dude a stud.');
+        $this->Text = clienttranslate('<p>You may attach this card to your dude in a posse <i>(paying all costs)</i> as a Shootout play <i>(even to a booted dude, or at a location you don\'t control.)</i></p>
+<p>This dude is a stud. If there is an unbooted non-Melee Weapon in the opposing posse, Bowie Knife provides no bullet bonus and does not make this dude a stud.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Melee'),

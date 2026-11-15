@@ -31,9 +31,9 @@ class _24209 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 209;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('Your outfit is considered a Holy Ground while casting this spell.
-<b>Noon Spirit 5, Boot:</b> Move this dude to a Holy Ground or a location adjacent to one.
-<b>Shootout Spirit 7, Boot:</b> This dude joins your posse at a Holy Ground or a location adjacent to one. This dude becomes a stud.');
+        $this->Text = clienttranslate('<p>Your outfit is considered a Holy Ground while casting this spell.</p>
+<p><b>Noon Spirit 5, Boot:</b> Move this dude to a Holy Ground or a location adjacent to one.</p>
+<p><b>Shootout Spirit 7, Boot:</b> This dude joins your posse at a Holy Ground or a location adjacent to one. This dude becomes a stud.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Spirit'),

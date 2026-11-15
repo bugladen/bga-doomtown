@@ -31,9 +31,9 @@ class _24190 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 190;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon Hex 6, Boot:</b> Look at a random card in an opponent\'s hand.
-<b>Noon Hex 9, Boot:</b> Look at two random cards in an opponent\'s hand.
-<b>Noon Hex 12, Boot:</b> Look at three random cards in an opponent\'s hand.');
+        $this->Text = clienttranslate('<p><b>Noon Hex 6, Boot:</b> Look at a random card in an opponent\'s hand.</p>
+<p><b>Noon Hex 9, Boot:</b> Look at two random cards in an opponent\'s hand.</p>
+<p><b>Noon Hex 12, Boot:</b> Look at three random cards in an opponent\'s hand.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Hex'),

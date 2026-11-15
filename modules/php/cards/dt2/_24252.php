@@ -31,8 +31,8 @@ class _24252 extends Action
         $this->CycleNumber = 14;
         $this->Number = 252;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Resolution:</b> Lower a player\'s hand rank by 1.
-<b>Cheatin\' Resolution:</b> Lower a player\'s hand rank by 4.');
+        $this->Text = clienttranslate('<p><b>Resolution:</b> Lower a player\'s hand rank by 1.</p>
+<p><b>Cheatin\' Resolution:</b> Lower a player\'s hand rank by 4.</p>');
         $this->Flavor = clienttranslate('"I\'m sorry madame, would you mind explaining the rules of this game to me again?" - Pancho Castillo');
         $this->Keywords = [];
         $this->Illustrator = 'Riccardo Rullo';

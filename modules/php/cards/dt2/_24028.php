@@ -31,8 +31,8 @@ class _24028 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 28;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While Jen has a Horse, she gets +1 Influence.
-While Jen has a Gadget, she gets +2 Bullets.');
+        $this->Text = clienttranslate('<p>While Jen has a Horse, she gets +1 Influence.</p>
+<p>While Jen has a Gadget, she gets +2 Bullets.</p>');
         $this->Flavor = clienttranslate('"The fight against Stone feels neverending"');
         $this->Keywords = [
             clienttranslate('Mad Scientist 0'),

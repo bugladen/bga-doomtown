@@ -31,8 +31,8 @@ class _24008 extends Outfit
         $this->CycleNumber = 14;
         $this->Number = 8;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If you have the most or are tied for the most influence in town square at Nightfall, draw a card.
-<b>Noon, Boot:</b> Boot your dude to boot an opposing dude with less influence at the same location.');
+        $this->Text = clienttranslate('<p>If you have the most or are tied for the most influence in town square at Nightfall, draw a card.</p>
+<p><b>Noon, Boot:</b> Boot your dude to boot an opposing dude with less influence at the same location.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Monztre Ink Studio';

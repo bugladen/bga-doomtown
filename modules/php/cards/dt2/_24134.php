@@ -31,8 +31,8 @@ class _24134 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 134;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This deed enters play booted.
-<b>Controller Noon, Boot:</b> Target another player\'s dude. That dude\'s owner either pays their upkeep or discards them. Reduce their upkeep to 0 until after the next Upkeep.');
+        $this->Text = clienttranslate('<p>This deed enters play booted.</p>
+<p><b>Controller Noon, Boot:</b> Target another player\'s dude. That dude\'s owner either pays their upkeep or discards them. Reduce their upkeep to 0 until after the next Upkeep.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Private'),

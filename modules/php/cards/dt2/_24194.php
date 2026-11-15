@@ -31,8 +31,8 @@ class _24194 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 194;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon Miracle 5, Boot:</b> Transfer one bounty from a dude at a nearby location to your stash.
-<b>Noon Miracle 6, Boot:</b> Give a dude at this location one bounty. You may boot this dude to target a dude in an adjacent location instead.');
+        $this->Text = clienttranslate('<p><b>Noon Miracle 5, Boot:</b> Transfer one bounty from a dude at a nearby location to your stash.</p>
+<p><b>Noon Miracle 6, Boot:</b> Give a dude at this location one bounty. You may boot this dude to target a dude in an adjacent location instead.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Miracle'),

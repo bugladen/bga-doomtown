@@ -31,8 +31,8 @@ class _24124 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 124;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('When a shootout starts, boot this deed.
-While unbooted, increase the cost of each other player\'s deeds by 1 for every four deeds that player owns (round down).');
+        $this->Text = clienttranslate('<p>When a shootout starts, boot this deed.</p>
+<p>While unbooted, increase the cost of each other player\'s deeds by 1 for every four deeds that player owns (round down).</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Public'),

@@ -31,8 +31,8 @@ class _24122 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 122;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If another Ranch is in play, this deed gets +1 control points.
-Dudes at this deed get +3 value.');
+        $this->Text = clienttranslate('<p>If another Ranch is in play, this deed gets +1 control points.</p>
+<p>Dudes at this deed get +3 value.</p>');
         $this->Flavor = clienttranslate('"I\'ll say one thing for Tombstone: at least I felt safe eating steak again." -Xiong "Wendy" Cheng');
         $this->Keywords = [
             clienttranslate('Private'),

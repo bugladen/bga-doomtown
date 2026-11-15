@@ -31,8 +31,8 @@ class _24142 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 142;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Owner React, Boot:</b> After a dude moves to this location, boot them.
-<b>Controller Noon, Boot:</b> Put a non-dude card from your Boot Hill into your discard pile.');
+        $this->Text = clienttranslate('<p><b>Owner React, Boot:</b> After a dude moves to this location, boot them.</p>
+<p><b>Controller Noon, Boot:</b> Put a non-dude card from your Boot Hill into your discard pile.</p>');
         $this->Flavor = clienttranslate('"The Caretaker is maintaining it until I return." -Nicodemus Whateley');
         $this->Keywords = [
             clienttranslate('Private'),

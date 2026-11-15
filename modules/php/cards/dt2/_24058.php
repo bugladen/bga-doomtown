@@ -31,8 +31,8 @@ class _24058 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 58;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('Enapay gets +2 influence during High Noon.
-<b>Noon, Boot:</b> Another dude at this location gets +1 influence.');
+        $this->Text = clienttranslate('<p>Enapay gets +2 influence during High Noon.</p>
+<p><b>Noon, Boot:</b> Another dude at this location gets +1 influence.</p>');
         $this->Flavor = clienttranslate('"Rise and defend Deadwood, my brother."');
         $this->Keywords = [
             clienttranslate('Shaman 1'),

@@ -31,8 +31,8 @@ class _24064 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 64;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If you are <img src="/web/bundles/dtdbbuilder/images/1stpeoples-20.png" title="First Peoples">, reduce the cost to play Eagle Woman by the influence of one of your dudes, and she may enter play at that dude\'s location.
-Your shamans gain, "<b>Noon/Shootout:</b> Boot a Spirit at this location to move Eagle Woman here. If this is a shootout, she joins your posse. You may boot a dude at this location."');
+        $this->Text = clienttranslate('<p>If you are <img src="/web/bundles/dtdbbuilder/images/1stpeoples-20.png" title="First Peoples">, reduce the cost to play Eagle Woman by the influence of one of your dudes, and she may enter play at that dude\'s location.</p>
+<p>Your shamans gain, "<b>Noon/Shootout:</b> Boot a Spirit at this location to move Eagle Woman here. If this is a shootout, she joins your posse. You may boot a dude at this location."</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Shaman 2'),

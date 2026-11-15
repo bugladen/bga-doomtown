@@ -31,8 +31,8 @@ class _24176 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 176;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This dude is a stud. This card cannot be traded, and is not affected by other players\' card effects.
-<b> Noon, Boot, Pull:</b> If the pull is ♣, discard this goods. Otherwise, attach it to another of your dudes at this location.');
+        $this->Text = clienttranslate('<p>This dude is a stud. This card cannot be traded, and is not affected by other players\' card effects.</p>
+<p><b> Noon, Boot, Pull:</b> If the pull is ♣, discard this goods. Otherwise, attach it to another of your dudes at this location.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Gadget 9'),

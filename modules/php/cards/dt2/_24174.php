@@ -31,8 +31,8 @@ class _24174 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 174;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('If there is an unbooted non-Melee Weapon in the opposing posse, Rapier provides +0 bullets.
-This dude gets +1 value.');
+        $this->Text = clienttranslate('<p>If there is an unbooted non-Melee Weapon in the opposing posse, Rapier provides +0 bullets.</p>
+<p>This dude gets +1 value.</p>');
         $this->Flavor = clienttranslate('"An elegant tool from a more civilized age." -Alexander Sequoia');
         $this->Keywords = [
             clienttranslate('Weapon'),

@@ -31,9 +31,9 @@ class _24167 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 167;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon Repeat, Pay 1 Ghost Rock:</b> Move this dude to an adjacent location.
-<b>Noon Repeat, Pay 2 Ghost Rock:</b> Move this dude.
-<b>React, Boot:</b> Prevent this dude from booting when they join a posse <i>(this does not let a booted dude join a posse).</i>');
+        $this->Text = clienttranslate('<p><b>Noon Repeat, Pay 1 Ghost Rock:</b> Move this dude to an adjacent location.</p>
+<p><b>Noon Repeat, Pay 2 Ghost Rock:</b> Move this dude.</p>
+<p><b>React, Boot:</b> Prevent this dude from booting when they join a posse <i>(this does not let a booted dude join a posse).</i></p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Horse'),

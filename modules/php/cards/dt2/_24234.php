@@ -31,8 +31,8 @@ class _24234 extends Action
         $this->CycleNumber = 14;
         $this->Number = 234;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Resolution:</b> Choose a card in your draw hand with no duplicate value in that hand. Change the card to the suit of your choice.
-<b>Cheatin\' Resolution:</b> Change one or two cards in your draw hand to the suit and value of your choice. Their new values cannot match another value in that hand. For the rest of the shootout, while your hand contains a legal flush or straight, you have +2 hand rank.');
+        $this->Text = clienttranslate('<p><b>Resolution:</b> Choose a card in your draw hand with no duplicate value in that hand. Change the card to the suit of your choice.</p>
+<p><b>Cheatin\' Resolution:</b> Change one or two cards in your draw hand to the suit and value of your choice. Their new values cannot match another value in that hand. For the rest of the shootout, while your hand contains a legal flush or straight, you have +2 hand rank.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Riccardo Rullo';

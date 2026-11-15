@@ -31,8 +31,8 @@ class _24037 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 37;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('You can include POST-A-TRON in your starting gang.If you do, you must boot a Mad Scientist, who make a skill check of difficulty 6. If you fail, or cannot make, the skill check, discard POST-A-TRON.
-<b>Noon, Boot:</b> if POST-A-TRON is at the town square, gain 3 ghost rock.');
+        $this->Text = clienttranslate('<p>You can include POST-A-TRON in your starting gang.If you do, you must boot a Mad Scientist, who make a skill check of difficulty 6. If you fail, or cannot make, the skill check, discard POST-A-TRON.</p>
+<p><b>Noon, Boot:</b> if POST-A-TRON is at the town square, gain 3 ghost rock.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Gadget 6'),

@@ -31,9 +31,9 @@ class _24129 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 129;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('During shootouts, the controller can use ghost rock on this deed to pay for action cards and Gadget abilities.
-<b>Controller React, Boot:</b> Before making a play, move all ghost rock <i>(not bounty)</i> from a card you control to this deed.
-<b>Controller Noon, Boot:</b> Place 1 ghost rock on this deed.');
+        $this->Text = clienttranslate('<p>During shootouts, the controller can use ghost rock on this deed to pay for action cards and Gadget abilities.</p>
+<p><b>Controller React, Boot:</b> Before making a play, move all ghost rock <i>(not bounty)</i> from a card you control to this deed.</p>
+<p><b>Controller Noon, Boot:</b> Place 1 ghost rock on this deed.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Private'),

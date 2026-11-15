@@ -31,9 +31,9 @@ class _24258 extends Joker
         $this->CycleNumber = 14;
         $this->Number = 258;
         $this->Quantity = 1;
-        $this->Text = clienttranslate('This card is only used for draw hands and pulls.
-
-You choose its suit and value. Ace the joker after use.');
+        $this->Text = clienttranslate('<p>This card is only used for draw hands and pulls.</p>
+<p></p>
+<p>You choose its suit and value. Ace the joker after use.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Bryon Wackwitz';

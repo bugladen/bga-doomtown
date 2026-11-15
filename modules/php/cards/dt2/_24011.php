@@ -31,8 +31,8 @@ class _24011 extends Outfit
         $this->CycleNumber = 14;
         $this->Number = 11;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('Your dudes with 4 or more bounty are worth +1 control points while in the town square.
-<b>Noon, Boot:</b> Boot your dude at a location you do not own. If the location is Public, give them 2 bounty and gain 1 ghost rock. If the location is Private, give them 1 bounty and gain 2 ghost rock.');
+        $this->Text = clienttranslate('<p>Your dudes with 4 or more bounty are worth +1 control points while in the town square.</p>
+<p><b>Noon, Boot:</b> Boot your dude at a location you do not own. If the location is Public, give them 2 bounty and gain 1 ghost rock. If the location is Private, give them 1 bounty and gain 2 ghost rock.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Ron Spencer';

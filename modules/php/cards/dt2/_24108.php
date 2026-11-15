@@ -31,8 +31,8 @@ class _24108 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 108;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Controller Noon, Boot:</b> Add a permanent control point to this deed.
-<b>Controller Noon, Boot:</b> Remove all control points from this deed.');
+        $this->Text = clienttranslate('<p><b>Controller Noon, Boot:</b> Add a permanent control point to this deed.</p>
+<p><b>Controller Noon, Boot:</b> Remove all control points from this deed.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Public'),

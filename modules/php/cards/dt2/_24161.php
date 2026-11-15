@@ -31,8 +31,8 @@ class _24161 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 161;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('This dude can attach two Weapons. If this dude is not a Gadget, both Weapons must be Melee. While this dude has two Weapons attached, they are a stud.
-<b>Shootout, Boot:</b> Boot an opposing dude and one of their attached cards.');
+        $this->Text = clienttranslate('<p>This dude can attach two Weapons. If this dude is not a Gadget, both Weapons must be Melee. While this dude has two Weapons attached, they are a stud.</p>
+<p><b>Shootout, Boot:</b> Boot an opposing dude and one of their attached cards.</p>');
         $this->Flavor = clienttranslate('"Now THAT packs a wallop!"');
         $this->Keywords = [
             clienttranslate('Melee'),

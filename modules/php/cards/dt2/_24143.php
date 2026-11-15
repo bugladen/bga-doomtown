@@ -31,8 +31,8 @@ class _24143 extends Goods
         $this->CycleNumber = 14;
         $this->Number = 143;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While at a Saloon, this dude gets +3 value and +1 influence.
-<b>Shootout, Boot:</b> Discard three cards to draw four cards.');
+        $this->Text = clienttranslate('<p>While at a Saloon, this dude gets +3 value and +1 influence.</p>
+<p><b>Shootout, Boot:</b> Discard three cards to draw four cards.</p>');
         $this->Flavor = clienttranslate('"The amount of that stuff Mr. Outang knocks back would kill a man." -Stevie Lyndon');
         $this->Keywords = [
             clienttranslate('Attire'),

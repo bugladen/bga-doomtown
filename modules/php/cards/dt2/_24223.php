@@ -31,8 +31,8 @@ class _24223 extends Action
         $this->CycleNumber = 14;
         $this->Number = 223;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon:</b> Give a wanted dude +1 bullets and +1 influence until Noon next turn.
-<b>Noon, Pay 1 Ghost Rock:</b> Give a dude 1 bounty to unboot them.');
+        $this->Text = clienttranslate('<p><b>Noon:</b> Give a wanted dude +1 bullets and +1 influence until Noon next turn.</p>
+<p><b>Noon, Pay 1 Ghost Rock:</b> Give a dude 1 bounty to unboot them.</p>');
         $this->Flavor = clienttranslate('"Come at me, mutton-puncher!"');
         $this->Keywords = [];
         $this->Illustrator = 'Sam Wood';

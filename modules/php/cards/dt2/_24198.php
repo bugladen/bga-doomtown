@@ -31,8 +31,8 @@ class _24198 extends Spell
         $this->CycleNumber = 14;
         $this->Number = 198;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>Noon Miracle 6, Boot:</b> Move your other dude to this Blessed\'s location <i>(from any location, without booting.)</i>
-<b>Shootout Miracle 7, Boot:</b> One of your dudes joins this dude\'s posse <i>(moving if necessary)</i>. Unboot that dude.');
+        $this->Text = clienttranslate('<p><b>Noon Miracle 6, Boot:</b> Move your other dude to this Blessed\'s location <i>(from any location, without booting.)</i></p>
+<p><b>Shootout Miracle 7, Boot:</b> One of your dudes joins this dude\'s posse <i>(moving if necessary)</i>. Unboot that dude.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Miracle'),

@@ -31,8 +31,8 @@ class _24139 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 139;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('The number of cards you can discard during Nightfall is reduced by one.
-<b>Controller React:</b> After you refill your hand during Nightfall, draw a card.');
+        $this->Text = clienttranslate('<p>The number of cards you can discard during Nightfall is reduced by one.</p>
+<p><b>Controller React:</b> After you refill your hand during Nightfall, draw a card.</p>');
         $this->Flavor = '';
         $this->Keywords = [
             clienttranslate('Private'),

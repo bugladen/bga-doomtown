@@ -31,8 +31,8 @@ class _24001 extends Outfit
         $this->CycleNumber = 14;
         $this->Number = 1;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('While you have equal or less ghost rock than each other player, you may discard an extra card at Nightfall.
-<b>Noon, Pay 2 Ghost Rock, Boot:</b>Unboot your dude.');
+        $this->Text = clienttranslate('<p>While you have equal or less ghost rock than each other player, you may discard an extra card at Nightfall.</p>
+<p><b>Noon, Pay 2 Ghost Rock, Boot:</b>Unboot your dude.</p>');
         $this->Flavor = '';
         $this->Keywords = [];
         $this->Illustrator = 'Sabrina Pugnale';
