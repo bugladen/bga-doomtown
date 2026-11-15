@@ -13,27 +13,16 @@
  *
  */
 
-export class Game {
-    /** DoomtownDB card scans — filename only lives on the card object (`image`). */
-    static CARD_IMAGE_URL = 'https://dtdb.co/images/cards/en/';
+import { Tippy } from './Tippy.js';
+import { Utilities } from './Utilities.js';
 
+export class Game extends Utilities {
     constructor(bga) {
+        super();
         this.bga = bga;
-    }
-
-    /**
-     * @param {string|null|undefined} image filename from card.image (e.g. 24009.jpg)
-     * @returns {string}
-     */
-    getCardImageUrl(image) {
-        if (!image) {
-            return '';
-        }
-        // Local theme assets (img/...) keep g_gamethemeurl; everything else is DTDB.
-        if (String(image).startsWith('img/')) {
-            return (typeof g_gamethemeurl !== 'undefined' ? g_gamethemeurl : '') + image;
-        }
-        return Game.CARD_IMAGE_URL + image;
+        this.tippy = new Tippy();
+        /** @type {Object.<string|number, object>} */
+        this.cardProperties = {};
     }
 
     /**
@@ -63,6 +52,7 @@ export class Game {
 
         document.getElementById('deck-picker-title').textContent = _('Choose your starter deck');
 
+        this.tippy.init();
         this.setupStreets(gamedatas);
         this.setupOutfitCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
@@ -107,21 +97,6 @@ export class Game {
     }
 
     /**
-     * Current player last (closest to hand); otherwise table seat order.
-     *
-     * @param {object} gamedatas
-     * @returns {string[]}
-     */
-    getStreetPlayerOrder(gamedatas) {
-        const ids = (gamedatas.playerorder || Object.keys(gamedatas.players)).map(String);
-        const currentId = String(this.bga.players.getCurrentPlayerId());
-        if (!ids.includes(currentId) || this.bga.players.isCurrentPlayerSpectator()) {
-            return ids;
-        }
-        return [...ids.filter((id) => id !== currentId), currentId];
-    }
-
-    /**
      * Place outfits already at home (page refresh after BUILD_TABLE).
      *
      * @param {object} gamedatas
@@ -132,71 +107,6 @@ export class Game {
                 this.placeOutfitOnStreet(card);
             }
         });
-    }
-
-    /**
-     * @param {object} card
-     */
-    placeOutfitOnStreet(card) {
-        const playerId = card.ownerId || card.controllerId;
-        if (!playerId) {
-            return;
-        }
-
-        const home = document.getElementById('street-home-' + playerId);
-        if (!home) {
-            return;
-        }
-
-        const existing = document.getElementById('card-' + card.id);
-        if (existing) {
-            existing.remove();
-        }
-
-        home.insertAdjacentHTML('beforeend', this.createCardHtml(card));
-    }
-
-    /**
-     * In-play card face. Art URL = common root + card.image filename.
-     *
-     * @param {object} card
-     * @returns {string}
-     */
-    createCardHtml(card) {
-        const title = _(card.title || '');
-        const gang = card.gang ? _(card.gang) : '';
-        const imageUrl = this.getCardImageUrl(card.image);
-        const faceStyle = imageUrl ? ` style="background-image:url('${imageUrl}')"` : '';
-        const gangClass = card.gangCode ? ' dt-card-gang-' + card.gangCode : '';
-
-        return `<div id="card-${card.id}" class="dt-card dt-card-${card.type || 'unknown'}${gangClass}" data-card-id="${card.id}" data-code="${card.code || ''}" title="${this.escapeAttr(title)}">
-            <div class="dt-card-face"${faceStyle}>
-                <div class="dt-card-fallback">
-                    <span class="dt-card-fallback-gang">${this.escapeHtml(gang)}</span>
-                    <span class="dt-card-fallback-title">${this.escapeHtml(title)}</span>
-                </div>
-            </div>
-        </div>`;
-    }
-
-    /**
-     * @param {string} text
-     * @returns {string}
-     */
-    escapeHtml(text) {
-        return String(text)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    /**
-     * @param {string} text
-     * @returns {string}
-     */
-    escapeAttr(text) {
-        return this.escapeHtml(text).replace(/'/g, '&#39;');
     }
 
     /**
@@ -223,47 +133,6 @@ export class Game {
             );
         }
         this.updateDealerChip(gamedatas.dealer);
-    }
-
-    /**
-     * @param {number|string} playerId
-     * @param {number} control
-     * @param {number} influence
-     */
-    updateControlInfluence(playerId, control, influence) {
-        const controlEl = document.getElementById('control-' + playerId);
-        const influenceEl = document.getElementById('influence-' + playerId);
-        if (controlEl) {
-            controlEl.textContent = String(control);
-        }
-        if (influenceEl) {
-            influenceEl.textContent = String(influence);
-        }
-        if (this.gamedatas.players[playerId]) {
-            this.gamedatas.players[playerId].control = control;
-            this.gamedatas.players[playerId].influence = influence;
-        }
-    }
-
-    /**
-     * Show dealer.png on the current Dealer's player panel; hide elsewhere.
-     *
-     * @param {number|string|null|undefined} dealerId
-     */
-    updateDealerChip(dealerId) {
-        document.querySelectorAll('.dealer-chip').forEach((el) => {
-            el.classList.add('dealer-chip-hidden');
-        });
-
-        const id = Number(dealerId);
-        if (!id) {
-            return;
-        }
-
-        const chip = document.getElementById('dealer-chip-' + id);
-        if (chip) {
-            chip.classList.remove('dealer-chip-hidden');
-        }
     }
 
     ///////////////////////////////////////////////////
@@ -323,34 +192,7 @@ export class Game {
     }
 
     ///////////////////////////////////////////////////
-    //// Utility methods
-
-    /**
-     * @param {string} gang
-     * @returns {string}
-     */
-    gangCssClass(gang) {
-        const slug = String(gang || '')
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '');
-        return 'deck-' + slug;
-    }
-
-    /**
-     * @param {string} gang
-     * @returns {string}
-     */
-    gangFlavor(gang) {
-        switch (gang) {
-            case 'Law Dogs':
-                return _('Badge, grit, and a loaded scattergun');
-            case 'Outlaws':
-                return _('Dust, blood, and stolen ghost rock');
-            default:
-                return '';
-        }
-    }
+    //// Deck picker
 
     /**
      * @param {object} args

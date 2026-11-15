@@ -15,6 +15,9 @@
 
 /* Note: you must not use any @import directive */
 
+/* Tippy.js Base CSS (v6.3.7) */
+.tippy-box[data-animation=fade][data-state=hidden]{opacity:0}[data-tippy-root]{max-width:calc(100vw - 10px)}.tippy-box{position:relative;background-color:#333;color:#fff;border-radius:4px;font-size:14px;line-height:1.4;white-space:normal;outline:0;transition-property:transform,visibility,opacity}.tippy-box[data-placement^=top]>.tippy-arrow{bottom:0}.tippy-box[data-placement^=top]>.tippy-arrow:before{bottom:-7px;left:0;border-width:8px 8px 0;border-top-color:initial;transform-origin:center top}.tippy-box[data-placement^=bottom]>.tippy-arrow{top:0}.tippy-box[data-placement^=bottom]>.tippy-arrow:before{top:-7px;left:0;border-width:0 8px 8px;border-bottom-color:initial;transform-origin:center bottom}.tippy-box[data-placement^=left]>.tippy-arrow{right:0}.tippy-box[data-placement^=left]>.tippy-arrow:before{border-width:8px 0 8px 8px;border-left-color:initial;right:-7px;transform-origin:center left}.tippy-box[data-placement^=right]>.tippy-arrow{left:0}.tippy-box[data-placement^=right]>.tippy-arrow:before{left:-7px;border-width:8px 8px 8px 0;border-right-color:initial;transform-origin:center right}.tippy-box[data-inertia][data-state=visible]{transition-timing-function:cubic-bezier(.54,1.5,.38,1.11)}.tippy-arrow{width:16px;height:16px;color:#333}.tippy-arrow:before{content:"";position:absolute;border-color:transparent;border-style:solid}.tippy-content{position:relative;padding:5px 9px;z-index:1}
+
 :root {
     --sand-deep: #b89563;
     --sand-mid: #d2b48c;
@@ -248,6 +251,87 @@
     border-color: var(--badge-brass);
 }
 
+/********* Tippy card hover (theme: dt) *********/
+
+.dt-basic-tooltip {
+    max-width: 500px;
+    font-size: 10pt;
+}
+
+.dt-card-tooltip-img {
+    /* Intrinsic DTDB scan size (typically 300×420) — do not upscale */
+    width: auto;
+    height: auto;
+    max-width: none;
+    display: block;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.tippy-box[data-theme~='dt'] {
+    background-color: var(--leather-dark);
+    border: 2px solid var(--badge-brass);
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(58, 36, 20, 0.55);
+    box-sizing: border-box;
+}
+
+.tippy-box[data-theme~='dt'][data-placement^='top'] > .tippy-arrow::before {
+    border-top-color: var(--badge-brass);
+}
+
+.tippy-box[data-theme~='dt'][data-placement^='bottom'] > .tippy-arrow::before {
+    border-bottom-color: var(--badge-brass);
+}
+
+.tippy-box[data-theme~='dt'][data-placement^='left'] > .tippy-arrow::before {
+    border-left-color: var(--badge-brass);
+}
+
+.tippy-box[data-theme~='dt'][data-placement^='right'] > .tippy-arrow::before {
+    border-right-color: var(--badge-brass);
+}
+
+.tippy-box[data-theme~='dt'] .tippy-content {
+    padding: 8px 12px;
+    color: var(--sand-pale);
+}
+
+.tippy-box[data-theme~='dt'] .dt-basic-tooltip {
+    max-width: min(500px, calc(100vw - 24px));
+    font-size: 10pt;
+    line-height: 1.4;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+}
+
+/* Image left, properties table right */
+.tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image .dt-card-tooltip-img {
+    width: auto;
+    height: auto;
+    max-width: none;
+    flex: 0 0 auto;
+    border-radius: 4px;
+}
+
+.tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image .dt-basic-tooltip {
+    width: 300px;
+    max-width: min(300px, 100%);
+    flex: 1 1 300px;
+    min-width: 0;
+    margin-top: 0;
+}
+
 /********* Deck picker *********/
 
 .deck-picker {
@@ -414,5 +498,25 @@
     .dt-card {
         width: 84px;
         height: 118px;
+    }
+
+    .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {
+        flex-direction: column;
+        max-width: min(320px, calc(100vw - 24px));
+    }
+
+    .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image .dt-card-tooltip-img {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        align-self: center;
+        flex: none;
+    }
+
+    .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image .dt-basic-tooltip {
+        width: 100%;
+        max-width: 100%;
+        flex: none;
+        font-size: 8pt;
     }
 }
