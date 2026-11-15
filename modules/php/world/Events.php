@@ -20,4 +20,7 @@ class Events
     // Game-flow (required by World::runEvents)
     public const Transition = 'EventTransition';
     public const ChangeActivePlayer = 'EventChangeActivePlayer';
+
+    // Table setup
+    public const TableSetup = 'EventTableSetup';
 }

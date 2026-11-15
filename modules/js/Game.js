@@ -36,35 +36,14 @@ export class Game {
 
                 <div id="deck-picker" class="deck-picker" style="display: none;">
                     <div class="deck-picker-title" id="deck-picker-title"></div>
-                    <div class="deck-picker-buttons">
-                        <button type="button" id="outfit-law_dogs" class="outfit-button outfit-law-dogs" data-outfit="law_dogs">
-                            <span class="outfit-button-name"></span>
-                            <span class="outfit-button-flavor">Badge, grit, and a loaded scattergun</span>
-                        </button>
-                        <button type="button" id="outfit-outlaws" class="outfit-button outfit-outlaws" data-outfit="outlaws">
-                            <span class="outfit-button-name"></span>
-                            <span class="outfit-button-flavor">Dust, blood, and stolen ghost rock</span>
-                        </button>
-                    </div>
+                    <div class="deck-picker-buttons" id="deck-picker-buttons"></div>
                 </div>
 
                 <div id="player-streets" class="player-streets"></div>
             </div>`
         );
 
-        const lawDogsBtn = document.getElementById('outfit-law_dogs');
-        const outlawsBtn = document.getElementById('outfit-outlaws');
-
-        if (lawDogsBtn) {
-            lawDogsBtn.querySelector('.outfit-button-name').textContent = _('Law Dogs');
-            lawDogsBtn.addEventListener('click', () => this.onChooseOutfit('law_dogs'));
-        }
-        if (outlawsBtn) {
-            outlawsBtn.querySelector('.outfit-button-name').textContent = _('Outlaws');
-            outlawsBtn.addEventListener('click', () => this.onChooseOutfit('outlaws'));
-        }
-
-        document.getElementById('deck-picker-title').textContent = _('Choose your outfit');
+        document.getElementById('deck-picker-title').textContent = _('Choose your starter deck');
 
         this.setupNotifications();
         console.log('Ending game setup');
@@ -101,6 +80,9 @@ export class Game {
     }
 
     /**
+     * Multi-active clients often only get this after another player acts — rebuild
+     * picker availability here (same pattern as 7s5s pickDecks).
+     *
      * @param {string} stateName
      * @param {object | null} args
      */
@@ -113,10 +95,10 @@ export class Game {
 
         switch (stateName) {
             case 'deckPicker':
-                this.refreshOutfitButtons(args || {});
-                (args?.availableOutfits || []).forEach((outfit) => {
-                    this.bga.statusBar.addActionButton(_(outfit.name), () => this.onChooseOutfit(outfit.id), {
-                        id: 'actChooseOutfit-' + outfit.id + '-btn',
+                this.showDeckPicker(args || {});
+                (args?.availableDecks || []).forEach((deck) => {
+                    this.bga.statusBar.addActionButton(_(deck.gang), () => this.onPickDeck(deck.id), {
+                        id: 'actPickDeck-' + deck.id + '-btn',
                     });
                 });
                 break;
@@ -127,6 +109,33 @@ export class Game {
     //// Utility methods
 
     /**
+     * @param {string} gang
+     * @returns {string}
+     */
+    gangCssClass(gang) {
+        const slug = String(gang || '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+        return 'deck-' + slug;
+    }
+
+    /**
+     * @param {string} gang
+     * @returns {string}
+     */
+    gangFlavor(gang) {
+        switch (gang) {
+            case 'Law Dogs':
+                return _('Badge, grit, and a loaded scattergun');
+            case 'Outlaws':
+                return _('Dust, blood, and stolen ghost rock');
+            default:
+                return '';
+        }
+    }
+
+    /**
      * @param {object} args
      */
     showDeckPicker(args) {
@@ -134,7 +143,7 @@ export class Game {
         if (panel) {
             panel.style.display = 'block';
         }
-        this.refreshOutfitButtons(args);
+        this.renderDeckButtons(args);
     }
 
     hideDeckPicker() {
@@ -147,17 +156,35 @@ export class Game {
     /**
      * @param {object} args
      */
-    refreshOutfitButtons(args) {
-        const availableIds = (args.availableOutfits || []).map((o) => o.id);
+    renderDeckButtons(args) {
+        const container = document.getElementById('deck-picker-buttons');
+        if (!container) {
+            return;
+        }
+
+        const catalog = this.gamedatas.starterDecks || [];
+        const availableIds = (args.availableDecks || []).map((d) => d.id);
         const isActive = this.bga.players.isCurrentPlayerActive();
 
-        ['law_dogs', 'outlaws'].forEach((outfitId) => {
-            const btn = document.getElementById('outfit-' + outfitId);
-            if (!btn) {
-                return;
-            }
-            const canPick = isActive && availableIds.indexOf(outfitId) !== -1;
+        container.innerHTML = '';
+
+        catalog.forEach((deck) => {
+            const canPick = isActive && availableIds.indexOf(deck.id) !== -1;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'deck-' + deck.id;
+            btn.className = 'deck-button ' + this.gangCssClass(deck.gang);
+            btn.dataset.deckId = deck.id;
             btn.disabled = !canPick;
+            btn.innerHTML =
+                '<span class="deck-button-gang"></span>' +
+                '<span class="deck-button-name"></span>' +
+                '<span class="deck-button-flavor"></span>';
+            btn.querySelector('.deck-button-gang').textContent = _(deck.gang);
+            btn.querySelector('.deck-button-name').textContent = _(deck.name);
+            btn.querySelector('.deck-button-flavor').textContent = this.gangFlavor(deck.gang);
+            btn.addEventListener('click', () => this.onPickDeck(deck.id));
+            container.appendChild(btn);
         });
     }
 
@@ -165,11 +192,13 @@ export class Game {
     //// Player's action
 
     /**
-     * @param {string} outfitId
+     * @param {string} deckId
      */
-    onChooseOutfit(outfitId) {
-        this.bga.actions.performAction('actChooseOutfit', {
-            outfitId: outfitId,
+    onPickDeck(deckId) {
+        this.bga.actions.performAction('actPickDeck', {
+            deck_type: 'starter',
+            deck_id: deckId,
+            deck_json: '',
         });
     }
 
@@ -184,16 +213,40 @@ export class Game {
     /**
      * @param {object} args
      */
-    notif_outfitChosen(args) {
-        console.log('notif_outfitChosen', args);
+    notif_deckChosen(args) {
+        console.log('notif_deckChosen', args);
 
         if (this.gamedatas.players[args.player_id]) {
-            this.gamedatas.players[args.player_id].outfit = args.outfit_id;
+            this.gamedatas.players[args.player_id].outfit = args.outfit;
+            this.gamedatas.players[args.player_id].deck_id = args.deck_id;
+            this.gamedatas.players[args.player_id].gang = args.gang;
         }
 
-        const btn = document.getElementById('outfit-' + args.outfit_id);
+        const btn = document.getElementById('deck-' + args.deck_id);
         if (btn) {
             btn.disabled = true;
+        }
+    }
+
+    /**
+     * Outfit placed at home during BUILD_TABLE.
+     *
+     * @param {object} args
+     */
+    notif_playOutfit(args) {
+        console.log('notif_playOutfit', args);
+
+        if (this.gamedatas.players[args.player_id]) {
+            this.gamedatas.players[args.player_id].ghost_rock = args.ghost_rock;
+            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
+            this.gamedatas.players[args.player_id].gang = args.gang;
+        }
+
+        if (args.outfit) {
+            if (!this.gamedatas.homeCards) {
+                this.gamedatas.homeCards = [];
+            }
+            this.gamedatas.homeCards.push(args.outfit);
         }
     }
 }

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\world\events\Event;
 
 abstract class Card
@@ -24,6 +25,7 @@ abstract class Card
     // --- Runtime instance ---
     public int $Id = 0;
     public string $Location = '';
+    public int $OwnerId = 0;
     public int $ControllerId = 0;
     public bool $IsUpdated = false;
 
@@ -73,5 +75,31 @@ abstract class Card
     /** React to a draining event; default is a no-op. */
     public function handleEvent(Event $event): void
     {
+    }
+
+    /**
+     * Client-facing card payload (setup notifs, getAllDatas, tooltips).
+     *
+     * @return array<string, mixed>
+     */
+    public function getPropertyArray(Game $game): array
+    {
+        return [
+            'id' => $this->Id,
+            'code' => $this->Code,
+            'title' => $this->Title,
+            'type' => $this->TypeCode,
+            'gang' => $this->Gang,
+            'gangCode' => $this->GangCode,
+            'location' => $this->Location,
+            'ownerId' => $this->OwnerId,
+            'controllerId' => $this->ControllerId,
+            'image' => $this->Image,
+            'text' => $this->Text,
+            'keywords' => $this->Keywords,
+            'suit' => $this->Suit,
+            'rank' => $this->Rank,
+            'cost' => $this->Cost,
+        ];
     }
 }

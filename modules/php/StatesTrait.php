@@ -20,7 +20,7 @@ namespace Bga\Games\doomtown;
 trait StatesTrait
 {
     /**
-     * Make every player active so each can pick an outfit.
+     * Make every player active so each can pick a starter deck.
      */
     public function stDeckPicker(): void
     {
@@ -28,10 +28,29 @@ trait StatesTrait
     }
 
     /**
-     * Placeholder after outfits are chosen — ends the stub table for now.
+     * BUILD_TABLE — create outfits, draw decks, and starting ghost rock.
      */
-    public function stAfterDeckPick(): void
+    public function stBuildDecks(): void
     {
+        $this->buildDecks();
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * SETUP_TABLE — queue EventTableSetup for cards with "during setup" text.
+     */
+    public function stSetupTable(): void
+    {
+        $event = EventFactory::createTableSetupEvent();
+        $this->world->queueEvent($event);
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * Event-resolution hub (setup, and later Gamblin'/Noon/shootout drains).
+     */
+    public function stRunEvents(): void
+    {
+        $this->world->runEvents();
     }
 }

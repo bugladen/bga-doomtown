@@ -20,25 +20,34 @@ namespace Bga\Games\doomtown;
 trait ArgumentsTrait
 {
     /**
-     * @return array{availableOutfits: list<array{id: string, name: string}>, takenOutfits: array<string, int>}
+     * @return array{
+     *   availableDecks: list<array{id: string, name: string, gang: string, outfit: string}>,
+     *   takenDecks: array<string, int>,
+     *   takenGangs: array<string, int>
+     * }
      */
     public function argDeckPicker(): array
     {
-        $taken = $this->getTakenOutfits();
+        $takenGangs = $this->getTakenGangs();
+        $takenDecks = $this->getTakenDecks();
         $available = [];
 
-        foreach ($this->outfits as $outfitId => $outfit) {
-            if (!isset($taken[$outfitId])) {
-                $available[] = [
-                    'id' => $outfit['id'],
-                    'name' => $outfit['name'],
-                ];
+        foreach ($this->getStarterDeckCatalog() as $deck) {
+            if (isset($takenGangs[$deck->gang])) {
+                continue;
             }
+            $available[] = [
+                'id' => $deck->id,
+                'name' => $deck->name,
+                'gang' => $deck->gang,
+                'outfit' => $deck->outfit,
+            ];
         }
 
         return [
-            'availableOutfits' => $available,
-            'takenOutfits' => $taken,
+            'availableDecks' => $available,
+            'takenDecks' => $takenDecks,
+            'takenGangs' => $takenGangs,
         ];
     }
 }

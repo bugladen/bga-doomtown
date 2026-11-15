@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\Game;
+
 abstract class Outfit extends Card
 {
     public int $Production = 0;
@@ -27,5 +29,14 @@ abstract class Outfit extends Card
 
         $this->Type = clienttranslate('Outfit');
         $this->TypeCode = 'outfit';
+    }
+
+    public function getPropertyArray(Game $game): array
+    {
+        $properties = parent::getPropertyArray($game);
+        $properties['production'] = $this->Production;
+        $properties['wealth'] = $this->Wealth;
+
+        return $properties;
     }
 }

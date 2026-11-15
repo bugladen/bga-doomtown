@@ -1,4 +1,7 @@
 <?php
+
+namespace Bga\Games\doomtown;
+
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
@@ -53,44 +56,68 @@
 $machinestates = [
 
     // The initial state. Please do not modify.
-    1 => [
+    States::GAME_SETUP => [
         "name" => "gameSetup",
         "description" => "",
         "type" => "manager",
         "action" => "stGameSetup",
-        "transitions" => ["" => 2],
+        "transitions" => ["" => States::DECK_PICKER],
     ],
 
-    // First playable state: each player picks Law Dogs or Outlaws.
-    2 => [
+    // First playable state: each player picks a starter deck (one gang per table).
+    States::DECK_PICKER => [
         "name" => "deckPicker",
-        "description" => clienttranslate('Other players must choose an outfit'),
-        "descriptionmyturn" => clienttranslate('${you} must choose an outfit'),
+        "description" => clienttranslate('Other players must choose a starter deck'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a starter deck'),
         "type" => "multipleactiveplayer",
         "action" => "stDeckPicker",
         "args" => "argDeckPicker",
         "possibleactions" => [
-            "actChooseOutfit",
+            "actPickDeck",
         ],
         "transitions" => [
-            "deckPicked" => 3,
+            "deckPicked" => States::BUILD_TABLE,
         ],
     ],
 
-    // Placeholder until Gamblin' / Upkeep / High Noon are built.
-    3 => [
-        "name" => "afterDeckPick",
-        "description" => clienttranslate('Setting up the town...'),
+    // Materialize outfits + draw decks from player.deck_source.
+    States::BUILD_TABLE => [
+        "name" => "buildTable",
+        "description" => clienttranslate('Building the town...'),
         "type" => "game",
-        "action" => "stAfterDeckPick",
+        "action" => "stBuildDecks",
         "updateGameProgression" => true,
         "transitions" => [
-            "" => 99,
+            "" => States::SETUP_TABLE,
+        ],
+    ],
+
+    // Queue EventTableSetup for "during setup" card reactions.
+    States::SETUP_TABLE => [
+        "name" => "setupTable",
+        "description" => clienttranslate('Setting up the table...'),
+        "type" => "game",
+        "action" => "stSetupTable",
+        "transitions" => [
+            "" => States::SETUP_TABLE_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from table setup (Grifters, etc. later).
+    States::SETUP_TABLE_EVENTS => [
+        "name" => "setupTableEvents",
+        "description" => clienttranslate('Resolving setup events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            // Placeholder until starting posse / Gamblin' lands.
+            "endOfEvents" => States::END_GAME,
+            "endOfGame" => States::END_GAME,
         ],
     ],
 
     // Final state. Please do not modify (and do not overload action/args methods).
-    99 => [
+    States::END_GAME => [
         "name" => "gameEnd",
         "description" => clienttranslate("End of game"),
         "type" => "manager",

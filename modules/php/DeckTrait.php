@@ -1,0 +1,185 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * DeckTrait.php
+ *
+ * Materialize decks from player.deck_source and keep Deck + serialized Card in sync.
+ *
+ */
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown;
+
+use Bga\GameFramework\SystemException;
+use Bga\Games\doomtown\cards\Card;
+use Bga\Games\doomtown\cards\Outfit;
+
+trait DeckTrait
+{
+    public function getPlayerHomeName(int $playerId): string
+    {
+        return 'Home-' . $playerId;
+    }
+
+    public function getPlayerDeckName(int $playerId): string
+    {
+        return 'Deck-' . $playerId;
+    }
+
+    public function getPlayerDiscardName(int $playerId): string
+    {
+        return 'Discard-' . $playerId;
+    }
+
+    /**
+     * Resolve a printed card code (e.g. 24012) to its PHP class.
+     */
+    public function getCardClassName(string $cardCode): string
+    {
+        $set = match (substr($cardCode, 0, 2)) {
+            '24' => 'dt2',
+            default => 'dt2',
+        };
+
+        return "\\Bga\\Games\\doomtown\\cards\\{$set}\\_{$cardCode}";
+    }
+
+    public function instantiateCard(string $cardCode, ?int $id = null): Card
+    {
+        $className = $this->getCardClassName($cardCode);
+        /** @var Card $card */
+        $card = new $className();
+        if ($id !== null) {
+            $card->Id = $id;
+        }
+
+        return $card;
+    }
+
+    public function getCardObjectFromDb(int $cardId): Card
+    {
+        $data = $this->getObjectFromDB("SELECT card_serialized FROM card WHERE card_id = {$cardId}");
+        $card = unserialize($data['card_serialized']);
+        if (!$card instanceof Card) {
+            throw new SystemException("Card {$cardId} could not be unserialized");
+        }
+
+        return $card;
+    }
+
+    public function updateCardObjectInDb(Card $card): void
+    {
+        $serialized = addslashes(serialize($card));
+        $this->DbQuery("UPDATE card SET card_serialized = '{$serialized}' WHERE card_id = {$card->Id}");
+    }
+
+    public function createCardInLocation(
+        string $cardCode,
+        string $location,
+        int $ownerId,
+        int $controllerId
+    ): Card {
+        $safeCode = addslashes($cardCode);
+        $safeLocation = addslashes($location);
+        $this->DbQuery(
+            "INSERT INTO card (card_type, card_type_arg, card_location, card_location_arg) " .
+            "VALUES ('{$safeCode}', {$controllerId}, '{$safeLocation}', {$controllerId})"
+        );
+        $id = (int) $this->DbGetLastId();
+
+        $card = $this->instantiateCard($cardCode, $id);
+        $card->OwnerId = $ownerId;
+        $card->ControllerId = $controllerId;
+        $card->Location = $location;
+        $this->updateCardObjectInDb($card);
+
+        return $card;
+    }
+
+    /**
+     * Move deck row and keep Card->Location synchronized.
+     */
+    public function moveCard(int $cardId, string $location, int $locationArg = 0, ?Card $card = null): Card
+    {
+        $this->cards->moveCard($cardId, $location, $locationArg);
+
+        if ($card === null) {
+            $card = $this->getCardObjectFromDb($cardId);
+        }
+
+        $card->Location = $location;
+        $this->updateCardObjectInDb($card);
+
+        return $card;
+    }
+
+    /**
+     * BUILD_TABLE: place each outfit at home, fill draw decks, set starting ghost rock.
+     */
+    public function buildDecks(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        foreach ($players as $playerId => $player) {
+            $playerId = (int) $playerId;
+
+            $result = $this->getObjectFromDB(
+                "SELECT deck_source FROM player WHERE player_id = {$playerId}"
+            );
+            $deck = json_decode($result['deck_source'] ?? '');
+
+            // WHY: Null here used to wedge setup after a zombie pick without deck_source.
+            if ($deck === null) {
+                throw new SystemException("Player {$playerId} has no valid deck_source during buildDecks");
+            }
+
+            $home = $this->getPlayerHomeName($playerId);
+            $outfit = $this->createCardInLocation((string) $deck->outfit, $home, $playerId, $playerId);
+            if (!$outfit instanceof Outfit) {
+                throw new SystemException("Deck outfit {$deck->outfit} is not an Outfit card");
+            }
+
+            $ghostRock = $outfit->Wealth;
+            $this->DbQuery(
+                "UPDATE player SET outfit_card_id = {$outfit->Id}, player_ghost_rock = {$ghostRock} " .
+                "WHERE player_id = {$playerId}"
+            );
+
+            $deckCount = 0;
+            foreach ($deck->deck as $entry) {
+                $deckCount += (int) $entry->count;
+            }
+
+            $this->notifyAllPlayers(
+                'playOutfit',
+                clienttranslate('${player_name} is playing <strong>${gang}</strong> with ${outfit_inject}.'),
+                [
+                    'player_name' => $player['player_name'],
+                    'gang' => $deck->gang,
+                    'outfit_inject' => $outfit->Title,
+                    'player_id' => $playerId,
+                    'player_color' => $player['player_color'],
+                    'outfit' => $outfit->getPropertyArray($this),
+                    'ghost_rock' => $ghostRock,
+                    'deckCount' => $deckCount,
+                    'i18n' => ['gang', 'outfit_inject'],
+                ]
+            );
+
+            $drawLocation = $this->getPlayerDeckName($playerId);
+            foreach ($deck->deck as $entry) {
+                $count = (int) $entry->count;
+                for ($i = 0; $i < $count; $i++) {
+                    $this->createCardInLocation((string) $entry->id, $drawLocation, $playerId, $playerId);
+                }
+            }
+            $this->cards->shuffle($drawLocation);
+        }
+    }
+}

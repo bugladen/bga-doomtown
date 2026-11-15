@@ -63,7 +63,7 @@ class World
 
     /**
      * Load cards currently relevant to event delivery into RAM.
-     * Locations / deck queries fill in as the card DB layer lands.
+     * Draw-deck cards stay out until something moves them into play / hand.
      */
     public function buildWorld(): void
     {
@@ -72,7 +72,21 @@ class World
         }
 
         $this->cards = [];
-        // TODO: load in-play / hand / discard cards from DB into $this->cards
+        $players = $this->game->loadPlayersBasicInfos();
+        $locations = [Game::LOCATION_TOWN_SQUARE, Game::LOCATION_HAND];
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $locations[] = $this->game->getPlayerHomeName($playerId);
+            $locations[] = $this->game->getPlayerDiscardName($playerId);
+        }
+
+        foreach ($locations as $location) {
+            foreach ($this->game->cards->getCardsInLocation($location) as $row) {
+                $card = $this->game->getCardObjectFromDb((int) $row['id']);
+                $this->cards[$card->Id] = $card;
+            }
+        }
+
         $this->worldBuilt = true;
     }
 
@@ -158,7 +172,7 @@ class World
             foreach ($this->cards as $card) {
                 if ($card->IsUpdated) {
                     $card->IsUpdated = false;
-                    // TODO: persist card via DB when card serialization exists
+                    $this->game->updateCardObjectInDb($card);
                 }
             }
 

@@ -20,46 +20,54 @@ namespace Bga\Games\doomtown;
 trait FrameworkActionsTrait
 {
     /**
-     * Player chooses Law Dogs or Outlaws.
+     * Player picks a starter deck. Canonical card lists come from StarterDecks
+     * (client deck_json is ignored for starters).
      */
-    public function actChooseOutfit(string $outfitId): void
+    public function actPickDeck(string $deck_type, string $deck_id, string $deck_json = ''): void
     {
-        $this->checkAction('actChooseOutfit');
+        $this->checkAction('actPickDeck');
 
         $playerId = (int) $this->getCurrentPlayerId();
 
-        if (!isset($this->outfits[$outfitId])) {
-            throw new \BgaUserException(clienttranslate('Invalid outfit'));
-        }
-
         $existing = $this->getUniqueValueFromDB(
-            "SELECT player_outfit FROM player WHERE player_id = {$playerId}"
+            "SELECT deck_source FROM player WHERE player_id = {$playerId}"
         );
         if ($existing !== null && $existing !== '') {
-            throw new \BgaUserException(clienttranslate('You already chose an outfit'));
+            throw new \BgaUserException(clienttranslate('You already chose a deck'));
         }
 
-        $taken = $this->getTakenOutfits();
-        if (isset($taken[$outfitId])) {
-            throw new \BgaUserException(clienttranslate('That outfit is already taken'));
+        if ($deck_type !== 'starter') {
+            throw new \BgaUserException(clienttranslate('Invalid deck type'));
         }
 
-        $safeOutfitId = addslashes($outfitId);
+        $deck = $this->findStarterDeckById($deck_id);
+        if ($deck === null) {
+            throw new \BgaUserException(clienttranslate('Invalid starter deck'));
+        }
+
+        $takenGangs = $this->getTakenGangs();
+        if (isset($takenGangs[$deck->gang])) {
+            throw new \BgaUserException(clienttranslate('That gang is already taken'));
+        }
+
+        $deckJson = addslashes(json_encode($deck));
+        $safeOutfit = addslashes((string) $deck->outfit);
+
         self::DbQuery(
-            "UPDATE player SET player_outfit = '{$safeOutfitId}' WHERE player_id = {$playerId}"
+            "UPDATE player SET deck_source = '{$deckJson}', player_outfit = '{$safeOutfit}' WHERE player_id = {$playerId}"
         );
 
-        $outfitName = $this->outfits[$outfitId]['name'];
-
         $this->notifyAllPlayers(
-            'outfitChosen',
-            clienttranslate('${player_name} chose ${outfit_name}'),
+            'deckChosen',
+            clienttranslate('${player_name} chose ${deck_name}'),
             [
                 'player_id' => $playerId,
                 'player_name' => $this->getCurrentPlayerName(),
-                'outfit_id' => $outfitId,
-                'outfit_name' => $outfitName,
-                'i18n' => ['outfit_name'],
+                'deck_id' => $deck->id,
+                'deck_name' => $deck->name,
+                'gang' => $deck->gang,
+                'outfit' => $deck->outfit,
+                'i18n' => ['deck_name'],
             ]
         );
 

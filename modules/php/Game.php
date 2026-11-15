@@ -18,21 +18,27 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\GameFramework\Components\Deck;
 use Bga\Games\doomtown\world\World;
 
 require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
 
 class Game extends \Table
 {
+    use DeckTrait;
     use StatesTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
     use ZombieTrait;
 
-    public const OUTFIT_LAW_DOGS = 'law_dogs';
-    public const OUTFIT_OUTLAWS = 'outlaws';
+    // Card locations (Deck component + Card->Location)
+    final const LOCATION_TOWN_SQUARE = 'Town Square';
+    final const LOCATION_HAND = 'hand';
 
     public World $world;
+
+    /** BGA Deck component over the `card` table. */
+    public Deck $cards;
 
     /**
      * @var array<string, array{id: string, name: string}>
@@ -44,6 +50,7 @@ class Game extends \Table
         parent::__construct();
 
         $this->initGameStateLabels([]);
+        $this->cards = $this->deckFactory->createDeck('card');
         $this->world = new World($this);
     }
 
@@ -56,7 +63,7 @@ class Game extends \Table
         }
 
         $chosen = (int) $this->getUniqueValueFromDB(
-            "SELECT COUNT(*) FROM player WHERE player_outfit <> ''"
+            "SELECT COUNT(*) FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
         );
 
         return (int) floor(($chosen / $total) * 100);
@@ -72,10 +79,42 @@ class Game extends \Table
         $currentPlayerId = (int) $this->getCurrentPlayerId();
 
         $result['players'] = $this->getCollectionFromDb(
-            "SELECT player_id, player_score score, player_outfit outfit FROM player"
+            "SELECT player_id, player_score score, player_outfit outfit, deck_source, " .
+            "outfit_card_id, player_ghost_rock ghost_rock FROM player"
         );
 
+        foreach ($result['players'] as $playerId => $player) {
+            $playerId = (int) $playerId;
+            $deckId = null;
+            $gang = null;
+            if (!empty($player['deck_source'])) {
+                $deck = json_decode($player['deck_source']);
+                if ($deck !== null) {
+                    $deckId = $deck->id ?? null;
+                    $gang = $deck->gang ?? null;
+                }
+            }
+            $result['players'][$playerId]['deck_id'] = $deckId;
+            $result['players'][$playerId]['gang'] = $gang;
+            $result['players'][$playerId]['ghost_rock'] = (int) ($player['ghost_rock'] ?? 0);
+            $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
+                $this->getPlayerDeckName($playerId)
+            );
+            // Full deck lists are large; clients only need pick metadata until buildDecks.
+            unset($result['players'][$playerId]['deck_source']);
+        }
+
         $result['outfits'] = $this->outfits;
+        $result['starterDecks'] = array_map(
+            static fn($deck) => [
+                'id' => $deck->id,
+                'name' => $deck->name,
+                'gang' => $deck->gang,
+                'outfit' => $deck->outfit,
+            ],
+            $this->getStarterDeckCatalog()
+        );
+        $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
@@ -124,19 +163,86 @@ class Game extends \Table
     }
 
     /**
-     * @return array<string, int> outfitId => playerId
+     * @return list<object>
      */
-    private function getTakenOutfits(): array
+    public function getStarterDeckCatalog(): array
+    {
+        $catalog = json_decode(StarterDecks::$decksJson);
+        if ($catalog === null || !isset($catalog->decks) || !is_array($catalog->decks)) {
+            return [];
+        }
+
+        return array_values($catalog->decks);
+    }
+
+    public function findStarterDeckById(string $deckId): ?object
+    {
+        foreach ($this->getStarterDeckCatalog() as $deck) {
+            if (($deck->id ?? null) === $deckId) {
+                return $deck;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, int> deckId => playerId
+     */
+    public function getTakenDecks(): array
     {
         $rows = $this->getCollectionFromDb(
-            "SELECT player_id, player_outfit FROM player WHERE player_outfit <> ''"
+            "SELECT player_id, deck_source FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
         );
 
         $taken = [];
         foreach ($rows as $row) {
-            $taken[$row['player_outfit']] = (int) $row['player_id'];
+            $deck = json_decode($row['deck_source']);
+            if ($deck !== null && isset($deck->id)) {
+                $taken[$deck->id] = (int) $row['player_id'];
+            }
         }
 
         return $taken;
+    }
+
+    /**
+     * @return array<string, int> gang name => playerId
+     */
+    public function getTakenGangs(): array
+    {
+        $rows = $this->getCollectionFromDb(
+            "SELECT player_id, deck_source FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
+        );
+
+        $taken = [];
+        foreach ($rows as $row) {
+            $deck = json_decode($row['deck_source']);
+            if ($deck !== null && isset($deck->gang)) {
+                $taken[$deck->gang] = (int) $row['player_id'];
+            }
+        }
+
+        return $taken;
+    }
+
+    /**
+     * Cards currently at each player's home (outfit, later starting posse).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesAtHomes(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $location = $this->getPlayerHomeName((int) $playerId);
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                $cards[] = $card->getPropertyArray($this);
+            }
+        }
+
+        return $cards;
     }
 }

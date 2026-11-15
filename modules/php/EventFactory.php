@@ -21,6 +21,7 @@ namespace Bga\Games\doomtown;
 use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 
 class EventFactory
@@ -75,5 +76,14 @@ class EventFactory
         }
 
         return $transition;
+    }
+
+    public static function createTableSetupEvent(): EventTableSetup
+    {
+        $event = self::createEvent(Events::TableSetup);
+        if ($event instanceof EventTableSetup) {
+        }
+
+        return $event;
     }
 }
