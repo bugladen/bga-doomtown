@@ -25,7 +25,7 @@ abstract class Outfit extends Card
     {
         parent::__construct();
 
-        $this->Type = 'Outfit';
+        $this->Type = clienttranslate('Outfit');
         $this->TypeCode = 'outfit';
     }
 }

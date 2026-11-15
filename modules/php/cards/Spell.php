@@ -22,7 +22,7 @@ abstract class Spell extends Card
     {
         parent::__construct();
 
-        $this->Type = 'Spell';
+        $this->Type = clienttranslate('Spell');
         $this->TypeCode = 'spell';
     }
 }

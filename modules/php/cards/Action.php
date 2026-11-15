@@ -22,7 +22,7 @@ abstract class Action extends Card
     {
         parent::__construct();
 
-        $this->Type = 'Action';
+        $this->Type = clienttranslate('Action');
         $this->TypeCode = 'action';
     }
 }

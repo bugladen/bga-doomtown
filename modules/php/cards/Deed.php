@@ -25,7 +25,7 @@ abstract class Deed extends Card
     {
         parent::__construct();
 
-        $this->Type = 'Deed';
+        $this->Type = clienttranslate('Deed');
         $this->TypeCode = 'deed';
     }
 }

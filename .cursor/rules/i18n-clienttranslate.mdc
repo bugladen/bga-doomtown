@@ -1,0 +1,30 @@
+# i18n: clienttranslate / _()
+
+All player-facing translatable strings must be wrapped for BGA extraction and runtime translation.
+
+## Rules
+
+- **PHP**: wrap every translatable string in `clienttranslate(...)`
+  - Card titles, ability text, flavor, keyword/trait labels, notify messages, UI copy from the server
+- **JavaScript**: wrap every translatable string in `_(...)`
+  - Button labels, status text, dialog copy, client-side messages
+
+## Do not translate
+
+- Proper names that are intentionally fixed (illustrator credits, technical IDs, image filenames, gang codes, type codes) unless product copy explicitly requires it
+- Empty strings — omit the wrapper when there is no text
+
+## Examples
+
+```php
+$this->Title = clienttranslate("Daomei Wang");
+$this->Text = clienttranslate("<b>React:</b> After Daomei enters play...");
+$this->Keywords = [
+    clienttranslate("Transient"),
+    clienttranslate("Kung Fu 2"),
+];
+```
+
+```js
+this.statusBar.setTitle(_("Choose a dude to move"));
+```

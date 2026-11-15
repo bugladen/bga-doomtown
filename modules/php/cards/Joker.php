@@ -22,7 +22,7 @@ abstract class Joker extends Card
     {
         parent::__construct();
 
-        $this->Type = 'Joker';
+        $this->Type = clienttranslate('Joker');
         $this->TypeCode = 'joker';
     }
 }

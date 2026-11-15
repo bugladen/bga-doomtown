@@ -1,0 +1,50 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ */
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\cards\dt2;
+
+use Bga\Games\doomtown\cards\Deed;
+
+class _24119 extends Deed
+{
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->Code = '24119';
+        $this->Title = clienttranslate('Killer Bunnies Casino');
+        $this->Gang = clienttranslate('Neutral');
+        $this->GangCode = 'neutral';
+        $this->GangLetter = '-';
+        $this->Pack = clienttranslate('Weird West Edition');
+        $this->PackCode = 'DT2';
+        $this->CycleNumber = 14;
+        $this->Number = 119;
+        $this->Quantity = 2;
+        $this->Text = clienttranslate('The controller of this deed may discard one additional card each Nightfall.');
+        $this->Flavor = clienttranslate('"I sure do miss Clementine and her bar. Here\'s hoping I can find an establishment with equal beauties in Lost Angels." -Pancho Castillo');
+        $this->Keywords = [
+            clienttranslate('Public'),
+            clienttranslate('Saloon'),
+            clienttranslate('Casino'),
+        ];
+        $this->Illustrator = 'David Hovey';
+        $this->Image = '24119.jpg';
+        $this->Suit = clienttranslate('Diams');
+        $this->Rank = 6;
+        $this->Value = 'Diams6';
+        $this->Cost = 3;
+        $this->Control = 1;
+        $this->Production = 2;
+    }
+}

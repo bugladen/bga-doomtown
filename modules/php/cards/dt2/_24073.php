@@ -1,0 +1,52 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ */
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\cards\dt2;
+
+use Bga\Games\doomtown\cards\Dude;
+
+class _24073 extends Dude
+{
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->Code = '24073';
+        $this->Title = clienttranslate('Judge Harry Somerset (Exp.1)');
+        $this->Gang = clienttranslate('Law Dogs');
+        $this->GangCode = 'lawdogs';
+        $this->GangLetter = 'l';
+        $this->Pack = clienttranslate('Weird West Edition');
+        $this->PackCode = 'DT2';
+        $this->CycleNumber = 14;
+        $this->Number = 73;
+        $this->Quantity = 2;
+        $this->Text = clienttranslate('Harry cannot be in your starting gang.
+<b>Noon Job, Boot:</b> Mark a wanted dude. A 2-stud Gunslinger token enters play booted and joins your posse. If successful, discard the mark.');
+        $this->Flavor = clienttranslate('"I find the defendant guilty as sin."');
+        $this->Keywords = [
+            clienttranslate('Deputy'),
+            clienttranslate('Experienced 1'),
+        ];
+        $this->Illustrator = 'Mirco Paganessi';
+        $this->Image = '24073.jpg';
+        $this->Suit = clienttranslate('Spades');
+        $this->Rank = 8;
+        $this->Value = 'Spades8';
+        $this->Cost = 7;
+        $this->Bullets = 1;
+        $this->Influence = 3;
+        $this->Upkeep = 2;
+        $this->Shooter = clienttranslate('Draw');
+    }
+}

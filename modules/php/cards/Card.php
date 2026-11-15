@@ -51,7 +51,7 @@ abstract class Card
     /** @var list<string> */
     public array $Keywords = [];
     public string $Illustrator = '';
-    public string $ImageSrc = '';
+    public string $Image = '';
 
     // --- Poker face (null / empty on outfits and jokers) ---
     public ?string $Suit = null;

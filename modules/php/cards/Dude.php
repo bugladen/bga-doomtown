@@ -29,7 +29,7 @@ abstract class Dude extends Card
     {
         parent::__construct();
 
-        $this->Type = 'Dude';
+        $this->Type = clienttranslate('Dude');
         $this->TypeCode = 'dude';
     }
 }
