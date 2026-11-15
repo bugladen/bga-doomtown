@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\GameFramework\UserException;
+
 trait StatesTrait
 {
     /**
@@ -37,10 +39,28 @@ trait StatesTrait
     }
 
     /**
-     * SETUP_TABLE — queue EventTableSetup for cards with "during setup" text.
+     * SETUP_TABLE — re-check every deck_source, then queue EventTableSetup
+     * for cards with "during setup" text.
      */
     public function stSetupTable(): void
     {
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $row = $this->getObjectFromDB(
+                "SELECT deck_source FROM player WHERE player_id = {$playerId}"
+            );
+            $deck = json_decode($row['deck_source'] ?? '');
+            $errors = [];
+            if (!DeckValidator::validate($this, $deck, $errors)) {
+                $detail = implode(' ', $errors);
+                throw new UserException(sprintf(
+                    clienttranslate('A deck failed validation during setup: %s'),
+                    $detail
+                ));
+            }
+        }
+
         $event = EventFactory::createTableSetupEvent();
         $this->world->queueEvent($event);
         $this->gamestate->nextState('');

@@ -1,3 +1,8 @@
+---
+description: BGA i18n — clienttranslate/_() for player-facing strings and exception messages
+alwaysApply: true
+---
+
 # i18n: clienttranslate / _()
 
 All player-facing translatable strings must be wrapped for BGA extraction and runtime translation.
@@ -6,6 +11,7 @@ All player-facing translatable strings must be wrapped for BGA extraction and ru
 
 - **PHP**: wrap every translatable string in `clienttranslate(...)`
   - Card titles, ability text, flavor, keyword/trait labels, notify messages, UI copy from the server
+  - **Exception messages** (`UserException`, `BgaUserException`, and any other exception whose message can reach a player): always wrap the message (or `sprintf` format string) in `clienttranslate(...)`
 - **JavaScript**: wrap every translatable string in `_(...)`
   - Button labels, status text, dialog copy, client-side messages
 
@@ -23,6 +29,12 @@ $this->Keywords = [
     clienttranslate("Transient"),
     clienttranslate("Kung Fu 2"),
 ];
+
+throw new UserException(clienttranslate('You already chose a deck'));
+throw new UserException(sprintf(
+    clienttranslate('A deck failed validation during setup: %s'),
+    $detail
+));
 ```
 
 ```js
