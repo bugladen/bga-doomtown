@@ -1,0 +1,185 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * In-memory town / board model and event orchestrator (Doomtown analogue of 7s5s Theah).
+ *
+ * Core loop: queueEvent → runEvents drains the DB queue → EventHub + cards handle each event
+ * → EventTransition / EventChangeActivePlayer may leave the hub early.
+ */
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\world;
+
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\cards\Card;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventTransition;
+
+class World
+{
+    public Game $game;
+
+    /** @var array<int, Card> */
+    private array $cards = [];
+
+    private DB $db;
+    private bool $worldBuilt = false;
+
+    use EventHub;
+
+    public function __construct(Game $game)
+    {
+        $this->game = $game;
+        $this->db = new DB($game);
+    }
+
+    public function getDBObject(): DB
+    {
+        return $this->db;
+    }
+
+    public function addCardToWorld(Card $card): void
+    {
+        $this->cards[$card->Id] = $card;
+    }
+
+    /**
+     * @return array<int, Card>
+     */
+    public function getAllCards(): array
+    {
+        $this->buildWorld();
+        return $this->cards;
+    }
+
+    /**
+     * Load cards currently relevant to event delivery into RAM.
+     * Locations / deck queries fill in as the card DB layer lands.
+     */
+    public function buildWorld(): void
+    {
+        if ($this->worldBuilt) {
+            return;
+        }
+
+        $this->cards = [];
+        // TODO: load in-play / hand / discard cards from DB into $this->cards
+        $this->worldBuilt = true;
+    }
+
+    public function createEvent(string $eventName): Event
+    {
+        $className = "\\Bga\\Games\\doomtown\\world\\events\\{$eventName}";
+        /** @var Event $event */
+        $event = new $className();
+        return $event;
+    }
+
+    /**
+     * Ask every in-world card whether this event is legal.
+     * Cards throw if they veto.
+     */
+    public function eventCheck(Event $event): void
+    {
+        $this->buildWorld();
+        $this->eventCheckCards($event);
+    }
+
+    protected function eventCheckCards(Event $event): void
+    {
+        foreach ($this->cards as $card) {
+            $event->world = $this;
+            $card->eventCheck($event);
+            unset($event->world);
+        }
+    }
+
+    public function queueEvent(Event $event): void
+    {
+        $this->buildWorld();
+        try {
+            $this->eventCheck($event);
+            $this->db->queueEvent($event);
+        } catch (\Exception $e) {
+            $this->game->notifyAllPlayers('message', clienttranslate($e->getMessage()), []);
+        }
+    }
+
+    public function stackEvent(Event $event): void
+    {
+        $this->buildWorld();
+        try {
+            $this->eventCheck($event);
+            $this->db->stackEvent($event);
+        } catch (\Exception $e) {
+            $this->game->notifyAllPlayers('message', clienttranslate($e->getMessage()), []);
+        }
+    }
+
+    /**
+     * Drain the event queue until empty or a transition interrupts.
+     */
+    public function runEvents(bool $skipTransitions = false): void
+    {
+        $this->buildWorld();
+
+        while (true) {
+            $event = $this->db->getNextEventByRunImmediately();
+            if (!$event) {
+                $event = $this->db->getNextEvent();
+                if (!$event) {
+                    break;
+                }
+            }
+
+            $event->world = $this;
+
+            if (!$event->runEventHubAfterCards) {
+                $this->handleEvent($event);
+            }
+
+            foreach ($this->cards as $card) {
+                $card->handleEvent($event);
+            }
+
+            if ($event->runEventHubAfterCards) {
+                $this->handleEvent($event);
+            }
+
+            foreach ($this->cards as $card) {
+                if ($card->IsUpdated) {
+                    $card->IsUpdated = false;
+                    // TODO: persist card via DB when card serialization exists
+                }
+            }
+
+            if (!$skipTransitions && $event instanceof EventChangeActivePlayer) {
+                $this->game->gamestate->changeActivePlayer($event->playerId);
+            }
+
+            if (!$skipTransitions && $event instanceof EventTransition) {
+                if ($event->getPlayerId()) {
+                    $this->game->gamestate->changeActivePlayer($event->getPlayerId());
+                }
+
+                $this->game->gamestate->nextState($event->transition);
+                return;
+            }
+        }
+
+        if ($skipTransitions) {
+            return;
+        }
+
+        $this->game->gamestate->nextState('endOfEvents');
+    }
+}

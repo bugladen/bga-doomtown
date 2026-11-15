@@ -18,12 +18,16 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\Games\doomtown\world\World;
+
 require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
 
 class Game extends \Table
 {
     public const OUTFIT_LAW_DOGS = 'law_dogs';
     public const OUTFIT_OUTLAWS = 'outlaws';
+
+    public World $world;
 
     /**
      * @var array<string, array{id: string, name: string}>
@@ -35,6 +39,7 @@ class Game extends \Table
         parent::__construct();
 
         $this->initGameStateLabels([]);
+        $this->world = new World($this);
     }
 
     /**

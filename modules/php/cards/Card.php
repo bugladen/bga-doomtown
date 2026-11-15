@@ -17,8 +17,16 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\world\events\Event;
+
 abstract class Card
 {
+    // --- Runtime instance ---
+    public int $Id = 0;
+    public string $Location = '';
+    public int $ControllerId = 0;
+    public bool $IsUpdated = false;
+
     // --- Identity ---
     public string $Code = '';
     public string $Title = '';
@@ -54,6 +62,16 @@ abstract class Card
     public ?int $Cost = null;
 
     public function __construct()
+    {
+    }
+
+    /** Veto illegal events by throwing; default allows everything. */
+    public function eventCheck(Event $event): void
+    {
+    }
+
+    /** React to a draining event; default is a no-op. */
+    public function handleEvent(Event $event): void
     {
     }
 }

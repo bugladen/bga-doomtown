@@ -1,0 +1,23 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * Short names for World event classes (passed to World::createEvent).
+ */
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\world;
+
+class Events
+{
+    // Game-flow (required by World::runEvents)
+    public const Transition = 'EventTransition';
+    public const ChangeActivePlayer = 'EventChangeActivePlayer';
+}
