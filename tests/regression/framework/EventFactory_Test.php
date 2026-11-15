@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\Tests\Regression\Framework;
+
+use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventTableSetup;
+use Bga\Games\doomtown\world\events\EventTransition;
+
+class EventFactory_Test extends TestCase
+{
+    public function name(): string
+    {
+        return 'EventFactory';
+    }
+
+    public function tests(): array
+    {
+        return [
+            'createChangeActivePlayerEvent' => function () {
+                $event = EventFactory::createChangeActivePlayerEvent(7);
+                Assert::instanceOf(EventChangeActivePlayer::class, $event, 'type');
+                Assert::same(7, $event->playerId, 'player');
+            },
+
+            'createTransitionEvent' => function () {
+                $event = EventFactory::createTransitionEvent(1, 99, 'go', 'internal');
+                Assert::instanceOf(EventTransition::class, $event, 'type');
+                Assert::same(1, $event->playerId, 'player');
+                Assert::same(99, $event->sourceId, 'source');
+                Assert::same('go', $event->transition, 'transition');
+                Assert::same('internal', $event->internalId, 'internal');
+            },
+
+            'createReactionTransitionEvent sets reaction priority' => function () {
+                $event = EventFactory::createReactionTransitionEvent(2, 10, 'react-a');
+                Assert::same('reaction', $event->transition, 'transition');
+                Assert::same(Event::REACTION_PRIORITY, $event->priority, 'priority');
+                Assert::same('react-a', $event->internalId, 'internal');
+            },
+
+            'createTableSetupEvent' => function () {
+                Assert::instanceOf(
+                    EventTableSetup::class,
+                    EventFactory::createTableSetupEvent(),
+                    'type'
+                );
+            },
+        ];
+    }
+}

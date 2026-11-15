@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\Tests\Regression\Framework;
+
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
+use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\world\events\EventTableSetup;
+
+class StatesTrait_Test extends TestCase
+{
+    public function name(): string
+    {
+        return 'StatesTrait';
+    }
+
+    private function gameWithBuiltDecks(): StatesTraitGame
+    {
+        $game = new StatesTraitGame();
+        $game->seedPlayers([
+            1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+            2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+        ]);
+        $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+        $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+        $game->buildDecks();
+        $game->notify->messages = [];
+        $game->gamestate->transitions = [];
+        return $game;
+    }
+
+    public function tests(): array
+    {
+        return [
+            'stDeckPicker makes all players multiactive' => function () {
+                $game = new StatesTraitGame();
+                $game->stDeckPicker();
+                Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
+            },
+
+            'stBuildDecks builds then transitions' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([1 => ['player_name' => 'Alice']]);
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                $game->stBuildDecks();
+                Assert::same(1, $game->cards->countCardsInLocation('Home-1'), 'outfit');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stSetupTable grants ghost rock, queues TableSetup, transitions' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stSetupTable();
+                Assert::count(2, $game->notifsOfType('ghostRock'), 'ghost rock notifs');
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventTableSetup::class, $event, 'table setup');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stSetupTable rejects invalid deck_source' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([1 => ['player_name' => 'Alice']]);
+                $game->players[1]['deck_source'] = json_encode(['name' => 'Bad', 'gang' => 'Nope']);
+                $game->players[1]['outfit_card_id'] = 1;
+                Assert::throws(
+                    fn() => $game->stSetupTable(),
+                    'failed validation',
+                    'invalid deck'
+                );
+            },
+
+            'stSetupTable rejects missing outfit_card_id' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([1 => ['player_name' => 'Alice']]);
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                Assert::throws(
+                    fn() => $game->stSetupTable(),
+                    'no outfit_card_id',
+                    'missing outfit id'
+                );
+            },
+
+            'stRunEvents drains queue to endOfEvents' => function () {
+                $game = new StatesTraitGame();
+                $game->stRunEvents();
+                Assert::same(['endOfEvents'], $game->gamestate->transitions, 'empty queue');
+            },
+
+            'stTossCoin picks a dealer among players' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice'],
+                    2 => ['player_name' => 'Bob'],
+                ]);
+                $game->stTossCoin();
+                $dealer = (int) $game->globals->get(Game::DEALER);
+                Assert::true(in_array($dealer, [1, 2], true), 'dealer is a player');
+                Assert::same([$dealer], $game->gamestate->activePlayerChanges, 'active');
+                Assert::count(1, $game->notifsOfType('dealer'), 'notif');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stTossCoin throws with no players' => function () {
+                $game = new StatesTraitGame();
+                $game->players = [];
+                Assert::throws(
+                    fn() => $game->stTossCoin(),
+                    'no players',
+                    'empty table'
+                );
+            },
+        ];
+    }
+}

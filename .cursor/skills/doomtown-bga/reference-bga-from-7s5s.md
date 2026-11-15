@@ -31,7 +31,7 @@ Sibling path (from this repo): `../7s5s`.
 | Client state UI | `modules/js/OnEnteringState*.js`, `OnUpdateActionButtons*.js` | Per-state selection UI + buttons | High Noon plays, call outs, shootout rounds (JS state classes or Game hooks) |
 | Notifs / templates | `Notifications.js`, `Templates.js`, `Utilities.js` | Animate moves, log tooltips | Build HTML in `setup` via `this.bga.gameArea`; boot/unboot, posse, poker hand reveal |
 | Schema | `dbmodel.sql` | `card` + serialized blob; extra tables for combat | Lowball / shootout / draw-hand tables as needed |
-| Tests | `tests/run.php`, `tests/regression/` | Local PHP harness without PHPUnit | Add when core loop exists |
+| Tests | `tests/run.php`, `tests/regression/` | Local PHP harness without PHPUnit | `tests/` (FakeGame + `framework/` + `dt2/` suites); run `php tests/run.php` |
 | Deploy hygiene | `.githooks/`, SFTP ignore list in README | Pre-commit guards; ignore `.cursor`/tests on upload | Doomtown-specific hooks later |
 
 ## State machine pattern (structure only)

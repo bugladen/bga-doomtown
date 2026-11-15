@@ -1,0 +1,46 @@
+---
+description: Always add and run PHP regression tests when generating or changing game code
+alwaysApply: true
+---
+
+# Regression tests (required with generated code)
+
+When you **generate, add, or change** PHP under `modules/php/` (and any game logic it exercises), you must also create or update regression coverage in the same turn. Do not leave new behavior untested.
+
+Use the sibling repo `../7s5s` as the exemplar: harness under `tests/`, suites under `tests/regression/`, runner `php tests/run.php`.
+
+## Required whenever you write game code
+
+1. **Add or extend a suite** under `tests/regression/` that exercises the new/changed methods (framework traits → `tests/regression/framework/`; card/set data → `tests/regression/dt2/`).
+2. **Cover the public/behavior methods you touched** — happy path, rejection/exception paths, and resulting notifications or state mutations when those are part of the contract.
+3. **Run the local suite** before finishing:
+
+```
+php tests/run.php
+```
+
+4. If only one area changed, prefer that suite file: `php tests/run.php tests/regression/framework/DeckTrait_Test.php`
+5. If the harness lacks a stub you need, extend `tests/harness/FakeGame.php` / trait hosts from the 7s5s pattern before claiming the feature is done.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `tests/run.php` | Discovers and runs `*_Test.php` suites |
+| `tests/bootstrap.php` | Stubs + autoload (`Game` → FakeGame) |
+| `tests/harness/` | FakeGame, MemoryDeck, trait hosts, Assert/TestCase/TestRunner |
+| `tests/regression/framework/` | DeckTrait, StatesTrait, FrameworkActions, Arguments, Zombie, Game, World, DeckValidator, EventFactory, states integrity |
+| `tests/regression/dt2/` | Card catalog / set data integrity |
+
+## Conventions
+
+- Test files: `Something_Test.php` extending `Bga\Games\doomtown\Tests\Harness\TestCase`
+- One focused suite per trait/area rather than one mega-file
+- Assert outcomes (return values, exceptions, game state, recorded notifies) — not private implementation detail
+- Pascal Case for Doomtown class/file names; do not copy 7s5s `_NNNNN.php` naming into *new* Doomtown classes (existing `cards/dt2/_24xxx.php` stay as-is)
+
+## Do not skip
+
+- “Small” helpers and trait methods still need coverage if they are callable game behavior
+- Fixing a bug: add a regression case that fails without the fix
+- Refactors that change behavior: update the suite in the same change

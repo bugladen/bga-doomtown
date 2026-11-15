@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\Tests\Regression\Framework;
+
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\DeckTraitHost;
+use Bga\Games\doomtown\Tests\Harness\TestCase;
+
+class Game_Test extends TestCase
+{
+    public function name(): string
+    {
+        return 'Game';
+    }
+
+    public function tests(): array
+    {
+        return [
+            'getGameName is doomtown' => function () {
+                $game = new Game();
+                Assert::same('doomtown', $game->getGameName(), 'name');
+            },
+
+            'getStarterDeckCatalog returns two curated decks' => function () {
+                $game = new Game();
+                $catalog = $game->getStarterDeckCatalog();
+                Assert::count(2, $catalog, 'count');
+                Assert::same('SDSloaneGang', $catalog[0]->id, 'first');
+                Assert::same('SDLawDogs', $catalog[1]->id, 'second');
+            },
+
+            'findStarterDeckById hit and miss' => function () {
+                $game = new Game();
+                Assert::same('SDLawDogs', $game->findStarterDeckById('SDLawDogs')->id, 'hit');
+                Assert::same(null, $game->findStarterDeckById('nope'), 'miss');
+            },
+
+            'getGameProgression is percent of players with decks' => function () {
+                $game = new Game();
+                Assert::same(0, $game->getGameProgression(), 'none');
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                Assert::same(50, $game->getGameProgression(), 'half');
+                $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+                Assert::same(100, $game->getGameProgression(), 'all');
+            },
+
+            'getTakenDecks and getTakenGangs' => function () {
+                $game = new Game();
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                Assert::same(['SDSloaneGang' => 1], $game->getTakenDecks(), 'decks');
+                Assert::same(['Outlaws' => 1], $game->getTakenGangs(), 'gangs');
+            },
+
+            'upgradeTableDb applies available_ghost_rock for old versions' => function () {
+                $game = new Game();
+                $game->upgradeTableDb(2611151521);
+                Assert::count(1, $game->dbUpgrades, 'upgrade ran');
+                Assert::contains('player_available_ghost_rock', $game->dbUpgrades[0], 'column');
+                $game->dbUpgrades = [];
+                $game->upgradeTableDb(2611151522);
+                Assert::count(0, $game->dbUpgrades, 'newer skipped');
+            },
+
+            'getAllDatas shapes client payload' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'Alice']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $host->globals->set(Game::DEALER, 1);
+                $data = $host->getAllDatas();
+                Assert::same(1, $data['dealer'], 'dealer');
+                Assert::same(1, $data['current_player_id'], 'current');
+                Assert::true(!isset($data['players'][1]['deck_source']), 'deck_source stripped');
+                Assert::same('SDSloaneGang', $data['players'][1]['deck_id'], 'deck_id');
+                Assert::same('Outlaws', $data['players'][1]['gang'], 'gang');
+                Assert::count(2, $data['starterDecks'], 'starters');
+                Assert::count(1, $data['homeCards'], 'home cards');
+            },
+
+            'getCardPropertiesAtHomes returns outfit props' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $props = $host->getCardPropertiesAtHomes();
+                Assert::count(1, $props, 'one home card');
+                Assert::same('outfit', $props[0]['type'], 'type');
+                Assert::true(isset($props[0]['wealth']), 'wealth');
+            },
+        ];
+    }
+}

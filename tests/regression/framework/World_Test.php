@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\Tests\Regression\Framework;
+
+use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\DeckTraitHost;
+use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventTableSetup;
+
+class World_Test extends TestCase
+{
+    public function name(): string
+    {
+        return 'World / DB';
+    }
+
+    public function tests(): array
+    {
+        return [
+            'queueEvent persists and getNextEvent is FIFO by priority then id' => function () {
+                $game = new Game();
+                $low = EventFactory::createTableSetupEvent();
+                $low->priority = Event::LOW_PRIORITY;
+                $high = EventFactory::createTableSetupEvent();
+                $high->priority = Event::HIGH_PRIORITY;
+
+                $game->world->queueEvent($low);
+                $game->world->queueEvent($high);
+
+                Assert::count(2, $game->eventRows, 'queued');
+                $first = $game->world->getDBObject()->getNextEvent();
+                Assert::same(Event::HIGH_PRIORITY, $first->priority, 'high first');
+                $second = $game->world->getDBObject()->getNextEvent();
+                Assert::same(Event::LOW_PRIORITY, $second->priority, 'low second');
+                Assert::same(null, $game->world->getDBObject()->getNextEvent(), 'empty');
+            },
+
+            'stackEvent inserts ahead of existing priorities' => function () {
+                $game = new Game();
+                $base = EventFactory::createTableSetupEvent();
+                $base->priority = Event::MEDIUM_PRIORITY;
+                $game->world->queueEvent($base);
+
+                $stacked = EventFactory::createTableSetupEvent();
+                $game->world->stackEvent($stacked);
+
+                Assert::true($stacked->wasStacked, 'flag');
+                Assert::same(Event::MEDIUM_PRIORITY - 1, $stacked->priority, 'priority');
+                $next = $game->world->getDBObject()->getNextEvent();
+                Assert::true($next->wasStacked, 'stacked drains first');
+            },
+
+            'runImmediately events drain before normal queue' => function () {
+                $game = new Game();
+                $normal = EventFactory::createTableSetupEvent();
+                $normal->priority = Event::HIGHEST_PRIORITY;
+                $immediate = EventFactory::createTableSetupEvent();
+                $immediate->priority = Event::LOWEST_PRIORITY;
+                $immediate->runImmediately = true;
+
+                $game->world->queueEvent($normal);
+                $game->world->queueEvent($immediate);
+
+                $first = $game->world->getDBObject()->getNextEventByRunImmediately();
+                Assert::true($first->runImmediately, 'immediate first');
+            },
+
+            'runEvents empty queue transitions endOfEvents' => function () {
+                $game = new Game();
+                $game->world->runEvents();
+                Assert::same(['endOfEvents'], $game->gamestate->transitions, 'end');
+            },
+
+            'runEvents honors EventTransition early return' => function () {
+                $game = new Game();
+                $transition = EventFactory::createTransitionEvent(2, 0, 'reaction');
+                $game->world->queueEvent($transition);
+                $game->world->runEvents();
+                Assert::same(['reaction'], $game->gamestate->transitions, 'transition');
+                Assert::same([2], $game->gamestate->activePlayerChanges, 'active');
+            },
+
+            'runEvents honors EventChangeActivePlayer' => function () {
+                $game = new Game();
+                $game->world->queueEvent(EventFactory::createChangeActivePlayerEvent(2));
+                $game->world->runEvents();
+                Assert::same([2], $game->gamestate->activePlayerChanges, 'changed');
+                Assert::same(['endOfEvents'], $game->gamestate->transitions, 'then end');
+            },
+
+            'buildWorld loads home cards once' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $cards = $host->world->getAllCards();
+                Assert::true(count($cards) >= 1, 'loaded');
+                $again = $host->world->getAllCards();
+                Assert::same(count($cards), count($again), 'cached');
+            },
+
+            'createEvent instantiates by short name' => function () {
+                $game = new Game();
+                Assert::instanceOf(
+                    EventTableSetup::class,
+                    $game->world->createEvent('EventTableSetup'),
+                    'create'
+                );
+            },
+
+            'queueEvent swallows veto exceptions as message notif' => function () {
+                $game = new Game();
+                $game->world->getAllCards(); // build empty world (locks cache)
+                $veto = new \Bga\Games\doomtown\Tests\Harness\VetoCard();
+                $veto->Id = 5001;
+                $veto->Location = Game::LOCATION_TOWN_SQUARE;
+                $game->world->addCardToWorld($veto);
+
+                $game->world->queueEvent(EventFactory::createTableSetupEvent());
+                Assert::count(0, $game->eventRows, 'not queued');
+                Assert::count(1, $game->notifsOfType('message'), 'message');
+                Assert::contains('blocked by card', $game->notifsOfType('message')[0]['message'], 'text');
+            },
+        ];
+    }
+}

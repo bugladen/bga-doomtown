@@ -1,0 +1,633 @@
+<?php
+
+/**
+ * Test stand-in for Game. Loaded instead of modules/php/Game.php.
+ * WHY: Real Game extends BGA Table; constants + in-memory DB + MemoryDeck cover trait paths.
+ */
+
+namespace Bga\Games\doomtown;
+
+use Bga\Games\doomtown\Tests\Harness\FakeGamestate;
+use Bga\Games\doomtown\Tests\Harness\FakeGlobals;
+use Bga\Games\doomtown\Tests\Harness\FakeNotify;
+use Bga\Games\doomtown\Tests\Harness\MemoryDeck;
+use Bga\Games\doomtown\cards\Card;
+use Bga\Games\doomtown\world\World;
+
+class Game
+{
+    final const LOCATION_TOWN_SQUARE = 'Town Square';
+    final const LOCATION_HAND = 'hand';
+    final const DEALER = 'dealer';
+
+    public FakeGlobals $globals;
+    public FakeNotify $notify;
+    public FakeGamestate $gamestate;
+    public World $world;
+    public object $cards;
+
+    /** @var array<string, array{id: string, name: string}> */
+    public array $outfits = [];
+
+    /** @var array<int, array<string, mixed>> player_id => row */
+    public array $players = [];
+
+    /** @var array<int, array{card_id:int,card_type:string,card_type_arg:int,card_location:string,card_location_arg:int,card_serialized:?string}> */
+    public array $cardRows = [];
+
+    /** @var array<int, array{event_id:int,event_priority:int,event_serialized:string}> */
+    public array $eventRows = [];
+
+    private int $nextCardId = 1000;
+    private int $nextEventId = 1;
+    private int $lastInsertId = 0;
+
+    /** @var list<string> */
+    public array $dbQueries = [];
+
+    /** @var list<string> */
+    public array $dbUpgrades = [];
+
+    public int $currentPlayerId = 1;
+    public int $activePlayerId = 1;
+    public bool $checkActionOk = true;
+
+    /** @var list<string> */
+    public array $deckShuffles = [];
+
+    public function __construct()
+    {
+        $this->globals = new FakeGlobals();
+        $this->notify = new FakeNotify();
+        $this->gamestate = new FakeGamestate();
+        $this->cards = new MemoryDeck($this);
+        $this->seedPlayers([
+            1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
+            2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],
+        ]);
+        $this->world = new World($this);
+    }
+
+    /**
+     * @param array<int, array{player_name?:string,player_color?:string}> $players
+     */
+    public function seedPlayers(array $players): void
+    {
+        $this->players = [];
+        $no = 1;
+        foreach ($players as $id => $info) {
+            $id = (int) $id;
+            $this->players[$id] = [
+                'player_id' => $id,
+                'player_name' => $info['player_name'] ?? ('Player ' . $id),
+                'player_color' => $info['player_color'] ?? sprintf('%06x', $id),
+                'player_score' => 0,
+                'player_no' => $no++,
+                'player_outfit' => null,
+                'deck_source' => null,
+                'outfit_card_id' => null,
+                'player_ghost_rock' => 0,
+                'player_available_ghost_rock' => 0,
+            ];
+        }
+    }
+
+    public function setPlayerDeckSource(int $playerId, object|string|null $deck): void
+    {
+        $json = $deck === null ? null : (is_string($deck) ? $deck : json_encode($deck));
+        $this->players[$playerId]['deck_source'] = $json;
+        if (is_object($deck) && isset($deck->outfit)) {
+            $this->players[$playerId]['player_outfit'] = (string) $deck->outfit;
+        }
+    }
+
+    public function notifyAllPlayers(string $type, string $message, array $args = []): void
+    {
+        $this->notify->all($type, $message, $args);
+    }
+
+    public function getPlayerNameById(int $playerId): string
+    {
+        return (string) ($this->players[$playerId]['player_name'] ?? ('Player ' . $playerId));
+    }
+
+    public function getCurrentPlayerId(): int
+    {
+        return $this->currentPlayerId;
+    }
+
+    public function getCurrentPlayerName(): string
+    {
+        return $this->getPlayerNameById($this->currentPlayerId);
+    }
+
+    public function getActivePlayerId(): int
+    {
+        return $this->activePlayerId;
+    }
+
+    public function checkAction(string $actionName): bool
+    {
+        unset($actionName);
+        if (!$this->checkActionOk) {
+            throw new \BgaUserException('This move is not possible now');
+        }
+        return true;
+    }
+
+    public function loadPlayersBasicInfos(): array
+    {
+        $out = [];
+        foreach ($this->players as $id => $row) {
+            $out[$id] = [
+                'player_id' => $id,
+                'player_name' => $row['player_name'],
+                'player_color' => $row['player_color'],
+                'player_score' => $row['player_score'],
+                'player_no' => $row['player_no'],
+            ];
+        }
+        return $out;
+    }
+
+    public function DbGetLastId(): int
+    {
+        return $this->lastInsertId;
+    }
+
+    public static function DbQuery(string $sql): void
+    {
+        // Static calls from traits still need the instance — FrameworkActionsTrait uses self::DbQuery.
+        // Suites always have one live FakeGame; resolve via the last constructed instance store.
+        $game = MemoryDeck::currentGame();
+        $game->instanceDbQuery($sql);
+    }
+
+    public function instanceDbQuery(string $sql): void
+    {
+        $this->dbQueries[] = $sql;
+
+        if (preg_match('/^\s*INSERT\s+INTO\s+card\b/i', $sql)) {
+            if (!preg_match(
+                "/VALUES\s*\(\s*'([^']*)'\s*,\s*(-?\d+)\s*,\s*'([^']*)'\s*,\s*(-?\d+)\s*\)/i",
+                $sql,
+                $m
+            )) {
+                throw new \RuntimeException('FakeGame: unparsed card INSERT: ' . $sql);
+            }
+            $id = ++$this->nextCardId;
+            $this->lastInsertId = $id;
+            $this->cardRows[$id] = [
+                'card_id' => $id,
+                'card_type' => stripslashes($m[1]),
+                'card_type_arg' => (int) $m[2],
+                'card_location' => stripslashes($m[3]),
+                'card_location_arg' => (int) $m[4],
+                'card_serialized' => null,
+            ];
+            $this->cards->moveCard($id, stripslashes($m[3]), (int) $m[4]);
+            return;
+        }
+
+        if (preg_match(
+            "/^\s*UPDATE\s+card\s+SET\s+card_serialized\s*=\s*'((?:\\\\'|[^'])*)'\s+WHERE\s+card_id\s*=\s*(\d+)/i",
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[2];
+            $serialized = stripslashes($m[1]);
+            if (!isset($this->cardRows[$id])) {
+                $this->cardRows[$id] = [
+                    'card_id' => $id,
+                    'card_type' => '',
+                    'card_type_arg' => 0,
+                    'card_location' => '',
+                    'card_location_arg' => 0,
+                    'card_serialized' => $serialized,
+                ];
+            } else {
+                $this->cardRows[$id]['card_serialized'] = $serialized;
+            }
+            return;
+        }
+
+        if (preg_match('/^\s*INSERT\s+INTO\s+events\b/i', $sql)) {
+            if (!preg_match(
+                "/VALUES\s*\(\s*(-?\d+)\s*,\s*'((?:\\\\'|[^'])*)'\s*\)/i",
+                $sql,
+                $m
+            )) {
+                throw new \RuntimeException('FakeGame: unparsed events INSERT: ' . $sql);
+            }
+            $id = $this->nextEventId++;
+            $this->lastInsertId = $id;
+            $this->eventRows[$id] = [
+                'event_id' => $id,
+                'event_priority' => (int) $m[1],
+                'event_serialized' => stripslashes($m[2]),
+            ];
+            return;
+        }
+
+        if (preg_match('/^\s*DELETE\s+FROM\s+events\s+WHERE\s+event_id\s*=\s*(\d+)/i', $sql, $m)) {
+            unset($this->eventRows[(int) $m[1]]);
+            return;
+        }
+
+        if (preg_match('/^\s*UPDATE\s+player\s+SET\s+/i', $sql)) {
+            if (!preg_match('/WHERE\s+player_id\s*=\s*(\d+)/i', $sql, $wm)) {
+                throw new \RuntimeException('FakeGame: player UPDATE missing WHERE: ' . $sql);
+            }
+            $playerId = (int) $wm[1];
+            if (!isset($this->players[$playerId])) {
+                return;
+            }
+            $this->applyPlayerUpdate($playerId, $sql);
+            return;
+        }
+    }
+
+    private function applyPlayerUpdate(int $playerId, string $sql): void
+    {
+        if (preg_match("/deck_source\s*=\s*'((?:\\\\'|[^'])*)'/i", $sql, $m)) {
+            $this->players[$playerId]['deck_source'] = stripslashes($m[1]);
+        }
+        if (preg_match("/player_outfit\s*=\s*'((?:\\\\'|[^'])*)'/i", $sql, $m)) {
+            $this->players[$playerId]['player_outfit'] = stripslashes($m[1]);
+        }
+        if (preg_match('/outfit_card_id\s*=\s*(\d+)/i', $sql, $m)) {
+            $this->players[$playerId]['outfit_card_id'] = (int) $m[1];
+        }
+        if (preg_match('/player_ghost_rock\s*=\s*(-?\d+)/i', $sql, $m)) {
+            $this->players[$playerId]['player_ghost_rock'] = (int) $m[1];
+        }
+        if (preg_match('/player_available_ghost_rock\s*=\s*(-?\d+)/i', $sql, $m)) {
+            $this->players[$playerId]['player_available_ghost_rock'] = (int) $m[1];
+        }
+    }
+
+    public function getUniqueValueFromDB(string $sql): mixed
+    {
+        if (preg_match(
+            '/SELECT\s+COUNT\(\*\)\s+FROM\s+player\s+WHERE\s+deck_source\s+IS\s+NOT\s+NULL/i',
+            $sql
+        )) {
+            $n = 0;
+            foreach ($this->players as $row) {
+                if ($row['deck_source'] !== null && $row['deck_source'] !== '') {
+                    $n++;
+                }
+            }
+            return $n;
+        }
+
+        if (preg_match(
+            '/SELECT\s+deck_source\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            return $this->players[(int) $m[1]]['deck_source'] ?? null;
+        }
+
+        if (preg_match('/SELECT\s+MIN\(event_priority\)\s+FROM\s+events/i', $sql)) {
+            if ($this->eventRows === []) {
+                return null;
+            }
+            return min(array_column($this->eventRows, 'event_priority'));
+        }
+
+        return null;
+    }
+
+    public function getObjectFromDB(string $sql): ?array
+    {
+        if (preg_match(
+            '/SELECT\s+card_serialized\s+FROM\s+card\s+WHERE\s+card_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            if (!isset($this->cardRows[$id]) || $this->cardRows[$id]['card_serialized'] === null) {
+                return null;
+            }
+            return ['card_serialized' => $this->cardRows[$id]['card_serialized']];
+        }
+
+        if (preg_match(
+            '/SELECT\s+deck_source\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            return ['deck_source' => $this->players[$id]['deck_source'] ?? null];
+        }
+
+        if (preg_match(
+            '/SELECT\s+deck_source,\s*outfit_card_id\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            $row = $this->players[$id] ?? null;
+            if ($row === null) {
+                return null;
+            }
+            return [
+                'deck_source' => $row['deck_source'],
+                'outfit_card_id' => $row['outfit_card_id'],
+            ];
+        }
+
+        if (preg_match('/SELECT\s+event_id\s+AS\s+id,\s*event_serialized\s+AS\s+json\s+FROM\s+events/i', $sql)) {
+            $runImmediately = str_contains($sql, 'runImmediately');
+            $rows = array_values($this->eventRows);
+            usort(
+                $rows,
+                static fn(array $a, array $b): int =>
+                    [$a['event_priority'], $a['event_id']] <=> [$b['event_priority'], $b['event_id']]
+            );
+            foreach ($rows as $row) {
+                if ($runImmediately && !str_contains($row['event_serialized'], 'runImmediately";b:1')) {
+                    continue;
+                }
+                return ['id' => $row['event_id'], 'json' => $row['event_serialized']];
+            }
+            return null;
+        }
+
+        return null;
+    }
+
+    // WHY: real Game.php calls getCollectionFromDb; BGA Table also exposes getCollectionFromDB.
+    // On Windows PHP method names are case-insensitive, so only one implementation is allowed.
+    public function getCollectionFromDb(string $sql): array
+    {
+        if (preg_match(
+            '/SELECT\s+player_id,\s*deck_source\s+FROM\s+player\s+WHERE\s+deck_source\s+IS\s+NOT\s+NULL/i',
+            $sql
+        )) {
+            $out = [];
+            foreach ($this->players as $id => $row) {
+                if ($row['deck_source'] !== null && $row['deck_source'] !== '') {
+                    $out[$id] = [
+                        'player_id' => $id,
+                        'deck_source' => $row['deck_source'],
+                    ];
+                }
+            }
+            return $out;
+        }
+
+        if (preg_match('/SELECT\s+player_id\s+id,\s*player_id,/i', $sql)) {
+            $out = [];
+            foreach ($this->players as $id => $row) {
+                $out[$id] = [
+                    'id' => $id,
+                    'player_id' => $id,
+                    'score' => $row['player_score'],
+                    'no' => $row['player_no'],
+                    'color' => $row['player_color'],
+                    'name' => $row['player_name'],
+                    'outfit' => $row['player_outfit'],
+                    'deck_source' => $row['deck_source'],
+                    'outfit_card_id' => $row['outfit_card_id'],
+                    'ghost_rock' => $row['player_ghost_rock'],
+                    'available_ghost_rock' => $row['player_available_ghost_rock'],
+                ];
+            }
+            return $out;
+        }
+
+        return [];
+    }
+
+    public function applyDbUpgradeToAllDB(string $sql): void
+    {
+        $this->dbUpgrades[] = $sql;
+    }
+
+    // --- Methods mirrored from real Game.php (FakeGame replaces that file) ---
+
+    public function getGameProgression()
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $total = count($players);
+        if ($total === 0) {
+            return 0;
+        }
+
+        $chosen = (int) $this->getUniqueValueFromDB(
+            "SELECT COUNT(*) FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
+        );
+
+        return (int) floor(($chosen / $total) * 100);
+    }
+
+    public function upgradeTableDb($from_version)
+    {
+        if ($from_version <= 2611151521) {
+            $this->applyDbUpgradeToAllDB(
+                "ALTER TABLE DBPREFIX_player ADD `player_available_ghost_rock` INT NOT NULL DEFAULT 0"
+            );
+        }
+    }
+
+    public function getAllDatas(): array
+    {
+        $result = [];
+        $currentPlayerId = (int) $this->getCurrentPlayerId();
+
+        $result['players'] = $this->getCollectionFromDb(
+            "SELECT player_id id, player_id, player_score score, player_no no, " .
+            "player_color color, player_name name, player_outfit outfit, deck_source, " .
+            "outfit_card_id, player_ghost_rock ghost_rock, " .
+            "player_available_ghost_rock available_ghost_rock FROM player"
+        );
+
+        foreach ($result['players'] as $playerId => $player) {
+            $playerId = (int) $playerId;
+            $deckId = null;
+            $gang = null;
+            if (!empty($player['deck_source'])) {
+                $deck = json_decode($player['deck_source']);
+                if ($deck !== null) {
+                    $deckId = $deck->id ?? null;
+                    $gang = $deck->gang ?? null;
+                }
+            }
+            $result['players'][$playerId]['deck_id'] = $deckId;
+            $result['players'][$playerId]['gang'] = $gang;
+            $result['players'][$playerId]['ghost_rock'] = (int) ($player['ghost_rock'] ?? 0);
+            $result['players'][$playerId]['available_ghost_rock'] = (int) (
+                $player['available_ghost_rock'] ?? 0
+            );
+            $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
+                $this->getPlayerDeckName($playerId)
+            );
+            unset($result['players'][$playerId]['deck_source']);
+        }
+
+        $result['outfits'] = $this->outfits;
+        $result['starterDecks'] = array_map(
+            static fn($deck) => [
+                'id' => $deck->id,
+                'name' => $deck->name,
+                'gang' => $deck->gang,
+                'outfit' => $deck->outfit,
+            ],
+            $this->getStarterDeckCatalog()
+        );
+        $result['homeCards'] = $this->getCardPropertiesAtHomes();
+        $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
+        $result['current_player_id'] = $currentPlayerId;
+
+        return $result;
+    }
+
+    public function getGameName(): string
+    {
+        return 'doomtown';
+    }
+
+    /**
+     * @return list<object>
+     */
+    public function getStarterDeckCatalog(): array
+    {
+        $catalog = json_decode(StarterDecks::$decksJson);
+        if ($catalog === null || !isset($catalog->decks) || !is_array($catalog->decks)) {
+            return [];
+        }
+
+        return array_values($catalog->decks);
+    }
+
+    public function findStarterDeckById(string $deckId): ?object
+    {
+        foreach ($this->getStarterDeckCatalog() as $deck) {
+            if (($deck->id ?? null) === $deckId) {
+                return $deck;
+            }
+        }
+
+        return null;
+    }
+
+    public function getTakenDecks(): array
+    {
+        $rows = $this->getCollectionFromDb(
+            "SELECT player_id, deck_source FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
+        );
+
+        $taken = [];
+        foreach ($rows as $row) {
+            $deck = json_decode($row['deck_source']);
+            if ($deck !== null && isset($deck->id)) {
+                $taken[$deck->id] = (int) $row['player_id'];
+            }
+        }
+
+        return $taken;
+    }
+
+    public function getTakenGangs(): array
+    {
+        $rows = $this->getCollectionFromDb(
+            "SELECT player_id, deck_source FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
+        );
+
+        $taken = [];
+        foreach ($rows as $row) {
+            $deck = json_decode($row['deck_source']);
+            if ($deck !== null && isset($deck->gang)) {
+                $taken[$deck->gang] = (int) $row['player_id'];
+            }
+        }
+
+        return $taken;
+    }
+
+    public function getCardPropertiesAtHomes(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $location = $this->getPlayerHomeName((int) $playerId);
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                $cards[] = $card->getPropertyArray($this);
+            }
+        }
+
+        return $cards;
+    }
+
+    // Deck naming stubs — DeckTraitHost overrides with real DeckTrait.
+    public function getPlayerHomeName(int $playerId): string
+    {
+        return 'Home-' . $playerId;
+    }
+
+    public function getPlayerDeckName(int $playerId): string
+    {
+        return 'Deck-' . $playerId;
+    }
+
+    public function getPlayerDiscardName(int $playerId): string
+    {
+        return 'Discard-' . $playerId;
+    }
+
+    public function getCardClassName(string $cardCode): string
+    {
+        $set = match (substr($cardCode, 0, 2)) {
+            '24' => 'dt2',
+            default => 'dt2',
+        };
+
+        return "\\Bga\\Games\\doomtown\\cards\\{$set}\\_{$cardCode}";
+    }
+
+    public function instantiateCard(string $cardCode, ?int $id = null): Card
+    {
+        $className = $this->getCardClassName($cardCode);
+        /** @var Card $card */
+        $card = new $className();
+        if ($id !== null) {
+            $card->Id = $id;
+        }
+
+        return $card;
+    }
+
+    public function getCardObjectFromDb(int $cardId): Card
+    {
+        $data = $this->getObjectFromDB("SELECT card_serialized FROM card WHERE card_id = {$cardId}");
+        if ($data === null) {
+            throw new \Bga\GameFramework\SystemException("Card {$cardId} could not be unserialized");
+        }
+        $card = unserialize($data['card_serialized']);
+        if (!$card instanceof Card) {
+            throw new \Bga\GameFramework\SystemException("Card {$cardId} could not be unserialized");
+        }
+
+        return $card;
+    }
+
+    public function updateCardObjectInDb(Card $card): void
+    {
+        $serialized = addslashes(serialize($card));
+        $this->instanceDbQuery(
+            "UPDATE card SET card_serialized = '{$serialized}' WHERE card_id = {$card->Id}"
+        );
+    }
+
+    /** @return list<array{channel:string,type:string,message:string,args:array}> */
+    public function notifsOfType(string $type): array
+    {
+        return array_values(array_filter(
+            $this->notify->messages,
+            fn(array $m) => $m['type'] === $type
+        ));
+    }
+}
