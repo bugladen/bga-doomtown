@@ -148,7 +148,13 @@ class ChooseStartingDudes_Test extends TestCase
                     (int) $game->players[1]['player_available_ghost_rock'],
                     'spent'
                 );
-                Assert::count(1, $game->notifsOfType('startingGang'), 'notif');
+                Assert::count(0, $game->notifsOfType('startingGang'), 'no public announce yet');
+                $private = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn(array $m) => $m['channel'] === 'player:1'
+                        && $m['type'] === 'startingGangConfirmed'
+                ));
+                Assert::count(1, $private, 'private confirm');
                 Assert::same(
                     [['playerId' => 1, 'transition' => 'startingDudesChosen']],
                     $game->gamestate->nonMultiactive,
@@ -244,18 +250,89 @@ class ChooseStartingDudes_Test extends TestCase
                 Assert::count(1, $game->notifsOfType('playDeed'), 'deed notif');
             },
 
-            'stAfterStartingDudes routes to side choice when pending' => function () {
+            'stAfterStartingDudes reveals gangs then routes to side choice when pending' => function () {
                 $game = $this->gameReadyForChoice();
-                $game->setPendingCoreDeed(1, 42);
+                $pendingDeedId = null;
+                foreach ($game->cards->getCardsInLocation($game->getPlayerDeckName(1)) as $row) {
+                    $card = $game->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof Deed) {
+                        $pendingDeedId = $card->Id;
+                        break;
+                    }
+                }
+                Assert::true($pendingDeedId !== null, 'need a deed id');
+                $game->setPendingCoreDeed(1, $pendingDeedId);
                 $game->stAfterStartingDudes();
+                Assert::count(2, $game->notifsOfType('startingGang'), 'public reveal both players');
+                Assert::same(1, (int) $game->globals->get(Game::STARTING_GANGS_REVEALED, 0), 'flag');
                 Assert::same(['needSide'], $game->gamestate->transitions, 'need side');
             },
 
-            'stAfterStartingDudes done when no pending deeds' => function () {
+            'stAfterStartingDudes reveals gangs then done when no pending deeds' => function () {
                 $game = $this->gameReadyForChoice();
                 $game->globals->set(Game::PENDING_CORE_DEEDS, '{}');
                 $game->stAfterStartingDudes();
+                Assert::count(2, $game->notifsOfType('startingGang'), 'public reveal both players');
                 Assert::same(['done'], $game->gamestate->transitions, 'done');
+            },
+
+            'stAfterStartingDudes does not re-announce on re-entry' => function () {
+                $game = $this->gameReadyForChoice();
+                $game->globals->set(Game::PENDING_CORE_DEEDS, '{}');
+                $game->stAfterStartingDudes();
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+                $game->stAfterStartingDudes();
+                Assert::count(0, $game->notifsOfType('startingGang'), 'no second reveal');
+                Assert::same(['done'], $game->gamestate->transitions, 'done again');
+            },
+
+            'stAfterStartingDudes announces spent Ghost Rock from hired dudes' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $dudes = $this->handDudes($game, 1);
+                $pick = [];
+                $cost = 0;
+                foreach ($dudes as $dude) {
+                    if (!$dude->canBeInStartingGang()) {
+                        continue;
+                    }
+                    if ($dude->GangCode !== 'neutral' && $dude->GangCode !== 'outlaws') {
+                        continue;
+                    }
+                    $pick[] = $dude;
+                    $cost += (int) ($dude->Cost ?? 0);
+                    if (count($pick) >= 2) {
+                        break;
+                    }
+                }
+                Assert::same(2, count($pick), 'picked two legal dudes');
+                $availableBefore = (int) $game->players[1]['player_available_ghost_rock'];
+                $ids = implode(',', array_map(static fn(Dude $d) => (string) $d->Id, $pick));
+                $game->actChooseStartingDudes($ids);
+
+                // Bob also finishes with an empty gang so we can enter after-state.
+                $game->currentPlayerId = 2;
+                $game->actChooseStartingDudes('');
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+                $game->stAfterStartingDudes();
+
+                $reveals = $game->notifsOfType('startingGang');
+                Assert::count(2, $reveals, 'both players');
+                $alice = null;
+                foreach ($reveals as $notif) {
+                    if ((int) $notif['args']['player_id'] === 1) {
+                        $alice = $notif;
+                    }
+                }
+                Assert::true($alice !== null, 'alice reveal');
+                Assert::same($cost, (int) $alice['args']['cost'], 'cost in log');
+                Assert::same(
+                    $availableBefore - $cost,
+                    (int) $alice['args']['ghost_rock'],
+                    'remaining GR'
+                );
+                Assert::count(2, $alice['args']['dudes'], 'dudes on board');
             },
 
             'stChooseCoreDeedSide activates only pending players' => function () {

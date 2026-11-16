@@ -6,15 +6,18 @@ use Bga\Games\doomtown\ArgumentsTrait;
 use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\FrameworkActionsTrait;
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\StatesTrait;
 
 /**
  * FakeGame + real FrameworkActionsTrait / ArgumentsTrait for act* / arg* coverage.
+ * StatesTrait included so after-choice reveal flows can be exercised end-to-end.
  */
 class FrameworkActionsGame extends Game
 {
     use DeckTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
+    use StatesTrait;
 
     public function __construct()
     {

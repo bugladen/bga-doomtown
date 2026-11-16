@@ -65,7 +65,9 @@ export class Game extends Notifications {
 
                 <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
                     <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
-                        <div id="starting-hand" class="starting-hand"></div>
+                        <div id="starting-hand-container" class="starting-hand-container">
+                            <div id="starting-hand" class="starting-hand"></div>
+                        </div>
                     </div>
                 </div>
 

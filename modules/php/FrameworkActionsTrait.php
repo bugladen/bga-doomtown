@@ -161,10 +161,8 @@ trait FrameworkActionsTrait
             "player_available_ghost_rock = {$remaining} WHERE player_id = {$playerId}"
         );
 
-        $dudeProps = [];
         foreach ($dudes as $dude) {
             $this->moveCard($dude->Id, $home, $playerId, $dude);
-            $dudeProps[] = $dude->getPropertyArray($this);
         }
 
         $pendingDeed = null;
@@ -185,16 +183,14 @@ trait FrameworkActionsTrait
             $this->moveCard($card->Id, $deck, 0, $card);
         }
 
-        $this->notifyAllPlayers(
-            'startingGang',
-            clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock'),
+        // WHY: Keep spend + board reveal private until every player finishes
+        // (same simultaneous-choice pattern as actPickDeck → buildDecks).
+        $this->notifyPlayer(
+            $playerId,
+            'startingGangConfirmed',
+            clienttranslate('Private: You hired your starting gang.'),
             [
                 'player_id' => $playerId,
-                'player_name' => $this->getCurrentPlayerName(),
-                'cost' => $totalCost,
-                'ghost_rock' => $remaining,
-                'available_ghost_rock' => $remaining,
-                'dudes' => $dudeProps,
                 'pending_deed' => $pendingDeed,
             ]
         );

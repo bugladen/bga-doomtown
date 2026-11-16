@@ -63,6 +63,7 @@ trait ZombieTrait
 
                 case 'chooseStartingDudes':
                     // Empty gang is legal ("up to five"); avoids getCurrentPlayerId.
+                    // WHY: Do not announce mid-choice; stAfterStartingDudes reveals all.
                     $hand = $this->getPlayerHandName($playerId);
                     $deck = $this->getPlayerDeckName($playerId);
                     foreach ($this->cards->getCardsInLocation($hand) as $row) {
@@ -70,22 +71,6 @@ trait ZombieTrait
                         $this->moveCard($card->Id, $deck, 0, $card);
                     }
                     $this->setPendingCoreDeed($playerId, 0);
-                    $ghostRock = (int) $this->getUniqueValueFromDB(
-                        "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
-                    );
-                    $this->notifyAllPlayers(
-                        'startingGang',
-                        clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock'),
-                        [
-                            'player_id' => $playerId,
-                            'player_name' => $this->getPlayerNameById($playerId),
-                            'cost' => 0,
-                            'ghost_rock' => $ghostRock,
-                            'available_ghost_rock' => $ghostRock,
-                            'dudes' => [],
-                            'pending_deed' => null,
-                        ]
-                    );
                     $this->gamestate->setPlayerNonMultiactive($playerId, 'startingDudesChosen');
                     break;
 

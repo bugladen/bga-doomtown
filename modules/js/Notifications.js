@@ -32,6 +32,7 @@ export class Notifications extends Utilities {
             ['ghostRock', 1],
             ['dealer', 500],
             ['startingChoiceHand', 500],
+            ['startingGangConfirmed', 1],
             ['startingGang', 1000],
             ['playDeed', 500],
         ];
@@ -149,6 +150,29 @@ export class Notifications extends Utilities {
     }
 
     /**
+     * Private: this player finished choosing — clear the candidate hand only.
+     * Public Ghost Rock / board reveal waits for notif_startingGang.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_startingGangConfirmed(notif) {
+        debug('notif_startingGangConfirmed');
+        debug(notif);
+
+        const args = notif.args;
+        const currentId = this.bga.players.getCurrentPlayerId();
+        if (Number(args.player_id) !== Number(currentId)) {
+            return;
+        }
+        if (typeof this.clearStartingHandStock === 'function') {
+            await this.clearStartingHandStock();
+        }
+        this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
+    }
+
+    /**
+     * Public reveal after every player has hired a starting gang.
+     *
      * @param {{ args: object }} notif
      */
     async notif_startingGang(notif) {

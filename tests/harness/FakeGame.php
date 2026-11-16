@@ -20,6 +20,7 @@ class Game
     final const LOCATION_HAND = 'hand';
     final const DEALER = 'dealer';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
+    final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;

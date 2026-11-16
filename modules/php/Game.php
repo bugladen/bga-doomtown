@@ -39,6 +39,8 @@ class Game extends \Table
     final const DEALER = 'dealer';
     /** @var string JSON map playerId => pending core deed card id */
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
+    /** @var string 1 after public starting-gang reveals have been sent */
+    final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
 
     public World $world;
 

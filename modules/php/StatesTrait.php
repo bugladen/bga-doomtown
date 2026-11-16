@@ -19,6 +19,8 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\SystemException;
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Outfit;
 
 trait StatesTrait
@@ -171,14 +173,18 @@ trait StatesTrait
         }
 
         $this->globals->set(Game::PENDING_CORE_DEEDS, '{}');
+        $this->globals->set(Game::STARTING_GANGS_REVEALED, 0);
         $this->gamestate->setAllPlayersMultiactive();
     }
 
     /**
-     * AFTER_STARTING_DUDES — send players with a pending Core deed to side choice.
+     * AFTER_STARTING_DUDES — reveal every starting gang once, then send players
+     * with a pending Core deed to side choice.
      */
     public function stAfterStartingDudes(): void
     {
+        $this->revealStartingGangsIfNeeded();
+
         $pendingPlayers = $this->pendingCoreDeedPlayerIds();
         if ($pendingPlayers === []) {
             $this->gamestate->nextState('done');
@@ -186,6 +192,65 @@ trait StatesTrait
         }
 
         $this->gamestate->nextState('needSide');
+    }
+
+    /**
+     * Public log + Ghost Rock panel + home dudes — only after all players chose.
+     * Guarded so re-entry from CHOOSE_CORE_DEED_SIDE does not re-announce.
+     */
+    private function revealStartingGangsIfNeeded(): void
+    {
+        if ((int) $this->globals->get(Game::STARTING_GANGS_REVEALED, 0) === 1) {
+            return;
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $pending = $this->getPendingCoreDeeds();
+
+        foreach ($players as $playerId => $player) {
+            $playerId = (int) $playerId;
+            $home = $this->getPlayerHomeName($playerId);
+            $dudeProps = [];
+            $totalCost = 0;
+
+            foreach ($this->cards->getCardsInLocation($home) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if (!$card instanceof Dude) {
+                    continue;
+                }
+                $dudeProps[] = $card->getPropertyArray($this);
+                $totalCost += (int) ($card->Cost ?? 0);
+            }
+
+            $pendingDeed = null;
+            if (isset($pending[$playerId])) {
+                $deed = $this->getCardObjectFromDb((int) $pending[$playerId]);
+                if ($deed instanceof Deed) {
+                    $pendingDeed = $deed->getPropertyArray($this);
+                    $totalCost += (int) ($deed->Cost ?? 0);
+                }
+            }
+
+            $remaining = (int) $this->getUniqueValueFromDB(
+                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            );
+
+            $this->notifyAllPlayers(
+                'startingGang',
+                clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $player['player_name'],
+                    'cost' => $totalCost,
+                    'ghost_rock' => $remaining,
+                    'available_ghost_rock' => $remaining,
+                    'dudes' => $dudeProps,
+                    'pending_deed' => $pendingDeed,
+                ]
+            );
+        }
+
+        $this->globals->set(Game::STARTING_GANGS_REVEALED, 1);
     }
 
     /**
