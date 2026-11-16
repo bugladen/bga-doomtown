@@ -29,6 +29,8 @@ class States
     const CHOOSE_CORE_DEED_SIDE = 10;
     /** DT2e setup step 5: shuffle decks and draw five-card play hands. */
     const DRAW_PLAY_HANDS = 11;
+    /** Start of a day: set Day / Phase for Gamblin'. */
+    const NEW_DAY = 12;
 
     const END_GAME = 99;
 }

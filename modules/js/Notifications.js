@@ -31,6 +31,7 @@ export class Notifications extends Utilities {
             ['playOutfit', 500],
             ['ghostRock', 1],
             ['dealer', 500],
+            ['newDay', 500],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -130,6 +131,19 @@ export class Notifications extends Utilities {
         const args = notif.args;
         this.gamedatas.dealer = args.player_id;
         this.updateDealerChip(args.player_id);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_newDay(notif) {
+        debug('notif_newDay');
+        debug(notif);
+
+        const args = notif.args;
+        if (typeof this.updateDayPhaseDisplay === 'function') {
+            this.updateDayPhaseDisplay(args.day, args.phase);
+        }
     }
 
     /**

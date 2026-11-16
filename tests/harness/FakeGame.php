@@ -19,6 +19,10 @@ class Game
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
     final const DEALER = 'dealer';
+    final const DAY = 'day';
+    final const PHASE = 'phase';
+    final const PHASE_SELECTING_STARTING_GANG = 'Selecting Starting Gang';
+    final const PHASE_GAMBLIN = "Gamblin'";
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
 
@@ -63,6 +67,8 @@ class Game
         $this->notify = new FakeNotify();
         $this->gamestate = new FakeGamestate();
         $this->cards = new MemoryDeck($this);
+        $this->globals->set(self::DAY, 0);
+        $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],
@@ -506,6 +512,8 @@ class Game
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
+        $result['day'] = (int) $this->globals->get(self::DAY, 0);
+        $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;

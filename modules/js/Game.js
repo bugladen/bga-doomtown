@@ -54,7 +54,11 @@ export class Game extends Notifications {
             'beforeend',
             `<div id="doomtown-table" class="doomtown-table">
                 <div id="town-square" class="town-square" data-location="Town Square">
-                    <div class="location-label">${_('Town Square')}</div>
+                    <div class="town-square-header">
+                        <div id="day-indicator" class="day-indicator" title="${_('Day')}" aria-label="${_('Day')}">0</div>
+                        <div id="day-phase" class="day-phase" title="${_('Phase')}"></div>
+                        <div class="location-label">${_('Town Square')}</div>
+                    </div>
                     <div id="town-square-cards" class="town-square-cards"></div>
                 </div>
 
@@ -83,6 +87,7 @@ export class Game extends Notifications {
         this.setupOutfitCards(gamedatas);
         this.setupStreetCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
+        this.updateDayPhaseDisplay(gamedatas.day, gamedatas.phase);
         this.setupNotifications();
 
         // Refresh after setup draw (or mid-game): reuse the same HandStock UI.
@@ -486,6 +491,45 @@ export class Game extends Notifications {
             );
         }
         this.updateDealerChip(gamedatas.dealer);
+    }
+
+    /**
+     * Town Square day/phase chrome (globals mirrored in gamedatas).
+     *
+     * @param {number|string|null|undefined} day
+     * @param {string|null|undefined} phase
+     */
+    updateDayPhaseDisplay(day, phase) {
+        const dayValue = day === undefined || day === null ? 0 : Number(day);
+        const phaseKey =
+            phase === undefined || phase === null || phase === ''
+                ? 'Selecting Starting Gang'
+                : String(phase);
+        // Literals for BGA i18n extraction; unknown phases fall back to raw text.
+        let phaseName;
+        switch (phaseKey) {
+            case "Gamblin'":
+                phaseName = _("Gamblin'");
+                break;
+            case 'Selecting Starting Gang':
+                phaseName = _('Selecting Starting Gang');
+                break;
+            default:
+                phaseName = phaseKey;
+                break;
+        }
+
+        const dayEl = document.getElementById('day-indicator');
+        if (dayEl) {
+            dayEl.textContent = String(dayValue);
+        }
+        const phaseEl = document.getElementById('day-phase');
+        if (phaseEl) {
+            phaseEl.textContent = phaseName;
+        }
+
+        this.gamedatas.day = dayValue;
+        this.gamedatas.phase = phaseKey;
     }
 
     /**

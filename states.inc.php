@@ -180,6 +180,19 @@ $machinestates = [
         "updateGameProgression" => true,
         "transitions" => [
             // Placeholder until Grifter React after play hands lands.
+            "" => States::NEW_DAY,
+        ],
+    ],
+
+    // Start of Day: increment Day, Phase Gamblin' (placeholder until full day loop).
+    States::NEW_DAY => [
+        "name" => "newDay",
+        "description" => clienttranslate('A new day dawns...'),
+        "type" => "game",
+        "action" => "stNewDay",
+        "updateGameProgression" => true,
+        "transitions" => [
+            // Placeholder until Gamblin' / lowball lands.
             "" => States::END_GAME,
         ],
     ],

@@ -312,4 +312,26 @@ trait StatesTrait
 
         $this->gamestate->nextState('');
     }
+
+    /**
+     * NEW_DAY — advance the day, set Phase to Gamblin', refresh Town Square chrome.
+     */
+    public function stNewDay(): void
+    {
+        $day = (int) $this->globals->get(Game::DAY, 0) + 1;
+        $this->globals->set(Game::DAY, $day);
+        $this->globals->set(Game::PHASE, Game::PHASE_GAMBLIN);
+
+        $this->notifyAllPlayers(
+            'newDay',
+            clienttranslate('It is Day ${day}: ${phase}'),
+            [
+                'i18n' => ['phase'],
+                'day' => $day,
+                'phase' => clienttranslate("Gamblin'"),
+            ]
+        );
+
+        $this->gamestate->nextState('');
+    }
 }

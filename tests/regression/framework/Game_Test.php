@@ -63,8 +63,12 @@ class Game_Test extends TestCase
                 $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
                 $host->buildDecks();
                 $host->globals->set(Game::DEALER, 1);
+                $host->globals->set(Game::DAY, 0);
+                $host->globals->set(Game::PHASE, Game::PHASE_SELECTING_STARTING_GANG);
                 $data = $host->getAllDatas();
                 Assert::same(1, $data['dealer'], 'dealer');
+                Assert::same(0, $data['day'], 'day');
+                Assert::same(Game::PHASE_SELECTING_STARTING_GANG, $data['phase'], 'phase');
                 Assert::same(1, $data['current_player_id'], 'current');
                 Assert::true(!isset($data['players'][1]['deck_source']), 'deck_source stripped');
                 Assert::same('SDSloaneGang', $data['players'][1]['deck_id'], 'deck_id');

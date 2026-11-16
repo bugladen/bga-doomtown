@@ -37,6 +37,12 @@ class Game extends \Table
 
     // Globals
     final const DEALER = 'dealer';
+    /** @var string Current day number (starts at 0 during setup). */
+    final const DAY = 'day';
+    /** @var string Current phase name shown on the Town Square. */
+    final const PHASE = 'phase';
+    final const PHASE_SELECTING_STARTING_GANG = 'Selecting Starting Gang';
+    final const PHASE_GAMBLIN = "Gamblin'";
     /** @var string JSON map playerId => pending core deed card id */
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     /** @var string 1 after public starting-gang reveals have been sent */
@@ -139,6 +145,8 @@ class Game extends \Table
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
+        $result['day'] = (int) $this->globals->get(self::DAY, 0);
+        $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
@@ -174,6 +182,9 @@ class Game extends \Table
 
         $this->reattributeColorsBasedOnPreferences($players, $gameinfos["player_colors"]);
         $this->reloadPlayersBasicInfos();
+
+        $this->globals->set(self::DAY, 0);
+        $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
 
         $this->activeNextPlayer();
     }

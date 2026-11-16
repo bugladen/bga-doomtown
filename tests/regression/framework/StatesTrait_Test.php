@@ -151,6 +151,24 @@ class StatesTrait_Test extends TestCase
                     'empty table'
                 );
             },
+
+            'stNewDay increments Day and sets Gamblin phase then notifies' => function () {
+                $game = new StatesTraitGame();
+                $game->globals->set(Game::DAY, 0);
+                $game->globals->set(Game::PHASE, Game::PHASE_SELECTING_STARTING_GANG);
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stNewDay();
+
+                Assert::same(1, (int) $game->globals->get(Game::DAY), 'day');
+                Assert::same(Game::PHASE_GAMBLIN, $game->globals->get(Game::PHASE), 'phase');
+                $notifs = $game->notifsOfType('newDay');
+                Assert::count(1, $notifs, 'newDay notif');
+                Assert::same(1, $notifs[0]['args']['day'], 'notif day');
+                Assert::same("Gamblin'", $notifs[0]['args']['phase'], 'notif phase');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
         ];
     }
 }
