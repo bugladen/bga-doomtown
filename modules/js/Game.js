@@ -19,6 +19,7 @@ const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
 const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
 
 import { Tippy } from './Tippy.js';
+import { Utilities } from './Utilities.js';
 import { Notifications } from './Notifications.js';
 
 // 7s5s pattern: studio host or #debug hash enables console logging helpers.
@@ -372,7 +373,7 @@ export class Game extends Notifications {
         // unselectCard then crashes on cardSideDiv.classList during addCard.
         const tippyId = div.id;
         requestAnimationFrame(() => {
-            this.createTooltipForCard(card, tippyId);
+            this.createTooltipForCard(card, tippyId, Utilities.STOCK_CARD_TOOLTIP_DELAY);
         });
     }
 

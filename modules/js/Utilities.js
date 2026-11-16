@@ -25,8 +25,11 @@ export class Utilities {
     /** DoomtownDB card scans — filename only lives on the card object (`image`). */
     static CARD_IMAGE_URL = 'https://dtdb.co/images/cards/en/';
 
-    /** Delay before showing card hover tippies (ms). */
+    /** Delay before showing in-play card hover tippies (ms). */
     static CARD_TOOLTIP_DELAY = 1000;
+
+    /** Delay before showing hand/stock card hover tippies (ms) — matches 7s5s. */
+    static STOCK_CARD_TOOLTIP_DELAY = 500;
 
     /**
      * @param {string|null|undefined} image filename from card.image (e.g. 24009.jpg)
@@ -327,8 +330,9 @@ export class Utilities {
      *
      * @param {object} card
      * @param {string} [nodeId] defaults to in-play `card-{id}`
+     * @param {number} [delay] defaults to CARD_TOOLTIP_DELAY; hand/stock use STOCK_CARD_TOOLTIP_DELAY
      */
-    createTooltipForCard(card, nodeId) {
+    createTooltipForCard(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
         if (!card?.id) {
             return;
         }
@@ -336,15 +340,15 @@ export class Utilities {
         const targetId = nodeId ?? 'card-' + card.id;
 
         if (card.type === 'outfit') {
-            this.createTextTooltipForOutfit(card, targetId);
+            this.createTextTooltipForOutfit(card, targetId, delay);
             return;
         }
         if (card.type === 'dude') {
-            this.createTextTooltipForDude(card, targetId);
+            this.createTextTooltipForDude(card, targetId, delay);
             return;
         }
         if (card.type === 'deed') {
-            this.createTextTooltipForDeed(card, targetId);
+            this.createTextTooltipForDeed(card, targetId, delay);
             return;
         }
 
@@ -356,7 +360,7 @@ export class Utilities {
         this.tippy.addTooltip(
             targetId,
             `<img class="dt-card-tooltip-img" src="${this.escapeAttr(imageUrl)}" alt="" />`,
-            Utilities.CARD_TOOLTIP_DELAY
+            delay
         );
     }
 
@@ -384,12 +388,13 @@ export class Utilities {
      * @param {object} card
      * @param {string[]} rows
      * @param {string} targetId
+     * @param {number} [delay]
      */
-    attachImageTextTooltip(card, rows, targetId) {
+    attachImageTextTooltip(card, rows, targetId, delay = Utilities.CARD_TOOLTIP_DELAY) {
         const textHtml =
             `<div class="dt-basic-tooltip"><table style="border:none;border-collapse:collapse;">${rows.join('')}</table></div>`;
         const html = this.prependCardImageToTextTooltip(card, textHtml);
-        this.tippy.addTooltip(targetId, html, Utilities.CARD_TOOLTIP_DELAY);
+        this.tippy.addTooltip(targetId, html, delay);
     }
 
     /**
@@ -397,8 +402,9 @@ export class Utilities {
      *
      * @param {object} card
      * @param {string} [nodeId]
+     * @param {number} [delay]
      */
-    createTextTooltipForOutfit(card, nodeId) {
+    createTextTooltipForOutfit(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
         const targetId = nodeId ?? 'card-' + card.id;
         const { row, blank, keywords } = this.tooltipTableHelpers(card);
 
@@ -422,7 +428,7 @@ export class Utilities {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
 
-        this.attachImageTextTooltip(card, rows, targetId);
+        this.attachImageTextTooltip(card, rows, targetId, delay);
     }
 
     /**
@@ -430,8 +436,9 @@ export class Utilities {
      *
      * @param {object} card
      * @param {string} [nodeId]
+     * @param {number} [delay]
      */
-    createTextTooltipForDude(card, nodeId) {
+    createTextTooltipForDude(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
         const targetId = nodeId ?? 'card-' + card.id;
         const { row, blank, keywords } = this.tooltipTableHelpers(card);
 
@@ -457,7 +464,7 @@ export class Utilities {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
 
-        this.attachImageTextTooltip(card, rows, targetId);
+        this.attachImageTextTooltip(card, rows, targetId, delay);
     }
 
     /**
@@ -465,8 +472,9 @@ export class Utilities {
      *
      * @param {object} card
      * @param {string} [nodeId]
+     * @param {number} [delay]
      */
-    createTextTooltipForDeed(card, nodeId) {
+    createTextTooltipForDeed(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
         const targetId = nodeId ?? 'card-' + card.id;
         const { row, blank, keywords } = this.tooltipTableHelpers(card);
 
@@ -490,7 +498,7 @@ export class Utilities {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
 
-        this.attachImageTextTooltip(card, rows, targetId);
+        this.attachImageTextTooltip(card, rows, targetId, delay);
     }
 
     /**

@@ -793,7 +793,7 @@
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {
         flex-direction: column;
-        max-width: min(320px, calc(100vw - 24px));
+        max-width: min(240px, calc(75vw - 24px));
     }
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image .dt-card-tooltip-img {
@@ -802,6 +802,12 @@
         max-width: 100%;
         align-self: center;
         flex: none;
+    }
+
+    /* Image-only tippies (fallback types): 75% of typical 300px DTDB scan */
+    .tippy-box[data-theme~='dt'] .tippy-content > .dt-card-tooltip-img {
+        max-width: min(225px, calc(75vw - 24px));
+        height: auto;
     }
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image .dt-basic-tooltip {
