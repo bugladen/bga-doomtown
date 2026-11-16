@@ -114,6 +114,9 @@ export class Tippy {
             allowHTML: true,
             delay: [delay, 0],
             interactive: true,
+            // Click-to-select on hand cards would otherwise dismiss Tippy while
+            // the pointer never leaves — no second mouseenter, so no tooltip.
+            hideOnClick: false,
             appendTo: document.body,
             maxWidth: 'none',
             theme: 'dt',
@@ -152,6 +155,9 @@ export class Tippy {
      * @returns {object|null}
      */
     _create(elementId, html, delay) {
+        // Prefer live lookup; during bga-cards setupFrontDiv the node is on
+        // document.body briefly, then moved into the stock — tippy stays on the
+        // element reference across that move.
         const element = document.getElementById(elementId);
         if (!element) {
             return null;

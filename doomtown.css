@@ -504,6 +504,8 @@
     cursor: pointer;
     overflow: visible !important;
     outline: none !important;
+    /* HTML hit-testing: lib uses pointer-events:all (SVG); auto is reliable here */
+    pointer-events: auto;
     transition: transform 0.15s ease, filter 0.15s ease;
 }
 
@@ -514,19 +516,26 @@
 }
 
 /*
- * 7s5s: hover/selected set transform on the card itself (straight up).
- * !important beats HandStock's inline fan transform for that card only —
- * lifting via child sides kept the fan rotation and made translateY run
- * along the tilted axis (selected+scale read as a sideways shove).
+ * Studio 1.x HandStock fans with CSS vars on the card:
+ *   transform: translateY(var(--y)) rotate(var(--a))
+ * Replacing that on :hover (bare translateY) drops the rotation — the card
+ * jumps upright, often leaves the cursor, and hover looks "broken".
+ * Compose with the fan vars instead. Selected class lives on the front face,
+ * so lift the card via :has(...).
  */
-#starting-hand .bga-cards_card:hover {
-    transform: translateY(-15px) scale(1.05) !important;
+#starting-hand .card-stock.hand-stock > .bga-cards_card:hover {
+    transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 15px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg))
+        scale(1.05) !important;
     z-index: 80 !important;
 }
 
-#starting-hand .bga-cards_selected-card {
-    transform: translateY(-20px) !important;
-    z-index: 40 !important;
+#starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card) {
+    transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 20px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg)) !important;
+    /* Above resting fan neighbors (DOM order paints later cards on top) so
+     * selected cards stay hoverable / Tippy-reachable without :hover first. */
+    z-index: 70 !important;
     /* Dark rim under a brighter gold so the glow pops on the sand board */
     filter:
         drop-shadow(0 0 1px #2a1a0e)
@@ -535,9 +544,16 @@
         drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
 }
 
-#starting-hand .bga-cards_selected-card:hover {
-    transform: translateY(-22px) scale(1.05) !important;
+#starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card):hover {
+    transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 22px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg))
+        scale(1.05) !important;
     z-index: 80 !important;
+}
+
+/* Lib also lifts the front face when selected — we lift the whole card above */
+#starting-hand .card-stock.hand-stock > .bga-cards_card > .bga-cards_card-sides > .bga-cards_selected-card {
+    transform: none !important;
 }
 
 .dt-hand-card-front {
@@ -622,10 +638,11 @@
         margin-bottom: 20px;
     }
 
-    #starting-hand .bga-cards_card:hover,
-    #starting-hand .bga-cards_selected-card,
-    #starting-hand .bga-cards_selected-card:hover {
+    #starting-hand .card-stock.hand-stock > .bga-cards_card:hover,
+    #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card),
+    #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card):hover {
         transform: none !important;
+        filter: none;
     }
 }
 

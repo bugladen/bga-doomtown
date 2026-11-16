@@ -379,10 +379,14 @@ export class Game extends Notifications {
         // Keep bga-cards' id (`{type}-{id}-front`). Renaming it makes
         // getCardSideElementsFromCardElement return null sides, and HandStock
         // unselectCard then crashes on cardSideDiv.classList during addCard.
-        const tippyId = div.id;
-        requestAnimationFrame(() => {
-            this.createTooltipForCard(card, tippyId, Utilities.STOCK_CARD_TOOLTIP_DELAY);
-        });
+        //
+        // Tippy on the card root (not the front face): selection toggles classes
+        // on the face, and the outer card is the hover/hit target in the fan.
+        // Attach synchronously — createCardElement only mounts on document.body
+        // during setupFrontDiv; after removeChild, getElementById misses.
+        const cardEl = div.closest('.bga-cards_card');
+        const tippyId = cardEl?.id || div.id;
+        this.createTooltipForCard(card, tippyId, Utilities.STOCK_CARD_TOOLTIP_DELAY);
     }
 
     /**
