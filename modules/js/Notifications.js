@@ -23,6 +23,8 @@ import { Utilities } from './Utilities.js';
  */
 export class Notifications extends Utilities {
     setupNotifications() {
+        debug('notifications subscriptions setup');
+
         /** @type {Array<[string, number]>} */
         const notifs = [
             ['deckChosen', 1],
@@ -52,6 +54,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     notif_deckChosen(notif) {
+        debug('notif_deckChosen');
+        debug(notif);
+
         const args = notif.args;
 
         if (this.gamedatas.players[args.player_id]) {
@@ -70,6 +75,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     notif_playOutfit(notif) {
+        debug('notif_playOutfit');
+        debug(notif);
+
         const args = notif.args;
 
         if (this.gamedatas.players[args.player_id]) {
@@ -97,6 +105,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     notif_ghostRock(notif) {
+        debug('notif_ghostRock');
+        debug(notif);
+
         const args = notif.args;
         this.updateGhostRock(
             args.player_id,
@@ -109,6 +120,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     notif_dealer(notif) {
+        debug('notif_dealer');
+        debug(notif);
+
         const args = notif.args;
         this.gamedatas.dealer = args.player_id;
         this.updateDealerChip(args.player_id);
@@ -120,6 +134,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     notif_startingChoiceHand(notif) {
+        debug('notif_startingChoiceHand');
+        debug(notif);
+
         const args = notif.args;
         const hand = Array.isArray(args.hand) ? args.hand : [];
         this.gamedatas.hand = hand;
@@ -135,6 +152,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     async notif_startingGang(notif) {
+        debug('notif_startingGang');
+        debug(notif);
+
         const args = notif.args;
 
         if (args.ghost_rock !== undefined) {
@@ -167,6 +187,9 @@ export class Notifications extends Utilities {
      * @param {{ args: object }} notif
      */
     notif_playDeed(notif) {
+        debug('notif_playDeed');
+        debug(notif);
+
         const args = notif.args;
         if (!args.deed) {
             return;

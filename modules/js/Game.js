@@ -21,6 +21,14 @@ const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
 import { Tippy } from './Tippy.js';
 import { Notifications } from './Notifications.js';
 
+// 7s5s pattern: studio host or #debug hash enables console logging helpers.
+window.isDebug =
+    window.location.host === 'studio.boardgamearena.com' ||
+    window.location.hash.indexOf('debug') > -1;
+window.debug = window.isDebug
+    ? console.info.bind(window.console)
+    : function () {};
+
 export class Game extends Notifications {
     constructor(bga) {
         super();
