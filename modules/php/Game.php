@@ -209,46 +209,6 @@ class Game extends \Table
     }
 
     /**
-     * @return array<string, int> deckId => playerId
-     */
-    public function getTakenDecks(): array
-    {
-        $rows = $this->getCollectionFromDb(
-            "SELECT player_id, deck_source FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
-        );
-
-        $taken = [];
-        foreach ($rows as $row) {
-            $deck = json_decode($row['deck_source']);
-            if ($deck !== null && isset($deck->id)) {
-                $taken[$deck->id] = (int) $row['player_id'];
-            }
-        }
-
-        return $taken;
-    }
-
-    /**
-     * @return array<string, int> gang name => playerId
-     */
-    public function getTakenGangs(): array
-    {
-        $rows = $this->getCollectionFromDb(
-            "SELECT player_id, deck_source FROM player WHERE deck_source IS NOT NULL AND deck_source <> ''"
-        );
-
-        $taken = [];
-        foreach ($rows as $row) {
-            $deck = json_decode($row['deck_source']);
-            if ($deck !== null && isset($deck->gang)) {
-                $taken[$deck->gang] = (int) $row['player_id'];
-            }
-        }
-
-        return $taken;
-    }
-
-    /**
      * Cards currently at each player's home (outfit, later starting posse).
      *
      * @return list<array<string, mixed>>

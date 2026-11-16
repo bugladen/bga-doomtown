@@ -18,22 +18,22 @@ class ArgumentsTrait_Test extends TestCase
     public function tests(): array
     {
         return [
-            'argDeckPicker lists both starters when none taken' => function () {
+            'argDeckPicker lists all starters' => function () {
                 $game = new FrameworkActionsGame();
                 $args = $game->argDeckPicker();
                 Assert::count(2, $args['availableDecks'], 'both available');
-                Assert::count(0, $args['takenDecks'], 'no taken decks');
-                Assert::count(0, $args['takenGangs'], 'no taken gangs');
+                Assert::true(!isset($args['takenDecks']), 'no takenDecks');
+                Assert::true(!isset($args['takenGangs']), 'no takenGangs');
             },
 
-            'argDeckPicker hides decks whose gang is taken' => function () {
+            'argDeckPicker still lists a starter already chosen by another player' => function () {
                 $game = new FrameworkActionsGame();
                 $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
                 $args = $game->argDeckPicker();
-                Assert::count(1, $args['availableDecks'], 'one left');
-                Assert::same('SDLawDogs', $args['availableDecks'][0]['id'], 'law dogs');
-                Assert::same(['SDSloaneGang' => 1], $args['takenDecks'], 'taken decks');
-                Assert::same(['Outlaws' => 1], $args['takenGangs'], 'taken gangs');
+                Assert::count(2, $args['availableDecks'], 'both still available');
+                $ids = array_column($args['availableDecks'], 'id');
+                Assert::true(in_array('SDSloaneGang', $ids, true), 'sloane still listed');
+                Assert::true(in_array('SDLawDogs', $ids, true), 'law dogs listed');
             },
 
             'argChooseStartingDudes puts each hand under _private by player id' => function () {

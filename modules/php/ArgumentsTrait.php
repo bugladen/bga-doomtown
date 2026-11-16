@@ -21,21 +21,13 @@ trait ArgumentsTrait
 {
     /**
      * @return array{
-     *   availableDecks: list<array{id: string, name: string, gang: string, outfit: string}>,
-     *   takenDecks: array<string, int>,
-     *   takenGangs: array<string, int>
+     *   availableDecks: list<array{id: string, name: string, gang: string, outfit: string}>
      * }
      */
     public function argDeckPicker(): array
     {
-        $takenGangs = $this->getTakenGangs();
-        $takenDecks = $this->getTakenDecks();
         $available = [];
-
         foreach ($this->getStarterDeckCatalog() as $deck) {
-            if (isset($takenGangs[$deck->gang])) {
-                continue;
-            }
             $available[] = [
                 'id' => $deck->id,
                 'name' => $deck->name,
@@ -46,8 +38,6 @@ trait ArgumentsTrait
 
         return [
             'availableDecks' => $available,
-            'takenDecks' => $takenDecks,
-            'takenGangs' => $takenGangs,
         ];
     }
 

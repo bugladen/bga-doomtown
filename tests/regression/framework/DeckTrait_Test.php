@@ -102,6 +102,7 @@ class DeckTrait_Test extends TestCase
                 Assert::same($expectedDraw, $host->cards->countCardsInLocation('Deck-1'), 'draw size');
                 Assert::same(1, count($host->deckShuffles), 'shuffled');
                 Assert::same('Deck-1', $host->deckShuffles[0], 'shuffle location');
+                Assert::same(1, count($host->notifsOfType('deckChosen')), 'deckChosen after all picks');
                 Assert::same(1, count($host->notifsOfType('playOutfit')), 'playOutfit notif');
                 Assert::true(($host->players[1]['outfit_card_id'] ?? 0) > 0, 'outfit_card_id');
                 $outfit = $host->getCardObjectFromDb((int) $host->players[1]['outfit_card_id']);

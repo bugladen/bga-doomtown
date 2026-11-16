@@ -47,13 +47,6 @@ class Game_Test extends TestCase
                 Assert::same(100, $game->getGameProgression(), 'all');
             },
 
-            'getTakenDecks and getTakenGangs' => function () {
-                $game = new Game();
-                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
-                Assert::same(['SDSloaneGang' => 1], $game->getTakenDecks(), 'decks');
-                Assert::same(['Outlaws' => 1], $game->getTakenGangs(), 'gangs');
-            },
-
             'upgradeTableDb applies available_ghost_rock for old versions' => function () {
                 $game = new Game();
                 $game->upgradeTableDb(2611151521);

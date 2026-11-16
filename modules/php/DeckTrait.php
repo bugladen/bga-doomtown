@@ -198,6 +198,21 @@ trait DeckTrait
                 $deckCount += (int) $entry->count;
             }
 
+            // Announce starter picks only after every player has chosen.
+            $this->notifyAllPlayers(
+                'deckChosen',
+                clienttranslate('${player_name} chose ${deck_name}'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $player['player_name'],
+                    'deck_id' => $deck->id,
+                    'deck_name' => $deck->name,
+                    'gang' => $deck->gang,
+                    'outfit' => $deck->outfit,
+                    'i18n' => ['deck_name'],
+                ]
+            );
+
             $this->notifyAllPlayers(
                 'playOutfit',
                 clienttranslate('${player_name} is playing <strong>${gang}</strong> with ${outfit_inject}.'),

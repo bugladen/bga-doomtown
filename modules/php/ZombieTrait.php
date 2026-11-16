@@ -54,19 +54,7 @@ trait ZombieTrait
                             self::DbQuery(
                                 "UPDATE player SET deck_source = '{$deckJson}', player_outfit = '{$safeOutfit}' WHERE player_id = {$playerId}"
                             );
-                            $this->notifyAllPlayers(
-                                'deckChosen',
-                                clienttranslate('${player_name} chose ${deck_name}'),
-                                [
-                                    'player_id' => $playerId,
-                                    'player_name' => $this->getPlayerNameById($playerId),
-                                    'deck_id' => $deck->id,
-                                    'deck_name' => $deck->name,
-                                    'gang' => $deck->gang,
-                                    'outfit' => $deck->outfit,
-                                    'i18n' => ['deck_name'],
-                                ]
-                            );
+                            // WHY: Do not announce mid-picker; buildDecks reveals all picks.
                         }
                     }
 

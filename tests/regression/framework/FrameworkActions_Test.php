@@ -28,7 +28,12 @@ class FrameworkActions_Test extends TestCase
                 $deck = json_decode($game->players[1]['deck_source']);
                 Assert::same('SDSloaneGang', $deck->id, 'id');
                 Assert::same('24012', $game->players[1]['player_outfit'], 'outfit');
-                Assert::count(1, $game->notifsOfType('deckChosen'), 'notif');
+                Assert::count(0, $game->notifsOfType('deckChosen'), 'no public announce yet');
+                $private = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn(array $m) => $m['channel'] === 'player:1' && $m['type'] === 'message'
+                ));
+                Assert::count(1, $private, 'private confirm');
                 Assert::same(
                     [['playerId' => 1, 'transition' => 'deckPicked']],
                     $game->gamestate->nonMultiactive,
@@ -65,15 +70,16 @@ class FrameworkActions_Test extends TestCase
                 );
             },
 
-            'actPickDeck rejects taken gang' => function () {
+            'actPickDeck allows the same starter as another player' => function () {
                 $game = new FrameworkActionsGame();
-                $game->currentPlayerId = 2;
                 $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
-                Assert::throws(
-                    fn() => $game->actPickDeck('starter', 'SDSloaneGang'),
-                    'already taken',
-                    'gang'
-                );
+                $game->currentPlayerId = 2;
+
+                $game->actPickDeck('starter', 'SDSloaneGang');
+
+                $deck = json_decode($game->players[2]['deck_source']);
+                Assert::same('SDSloaneGang', $deck->id, 'same starter');
+                Assert::same('24012', $game->players[2]['player_outfit'], 'outfit');
             },
         ];
     }

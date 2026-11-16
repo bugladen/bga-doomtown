@@ -64,7 +64,7 @@ $machinestates = [
         "transitions" => ["" => States::DECK_PICKER],
     ],
 
-    // First playable state: each player picks a starter deck (one gang per table).
+    // First playable state: each player picks a starter deck (duplicates allowed).
     States::DECK_PICKER => [
         "name" => "deckPicker",
         "description" => clienttranslate('Other players must choose a starter deck'),

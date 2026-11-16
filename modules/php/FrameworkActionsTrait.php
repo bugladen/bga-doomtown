@@ -50,11 +50,6 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('Invalid starter deck'));
         }
 
-        $takenGangs = $this->getTakenGangs();
-        if (isset($takenGangs[$deck->gang])) {
-            throw new UserException(clienttranslate('That gang is already taken'));
-        }
-
         $deckJson = addslashes(json_encode($deck));
         $safeOutfit = addslashes((string) $deck->outfit);
 
@@ -62,17 +57,15 @@ trait FrameworkActionsTrait
             "UPDATE player SET deck_source = '{$deckJson}', player_outfit = '{$safeOutfit}' WHERE player_id = {$playerId}"
         );
 
-        $this->notifyAllPlayers(
-            'deckChosen',
-            clienttranslate('${player_name} chose ${deck_name}'),
+        // WHY: Keep choices private until buildDecks announces every pick together.
+        // Multiple players may choose the same starter deck / gang.
+        $this->notifyPlayer(
+            $playerId,
+            'message',
+            clienttranslate('Private: You have chosen ${deck_name} as your starter deck.'),
             [
-                'player_id' => $playerId,
-                'player_name' => $this->getCurrentPlayerName(),
-                'deck_id' => $deck->id,
-                'deck_name' => $deck->name,
-                'gang' => $deck->gang,
-                'outfit' => $deck->outfit,
                 'i18n' => ['deck_name'],
+                'deck_name' => $deck->name,
             ]
         );
 
