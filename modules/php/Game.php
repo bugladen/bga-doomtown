@@ -37,6 +37,8 @@ class Game extends \Table
 
     // Globals
     final const DEALER = 'dealer';
+    /** @var string JSON map playerId => pending core deed card id */
+    final const PENDING_CORE_DEEDS = 'pending_core_deeds';
 
     public World $world;
 
@@ -55,6 +57,9 @@ class Game extends \Table
         $this->initGameStateLabels([]);
         $this->cards = $this->deckFactory->createDeck('card');
         $this->world = new World($this);
+        // Flatten each player's _private state args onto args for that client
+        // (hand, availableGhostRock, pending deed) so JS can read args.hand.
+        $this->notify->alwaysMergePrivate();
     }
 
     public function getGameProgression()
@@ -129,6 +134,8 @@ class Game extends \Table
             $this->getStarterDeckCatalog()
         );
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
+        $result['streetCards'] = $this->getCardPropertiesOnStreets();
+        $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['current_player_id'] = $currentPlayerId;
 
@@ -259,5 +266,94 @@ class Game extends \Table
         }
 
         return $cards;
+    }
+
+    /**
+     * Deeds on player streets (left/right of the outfit).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesOnStreets(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            foreach (
+                [
+                    $this->getPlayerStreetLeftName($playerId),
+                    $this->getPlayerStreetRightName($playerId),
+                ] as $location
+            ) {
+                foreach ($this->cards->getCardsInLocation($location) as $row) {
+                    $card = $this->getCardObjectFromDb((int) $row['id']);
+                    $props = $card->getPropertyArray($this);
+                    $props['streetSide'] = str_starts_with($location, 'StreetLeft-') ? 'left' : 'right';
+                    $cards[] = $props;
+                }
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Private hand for one player (starting-choice pool, later play hand).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesInPlayerHand(int $playerId): array
+    {
+        if ($playerId <= 0) {
+            return [];
+        }
+
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            // Deck rows use `id`; raw SQL dumps may use `card_id`.
+            $cardId = (int) ($row['id'] ?? $row['card_id'] ?? 0);
+            if ($cardId <= 0) {
+                continue;
+            }
+            $cards[] = $this->getCardObjectFromDb($cardId)->getPropertyArray($this);
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @return array<int, int> playerId => pending core deed card id
+     */
+    public function getPendingCoreDeeds(): array
+    {
+        $raw = $this->globals->get(self::PENDING_CORE_DEEDS, '{}');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($decoded as $playerId => $cardId) {
+            $cardId = (int) $cardId;
+            if ($cardId > 0) {
+                $out[(int) $playerId] = $cardId;
+            }
+        }
+
+        return $out;
+    }
+
+    public function setPendingCoreDeed(int $playerId, int $cardId): void
+    {
+        $pending = $this->getPendingCoreDeeds();
+        if ($cardId > 0) {
+            $pending[$playerId] = $cardId;
+        } else {
+            unset($pending[$playerId]);
+        }
+        $this->globals->set(self::PENDING_CORE_DEEDS, json_encode($pending));
     }
 }

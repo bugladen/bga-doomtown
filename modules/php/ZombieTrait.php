@@ -73,6 +73,59 @@ trait ZombieTrait
                     $this->gamestate->setPlayerNonMultiactive($playerId, 'deckPicked');
                     break;
 
+                case 'chooseStartingDudes':
+                    // Empty gang is legal ("up to five"); avoids getCurrentPlayerId.
+                    $hand = $this->getPlayerHandName($playerId);
+                    $deck = $this->getPlayerDeckName($playerId);
+                    foreach ($this->cards->getCardsInLocation($hand) as $row) {
+                        $card = $this->getCardObjectFromDb((int) $row['id']);
+                        $this->moveCard($card->Id, $deck, 0, $card);
+                    }
+                    $this->setPendingCoreDeed($playerId, 0);
+                    $ghostRock = (int) $this->getUniqueValueFromDB(
+                        "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+                    );
+                    $this->notifyAllPlayers(
+                        'startingGang',
+                        clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock'),
+                        [
+                            'player_id' => $playerId,
+                            'player_name' => $this->getPlayerNameById($playerId),
+                            'cost' => 0,
+                            'ghost_rock' => $ghostRock,
+                            'available_ghost_rock' => $ghostRock,
+                            'dudes' => [],
+                            'pending_deed' => null,
+                        ]
+                    );
+                    $this->gamestate->setPlayerNonMultiactive($playerId, 'startingDudesChosen');
+                    break;
+
+                case 'chooseCoreDeedSide':
+                    $pending = $this->getPendingCoreDeeds();
+                    if (isset($pending[$playerId])) {
+                        $deed = $this->getCardObjectFromDb($pending[$playerId]);
+                        $location = $this->getPlayerStreetLeftName($playerId);
+                        $this->moveCard($deed->Id, $location, $playerId, $deed);
+                        $this->setPendingCoreDeed($playerId, 0);
+                        $props = $deed->getPropertyArray($this);
+                        $props['streetSide'] = 'left';
+                        $this->notifyAllPlayers(
+                            'playDeed',
+                            clienttranslate('${player_name} plays ${deed_name} to the ${side} of their Outfit'),
+                            [
+                                'i18n' => ['deed_name', 'side'],
+                                'player_id' => $playerId,
+                                'player_name' => $this->getPlayerNameById($playerId),
+                                'deed_name' => $deed->Title,
+                                'side' => clienttranslate('left'),
+                                'deed' => $props,
+                            ]
+                        );
+                    }
+                    $this->gamestate->setPlayerNonMultiactive($playerId, 'coreDeedPlaced');
+                    break;
+
                 default:
                     throw new \feException("Zombie mode not supported at this game state: \"{$stateName}\".");
             }

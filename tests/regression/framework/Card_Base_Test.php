@@ -16,6 +16,8 @@ use Bga\Games\doomtown\cards\Outfit;
 use Bga\Games\doomtown\cards\Spell;
 use Bga\Games\doomtown\cards\dt2\_24009;
 use Bga\Games\doomtown\cards\dt2\_24012;
+use Bga\Games\doomtown\cards\dt2\_24095;
+use Bga\Games\doomtown\cards\dt2\_24113;
 use Bga\Games\doomtown\cards\dt2\_24258;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 
@@ -38,6 +40,23 @@ class Card_Base_Test extends TestCase
                 Assert::same($outfit->Production, $outfit->ModifiedProduction, 'reset');
                 $props = $outfit->getPropertyArray(new Game());
                 Assert::true(isset($props['wealth'], $props['production']), 'props');
+            },
+
+            'Dude getPropertyArray exposes bullets influence upkeep shooter' => function () {
+                $dude = new _24095();
+                $props = $dude->getPropertyArray(new Game());
+                Assert::same('dude', $props['type'], 'type');
+                Assert::true(
+                    isset($props['bullets'], $props['influence'], $props['upkeep'], $props['shooter'], $props['cost']),
+                    'dude props'
+                );
+            },
+
+            'Deed getPropertyArray exposes control and production' => function () {
+                $deed = new _24113();
+                $props = $deed->getPropertyArray(new Game());
+                Assert::same('deed', $props['type'], 'type');
+                Assert::true(isset($props['control'], $props['production'], $props['cost']), 'deed props');
             },
 
             'Law Dogs outfit is lawdogs gang' => function () {

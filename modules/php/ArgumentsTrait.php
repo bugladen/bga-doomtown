@@ -50,4 +50,63 @@ trait ArgumentsTrait
             'takenGangs' => $takenGangs,
         ];
     }
+
+    /**
+     * Private per player: Ghost Rock budget (+ hand on refresh via Deck query).
+     * Live hand delivery is notifyPlayer(startingChoiceHand); do not use
+     * getCurrentPlayerId() for public args.
+     *
+     * @return array{
+     *   _private: array<int, array{availableGhostRock: int, hand: list<array<string, mixed>>}>
+     * }
+     */
+    public function argChooseStartingDudes(): array
+    {
+        $private = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $playerId = (int) $playerId;
+            $available = (int) $this->getUniqueValueFromDB(
+                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            );
+            $private[$playerId] = [
+                'availableGhostRock' => $available,
+                'hand' => $this->getCardPropertiesInPlayerHand($playerId),
+            ];
+        }
+
+        return [
+            '_private' => $private,
+        ];
+    }
+
+    /**
+     * Private per player: pending Core deed + Ghost Rock.
+     *
+     * @return array{
+     *   _private: array<int, array{deed: ?array<string, mixed>, availableGhostRock: int}>
+     * }
+     */
+    public function argChooseCoreDeedSide(): array
+    {
+        $pending = $this->getPendingCoreDeeds();
+        $private = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $playerId = (int) $playerId;
+            $deed = null;
+            if (isset($pending[$playerId])) {
+                $deed = $this->getCardObjectFromDb($pending[$playerId])->getPropertyArray($this);
+            }
+            $available = (int) $this->getUniqueValueFromDB(
+                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            );
+            $private[$playerId] = [
+                'deed' => $deed,
+                'availableGhostRock' => $available,
+            ];
+        }
+
+        return [
+            '_private' => $private,
+        ];
+    }
 }

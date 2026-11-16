@@ -13,6 +13,11 @@
  *
  */
 
+/** @type {typeof globalThis.BgaAnimations} */
+const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
+/** @type {typeof globalThis.BgaCards} */
+const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
+
 import { Tippy } from './Tippy.js';
 import { Notifications } from './Notifications.js';
 
@@ -23,13 +28,16 @@ export class Game extends Notifications {
         this.tippy = new Tippy();
         /** @type {Object.<string|number, object>} */
         this.cardProperties = {};
+        /** @type {number} */
+        this.startingChoiceAvailableGhostRock = 0;
+        /** @type {Promise<void> | null} */
+        this._startingHandMutation = null;
     }
 
     /**
      * @param {object} gamedatas
      */
     setup(gamedatas) {
-        console.log('Starting game setup', gamedatas);
 
         this.gamedatas = gamedatas;
 
@@ -46,6 +54,13 @@ export class Game extends Notifications {
                     <div class="deck-picker-buttons" id="deck-picker-buttons"></div>
                 </div>
 
+                <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
+                    <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
+                        <div class="starting-hand-label">${_('Your deck — choose starting dudes')}</div>
+                        <div id="starting-hand" class="starting-hand"></div>
+                    </div>
+                </div>
+
                 <div id="player-streets" class="player-streets"></div>
             </div>`
         );
@@ -53,11 +68,296 @@ export class Game extends Notifications {
         document.getElementById('deck-picker-title').textContent = _('Choose your starter deck');
 
         this.tippy.init();
+        this.setupCardManager();
         this.setupStreets(gamedatas);
         this.setupOutfitCards(gamedatas);
+        this.setupStreetCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.setupNotifications();
-        console.log('Ending game setup');
+    }
+
+    /**
+     * bga-cards manager + HandStock/LineStock (7s5s faction-hand pattern).
+     * cardWidth/cardHeight are required on the Manager.
+     * HandStock.cardOverlap is a *percent of card width* (number), not a CSS length.
+     */
+    setupCardManager() {
+        this.animationManager = new BgaAnimations.Manager({
+            animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
+        });
+
+        // ESM bga-cards requires AnimationManager — never pass undefined (throws).
+        this.cardsManager = new BgaCards.Manager({
+            animationManager: this.animationManager,
+            type: 'dt-hand-card',
+            getId: (card) => card.id,
+            cardWidth: 90,
+            cardHeight: 126,
+            isCardVisible: () => true,
+            setupFrontDiv: (card, div) => {
+                this.setupHandCardFront(card, div);
+            },
+        });
+
+        // Fan: default HandStock overlap is 25%; stay near that and only tighten slightly
+        // when the starter-deck candidate pool is huge.
+        // WHY lazy: constructing HandStock while #starting-hand-placeholder is
+        // display:none makes live addCards fail; refresh "works" after layout exists.
+        this.startingHandOverlapPct = 40;
+        this.startingHand = null;
+        this.startingHandIsMobile = this.isStartingHandMobile();
+
+        window.addEventListener(
+            'resize',
+            () => {
+                void this.swapStartingHandStockIfNeeded();
+                this.updateStartingHandFloating();
+            },
+            { passive: true }
+        );
+    }
+
+    /**
+     * Same breakpoint as 7s5s faction hand: portrait ≤768px or short landscape.
+     *
+     * @returns {boolean}
+     */
+    isStartingHandMobile() {
+        return (
+            window.innerWidth <= 768 ||
+            (window.innerHeight <= 500 && window.innerWidth > window.innerHeight)
+        );
+    }
+
+    /**
+     * Desktop: fan HandStock. Mobile: flat LineStock (7s5s createFactionHandStock).
+     *
+     * @returns {object}
+     */
+    createStartingHandStock() {
+        const handEl = document.getElementById('starting-hand');
+        const sort = (a, b) => {
+            // Deeds after dudes, then by id.
+            const weightA = a.type === 'deed' ? 2 : 1;
+            const weightB = b.type === 'deed' ? 2 : 1;
+            if (weightA !== weightB) {
+                return weightA - weightB;
+            }
+            return Number(a.id) - Number(b.id);
+        };
+
+        let stock;
+        if (this.isStartingHandMobile()) {
+            // Single row + CSS overflow-x scroll (no fan, no wrap).
+            stock = new BgaCards.LineStock(this.cardsManager, handEl, {
+                center: false,
+                sort,
+            });
+        } else {
+            // cardOverlap = % of card width covered by the next card (default 25).
+            // Must be a number — pixel strings like '68px' are ignored by the lib.
+            const overlapPct = this.startingHandOverlapPct || 40;
+            stock = new BgaCards.HandStock(this.cardsManager, handEl, {
+                cardOverlap: overlapPct,
+                fanShaped: true,
+                floatZIndex: 200,
+                sort,
+            });
+        }
+
+        stock.onSelectionChange = () => {
+            this.updateStartingDudesTitle();
+        };
+        return stock;
+    }
+
+    /**
+     * @param {number} cardCount
+     * @returns {number} HandStock cardOverlap percent (higher = denser)
+     */
+    overlapPercentForCount(cardCount) {
+        if (cardCount >= 24) {
+            return 55;
+        }
+        if (cardCount >= 16) {
+            return 48;
+        }
+        if (cardCount <= 8) {
+            return 32;
+        }
+        return 40;
+    }
+
+    /**
+     * Desktop: pin the hand to the bottom of the viewport (7s5s floating hand).
+     * Mobile: keep it parked in document flow.
+     */
+    updateStartingHandFloating() {
+        const placeholder = document.getElementById('starting-hand-placeholder');
+        const wrapper = document.getElementById('starting-hand-wrapper');
+        if (!placeholder || !wrapper) {
+            return;
+        }
+
+        const visible = placeholder.style.display !== 'none';
+        if (!visible || this.isStartingHandMobile()) {
+            wrapper.classList.add('starting-hand-not-floating');
+            placeholder.classList.remove('starting-hand-placeholder-floating');
+            return;
+        }
+
+        wrapper.classList.remove('starting-hand-not-floating');
+        placeholder.classList.add('starting-hand-placeholder-floating');
+    }
+
+    /**
+     * Swap HandStock ↔ LineStock when the viewport crosses the mobile breakpoint.
+     * Sibling-container approach from 7s5s so card divs are moved, not recreated.
+     *
+     * @returns {Promise<void>}
+     */
+    async swapStartingHandStockIfNeeded() {
+        const wantsMobile = this.isStartingHandMobile();
+        if (wantsMobile === this.startingHandIsMobile) {
+            return;
+        }
+        if (!this.startingHand || !this.cardsManager) {
+            return;
+        }
+
+        await this.queueStartingHandMutation(async () => {
+            if (wantsMobile === this.startingHandIsMobile) {
+                return;
+            }
+
+            const cards = this.startingHand.getCards() || [];
+            const selectionMode = this.bga.players.isCurrentPlayerActive()
+                ? 'multiple'
+                : 'none';
+            const oldStock = this.startingHand;
+            const oldEl = document.getElementById('starting-hand');
+            if (!oldEl || !oldEl.parentNode) {
+                return;
+            }
+
+            const freshEl = oldEl.cloneNode(false);
+            freshEl.className = oldEl.className;
+            oldEl.id = 'starting-hand-pre-swap';
+            freshEl.id = 'starting-hand';
+            oldEl.parentNode.insertBefore(freshEl, oldEl);
+            oldEl.style.display = 'none';
+
+            this.startingHand = this.createStartingHandStock();
+            this.startingHandIsMobile = wantsMobile;
+
+            if (cards.length) {
+                await this.startingHand.addCards(cards);
+            }
+            this.startingHand.setSelectionMode(selectionMode);
+            this.adjustStartingHandOverlap(cards.length);
+
+            if (oldEl.parentNode) {
+                oldEl.parentNode.removeChild(oldEl);
+            }
+            if (typeof this.cardsManager.removeStock === 'function') {
+                this.cardsManager.removeStock(oldStock);
+            }
+        });
+    }
+
+    /**
+     * Desktop HandStock: raise overlap % with card count (rebuild stock — settings
+     * are applied at construction). Mobile LineStock: --card-overlap CSS margin.
+     *
+     * @param {number} cardCount
+     * @param {object[] | null} cardsOverride pass the cards to re-add; do not rely on
+     *   getCards() right after addCards — it can still be empty and wipe the hand.
+     * @returns {Promise<void>}
+     */
+    async adjustStartingHandOverlap(cardCount, cardsOverride = null) {
+        const handEl = document.getElementById('starting-hand');
+        if (!handEl || !this.startingHand) {
+            return;
+        }
+
+        if (this.isStartingHandMobile()) {
+            // Mobile is a spaced line with horizontal scroll — no overlap packing.
+            handEl.style.removeProperty('--card-overlap');
+            return;
+        }
+
+        handEl.style.removeProperty('--card-overlap');
+
+        const overlapPct = this.overlapPercentForCount(cardCount);
+        if (overlapPct === this.startingHandOverlapPct) {
+            return;
+        }
+
+        const cards =
+            cardsOverride !== null && cardsOverride !== undefined
+                ? cardsOverride
+                : this.startingHand.getCards() || [];
+
+        // WHY: right after addCards, getCards() can still be []. Rebuilding then
+        // creates an empty HandStock and the live transition looks like "no hand".
+        if (cardCount > 0 && cards.length === 0) {
+            this.startingHandOverlapPct = overlapPct;
+            return;
+        }
+
+        // Rebuild HandStock with the denser percent (constructor-only setting).
+        this.startingHandOverlapPct = overlapPct;
+        const selectionMode = this.bga.players.isCurrentPlayerActive()
+            ? 'multiple'
+            : 'none';
+        const oldStock = this.startingHand;
+        const oldEl = handEl;
+        if (!oldEl.parentNode) {
+            return;
+        }
+
+        const freshEl = oldEl.cloneNode(false);
+        freshEl.className = oldEl.className;
+        oldEl.id = 'starting-hand-pre-overlap';
+        freshEl.id = 'starting-hand';
+        oldEl.parentNode.insertBefore(freshEl, oldEl);
+        oldEl.style.display = 'none';
+
+        this.startingHand = this.createStartingHandStock();
+        if (cards.length) {
+            await this.startingHand.addCards(cards);
+        }
+        this.startingHand.setSelectionMode(selectionMode);
+
+        if (oldEl.parentNode) {
+            oldEl.parentNode.removeChild(oldEl);
+        }
+        if (typeof this.cardsManager.removeStock === 'function') {
+            this.cardsManager.removeStock(oldStock);
+        }
+    }
+
+    /**
+     * @param {object} card
+     * @param {HTMLElement} div front face from bga-cards
+     */
+    setupHandCardFront(card, div) {
+        const imageUrl = this.getCardImageUrl(card.image);
+        div.classList.add('dt-hand-card-front');
+        if (imageUrl) {
+            div.style.backgroundImage = `url('${imageUrl}')`;
+        }
+        div.dataset.cardId = String(card.id);
+        div.dataset.code = card.code || '';
+        this.cardProperties[card.id] = card;
+
+        // Keep bga-cards' id (`{type}-{id}-front`). Renaming it makes
+        // getCardSideElementsFromCardElement return null sides, and HandStock
+        // unselectCard then crashes on cardSideDiv.classList during addCard.
+        const tippyId = div.id;
+        requestAnimationFrame(() => {
+            this.createTooltipForCard(card, tippyId);
+        });
     }
 
     /**
@@ -101,7 +401,7 @@ export class Game extends Notifications {
     }
 
     /**
-     * Place outfits already at home (page refresh after BUILD_TABLE).
+     * Place outfits / starting dudes already at home (page refresh).
      *
      * @param {object} gamedatas
      */
@@ -109,7 +409,18 @@ export class Game extends Notifications {
         (gamedatas.homeCards || []).forEach((card) => {
             if (card?.type === 'outfit') {
                 this.placeOutfitOnStreet(card);
+            } else if (card?.type === 'dude') {
+                this.placeDudeOnHome(card);
             }
+        });
+    }
+
+    /**
+     * @param {object} gamedatas
+     */
+    setupStreetCards(gamedatas) {
+        (gamedatas.streetCards || []).forEach((card) => {
+            this.placeDeedOnStreet(card, card.streetSide || 'left');
         });
     }
 
@@ -169,11 +480,12 @@ export class Game extends Notifications {
      * @param {{ args?: object } | null} args
      */
     onEnteringState(stateName, args) {
-        console.log('Entering state: ' + stateName, args);
-
         switch (stateName) {
             case 'deckPicker':
                 this.showDeckPicker(args?.args || {});
+                break;
+            case 'chooseStartingDudes':
+                void this.showStartingHand(args?.args || {});
                 break;
         }
     }
@@ -182,11 +494,12 @@ export class Game extends Notifications {
      * @param {string} stateName
      */
     onLeavingState(stateName) {
-        console.log('Leaving state: ' + stateName);
-
         switch (stateName) {
             case 'deckPicker':
                 this.hideDeckPicker();
+                break;
+            case 'chooseStartingDudes':
+                void this.hideStartingHand();
                 break;
         }
     }
@@ -199,8 +512,6 @@ export class Game extends Notifications {
      * @param {object | null} args
      */
     onUpdateActionButtons(stateName, args) {
-        console.log('onUpdateActionButtons: ' + stateName, args);
-
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
@@ -212,6 +523,23 @@ export class Game extends Notifications {
                     this.bga.statusBar.addActionButton(_(deck.gang), () => this.onPickDeck(deck.id), {
                         id: 'actPickDeck-' + deck.id + '-btn',
                     });
+                });
+                break;
+            case 'chooseStartingDudes':
+                // Multi-active: private args are reliable here. Always try mount;
+                // populateStartingHand ignores empty/stale overwrites.
+                void this.showStartingHand(args || {});
+                this.updateStartingDudesTitle();
+                this.bga.statusBar.addActionButton(_('Confirm starting gang'), () => this.onConfirmStartingDudes(), {
+                    id: 'actChooseStartingDudes-btn',
+                });
+                break;
+            case 'chooseCoreDeedSide':
+                this.bga.statusBar.addActionButton(_('Left of Outfit'), () => this.onChooseCoreDeedSide('left'), {
+                    id: 'actChooseCoreDeedSide-left-btn',
+                });
+                this.bga.statusBar.addActionButton(_('Right of Outfit'), () => this.onChooseCoreDeedSide('right'), {
+                    id: 'actChooseCoreDeedSide-right-btn',
                 });
                 break;
         }
@@ -228,6 +556,7 @@ export class Game extends Notifications {
         if (panel) {
             panel.style.display = 'block';
         }
+        this.setBoardLocationsVisible(false);
         this.renderDeckButtons(args);
     }
 
@@ -235,6 +564,25 @@ export class Game extends Notifications {
         const panel = document.getElementById('deck-picker');
         if (panel) {
             panel.style.display = 'none';
+        }
+        this.setBoardLocationsVisible(true);
+    }
+
+    /**
+     * Town Square and player streets are empty during deck pick — hide the
+     * empty board chrome so the picker is the focus.
+     *
+     * @param {boolean} visible
+     */
+    setBoardLocationsVisible(visible) {
+        const display = visible ? '' : 'none';
+        const townSquare = document.getElementById('town-square');
+        if (townSquare) {
+            townSquare.style.display = display;
+        }
+        const streets = document.getElementById('player-streets');
+        if (streets) {
+            streets.style.display = display;
         }
     }
 
@@ -284,6 +632,280 @@ export class Game extends Notifications {
             deck_type: 'starter',
             deck_id: deckId,
             deck_json: '',
+        });
+    }
+
+    ///////////////////////////////////////////////////
+    //// Starting dudes (from the deck this player chose)
+
+    /**
+     * Serialize HandStock mutations — removeCards/addCards are async; overlapping
+     * calls leave DOM nodes that the manager no longer associates with a stock.
+     *
+     * @param {() => Promise<void>} fn
+     * @returns {Promise<void>}
+     */
+    queueStartingHandMutation(fn) {
+        const previous = this._startingHandMutation || Promise.resolve();
+        const next = previous.catch(() => {}).then(fn);
+        this._startingHandMutation = next;
+        return next;
+    }
+
+    /**
+     * Hearts/BGA often deliver hands as id→card maps; HandStock needs an array.
+     *
+     * @param {unknown} hand
+     * @returns {object[]}
+     */
+    asCardList(hand) {
+        if (!hand) {
+            return [];
+        }
+        if (Array.isArray(hand)) {
+            return hand.filter(Boolean);
+        }
+        if (typeof hand === 'object') {
+            return Object.values(hand).filter(Boolean);
+        }
+        return [];
+    }
+
+    /**
+     * Resolve private/public starting-dude args for the viewing player.
+     * BGA may leave hand under args.hand (merged), args._private.hand, or
+     * args._private[playerId].hand depending on merge settings.
+     *
+     * @param {object} args
+     * @returns {{ hand: object[], availableGhostRock: number|undefined }}
+     */
+    resolveStartingHandArgs(args) {
+        const playerId = this.bga.players.getCurrentPlayerId();
+        const buckets = [
+            args,
+            args?._private?.[playerId],
+            args?._private?.[String(playerId)],
+            args?._private,
+            this.gamedatas,
+        ];
+
+        let hand = [];
+        let availableGhostRock;
+        for (const bucket of buckets) {
+            if (!bucket || typeof bucket !== 'object') {
+                continue;
+            }
+            if (hand.length === 0) {
+                const list = this.asCardList(bucket.hand);
+                if (list.length > 0) {
+                    hand = list;
+                }
+            }
+            if (
+                availableGhostRock === undefined &&
+                bucket.availableGhostRock !== undefined &&
+                bucket.availableGhostRock !== null
+            ) {
+                availableGhostRock = bucket.availableGhostRock;
+            }
+        }
+
+        return { hand, availableGhostRock };
+    }
+
+    /**
+     * Build HandStock only after the placeholder is visible (layout metrics ready).
+     *
+     * @returns {Promise<void>}
+     */
+    ensureStartingHandStock() {
+        return this.queueStartingHandMutation(async () => {
+            if (this.startingHand) {
+                return;
+            }
+            this.startingHandIsMobile = this.isStartingHandMobile();
+            this.startingHand = this.createStartingHandStock();
+            this.startingHand.setSelectionMode('none');
+        });
+    }
+
+    /**
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showStartingHand(args) {
+        // Coalesce concurrent notif + onEnteringState + onUpdateActionButtons.
+        this._pendingStartingHandArgs = args || {};
+        if (this._showingStartingHand) {
+            return;
+        }
+        this._showingStartingHand = true;
+        try {
+            while (this._pendingStartingHandArgs) {
+                const nextArgs = this._pendingStartingHandArgs;
+                this._pendingStartingHandArgs = null;
+                await this.showStartingHandOnce(nextArgs);
+            }
+        } finally {
+            this._showingStartingHand = false;
+        }
+    }
+
+    /**
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showStartingHandOnce(args) {
+        const placeholder = document.getElementById('starting-hand-placeholder');
+        if (placeholder) {
+            placeholder.style.display = 'block';
+        }
+        this.updateStartingHandFloating();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+
+        const resolved = this.resolveStartingHandArgs(args || {});
+        this.startingChoiceAvailableGhostRock = Number(
+            resolved.availableGhostRock ??
+                this.gamedatas.players[this.bga.players.getCurrentPlayerId()]
+                    ?.available_ghost_rock ??
+                0
+        );
+
+        // Fixed overlap — avoid remount-after-addCards (deleted-* id / classList crash).
+        this.startingHandOverlapPct = 45;
+        await this.ensureStartingHandStock();
+        await this.populateStartingHand(resolved.hand);
+
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode(
+                this.bga.players.isCurrentPlayerActive() ? 'multiple' : 'none'
+            );
+        }
+        this.updateStartingDudesTitle();
+    }
+
+    /**
+     * @returns {Promise<void>}
+     */
+    async hideStartingHand() {
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            await this.clearStartingHandStock();
+        }
+        const placeholder = document.getElementById('starting-hand-placeholder');
+        if (placeholder) {
+            placeholder.style.display = 'none';
+            placeholder.classList.remove('starting-hand-placeholder-floating');
+        }
+        const wrapper = document.getElementById('starting-hand-wrapper');
+        if (wrapper) {
+            wrapper.classList.add('starting-hand-not-floating');
+        }
+    }
+
+    /**
+     * @returns {Promise<void>}
+     */
+    clearStartingHandStock() {
+        return this.queueStartingHandMutation(async () => {
+            if (!this.startingHand) {
+                return;
+            }
+            const current = this.startingHand.getCards() || [];
+            if (current.length) {
+                await this.startingHand.removeCards(current);
+            }
+            // Drop the stock so the next show starts clean (no deleted-* orphans).
+            const oldStock = this.startingHand;
+            this.startingHand = null;
+            if (oldStock && typeof this.cardsManager.removeStock === 'function') {
+                this.cardsManager.removeStock(oldStock);
+            }
+            const handEl = document.getElementById('starting-hand');
+            if (handEl) {
+                handEl.innerHTML = '';
+            }
+        });
+    }
+
+    /**
+     * @param {object[]} cards
+     * @returns {Promise<void>}
+     */
+    populateStartingHand(cards) {
+        return this.queueStartingHandMutation(async () => {
+            if (!this.startingHand) {
+                return;
+            }
+
+            let wanted = this.asCardList(cards);
+            if (wanted.length === 0) {
+                wanted = this.asCardList(this.gamedatas?.hand);
+            }
+            if (wanted.length === 0) {
+                return;
+            }
+
+            const current = this.startingHand.getCards() || [];
+            const currentIds = current
+                .map((card) => String(card.id))
+                .sort()
+                .join(',');
+            const wantedIds = wanted
+                .map((card) => String(card.id))
+                .sort()
+                .join(',');
+
+            if (currentIds === wantedIds) {
+                wanted.forEach((card) => {
+                    this.cardProperties[card.id] = card;
+                });
+                this.gamedatas.hand = wanted;
+                return;
+            }
+
+            // Already mounted — skip replace (remove→re-add orphans deleted-* ids).
+            if (current.length > 0) {
+                return;
+            }
+
+            wanted.forEach((card) => {
+                this.cardProperties[card.id] = card;
+            });
+            this.startingHand.setSelectionMode('none');
+            await this.startingHand.addCards(wanted);
+            this.gamedatas.hand = wanted;
+        });
+    }
+
+    updateStartingDudesTitle() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand.getSelection() || [];
+        const spent = selected.reduce((sum, card) => sum + Number(card.cost || 0), 0);
+        const available = this.startingChoiceAvailableGhostRock;
+        this.bga.statusBar.setTitle(
+            _('Choose starting dudes (${spent}/${available} Ghost Rock)')
+                .replace('${spent}', String(spent))
+                .replace('${available}', String(available))
+        );
+    }
+
+    onConfirmStartingDudes() {
+        const selected = this.startingHand?.getSelection() || [];
+        const cardIds = selected.map((card) => card.id).join(',');
+        this.bga.actions.performAction('actChooseStartingDudes', {
+            card_ids: cardIds,
+        });
+    }
+
+    /**
+     * @param {'left'|'right'} side
+     */
+    onChooseCoreDeedSide(side) {
+        this.bga.actions.performAction('actChooseCoreDeedSide', {
+            side,
         });
     }
 }

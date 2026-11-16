@@ -75,17 +75,83 @@ export class Utilities {
             return;
         }
 
-        const existing = document.getElementById('card-' + card.id);
-        if (existing) {
-            if (existing._tippy) {
-                existing._tippy.destroy();
-            }
-            existing.remove();
-        }
-
+        this.removeCardNode(card.id);
         home.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+        const outfitEl = document.getElementById('card-' + card.id);
+        if (outfitEl) {
+            outfitEl.classList.add('dt-card-outfit-anchor');
+        }
         this.cardProperties[card.id] = card;
         this.createTooltipForCard(card);
+    }
+
+    /**
+     * Splay a starting-gang dude on the Outfit at home.
+     *
+     * @param {object} card
+     * @param {number} [index]
+     */
+    placeDudeOnHome(card, index) {
+        const playerId = card.ownerId || card.controllerId;
+        if (!playerId) {
+            return;
+        }
+
+        const home = document.getElementById('street-home-' + playerId);
+        if (!home) {
+            return;
+        }
+
+        this.removeCardNode(card.id);
+        home.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+        const el = document.getElementById('card-' + card.id);
+        if (el) {
+            el.classList.add('dt-card-splayed');
+            const splayIndex =
+                index !== undefined
+                    ? index
+                    : home.querySelectorAll('.dt-card-splayed').length - 1;
+            el.style.setProperty('--splay-index', String(Math.max(0, splayIndex)));
+        }
+        this.cardProperties[card.id] = card;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {object} card
+     * @param {'left'|'right'} side
+     */
+    placeDeedOnStreet(card, side) {
+        const playerId = card.ownerId || card.controllerId;
+        if (!playerId) {
+            return;
+        }
+
+        const container = document.getElementById(
+            side === 'right' ? 'street-right-' + playerId : 'street-left-' + playerId
+        );
+        if (!container) {
+            return;
+        }
+
+        this.removeCardNode(card.id);
+        container.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+        this.cardProperties[card.id] = card;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {number|string} cardId
+     */
+    removeCardNode(cardId) {
+        const existing = document.getElementById('card-' + cardId);
+        if (!existing) {
+            return;
+        }
+        if (existing._tippy) {
+            existing._tippy.destroy();
+        }
+        existing.remove();
     }
 
     /**
@@ -113,17 +179,28 @@ export class Utilities {
     }
 
     /**
-     * Attach Tippy hover: full card art left, properties table right.
+     * Attach Tippy hover: full card art (and type-specific tables when available).
      *
      * @param {object} card
+     * @param {string} [nodeId] defaults to in-play `card-{id}`
      */
-    createTooltipForCard(card) {
+    createTooltipForCard(card, nodeId) {
         if (!card?.id) {
             return;
         }
 
+        const targetId = nodeId ?? 'card-' + card.id;
+
         if (card.type === 'outfit') {
-            this.createTextTooltipForOutfit(card);
+            this.createTextTooltipForOutfit(card, targetId);
+            return;
+        }
+        if (card.type === 'dude') {
+            this.createTextTooltipForDude(card, targetId);
+            return;
+        }
+        if (card.type === 'deed') {
+            this.createTextTooltipForDeed(card, targetId);
             return;
         }
 
@@ -133,27 +210,53 @@ export class Utilities {
             return;
         }
         this.tippy.addTooltip(
-            'card-' + card.id,
+            targetId,
             `<img class="dt-card-tooltip-img" src="${this.escapeAttr(imageUrl)}" alt="" />`,
             Utilities.CARD_TOOLTIP_DELAY
         );
     }
 
     /**
-     * Outfit (faction) hover: image + title / gang / production / current production / wealth / text.
+     * Shared Tippy table helpers (outfit / dude / deed image+props layout).
+     *
+     * @returns {{
+     *   row: (label: string, value: string|number, vtop?: boolean) => string,
+     *   blank: string,
+     *   keywords: string
+     * }}
+     */
+    tooltipTableHelpers(card) {
+        return {
+            row: (label, value, vtop) =>
+                `<tr><td style="padding-right:10px;${vtop ? 'vertical-align:top;' : ''}">${label}</td><td>${value}</td></tr>`,
+            blank: '<tr><td colspan="2"><br></td></tr>',
+            keywords: Array.isArray(card.keywords)
+                ? card.keywords.map((k) => _(k)).filter(Boolean).join(', ')
+                : '',
+        };
+    }
+
+    /**
+     * @param {object} card
+     * @param {string[]} rows
+     * @param {string} targetId
+     */
+    attachImageTextTooltip(card, rows, targetId) {
+        const textHtml =
+            `<div class="dt-basic-tooltip"><table style="border:none;border-collapse:collapse;">${rows.join('')}</table></div>`;
+        const html = this.prependCardImageToTextTooltip(card, textHtml);
+        this.tippy.addTooltip(targetId, html, Utilities.CARD_TOOLTIP_DELAY);
+    }
+
+    /**
+     * Outfit (faction) hover: image + title / gang / production / wealth / text.
      *
      * @param {object} card
      * @param {string} [nodeId]
      */
     createTextTooltipForOutfit(card, nodeId) {
         const targetId = nodeId ?? 'card-' + card.id;
-        const row = (label, value, vtop) =>
-            `<tr><td style="padding-right:10px;${vtop ? 'vertical-align:top;' : ''}">${label}</td><td>${value}</td></tr>`;
-        const blank = '<tr><td colspan="2"><br></td></tr>';
-
-        const keywords = Array.isArray(card.keywords)
-            ? card.keywords.map((k) => _(k)).filter(Boolean).join(', ')
-            : '';
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
 
         const rows = [
             row(_('Title'), _(card.title || '')),
@@ -168,19 +271,82 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-
         if (card.text) {
             rows.push(blank, row(_('Text'), _(card.text), true));
         }
-
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
 
-        const textHtml =
-            `<div class="dt-basic-tooltip"><table style="border:none;border-collapse:collapse;">${rows.join('')}</table></div>`;
-        const html = this.prependCardImageToTextTooltip(card, textHtml);
-        this.tippy.addTooltip(targetId, html, Utilities.CARD_TOOLTIP_DELAY);
+        this.attachImageTextTooltip(card, rows, targetId);
+    }
+
+    /**
+     * Dude hover: image + bullets / influence / upkeep / shooter / cost / text.
+     *
+     * @param {object} card
+     * @param {string} [nodeId]
+     */
+    createTextTooltipForDude(card, nodeId) {
+        const targetId = nodeId ?? 'card-' + card.id;
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
+
+        const rows = [
+            row(_('Title'), _(card.title || '')),
+            row(_('Type'), this.cardTypeLabel(card.type)),
+            row(_('Gang'), card.gang ? _(card.gang) : ''),
+            blank,
+            row(_('Bullets'), card.bullets ?? ''),
+            row(_('Influence'), card.influence ?? ''),
+            row(_('Upkeep'), card.upkeep ?? ''),
+            row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
+            row(_('Cost'), card.cost ?? ''),
+        ];
+
+        if (keywords) {
+            rows.push(row(_('Keywords'), keywords, true));
+        }
+        if (card.text) {
+            rows.push(blank, row(_('Text'), _(card.text), true));
+        }
+        if (card.code) {
+            rows.push(row(_('Card&nbsp;#'), card.code));
+        }
+
+        this.attachImageTextTooltip(card, rows, targetId);
+    }
+
+    /**
+     * Deed hover: image + control / production / cost / text.
+     *
+     * @param {object} card
+     * @param {string} [nodeId]
+     */
+    createTextTooltipForDeed(card, nodeId) {
+        const targetId = nodeId ?? 'card-' + card.id;
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
+
+        const rows = [
+            row(_('Title'), _(card.title || '')),
+            row(_('Type'), this.cardTypeLabel(card.type)),
+            row(_('Gang'), card.gang ? _(card.gang) : ''),
+            blank,
+            row(_('Control'), card.control ?? ''),
+            row(_('Production'), card.production ?? ''),
+            row(_('Cost'), card.cost ?? ''),
+        ];
+
+        if (keywords) {
+            rows.push(row(_('Keywords'), keywords, true));
+        }
+        if (card.text) {
+            rows.push(blank, row(_('Text'), _(card.text), true));
+        }
+        if (card.code) {
+            rows.push(row(_('Card&nbsp;#'), card.code));
+        }
+
+        this.attachImageTextTooltip(card, rows, targetId);
     }
 
     /**

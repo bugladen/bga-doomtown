@@ -15,6 +15,9 @@ class FakeGamestate
 
     public int $allMultiactiveCalls = 0;
 
+    /** @var list<array{players:list<int|string>,nextState:string,bClear:bool}> */
+    public array $playersMultiactiveCalls = [];
+
     /** @var list<int|string> */
     public array $activePlayerList = [];
 
@@ -31,6 +34,19 @@ class FakeGamestate
     public function setAllPlayersMultiactive(): void
     {
         $this->allMultiactiveCalls++;
+    }
+
+    /**
+     * @param list<int|string> $players
+     */
+    public function setPlayersMultiactive(array $players, string $nextState, bool $bClear = false): void
+    {
+        $this->playersMultiactiveCalls[] = [
+            'players' => array_values($players),
+            'nextState' => $nextState,
+            'bClear' => $bClear,
+        ];
+        $this->activePlayerList = array_values($players);
     }
 
     public function getActivePlayerList(): array

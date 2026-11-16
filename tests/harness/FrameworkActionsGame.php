@@ -3,6 +3,7 @@
 namespace Bga\Games\doomtown\Tests\Harness;
 
 use Bga\Games\doomtown\ArgumentsTrait;
+use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\FrameworkActionsTrait;
 use Bga\Games\doomtown\Game;
 
@@ -11,6 +12,7 @@ use Bga\Games\doomtown\Game;
  */
 class FrameworkActionsGame extends Game
 {
+    use DeckTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
 

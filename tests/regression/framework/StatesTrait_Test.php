@@ -100,7 +100,21 @@ class StatesTrait_Test extends TestCase
                 Assert::true(in_array($dealer, [1, 2], true), 'dealer is a player');
                 Assert::same([$dealer], $game->gamestate->activePlayerChanges, 'active');
                 Assert::count(1, $game->notifsOfType('dealer'), 'notif');
-                Assert::same([''], $game->gamestate->transitions, 'next');
+                Assert::same([''], $game->gamestate->transitions, 'next to choose starting dudes');
+            },
+
+            'stChooseStartingDudes stages deck cards into private hands' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stChooseStartingDudes();
+                Assert::true(
+                    $game->cards->countCardsInLocation('Hand-1') > 0,
+                    'alice hand from her deck'
+                );
+                Assert::true(
+                    $game->cards->countCardsInLocation('Hand-2') > 0,
+                    'bob hand from his deck'
+                );
+                Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
             },
 
             'stTossCoin throws with no players' => function () {

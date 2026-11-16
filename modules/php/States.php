@@ -24,6 +24,9 @@ class States
     const SETUP_TABLE = 5;
     const SETUP_TABLE_EVENTS = 6;
     const TOSS_COIN = 7;
+    const CHOOSE_STARTING_DUDES = 8;
+    const AFTER_STARTING_DUDES = 9;
+    const CHOOSE_CORE_DEED_SIDE = 10;
 
     const END_GAME = 99;
 }

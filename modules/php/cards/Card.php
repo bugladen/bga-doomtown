@@ -67,6 +67,20 @@ abstract class Card
     {
     }
 
+    /**
+     * Match a keyword by exact label or typed form ("Gadget 6" matches "Gadget").
+     */
+    public function hasKeyword(string $keyword): bool
+    {
+        foreach ($this->Keywords as $printed) {
+            if ($printed === $keyword || str_starts_with($printed, $keyword . ' ')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Reset runtime modifiers back to printed values; default is a no-op. */
     public function resetCard(): void
     {

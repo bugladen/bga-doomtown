@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\Game;
+
 abstract class Dude extends Card
 {
     public int $Bullets = 0;
@@ -31,5 +33,26 @@ abstract class Dude extends Card
 
         $this->Type = clienttranslate('Dude');
         $this->TypeCode = 'dude';
+    }
+
+    /**
+     * DT2e setup: Gadget dudes are illegal in the starting gang unless the card
+     * explicitly allows it (override on those cards). Other dudes are allowed
+     * unless a card override forbids them (e.g. Harry).
+     */
+    public function canBeInStartingGang(): bool
+    {
+        return !$this->hasKeyword('Gadget');
+    }
+
+    public function getPropertyArray(Game $game): array
+    {
+        $properties = parent::getPropertyArray($game);
+        $properties['bullets'] = $this->Bullets;
+        $properties['influence'] = $this->Influence;
+        $properties['upkeep'] = $this->Upkeep;
+        $properties['shooter'] = $this->Shooter;
+
+        return $properties;
     }
 }

@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\Game;
+
 abstract class Deed extends Card
 {
     public int $Control = 0;
@@ -27,5 +29,14 @@ abstract class Deed extends Card
 
         $this->Type = clienttranslate('Deed');
         $this->TypeCode = 'deed';
+    }
+
+    public function getPropertyArray(Game $game): array
+    {
+        $properties = parent::getPropertyArray($game);
+        $properties['control'] = $this->Control;
+        $properties['production'] = $this->Production;
+
+        return $properties;
     }
 }

@@ -1,0 +1,277 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\Tests\Regression\Framework;
+
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
+use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
+use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\Dude;
+
+class ChooseStartingDudes_Test extends TestCase
+{
+    public function name(): string
+    {
+        return 'ChooseStartingDudes';
+    }
+
+    private function gameReadyForChoice(): StatesTraitGame
+    {
+        $game = new StatesTraitGame();
+        $game->seedPlayers([
+            1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+            2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+        ]);
+        $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+        $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+        $game->buildDecks();
+        $game->notify->messages = [];
+        $game->gamestate->transitions = [];
+        return $game;
+    }
+
+    private function actionsAfterChoiceSetup(): FrameworkActionsGame
+    {
+        $game = new FrameworkActionsGame();
+        $game->seedPlayers([
+            1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+            2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+        ]);
+        $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+        $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+        $game->buildDecks();
+
+        // Mirror stChooseStartingDudes: pull eligible cards from each chosen deck.
+        foreach ([1, 2] as $playerId) {
+            $hand = $game->getPlayerHandName($playerId);
+            foreach ($game->getStartingChoiceCardsFromDeck($playerId) as $card) {
+                $game->moveCard($card->Id, $hand, $playerId, $card);
+            }
+        }
+        $game->globals->set(Game::PENDING_CORE_DEEDS, '{}');
+        $game->notify->messages = [];
+        $game->gamestate->nonMultiactive = [];
+        $game->currentPlayerId = 1;
+        return $game;
+    }
+
+    /** @return list<Dude> */
+    private function handDudes(FrameworkActionsGame $game, int $playerId): array
+    {
+        $dudes = [];
+        foreach ($game->cards->getCardsInLocation($game->getPlayerHandName($playerId)) as $row) {
+            $card = $game->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Dude) {
+                $dudes[] = $card;
+            }
+        }
+        return $dudes;
+    }
+
+    public function tests(): array
+    {
+        return [
+            'stChooseStartingDudes pulls only from each player chosen deck' => function () {
+                $game = $this->gameReadyForChoice();
+                $deckBefore = $game->cards->countCardsInLocation('Deck-1');
+
+                $game->stChooseStartingDudes();
+
+                $hand = $game->getCardPropertiesInPlayerHand(1);
+                Assert::true(count($hand) > 0, 'hand filled from deck');
+                Assert::true(
+                    $game->cards->countCardsInLocation('Deck-1') < $deckBefore,
+                    'cards left the chosen deck'
+                );
+                foreach ($hand as $card) {
+                    Assert::true(
+                        $card['type'] === 'dude' || $card['type'] === 'deed',
+                        'dude or core deed'
+                    );
+                    if ($card['type'] === 'deed') {
+                        $obj = $game->getCardObjectFromDb((int) $card['id']);
+                        Assert::true($obj->hasKeyword('Core'), 'deed must be Core');
+                    }
+                }
+                Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
+                $handNotifs = $game->notifsOfType('startingChoiceHand');
+                Assert::count(2, $handNotifs, 'one private notif per player');
+                foreach ($handNotifs as $notif) {
+                    Assert::true(str_starts_with($notif['channel'], 'player:'), 'private channel');
+                    Assert::true(count($notif['args']['hand']) > 0, 'notif hand payload');
+                    Assert::true(
+                        array_key_exists('availableGhostRock', $notif['args']),
+                        'notif GR budget'
+                    );
+                }
+            },
+
+            'actChooseStartingDudes places dudes on home and spends Ghost Rock' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $dudes = $this->handDudes($game, 1);
+                Assert::true(count($dudes) >= 2, 'need dudes in hand');
+
+                $pick = [];
+                $cost = 0;
+                foreach ($dudes as $dude) {
+                    if (!$dude->canBeInStartingGang()) {
+                        continue;
+                    }
+                    if ($dude->GangCode !== 'neutral' && $dude->GangCode !== 'outlaws') {
+                        continue;
+                    }
+                    $pick[] = $dude;
+                    $cost += (int) ($dude->Cost ?? 0);
+                    if (count($pick) >= 2) {
+                        break;
+                    }
+                }
+                Assert::same(2, count($pick), 'picked two legal dudes');
+
+                $availableBefore = (int) $game->players[1]['player_available_ghost_rock'];
+                $ids = implode(',', array_map(static fn(Dude $d) => (string) $d->Id, $pick));
+                $game->actChooseStartingDudes($ids);
+
+                foreach ($pick as $dude) {
+                    Assert::same(
+                        'Home-1',
+                        $game->getCardObjectFromDb($dude->Id)->Location,
+                        'dude at home'
+                    );
+                }
+                Assert::same(
+                    $availableBefore - $cost,
+                    (int) $game->players[1]['player_available_ghost_rock'],
+                    'spent'
+                );
+                Assert::count(1, $game->notifsOfType('startingGang'), 'notif');
+                Assert::same(
+                    [['playerId' => 1, 'transition' => 'startingDudesChosen']],
+                    $game->gamestate->nonMultiactive,
+                    'released'
+                );
+            },
+
+            'actChooseStartingDudes rejects more than five dudes' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $dudes = array_values(array_filter(
+                    $this->handDudes($game, 1),
+                    static fn(Dude $d) => $d->canBeInStartingGang()
+                        && ($d->GangCode === 'neutral' || $d->GangCode === 'outlaws')
+                ));
+                Assert::true(count($dudes) >= 6, 'need six legal dudes');
+                $ids = implode(',', array_map(
+                    static fn(Dude $d) => (string) $d->Id,
+                    array_slice($dudes, 0, 6)
+                ));
+                // Raise wealth so cost is not the failure mode.
+                $game->players[1]['player_available_ghost_rock'] = 999;
+                $game->players[1]['player_ghost_rock'] = 999;
+                Assert::throws(
+                    fn() => $game->actChooseStartingDudes($ids),
+                    'at most five',
+                    'too many'
+                );
+            },
+
+            'actChooseStartingDudes rejects overspending Available Ghost Rock' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $dudes = array_values(array_filter(
+                    $this->handDudes($game, 1),
+                    static fn(Dude $d) => $d->canBeInStartingGang()
+                        && ($d->GangCode === 'neutral' || $d->GangCode === 'outlaws')
+                        && (int) ($d->Cost ?? 0) > 0
+                ));
+                Assert::true($dudes !== [], 'need a costly dude');
+                $game->players[1]['player_available_ghost_rock'] = 0;
+                $game->players[1]['player_ghost_rock'] = 0;
+                Assert::throws(
+                    fn() => $game->actChooseStartingDudes((string) $dudes[0]->Id),
+                    'Available Ghost Rock',
+                    'overspend'
+                );
+            },
+
+            'actChooseStartingDudes rejects cards not from the hand pool' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                Assert::throws(
+                    fn() => $game->actChooseStartingDudes('999999'),
+                    'not available from your deck',
+                    'foreign id'
+                );
+            },
+
+            'actChooseStartingDudes + side places Core deed from chosen deck' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+
+                // Mark one Neutral deed already in this player's hand pool as Core.
+                // Starter decks lack Core keywords in catalog data today.
+                $core = null;
+                foreach ($game->cards->getCardsInLocation($game->getPlayerDeckName(1)) as $row) {
+                    $card = $game->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof Deed) {
+                        $card->Keywords[] = 'Core';
+                        $game->updateCardObjectInDb($card);
+                        $game->moveCard($card->Id, $game->getPlayerHandName(1), 1, $card);
+                        $core = $card;
+                        break;
+                    }
+                }
+                Assert::true($core instanceof Deed, 'seeded Core deed from deck');
+
+                $game->players[1]['player_available_ghost_rock'] = 99;
+                $game->players[1]['player_ghost_rock'] = 99;
+                $game->actChooseStartingDudes((string) $core->Id);
+
+                Assert::same([$core->Id], array_values($game->getPendingCoreDeeds()), 'pending');
+                Assert::same(
+                    $game->getPlayerHandName(1),
+                    $game->getCardObjectFromDb($core->Id)->Location,
+                    'deed waits in hand'
+                );
+
+                $game->actChooseCoreDeedSide('left');
+                Assert::same(
+                    'StreetLeft-1',
+                    $game->getCardObjectFromDb($core->Id)->Location,
+                    'left of outfit'
+                );
+                Assert::same([], $game->getPendingCoreDeeds(), 'cleared');
+                Assert::count(1, $game->notifsOfType('playDeed'), 'deed notif');
+            },
+
+            'stAfterStartingDudes routes to side choice when pending' => function () {
+                $game = $this->gameReadyForChoice();
+                $game->setPendingCoreDeed(1, 42);
+                $game->stAfterStartingDudes();
+                Assert::same(['needSide'], $game->gamestate->transitions, 'need side');
+            },
+
+            'stAfterStartingDudes done when no pending deeds' => function () {
+                $game = $this->gameReadyForChoice();
+                $game->globals->set(Game::PENDING_CORE_DEEDS, '{}');
+                $game->stAfterStartingDudes();
+                Assert::same(['done'], $game->gamestate->transitions, 'done');
+            },
+
+            'stChooseCoreDeedSide activates only pending players' => function () {
+                $game = $this->gameReadyForChoice();
+                $game->setPendingCoreDeed(2, 55);
+                $game->stChooseCoreDeedSide();
+                Assert::same(
+                    [[
+                        'players' => [2],
+                        'nextState' => 'coreDeedPlaced',
+                        'bClear' => true,
+                    ]],
+                    $game->gamestate->playersMultiactiveCalls,
+                    'only bob'
+                );
+            },
+        ];
+    }
+}

@@ -186,11 +186,29 @@
 }
 
 .street-home {
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    min-width: 110px;
+    min-width: 160px;
+    min-height: 150px;
     padding: 4px;
+}
+
+.street-home .dt-card-outfit-anchor {
+    position: relative;
+    z-index: 1;
+}
+
+/* Starting gang splayed across the Outfit */
+.street-home .dt-card-splayed {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    z-index: calc(2 + var(--splay-index, 0));
+    transform: translateX(calc(-50% + (var(--splay-index, 0) - 2) * 22px))
+        rotate(calc((var(--splay-index, 0) - 2) * 4deg));
+    box-shadow: 0 4px 10px rgba(58, 36, 20, 0.4);
 }
 
 .out-of-town {
@@ -356,6 +374,192 @@
     flex: 1 1 300px;
     min-width: 0;
     margin-top: 0;
+}
+
+/********* Starting-dude hand (bga-cards HandStock / LineStock) *********/
+
+.starting-hand-placeholder {
+    position: relative;
+    z-index: 2;
+    margin: 0 auto 20px;
+    min-height: 160px;
+}
+
+.starting-hand-label {
+    text-align: center;
+    margin-bottom: 10px;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 1.05rem;
+    color: var(--leather-dark);
+}
+
+/* Desktop floating hand — pinned to bottom of viewport (7s5s pattern) */
+.starting-hand-wrapper {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 48px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    padding: 8px 12px 14px;
+    background: linear-gradient(
+        180deg,
+        rgba(240, 226, 196, 0.92) 0%,
+        rgba(184, 149, 99, 0.95) 100%
+    );
+    border-top: 2px solid rgba(92, 61, 34, 0.4);
+    box-shadow: 0 -6px 24px rgba(58, 36, 20, 0.35);
+    overflow: visible;
+}
+
+.starting-hand-wrapper > .starting-hand-label,
+.starting-hand-wrapper > #starting-hand {
+    pointer-events: auto;
+    max-width: 96vw;
+}
+
+/* Parked in document flow (mobile, or before the hand is shown) */
+.starting-hand-wrapper.starting-hand-not-floating {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    pointer-events: auto;
+    margin: 0 auto;
+    border: 2px solid rgba(92, 61, 34, 0.35);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    max-width: 100%;
+}
+
+/* Collapse in-flow placeholder when the hand is floating at the bottom */
+.starting-hand-placeholder.starting-hand-placeholder-floating {
+    min-height: 0;
+    margin-bottom: 0;
+}
+
+#starting-hand,
+.starting-hand {
+    --bga-cards_card-width: 90px;
+    --bga-cards_card-height: 126px;
+    min-height: 140px;
+    overflow: visible;
+}
+
+/* LineStock (mobile): one horizontal row; parent scrolls */
+#starting-hand.bga-cards_line-stock,
+.starting-hand.bga-cards_line-stock {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    justify-content: flex-start !important;
+    align-items: flex-end !important;
+    width: max-content !important;
+    min-width: 100%;
+    overflow: visible !important;
+    padding: 4px 8px;
+    margin: 0;
+}
+
+#starting-hand.bga-cards_line-stock .bga-cards_card,
+.starting-hand.bga-cards_line-stock .bga-cards_card {
+    position: relative !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+}
+
+.dt-hand-card {
+    width: var(--bga-cards_card-width, 90px);
+    height: var(--bga-cards_card-height, 126px);
+    flex-shrink: 0;
+}
+
+#starting-hand .bga-cards_card {
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+/* Desktop: lift the hovered hand card out of the fan */
+#starting-hand .bga-cards_card:hover {
+    transform: translateY(-22px) scale(1.08);
+    z-index: 80 !important;
+    filter: drop-shadow(0 8px 14px rgba(58, 36, 20, 0.45));
+}
+
+#starting-hand .bga-cards_selected-card {
+    transform: translateY(-12px);
+    z-index: 40 !important;
+}
+
+#starting-hand .bga-cards_selected-card:hover {
+    transform: translateY(-22px) scale(1.08);
+    z-index: 80 !important;
+}
+
+.dt-hand-card-front {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    border: 2px solid var(--leather-dark);
+    background-color: var(--leather);
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
+}
+
+.bga-cards_selected-card .dt-hand-card-front,
+.dt-hand-card.bga-cards_selected-card .dt-hand-card-front {
+    border-color: var(--badge-brass);
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.55);
+}
+
+@media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
+    .starting-hand-wrapper,
+    .starting-hand-wrapper.starting-hand-not-floating {
+        position: relative !important;
+        left: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        z-index: auto !important;
+        pointer-events: auto !important;
+        align-items: stretch;
+        padding: 10px 0 14px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        border: 2px solid rgba(92, 61, 34, 0.35);
+        border-radius: 2px;
+        /* Horizontal scrollbar lives on the wrapper */
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    .starting-hand-wrapper > .starting-hand-label {
+        padding: 0 10px;
+        max-width: none;
+    }
+
+    .starting-hand-wrapper > #starting-hand {
+        max-width: none;
+    }
+
+    .starting-hand-placeholder.starting-hand-placeholder-floating {
+        min-height: 160px;
+        margin-bottom: 20px;
+    }
+
+    #starting-hand .bga-cards_card:hover,
+    #starting-hand .bga-cards_selected-card:hover,
+    #starting-hand.bga-cards_line-stock .bga-cards_card:hover {
+        transform: none !important;
+        filter: none !important;
+    }
 }
 
 /********* Deck picker *********/

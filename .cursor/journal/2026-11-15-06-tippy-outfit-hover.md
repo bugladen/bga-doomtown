@@ -17,6 +17,10 @@ Players need to read full card art and printed properties without enlarging the 
 
 ## Not yet
 
-- Type-specific tables for dude/deed/goods/spell/action
+- Type-specific tables for goods/spell/action
 - User preference for image-only vs image+text (7s5s pref 100)
 - Deck-picker outfit preview tooltips
+
+## Follow-up
+
+Dude/Deed tippies now use the same image-left + properties-table layout as Outfit (`createTextTooltipForDude` / `createTextTooltipForDeed`). PHP `getPropertyArray` on Dude/Deed ships bullets/influence/upkeep/shooter and control/production to the client.

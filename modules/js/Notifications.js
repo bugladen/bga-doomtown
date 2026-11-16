@@ -9,7 +9,7 @@
  *
  * modules/js/Notifications.js
  *
- * Client handlers for server notifications (7s5s Notifications.js pattern, ES-module style).
+ * Client handlers for server notifications (7s5s dojo.subscribe pattern).
  *
  */
 
@@ -19,19 +19,40 @@ import { Utilities } from './Utilities.js';
  * Notification subscriptions and `notif_*` handlers.
  * Game extends this so handlers remain available as `this.*`.
  *
- * Expects the host instance to provide: bga, gamedatas, updateGhostRock.
+ * Expects the host instance to provide: bga, gamedatas, updateGhostRock, notifqueue.
  */
 export class Notifications extends Utilities {
     setupNotifications() {
-        console.log('notifications subscriptions setup');
-        this.bga.notifications.setupPromiseNotifications();
+        /** @type {Array<[string, number]>} */
+        const notifs = [
+            ['deckChosen', 1],
+            ['playOutfit', 500],
+            ['ghostRock', 1],
+            ['dealer', 500],
+            ['startingChoiceHand', 500],
+            ['startingGang', 1000],
+            ['playDeed', 500],
+        ];
+
+        const queue = this.notifqueue || this.bga?.gameui?.notifqueue;
+        const animationsOn =
+            typeof this.bga?.gameui?.bgaAnimationsActive === 'function'
+                ? this.bga.gameui.bgaAnimationsActive()
+                : true;
+
+        notifs.forEach(([name, duration]) => {
+            dojo.subscribe(name, this, `notif_${name}`);
+            if (queue && typeof queue.setSynchronous === 'function') {
+                queue.setSynchronous(name, animationsOn ? duration : 1);
+            }
+        });
     }
 
     /**
-     * @param {object} args
+     * @param {{ args: object }} notif
      */
-    notif_deckChosen(args) {
-        console.log('notif_deckChosen', args);
+    notif_deckChosen(notif) {
+        const args = notif.args;
 
         if (this.gamedatas.players[args.player_id]) {
             this.gamedatas.players[args.player_id].outfit = args.outfit;
@@ -46,12 +67,10 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Outfit placed at home during BUILD_TABLE.
-     *
-     * @param {object} args
+     * @param {{ args: object }} notif
      */
-    notif_playOutfit(args) {
-        console.log('notif_playOutfit', args);
+    notif_playOutfit(notif) {
+        const args = notif.args;
 
         if (this.gamedatas.players[args.player_id]) {
             this.gamedatas.players[args.player_id].deckCount = args.deckCount;
@@ -75,12 +94,10 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Starting Ghost Rock from outfit Wealth (SETUP_TABLE).
-     *
-     * @param {object} args
+     * @param {{ args: object }} notif
      */
-    notif_ghostRock(args) {
-        console.log('notif_ghostRock', args);
+    notif_ghostRock(notif) {
+        const args = notif.args;
         this.updateGhostRock(
             args.player_id,
             args.ghost_rock,
@@ -89,13 +106,75 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Opening-turn Dealer from the coin toss.
-     *
-     * @param {object} args
+     * @param {{ args: object }} notif
      */
-    notif_dealer(args) {
-        console.log('notif_dealer', args);
+    notif_dealer(notif) {
+        const args = notif.args;
         this.gamedatas.dealer = args.player_id;
         this.updateDealerChip(args.player_id);
+    }
+
+    /**
+     * Private hand of candidates from this player's chosen deck.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_startingChoiceHand(notif) {
+        const args = notif.args;
+        const hand = Array.isArray(args.hand) ? args.hand : [];
+        this.gamedatas.hand = hand;
+        if (typeof this.showStartingHand === 'function') {
+            void this.showStartingHand({
+                hand,
+                availableGhostRock: args.availableGhostRock,
+            });
+        }
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    async notif_startingGang(notif) {
+        const args = notif.args;
+
+        if (args.ghost_rock !== undefined) {
+            this.updateGhostRock(
+                args.player_id,
+                args.ghost_rock,
+                args.available_ghost_rock
+            );
+        }
+
+        const currentId = this.bga.players.getCurrentPlayerId();
+        if (
+            Number(args.player_id) === Number(currentId) &&
+            typeof this.clearStartingHandStock === 'function'
+        ) {
+            await this.clearStartingHandStock();
+            this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
+        }
+
+        (args.dudes || []).forEach((card, index) => {
+            if (!this.gamedatas.homeCards) {
+                this.gamedatas.homeCards = [];
+            }
+            this.gamedatas.homeCards.push(card);
+            this.placeDudeOnHome(card, index);
+        });
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_playDeed(notif) {
+        const args = notif.args;
+        if (!args.deed) {
+            return;
+        }
+        if (!this.gamedatas.streetCards) {
+            this.gamedatas.streetCards = [];
+        }
+        this.gamedatas.streetCards.push(args.deed);
+        this.placeDeedOnStreet(args.deed, args.deed.streetSide || 'left');
     }
 }

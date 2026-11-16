@@ -123,8 +123,52 @@ $machinestates = [
         "action" => "stTossCoin",
         "updateGameProgression" => true,
         "transitions" => [
-            // Placeholder until choose starting dudes lands.
-            "" => States::END_GAME,
+            "" => States::CHOOSE_STARTING_DUDES,
+        ],
+    ],
+
+    // DT2e setup step 4: each player picks starting gang from their chosen deck.
+    States::CHOOSE_STARTING_DUDES => [
+        "name" => "chooseStartingDudes",
+        "description" => clienttranslate('Other players must choose starting dudes'),
+        "descriptionmyturn" => clienttranslate('${you} must choose starting dudes (0 Ghost Rock selected)'),
+        "type" => "multipleactiveplayer",
+        "action" => "stChooseStartingDudes",
+        "args" => "argChooseStartingDudes",
+        "possibleactions" => [
+            "actChooseStartingDudes",
+        ],
+        "transitions" => [
+            "startingDudesChosen" => States::AFTER_STARTING_DUDES,
+        ],
+    ],
+
+    // Route to Core deed side placement when anyone hired a Core deed.
+    States::AFTER_STARTING_DUDES => [
+        "name" => "afterStartingDudes",
+        "description" => '',
+        "type" => "game",
+        "action" => "stAfterStartingDudes",
+        "transitions" => [
+            "needSide" => States::CHOOSE_CORE_DEED_SIDE,
+            // Placeholder until draw play hands / Grifters land.
+            "done" => States::END_GAME,
+        ],
+    ],
+
+    // Play the selected Core deed left or right of the outfit.
+    States::CHOOSE_CORE_DEED_SIDE => [
+        "name" => "chooseCoreDeedSide",
+        "description" => clienttranslate('Other players must place their Core deed'),
+        "descriptionmyturn" => clienttranslate('${you} must choose whether to play your Core deed left or right of your Outfit'),
+        "type" => "multipleactiveplayer",
+        "action" => "stChooseCoreDeedSide",
+        "args" => "argChooseCoreDeedSide",
+        "possibleactions" => [
+            "actChooseCoreDeedSide",
+        ],
+        "transitions" => [
+            "coreDeedPlaced" => States::AFTER_STARTING_DUDES,
         ],
     ],
 

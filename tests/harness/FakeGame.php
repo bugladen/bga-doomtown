@@ -19,6 +19,7 @@ class Game
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
     final const DEALER = 'dealer';
+    final const PENDING_CORE_DEEDS = 'pending_core_deeds';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -104,6 +105,11 @@ class Game
     public function notifyAllPlayers(string $type, string $message, array $args = []): void
     {
         $this->notify->all($type, $message, $args);
+    }
+
+    public function notifyPlayer(int $playerId, string $type, string $message, array $args = []): void
+    {
+        $this->notify->player($playerId, $type, $message, $args);
     }
 
     public function getPlayerNameById(int $playerId): string
@@ -287,6 +293,24 @@ class Game
             $m
         )) {
             return $this->players[(int) $m[1]]['deck_source'] ?? null;
+        }
+
+        if (preg_match(
+            '/SELECT\s+player_available_ghost_rock\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            return (int) ($this->players[$id]['player_available_ghost_rock'] ?? 0);
+        }
+
+        if (preg_match(
+            '/SELECT\s+outfit_card_id\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            return (int) ($this->players[$id]['outfit_card_id'] ?? 0);
         }
 
         if (preg_match('/SELECT\s+MIN\(event_priority\)\s+FROM\s+events/i', $sql)) {
@@ -478,6 +502,8 @@ class Game
             $this->getStarterDeckCatalog()
         );
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
+        $result['streetCards'] = $this->getCardPropertiesOnStreets();
+        $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['current_player_id'] = $currentPlayerId;
 
@@ -562,6 +588,81 @@ class Game
         return $cards;
     }
 
+    public function getCardPropertiesOnStreets(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            foreach (
+                [
+                    $this->getPlayerStreetLeftName($playerId),
+                    $this->getPlayerStreetRightName($playerId),
+                ] as $location
+            ) {
+                foreach ($this->cards->getCardsInLocation($location) as $row) {
+                    $card = $this->getCardObjectFromDb((int) $row['id']);
+                    $props = $card->getPropertyArray($this);
+                    $props['streetSide'] = str_starts_with($location, 'StreetLeft-') ? 'left' : 'right';
+                    $cards[] = $props;
+                }
+            }
+        }
+
+        return $cards;
+    }
+
+    public function getCardPropertiesInPlayerHand(int $playerId): array
+    {
+        if ($playerId <= 0) {
+            return [];
+        }
+
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            $cards[] = $card->getPropertyArray($this);
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function getPendingCoreDeeds(): array
+    {
+        $raw = $this->globals->get(self::PENDING_CORE_DEEDS, '{}');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($decoded as $playerId => $cardId) {
+            $cardId = (int) $cardId;
+            if ($cardId > 0) {
+                $out[(int) $playerId] = $cardId;
+            }
+        }
+
+        return $out;
+    }
+
+    public function setPendingCoreDeed(int $playerId, int $cardId): void
+    {
+        $pending = $this->getPendingCoreDeeds();
+        if ($cardId > 0) {
+            $pending[$playerId] = $cardId;
+        } else {
+            unset($pending[$playerId]);
+        }
+        $this->globals->set(self::PENDING_CORE_DEEDS, json_encode($pending));
+    }
+
     // Deck naming stubs — DeckTraitHost overrides with real DeckTrait.
     public function getPlayerHomeName(int $playerId): string
     {
@@ -576,6 +677,21 @@ class Game
     public function getPlayerDiscardName(int $playerId): string
     {
         return 'Discard-' . $playerId;
+    }
+
+    public function getPlayerHandName(int $playerId): string
+    {
+        return 'Hand-' . $playerId;
+    }
+
+    public function getPlayerStreetLeftName(int $playerId): string
+    {
+        return 'StreetLeft-' . $playerId;
+    }
+
+    public function getPlayerStreetRightName(int $playerId): string
+    {
+        return 'StreetRight-' . $playerId;
     }
 
     public function getCardClassName(string $cardCode): string

@@ -17,6 +17,11 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Outfit;
+
 trait FrameworkActionsTrait
 {
     /**
@@ -33,21 +38,21 @@ trait FrameworkActionsTrait
             "SELECT deck_source FROM player WHERE player_id = {$playerId}"
         );
         if ($existing !== null && $existing !== '') {
-            throw new \BgaUserException(clienttranslate('You already chose a deck'));
+            throw new UserException(clienttranslate('You already chose a deck'));
         }
 
         if ($deck_type !== 'starter') {
-            throw new \BgaUserException(clienttranslate('Invalid deck type'));
+            throw new UserException(clienttranslate('Invalid deck type'));
         }
 
         $deck = $this->findStarterDeckById($deck_id);
         if ($deck === null) {
-            throw new \BgaUserException(clienttranslate('Invalid starter deck'));
+            throw new UserException(clienttranslate('Invalid starter deck'));
         }
 
         $takenGangs = $this->getTakenGangs();
         if (isset($takenGangs[$deck->gang])) {
-            throw new \BgaUserException(clienttranslate('That gang is already taken'));
+            throw new UserException(clienttranslate('That gang is already taken'));
         }
 
         $deckJson = addslashes(json_encode($deck));
@@ -72,5 +77,235 @@ trait FrameworkActionsTrait
         );
 
         $this->gamestate->setPlayerNonMultiactive($playerId, 'deckPicked');
+    }
+
+    /**
+     * Confirm starting gang selected from this player's chosen deck.
+     * $card_ids is a comma-separated list of card instance ids (may be empty).
+     */
+    public function actChooseStartingDudes(string $card_ids = ''): void
+    {
+        $this->checkAction('actChooseStartingDudes');
+
+        $playerId = (int) $this->getCurrentPlayerId();
+        $selectedIds = $this->parseCardIdList($card_ids);
+        $handLocation = $this->getPlayerHandName($playerId);
+        $home = $this->getPlayerHomeName($playerId);
+
+        $handCards = [];
+        foreach ($this->cards->getCardsInLocation($handLocation) as $row) {
+            $handCards[(int) $row['id']] = $this->getCardObjectFromDb((int) $row['id']);
+        }
+
+        $selected = [];
+        foreach ($selectedIds as $id) {
+            if (!isset($handCards[$id])) {
+                throw new UserException(clienttranslate('That card is not available from your deck'));
+            }
+            $selected[$id] = $handCards[$id];
+        }
+
+        $dudes = [];
+        $coreDeeds = [];
+        $grifterCount = 0;
+        $totalCost = 0;
+
+        foreach ($selected as $card) {
+            if ($card instanceof Dude) {
+                if (!$card->canBeInStartingGang()) {
+                    throw new UserException(sprintf(
+                        clienttranslate('%s cannot be in your starting gang'),
+                        $card->Title
+                    ));
+                }
+                if ($card->hasKeyword('Grifter')) {
+                    $grifterCount++;
+                }
+                $dudes[] = $card;
+                $totalCost += (int) ($card->Cost ?? 0);
+                continue;
+            }
+
+            if ($card instanceof Deed && $card->hasKeyword('Core')) {
+                $coreDeeds[] = $card;
+                $totalCost += (int) ($card->Cost ?? 0);
+                continue;
+            }
+
+            throw new UserException(clienttranslate('Only Dudes and Core Deeds can be selected'));
+        }
+
+        if (count($dudes) > 5) {
+            throw new UserException(clienttranslate('You may select at most five dudes'));
+        }
+        if (count($coreDeeds) > 1) {
+            throw new UserException(clienttranslate('You may select only one Core deed'));
+        }
+        if ($grifterCount > 1) {
+            throw new UserException(clienttranslate('You may select only one Grifter'));
+        }
+
+        $available = (int) $this->getUniqueValueFromDB(
+            "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+        );
+        if ($totalCost > $available) {
+            throw new UserException(clienttranslate('Total cost cannot exceed your Available Ghost Rock'));
+        }
+
+        $outfitGangCode = $this->getOutfitGangCode($playerId);
+        foreach ($dudes as $dude) {
+            if (!$this->dudeMatchesOutfitOrDrifter($dude, $outfitGangCode)) {
+                throw new UserException(sprintf(
+                    clienttranslate('%s is not a member of your faction or a drifter'),
+                    $dude->Title
+                ));
+            }
+        }
+
+        $remaining = $available - $totalCost;
+        $this->DbQuery(
+            "UPDATE player SET player_ghost_rock = {$remaining}, " .
+            "player_available_ghost_rock = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        $dudeProps = [];
+        foreach ($dudes as $dude) {
+            $this->moveCard($dude->Id, $home, $playerId, $dude);
+            $dudeProps[] = $dude->getPropertyArray($this);
+        }
+
+        $pendingDeed = null;
+        if ($coreDeeds !== []) {
+            $deed = $coreDeeds[0];
+            // Stay in hand until the player picks left/right of the Outfit.
+            $this->setPendingCoreDeed($playerId, $deed->Id);
+            $pendingDeed = $deed->getPropertyArray($this);
+        } else {
+            $this->setPendingCoreDeed($playerId, 0);
+        }
+
+        $deck = $this->getPlayerDeckName($playerId);
+        foreach ($handCards as $id => $card) {
+            if (isset($selected[$id])) {
+                continue;
+            }
+            $this->moveCard($card->Id, $deck, 0, $card);
+        }
+
+        $this->notifyAllPlayers(
+            'startingGang',
+            clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getCurrentPlayerName(),
+                'cost' => $totalCost,
+                'ghost_rock' => $remaining,
+                'available_ghost_rock' => $remaining,
+                'dudes' => $dudeProps,
+                'pending_deed' => $pendingDeed,
+            ]
+        );
+
+        $this->gamestate->setPlayerNonMultiactive($playerId, 'startingDudesChosen');
+    }
+
+    /**
+     * Place the pending Core deed left or right of the Outfit.
+     */
+    public function actChooseCoreDeedSide(string $side): void
+    {
+        $this->checkAction('actChooseCoreDeedSide');
+
+        $playerId = (int) $this->getCurrentPlayerId();
+        $side = strtolower(trim($side));
+        if ($side !== 'left' && $side !== 'right') {
+            throw new UserException(clienttranslate('Choose left or right of your Outfit'));
+        }
+
+        $pending = $this->getPendingCoreDeeds();
+        if (!isset($pending[$playerId])) {
+            throw new UserException(clienttranslate('You have no Core deed to place'));
+        }
+
+        $deedId = $pending[$playerId];
+        $deed = $this->getCardObjectFromDb($deedId);
+        if (!$deed instanceof Deed || !$deed->hasKeyword('Core')) {
+            throw new UserException(clienttranslate('Pending Core deed is invalid'));
+        }
+
+        $location = $side === 'left'
+            ? $this->getPlayerStreetLeftName($playerId)
+            : $this->getPlayerStreetRightName($playerId);
+
+        $this->moveCard($deed->Id, $location, $playerId, $deed);
+        $this->setPendingCoreDeed($playerId, 0);
+
+        $props = $deed->getPropertyArray($this);
+        $props['streetSide'] = $side;
+
+        $this->notifyAllPlayers(
+            'playDeed',
+            clienttranslate('${player_name} plays ${deed_name} to the ${side} of their Outfit'),
+            [
+                'i18n' => ['deed_name', 'side'],
+                'player_id' => $playerId,
+                'player_name' => $this->getCurrentPlayerName(),
+                'deed_name' => $deed->Title,
+                'side' => $side === 'left' ? clienttranslate('left') : clienttranslate('right'),
+                'deed' => $props,
+            ]
+        );
+
+        $this->gamestate->setPlayerNonMultiactive($playerId, 'coreDeedPlaced');
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function parseCardIdList(string $cardIds): array
+    {
+        $cardIds = trim($cardIds);
+        if ($cardIds === '') {
+            return [];
+        }
+
+        $ids = [];
+        foreach (preg_split('/\s*,\s*/', $cardIds) as $part) {
+            if ($part === '' || !ctype_digit($part)) {
+                throw new UserException(clienttranslate('Invalid card selection'));
+            }
+            $id = (int) $part;
+            if (isset($ids[$id])) {
+                throw new UserException(clienttranslate('Duplicate card in selection'));
+            }
+            $ids[$id] = $id;
+        }
+
+        return array_values($ids);
+    }
+
+    private function getOutfitGangCode(int $playerId): string
+    {
+        $outfitCardId = (int) $this->getUniqueValueFromDB(
+            "SELECT outfit_card_id FROM player WHERE player_id = {$playerId}"
+        );
+        if ($outfitCardId <= 0) {
+            throw new UserException(clienttranslate('Outfit not found'));
+        }
+        $outfit = $this->getCardObjectFromDb($outfitCardId);
+        if (!$outfit instanceof Outfit) {
+            throw new UserException(clienttranslate('Outfit not found'));
+        }
+
+        return $outfit->GangCode;
+    }
+
+    private function dudeMatchesOutfitOrDrifter(Dude $dude, string $outfitGangCode): bool
+    {
+        if ($dude->GangCode === 'neutral' || $dude->GangLetter === '-') {
+            return true;
+        }
+
+        return $dude->GangCode === $outfitGangCode;
     }
 }

@@ -26,4 +26,9 @@ class FakeNotify
             'args' => $args,
         ];
     }
+
+    public function alwaysMergePrivate(): void
+    {
+        // No-op in harness; mirrors BGA Notify::alwaysMergePrivate().
+    }
 }

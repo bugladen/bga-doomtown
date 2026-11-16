@@ -51,4 +51,9 @@ class _24073 extends Dude
 
         $this->resetCard();
     }
+
+    public function canBeInStartingGang(): bool
+    {
+        return false;
+    }
 }

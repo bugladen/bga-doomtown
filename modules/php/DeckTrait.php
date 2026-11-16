@@ -19,6 +19,8 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\SystemException;
 use Bga\Games\doomtown\cards\Card;
+use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Outfit;
 
 trait DeckTrait
@@ -36,6 +38,45 @@ trait DeckTrait
     public function getPlayerDiscardName(int $playerId): string
     {
         return 'Discard-' . $playerId;
+    }
+
+    /** Private selection / play hand for one player (cards come from their deck). */
+    public function getPlayerHandName(int $playerId): string
+    {
+        return 'Hand-' . $playerId;
+    }
+
+    public function getPlayerStreetLeftName(int $playerId): string
+    {
+        return 'StreetLeft-' . $playerId;
+    }
+
+    public function getPlayerStreetRightName(int $playerId): string
+    {
+        return 'StreetRight-' . $playerId;
+    }
+
+    /**
+     * Eligible starting-gang cards from this player's chosen draw deck:
+     * every Dude, plus Deeds that print the Core keyword.
+     *
+     * @return list<Card>
+     */
+    public function getStartingChoiceCardsFromDeck(int $playerId): array
+    {
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($this->getPlayerDeckName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Dude) {
+                $cards[] = $card;
+                continue;
+            }
+            if ($card instanceof Deed && $card->hasKeyword('Core')) {
+                $cards[] = $card;
+            }
+        }
+
+        return $cards;
     }
 
     /**
