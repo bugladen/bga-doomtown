@@ -266,4 +266,50 @@ trait StatesTrait
 
         $this->gamestate->setPlayersMultiactive($pendingPlayers, 'coreDeedPlaced', true);
     }
+
+    /**
+     * DRAW_PLAY_HANDS — DT2e setup step 5: shuffle each deck, draw five into Hand-{id}.
+     */
+    public function stDrawPlayHands(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('Players shuffle their decks and draw play hands'),
+            []
+        );
+
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $drawn = $this->drawPlayHand($playerId, 5);
+            $handProps = [];
+            foreach ($drawn as $card) {
+                $handProps[] = $card->getPropertyArray($this);
+            }
+
+            $deckCount = $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
+
+            $this->notifyPlayer(
+                $playerId,
+                'playHand',
+                clienttranslate('You draw your play hand'),
+                [
+                    'hand' => $handProps,
+                    'deckCount' => $deckCount,
+                ]
+            );
+
+            $this->notifyAllPlayers(
+                'deckCount',
+                '',
+                [
+                    'player_id' => $playerId,
+                    'deckCount' => $deckCount,
+                ]
+            );
+        }
+
+        $this->gamestate->nextState('');
+    }
 }

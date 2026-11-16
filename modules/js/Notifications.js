@@ -35,6 +35,9 @@ export class Notifications extends Utilities {
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
             ['playDeed', 500],
+            ['playHand', 500],
+            ['deckCount', 1],
+            ['playerDiscardShuffled', 500],
         ];
 
         const queue = this.notifqueue || this.bga?.gameui?.notifqueue;
@@ -205,6 +208,56 @@ export class Notifications extends Utilities {
             this.gamedatas.homeCards.push(card);
             this.placeDudeOnOutfit(card, index);
         });
+    }
+
+    /**
+     * Private five-card play hand after setup shuffle (reuses starting HandStock).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_playHand(notif) {
+        debug('notif_playHand');
+        debug(notif);
+
+        const args = notif.args;
+        const hand = Array.isArray(args.hand) ? args.hand : [];
+        this.gamedatas.hand = hand;
+        if (args.deckCount !== undefined && this.gamedatas.players) {
+            const currentId = this.bga.players.getCurrentPlayerId();
+            if (this.gamedatas.players[currentId]) {
+                this.gamedatas.players[currentId].deckCount = args.deckCount;
+            }
+        }
+        if (typeof this.showPlayHand === 'function') {
+            void this.showPlayHand(hand);
+        }
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_deckCount(notif) {
+        debug('notif_deckCount');
+        debug(notif);
+
+        const args = notif.args;
+        if (args.player_id !== undefined && this.gamedatas.players?.[args.player_id]) {
+            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
+        }
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_playerDiscardShuffled(notif) {
+        debug('notif_playerDiscardShuffled');
+        debug(notif);
+
+        const args = notif.args;
+        if (args.player_id !== undefined && args.deckCount !== undefined
+            && this.gamedatas.players?.[args.player_id]) {
+            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
+        }
     }
 
     /**

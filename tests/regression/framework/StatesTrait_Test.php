@@ -117,6 +117,31 @@ class StatesTrait_Test extends TestCase
                 Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
             },
 
+            'stDrawPlayHands shuffles, draws five each, notifies privately' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $before1 = $game->cards->countCardsInLocation('Deck-1');
+                $before2 = $game->cards->countCardsInLocation('Deck-2');
+                $game->deckShuffles = [];
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stDrawPlayHands();
+
+                Assert::same(5, $game->cards->countCardsInLocation('Hand-1'), 'alice hand');
+                Assert::same(5, $game->cards->countCardsInLocation('Hand-2'), 'bob hand');
+                Assert::same($before1 - 5, $game->cards->countCardsInLocation('Deck-1'), 'alice deck');
+                Assert::same($before2 - 5, $game->cards->countCardsInLocation('Deck-2'), 'bob deck');
+                Assert::true(count($game->deckShuffles) >= 2, 'both decks shuffled');
+
+                $privateHands = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn(array $m) => $m['type'] === 'playHand'
+                ));
+                Assert::count(2, $privateHands, 'private playHand notifs');
+                Assert::same(5, count($privateHands[0]['args']['hand']), 'five props');
+                Assert::same([''], $game->gamestate->transitions, 'next (Grifter placeholder)');
+            },
+
             'stTossCoin throws with no players' => function () {
                 $game = new StatesTraitGame();
                 $game->players = [];

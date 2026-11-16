@@ -91,6 +91,21 @@ class MemoryDeck
         }
     }
 
+    /**
+     * Top of pile = last index (same as BGA Deck / 7s5s MemoryDeck).
+     *
+     * @return array{id:int,location:string,location_arg:int}|null
+     */
+    public function getCardOnTop($location): ?array
+    {
+        $pile = $this->piles[(string) $location] ?? [];
+        if ($pile === []) {
+            return null;
+        }
+
+        return $pile[count($pile) - 1];
+    }
+
     private function remove(int $cardId): void
     {
         if (!isset($this->byId[$cardId])) {

@@ -73,10 +73,11 @@ class World
 
         $this->cards = [];
         $players = $this->game->loadPlayersBasicInfos();
-        $locations = [Game::LOCATION_TOWN_SQUARE, Game::LOCATION_HAND];
+        $locations = [Game::LOCATION_TOWN_SQUARE];
         foreach (array_keys($players) as $playerId) {
             $playerId = (int) $playerId;
             $locations[] = $this->game->getPlayerHomeName($playerId);
+            $locations[] = $this->game->getPlayerHandName($playerId);
             $locations[] = $this->game->getPlayerDiscardName($playerId);
         }
 

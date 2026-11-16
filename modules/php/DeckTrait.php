@@ -162,6 +162,84 @@ trait DeckTrait
     }
 
     /**
+     * Draw one card from a player's deck into their private hand.
+     * Empty deck → shuffle Discard-{id} into Deck-{id} first (DT2e / 7s5s pattern).
+     */
+    public function playerDrawCard(int $playerId): Card
+    {
+        $deckLocation = $this->getPlayerDeckName($playerId);
+        if ($this->cards->countCardsInLocation($deckLocation) === 0) {
+            $this->shufflePlayerDiscardIntoPlayerDeck($playerId);
+        }
+
+        $cardInfo = $this->cards->getCardOnTop($deckLocation);
+        if ($cardInfo === null) {
+            throw new SystemException("Player {$playerId} has no cards left to draw");
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $card = $this->moveCard((int) $cardInfo['id'], $handLocation, $playerId);
+        $card->ControllerId = $playerId;
+        $card->OwnerId = $card->OwnerId ?: $playerId;
+        $this->updateCardObjectInDb($card);
+
+        return $card;
+    }
+
+    /**
+     * Move Discard-{id} into Deck-{id}, shuffle, and announce (7s5s structure).
+     */
+    public function shufflePlayerDiscardIntoPlayerDeck(int $playerId): void
+    {
+        $deckLocation = $this->getPlayerDeckName($playerId);
+        $discardLocation = $this->getPlayerDiscardName($playerId);
+
+        while ($this->cards->countCardsInLocation($discardLocation) > 0) {
+            $cardInfo = $this->cards->getCardOnTop($discardLocation);
+            if ($cardInfo === null) {
+                break;
+            }
+            $cardId = (int) $cardInfo['id'];
+            $card = $this->getCardObjectFromDb($cardId);
+            $card->ControllerId = $card->OwnerId ?: $playerId;
+            $this->moveCard($cardId, $deckLocation, 0, $card);
+        }
+
+        if ($this->cards->countCardsInLocation($deckLocation) === 0) {
+            throw new SystemException("Player {$playerId} has an empty deck and discard");
+        }
+
+        $this->cards->shuffle($deckLocation);
+
+        $this->notifyAllPlayers(
+            'playerDiscardShuffled',
+            clienttranslate('${player_name}\'s discard pile is shuffled into their deck'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'deckCount' => $this->cards->countCardsInLocation($deckLocation),
+            ]
+        );
+    }
+
+    /**
+     * DRAW PLAY HANDS setup helper — shuffle then draw `$count` cards.
+     *
+     * @return list<Card>
+     */
+    public function drawPlayHand(int $playerId, int $count = 5): array
+    {
+        $this->cards->shuffle($this->getPlayerDeckName($playerId));
+
+        $drawn = [];
+        for ($i = 0; $i < $count; $i++) {
+            $drawn[] = $this->playerDrawCard($playerId);
+        }
+
+        return $drawn;
+    }
+
+    /**
      * BUILD_TABLE: place each outfit at home, fill draw decks, set starting ghost rock.
      */
     public function buildDecks(): void

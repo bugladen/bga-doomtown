@@ -151,8 +151,7 @@ $machinestates = [
         "action" => "stAfterStartingDudes",
         "transitions" => [
             "needSide" => States::CHOOSE_CORE_DEED_SIDE,
-            // Placeholder until draw play hands / Grifters land.
-            "done" => States::END_GAME,
+            "done" => States::DRAW_PLAY_HANDS,
         ],
     ],
 
@@ -169,6 +168,19 @@ $machinestates = [
         ],
         "transitions" => [
             "coreDeedPlaced" => States::AFTER_STARTING_DUDES,
+        ],
+    ],
+
+    // DT2e setup step 5: shuffle each deck and draw a five-card play hand.
+    States::DRAW_PLAY_HANDS => [
+        "name" => "drawPlayHands",
+        "description" => clienttranslate('Drawing play hands...'),
+        "type" => "game",
+        "action" => "stDrawPlayHands",
+        "updateGameProgression" => true,
+        "transitions" => [
+            // Placeholder until Grifter React after play hands lands.
+            "" => States::END_GAME,
         ],
     ],
 

@@ -84,6 +84,12 @@ export class Game extends Notifications {
         this.setupStreetCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.setupNotifications();
+
+        // Refresh after setup draw (or mid-game): reuse the same HandStock UI.
+        const hand = this.asCardList(gamedatas.hand);
+        if (hand.length > 0) {
+            void this.showPlayHand(hand);
+        }
     }
 
     /**
@@ -800,12 +806,33 @@ export class Game extends Notifications {
         await this.ensureStartingHandStock();
         await this.populateStartingHand(resolved.hand);
 
+        const selectionMode =
+            args?.selectionMode ??
+            (this.bga.players.isCurrentPlayerActive() ? 'multiple' : 'none');
         if (this.startingHand) {
-            this.startingHand.setSelectionMode(
-                this.bga.players.isCurrentPlayerActive() ? 'multiple' : 'none'
-            );
+            this.startingHand.setSelectionMode(selectionMode);
         }
-        this.updateStartingDudesTitle();
+        if (args?.updateStartingDudesTitle !== false) {
+            this.updateStartingDudesTitle();
+        }
+    }
+
+    /**
+     * Reuse the starting-gang HandStock for the private play hand (no multi-select).
+     *
+     * @param {object[]|object} handOrArgs
+     * @returns {Promise<void>}
+     */
+    showPlayHand(handOrArgs) {
+        const hand = Array.isArray(handOrArgs)
+            ? handOrArgs
+            : this.asCardList(handOrArgs?.hand);
+        this.gamedatas.hand = hand;
+        return this.showStartingHand({
+            hand,
+            selectionMode: 'none',
+            updateStartingDudesTitle: false,
+        });
     }
 
     /**
