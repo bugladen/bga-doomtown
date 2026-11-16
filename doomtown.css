@@ -28,6 +28,8 @@
     --leather-dark: #3a2414;
     --badge-brass: #c9a227;
     --outlaw-rust: #8b3a2a;
+    --dt-card-width: 100px;
+    --dt-card-height: 140px;
 }
 
 /********* Main table — old-west sand *********/
@@ -185,30 +187,74 @@
     justify-content: flex-start;
 }
 
-.street-home {
+.street-outfit {
     position: relative;
     display: flex;
     justify-content: center;
-    align-items: flex-end;
+    align-items: flex-start;
     min-width: 160px;
     min-height: 150px;
     padding: 4px;
+    overflow: visible;
+    z-index: 2;
 }
 
-.street-home .dt-card-outfit-anchor {
+/*
+ * Location stack — Outfit/deed sizes the slot; occupants float absolutely
+ * and never change street layout.
+ */
+.dt-location-stack {
+    --occupant-peek: 14px;
+    --occupant-splay-gap: 72px;
     position: relative;
-    z-index: 1;
+    display: inline-block;
+    vertical-align: bottom;
+    width: var(--dt-card-width, 100px);
+    height: var(--dt-card-height, 140px);
+    overflow: visible;
 }
 
-/* Starting gang splayed across the Outfit */
-.street-home .dt-card-splayed {
+.dt-location-stack > .dt-location-anchor {
+    position: relative;
+    z-index: 20;
+}
+
+.dt-location-stack.dt-location-stack-has-occupants > .dt-location-anchor {
+    cursor: pointer;
+}
+
+.dt-location-stack.dt-location-stack-splayed {
+    z-index: 5;
+}
+
+.dt-location-stack > .dt-location-occupant {
     position: absolute;
-    bottom: 8px;
     left: 50%;
-    z-index: calc(2 + var(--splay-index, 0));
-    transform: translateX(calc(-50% + (var(--splay-index, 0) - 2) * 22px))
-        rotate(calc((var(--splay-index, 0) - 2) * 4deg));
-    box-shadow: 0 4px 10px rgba(58, 36, 20, 0.4);
+    top: calc(12px + var(--stack-index, 0) * var(--occupant-peek));
+    z-index: calc(10 - var(--stack-index, 0));
+    transform: translateX(-50%);
+    box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
+    transition:
+        left 0.25s ease,
+        top 0.25s ease,
+        transform 0.25s ease,
+        z-index 0s linear 0.12s;
+    pointer-events: none;
+}
+
+.dt-location-stack.dt-location-stack-splayed > .dt-location-occupant {
+    left: calc(
+        50% + (var(--stack-index, 0) - (var(--occupant-count, 1) - 1) / 2) *
+            var(--occupant-splay-gap)
+    );
+    top: 28px;
+    z-index: calc(21 + var(--stack-index, 0));
+    pointer-events: auto;
+    transition:
+        left 0.25s ease,
+        top 0.25s ease,
+        transform 0.25s ease,
+        z-index 0s;
 }
 
 .out-of-town {
@@ -241,8 +287,8 @@
 
 .dt-card {
     position: relative;
-    width: 100px;
-    height: 140px;
+    width: var(--dt-card-width, 100px);
+    height: var(--dt-card-height, 140px);
     flex-shrink: 0;
 }
 
@@ -727,7 +773,7 @@
         grid-template-rows: auto auto auto;
     }
 
-    .street-home {
+    .street-outfit {
         order: -1;
     }
 
@@ -736,9 +782,13 @@
         justify-content: center;
     }
 
-    .dt-card {
-        width: 84px;
-        height: 118px;
+    :root {
+        --dt-card-width: 84px;
+        --dt-card-height: 118px;
+    }
+
+    .dt-location-stack {
+        --occupant-splay-gap: 60px;
     }
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {

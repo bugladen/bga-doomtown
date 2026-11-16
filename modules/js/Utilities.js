@@ -62,6 +62,8 @@ export class Utilities {
     }
 
     /**
+     * Place the Outfit in the middle street slot (location stack anchor).
+     *
      * @param {object} card
      */
     placeOutfitOnStreet(card) {
@@ -70,54 +72,40 @@ export class Utilities {
             return;
         }
 
-        const home = document.getElementById('street-home-' + playerId);
-        if (!home) {
+        const outfitSlot = document.getElementById('street-outfit-' + playerId);
+        if (!outfitSlot) {
             return;
         }
 
-        this.removeCardNode(card.id);
-        home.insertAdjacentHTML('beforeend', this.createCardHtml(card));
-        const outfitEl = document.getElementById('card-' + card.id);
-        if (outfitEl) {
-            outfitEl.classList.add('dt-card-outfit-anchor');
-        }
-        this.cardProperties[card.id] = card;
-        this.createTooltipForCard(card);
+        this.ensureLocationStack(outfitSlot, card);
     }
 
     /**
-     * Splay a starting-gang dude on the Outfit at home.
+     * Place a starting-gang dude under the Outfit (collapsed stack).
+     * Click the Outfit to splay occupants fully visible.
      *
      * @param {object} card
      * @param {number} [index]
      */
-    placeDudeOnHome(card, index) {
+    placeDudeOnOutfit(card, index) {
         const playerId = card.ownerId || card.controllerId;
         if (!playerId) {
             return;
         }
 
-        const home = document.getElementById('street-home-' + playerId);
-        if (!home) {
+        const outfitSlot = document.getElementById('street-outfit-' + playerId);
+        if (!outfitSlot) {
             return;
         }
 
-        this.removeCardNode(card.id);
-        home.insertAdjacentHTML('beforeend', this.createCardHtml(card));
-        const el = document.getElementById('card-' + card.id);
-        if (el) {
-            el.classList.add('dt-card-splayed');
-            const splayIndex =
-                index !== undefined
-                    ? index
-                    : home.querySelectorAll('.dt-card-splayed').length - 1;
-            el.style.setProperty('--splay-index', String(Math.max(0, splayIndex)));
-        }
-        this.cardProperties[card.id] = card;
-        this.createTooltipForCard(card);
+        const stack = this.getOrCreateLocationStackSlot(outfitSlot);
+        this.placeOccupantInLocationStack(card, stack, index);
     }
 
     /**
+     * Deed on the street — wrapped in a location stack so dudes can tuck under
+     * it later with the same click-to-splay pattern as the Outfit.
+     *
      * @param {object} card
      * @param {'left'|'right'} side
      */
@@ -134,10 +122,166 @@ export class Utilities {
             return;
         }
 
+        this.ensureLocationStack(container, card);
+    }
+
+    /**
+     * Ensure a `.dt-location-stack` exists for an anchor card (outfit / deed)
+     * inside a board slot. Occupants tuck under the anchor; clicking the
+     * anchor toggles a full splay. Reusable for Outfit and street deeds.
+     *
+     * @param {HTMLElement} boardSlot
+     * @param {object} anchorCard
+     * @returns {HTMLElement}
+     */
+    ensureLocationStack(boardSlot, anchorCard) {
+        let stack = boardSlot.querySelector(
+            `.dt-location-stack[data-anchor-id="${anchorCard.id}"]`
+        );
+        if (stack) {
+            return stack;
+        }
+
+        // Occupants may have been placed before the anchor (refresh race).
+        const orphanStack = boardSlot.querySelector(
+            '.dt-location-stack:not([data-anchor-id])'
+        );
+        if (orphanStack) {
+            stack = orphanStack;
+            stack.dataset.anchorId = String(anchorCard.id);
+        } else {
+            const existingAnchor = document.getElementById('card-' + anchorCard.id);
+            if (existingAnchor && boardSlot.contains(existingAnchor)) {
+                stack = document.createElement('div');
+                stack.className = 'dt-location-stack';
+                stack.dataset.anchorId = String(anchorCard.id);
+                existingAnchor.classList.add('dt-location-anchor');
+                existingAnchor.replaceWith(stack);
+                stack.prepend(existingAnchor);
+                this.bindLocationStackSplay(stack);
+                this.refreshLocationStackMetrics(stack);
+                return stack;
+            }
+
+            stack = document.createElement('div');
+            stack.className = 'dt-location-stack';
+            stack.dataset.anchorId = String(anchorCard.id);
+            boardSlot.appendChild(stack);
+        }
+
+        this.removeCardNode(anchorCard.id);
+        stack.insertAdjacentHTML('afterbegin', this.createCardHtml(anchorCard));
+        const anchorEl = document.getElementById('card-' + anchorCard.id);
+        if (anchorEl) {
+            anchorEl.classList.add('dt-location-anchor');
+        }
+        this.cardProperties[anchorCard.id] = anchorCard;
+        this.createTooltipForCard(anchorCard);
+        this.bindLocationStackSplay(stack);
+        this.refreshLocationStackMetrics(stack);
+        return stack;
+    }
+
+    /**
+     * Board-slot stack without a known anchor yet (dudes before outfit on refresh).
+     *
+     * @param {HTMLElement} boardSlot
+     * @returns {HTMLElement}
+     */
+    getOrCreateLocationStackSlot(boardSlot) {
+        let stack = boardSlot.querySelector('.dt-location-stack');
+        if (stack) {
+            return stack;
+        }
+        stack = document.createElement('div');
+        stack.className = 'dt-location-stack';
+        boardSlot.appendChild(stack);
+        this.bindLocationStackSplay(stack);
+        this.refreshLocationStackMetrics(stack);
+        return stack;
+    }
+
+    /**
+     * Tuck a card under a location stack (Outfit or deed). Collapsed by default.
+     *
+     * @param {object} card
+     * @param {HTMLElement} stack
+     * @param {number} [index]
+     */
+    placeOccupantInLocationStack(card, stack, index) {
         this.removeCardNode(card.id);
-        container.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+        stack.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+        const el = document.getElementById('card-' + card.id);
+        if (el) {
+            el.classList.add('dt-location-occupant');
+            const stackIndex =
+                index !== undefined
+                    ? index
+                    : stack.querySelectorAll('.dt-location-occupant').length - 1;
+            el.style.setProperty('--stack-index', String(Math.max(0, stackIndex)));
+        }
         this.cardProperties[card.id] = card;
         this.createTooltipForCard(card);
+        this.refreshLocationStackMetrics(stack);
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    refreshLocationStackMetrics(stack) {
+        const occupants = [...stack.querySelectorAll('.dt-location-occupant')];
+        stack.style.setProperty('--occupant-count', String(occupants.length));
+        occupants.forEach((el, i) => {
+            el.style.setProperty('--stack-index', String(i));
+        });
+        stack.classList.toggle('dt-location-stack-has-occupants', occupants.length > 0);
+    }
+
+    /**
+     * Click the anchor card to toggle occupant splay.
+     *
+     * @param {HTMLElement} stack
+     */
+    bindLocationStackSplay(stack) {
+        if (stack.dataset.splayBound === '1') {
+            return;
+        }
+        stack.dataset.splayBound = '1';
+        stack.addEventListener('click', (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+            const anchor = stack.querySelector(':scope > .dt-location-anchor');
+            if (!anchor || !anchor.contains(target)) {
+                return;
+            }
+            if (!stack.classList.contains('dt-location-stack-has-occupants')) {
+                return;
+            }
+            this.toggleLocationStackSplay(stack);
+        });
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    toggleLocationStackSplay(stack) {
+        stack.classList.toggle('dt-location-stack-splayed');
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    openLocationStackSplay(stack) {
+        stack.classList.add('dt-location-stack-splayed');
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    closeLocationStackSplay(stack) {
+        stack.classList.remove('dt-location-stack-splayed');
     }
 
     /**

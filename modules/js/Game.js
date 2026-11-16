@@ -369,8 +369,8 @@ export class Game extends Notifications {
     }
 
     /**
-     * One street row per player under Town Square. Outfit/home sits in the
-     * middle; deed slots grow left and right (DT2e street layout).
+     * One street row per player under Town Square. Outfit sits in the middle;
+     * deed slots grow left and right (DT2e street layout).
      *
      * @param {object} gamedatas
      */
@@ -396,7 +396,7 @@ export class Game extends Notifications {
                     </div>
                     <div class="street-row">
                         <div id="street-left-${playerId}" class="street-deeds street-deeds-left" aria-label="${_('Deeds')}"></div>
-                        <div id="street-home-${playerId}" class="street-home" data-location="Home-${playerId}"></div>
+                        <div id="street-outfit-${playerId}" class="street-outfit" data-location="Home-${playerId}" aria-label="${_('Outfit')}"></div>
                         <div id="street-right-${playerId}" class="street-deeds street-deeds-right" aria-label="${_('Deeds')}"></div>
                     </div>
                     <div class="out-of-town">
@@ -409,16 +409,21 @@ export class Game extends Notifications {
     }
 
     /**
-     * Place outfits / starting dudes already at home (page refresh).
+     * Place outfits / starting dudes already at the Outfit (page refresh).
+     * Outfits first so the location stack anchor exists before occupants.
      *
      * @param {object} gamedatas
      */
     setupOutfitCards(gamedatas) {
-        (gamedatas.homeCards || []).forEach((card) => {
+        const homeCards = gamedatas.homeCards || [];
+        homeCards.forEach((card) => {
             if (card?.type === 'outfit') {
                 this.placeOutfitOnStreet(card);
-            } else if (card?.type === 'dude') {
-                this.placeDudeOnHome(card);
+            }
+        });
+        homeCards.forEach((card) => {
+            if (card?.type === 'dude') {
+                this.placeDudeOnOutfit(card);
             }
         });
     }

@@ -159,7 +159,7 @@ export class Notifications extends Utilities {
                 this.gamedatas.homeCards = [];
             }
             this.gamedatas.homeCards.push(card);
-            this.placeDudeOnHome(card, index);
+            this.placeDudeOnOutfit(card, index);
         });
     }
 
