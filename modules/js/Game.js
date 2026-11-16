@@ -56,7 +56,6 @@ export class Game extends Notifications {
 
                 <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
                     <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
-                        <div class="starting-hand-label">${_('Your deck — choose starting dudes')}</div>
                         <div id="starting-hand" class="starting-hand"></div>
                     </div>
                 </div>
@@ -91,19 +90,30 @@ export class Game extends Notifications {
             animationManager: this.animationManager,
             type: 'dt-hand-card',
             getId: (card) => card.id,
-            cardWidth: 90,
-            cardHeight: 126,
+            // Match 7s5s floating hand (wholeCard 72×98 at 1.5x → 108×147).
+            cardWidth: 108,
+            cardHeight: 147,
             isCardVisible: () => true,
             setupFrontDiv: (card, div) => {
                 this.setupHandCardFront(card, div);
             },
+            // Do not use outlineSize: 0 — the lib treats 0 as falsy and falls back to
+            // the default 5px outline. Transparent + size 1 disables the ring; CSS
+            // box-shadow on .bga-cards_selected-card is the real selection cue.
+            selectedCardStyle: {
+                outlineColor: 'transparent',
+                outlineSize: 1,
+            },
+            selectableCardStyle: {
+                outlineColor: 'transparent',
+                outlineSize: 1,
+            },
         });
 
-        // Fan: default HandStock overlap is 25%; stay near that and only tighten slightly
-        // when the starter-deck candidate pool is huge.
+        // Match 7s5s HandStock cardOverlap: '40px' on 108px cards → ~37%.
         // WHY lazy: constructing HandStock while #starting-hand-placeholder is
         // display:none makes live addCards fail; refresh "works" after layout exists.
-        this.startingHandOverlapPct = 40;
+        this.startingHandOverlapPct = 37;
         this.startingHand = null;
         this.startingHandIsMobile = this.isStartingHandMobile();
 
@@ -155,8 +165,8 @@ export class Game extends Notifications {
             });
         } else {
             // cardOverlap = % of card width covered by the next card (default 25).
-            // Must be a number — pixel strings like '68px' are ignored by the lib.
-            const overlapPct = this.startingHandOverlapPct || 40;
+            // 7s5s uses pixel '40px' on the older API; 1.x wants a number percent.
+            const overlapPct = this.startingHandOverlapPct || 37;
             stock = new BgaCards.HandStock(this.cardsManager, handEl, {
                 cardOverlap: overlapPct,
                 fanShaped: true,
@@ -176,16 +186,14 @@ export class Game extends Notifications {
      * @returns {number} HandStock cardOverlap percent (higher = denser)
      */
     overlapPercentForCount(cardCount) {
+        // Base 37 ≈ 7s5s' 40px overlap on 108px cards; tighten only for huge pools.
         if (cardCount >= 24) {
-            return 55;
-        }
-        if (cardCount >= 16) {
             return 48;
         }
-        if (cardCount <= 8) {
-            return 32;
+        if (cardCount >= 18) {
+            return 42;
         }
-        return 40;
+        return 37;
     }
 
     /**
@@ -771,8 +779,8 @@ export class Game extends Notifications {
                 0
         );
 
-        // Fixed overlap — avoid remount-after-addCards (deleted-* id / classList crash).
-        this.startingHandOverlapPct = 45;
+        // Fixed 7s-matched overlap — avoid remount-after-addCards (deleted-* id crash).
+        this.startingHandOverlapPct = 37;
         await this.ensureStartingHandStock();
         await this.populateStartingHand(resolved.hand);
 
@@ -886,7 +894,7 @@ export class Game extends Notifications {
         const spent = selected.reduce((sum, card) => sum + Number(card.cost || 0), 0);
         const available = this.startingChoiceAvailableGhostRock;
         this.bga.statusBar.setTitle(
-            _('Choose starting dudes (${spent}/${available} Ghost Rock)')
+            _('Choose starting dudes spending (${spent}/${available} Ghost Rock)')
                 .replace('${spent}', String(spent))
                 .replace('${available}', String(available))
         );

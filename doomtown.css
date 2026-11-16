@@ -382,18 +382,10 @@
     position: relative;
     z-index: 2;
     margin: 0 auto 20px;
-    min-height: 160px;
+    min-height: 180px;
 }
 
-.starting-hand-label {
-    text-align: center;
-    margin-bottom: 10px;
-    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
-    font-size: 1.05rem;
-    color: var(--leather-dark);
-}
-
-/* Desktop floating hand — pinned to bottom of viewport (7s5s pattern) */
+/* Desktop floating hand — cards only, no panel chrome (7s5s pattern) */
 .starting-hand-wrapper {
     position: fixed;
     left: 0;
@@ -404,18 +396,13 @@
     flex-direction: column;
     align-items: center;
     pointer-events: none;
-    padding: 8px 12px 14px;
-    background: linear-gradient(
-        180deg,
-        rgba(240, 226, 196, 0.92) 0%,
-        rgba(184, 149, 99, 0.95) 100%
-    );
-    border-top: 2px solid rgba(92, 61, 34, 0.4);
-    box-shadow: 0 -6px 24px rgba(58, 36, 20, 0.35);
+    padding: 0 12px 8px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
     overflow: visible;
 }
 
-.starting-hand-wrapper > .starting-hand-label,
 .starting-hand-wrapper > #starting-hand {
     pointer-events: auto;
     max-width: 96vw;
@@ -430,9 +417,15 @@
     z-index: auto;
     pointer-events: auto;
     margin: 0 auto;
+    padding: 8px 12px 14px;
     border: 2px solid rgba(92, 61, 34, 0.35);
     border-radius: 2px;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: linear-gradient(
+        180deg,
+        rgba(240, 226, 196, 0.55) 0%,
+        rgba(184, 149, 99, 0.35) 100%
+    );
     max-width: 100%;
 }
 
@@ -444,9 +437,9 @@
 
 #starting-hand,
 .starting-hand {
-    --bga-cards_card-width: 90px;
-    --bga-cards_card-height: 126px;
-    min-height: 140px;
+    --bga-cards_card-width: 108px;
+    --bga-cards_card-height: 147px;
+    min-height: 170px;
     overflow: visible;
 }
 
@@ -474,30 +467,48 @@
 }
 
 .dt-hand-card {
-    width: var(--bga-cards_card-width, 90px);
-    height: var(--bga-cards_card-height, 126px);
+    width: var(--bga-cards_card-width, 108px);
+    height: var(--bga-cards_card-height, 147px);
     flex-shrink: 0;
 }
 
 #starting-hand .bga-cards_card {
     cursor: pointer;
+    overflow: visible !important;
+    outline: none !important;
     transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-/* Desktop: lift the hovered hand card out of the fan */
+#starting-hand .bga-cards_card-sides,
+#starting-hand .bga-cards_card-side {
+    overflow: visible !important;
+    outline: none !important;
+}
+
+/*
+ * 7s5s: hover/selected set transform on the card itself (straight up).
+ * !important beats HandStock's inline fan transform for that card only —
+ * lifting via child sides kept the fan rotation and made translateY run
+ * along the tilted axis (selected+scale read as a sideways shove).
+ */
 #starting-hand .bga-cards_card:hover {
-    transform: translateY(-22px) scale(1.08);
+    transform: translateY(-15px) scale(1.05) !important;
     z-index: 80 !important;
-    filter: drop-shadow(0 8px 14px rgba(58, 36, 20, 0.45));
 }
 
 #starting-hand .bga-cards_selected-card {
-    transform: translateY(-12px);
+    transform: translateY(-20px) !important;
     z-index: 40 !important;
+    /* Dark rim under a brighter gold so the glow pops on the sand board */
+    filter:
+        drop-shadow(0 0 1px #2a1a0e)
+        drop-shadow(0 0 2px #3a2414)
+        drop-shadow(0 0 2px #ffe566)
+        drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
 }
 
 #starting-hand .bga-cards_selected-card:hover {
-    transform: translateY(-22px) scale(1.08);
+    transform: translateY(-22px) scale(1.05) !important;
     z-index: 80 !important;
 }
 
@@ -511,12 +522,6 @@
     background-position: center top;
     background-repeat: no-repeat;
     box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
-}
-
-.bga-cards_selected-card .dt-hand-card-front,
-.dt-hand-card.bga-cards_selected-card .dt-hand-card-front {
-    border-color: var(--badge-brass);
-    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.55);
 }
 
 @media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
@@ -533,6 +538,11 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
         border: 2px solid rgba(92, 61, 34, 0.35);
         border-radius: 2px;
+        background: linear-gradient(
+            180deg,
+            rgba(240, 226, 196, 0.55) 0%,
+            rgba(184, 149, 99, 0.35) 100%
+        );
         /* Horizontal scrollbar lives on the wrapper */
         overflow-x: auto !important;
         overflow-y: hidden !important;
@@ -540,25 +550,19 @@
         max-width: 100%;
     }
 
-    .starting-hand-wrapper > .starting-hand-label {
-        padding: 0 10px;
-        max-width: none;
-    }
-
     .starting-hand-wrapper > #starting-hand {
         max-width: none;
     }
 
     .starting-hand-placeholder.starting-hand-placeholder-floating {
-        min-height: 160px;
+        min-height: 180px;
         margin-bottom: 20px;
     }
 
     #starting-hand .bga-cards_card:hover,
-    #starting-hand .bga-cards_selected-card:hover,
-    #starting-hand.bga-cards_line-stock .bga-cards_card:hover {
+    #starting-hand .bga-cards_selected-card,
+    #starting-hand .bga-cards_selected-card:hover {
         transform: none !important;
-        filter: none !important;
     }
 }
 
