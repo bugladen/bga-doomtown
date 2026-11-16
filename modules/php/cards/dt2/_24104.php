@@ -31,7 +31,7 @@ class _24104 extends Deed
         $this->CycleNumber = 14;
         $this->Number = 104;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<p>Whenever a joker is aced during lowball, the controller gains 1 ghost rock.</p>
+        $this->Text = clienttranslate('<p>Whenever a joker is aced during Lowball, the controller gains 1 ghost rock.</p>
 <p><b>Controller Noon, Boot:</b> Discard a joker to gain 1 ghost rock and draw a card.</p>
 <p><b>Controller Noon, Boot:</b> Pay 1 ghost rock to move a joker from your Boot Hill to your discard pile.</p>');
         $this->Flavor = '';

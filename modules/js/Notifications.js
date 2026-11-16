@@ -32,11 +32,13 @@ export class Notifications extends Utilities {
             ['ghostRock', 1],
             ['dealer', 500],
             ['newDay', 500],
+            ['ante', 600],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
             ['playDeed', 500],
             ['playHand', 500],
+            ['gamblingHand', 500],
             ['deckCount', 1],
             ['playerDiscardShuffled', 500],
         ];
@@ -143,6 +145,52 @@ export class Notifications extends Utilities {
         const args = notif.args;
         if (typeof this.updateDayPhaseDisplay === 'function') {
             this.updateDayPhaseDisplay(args.day, args.phase);
+        }
+    }
+
+    /**
+     * Player antes 1 Ghost Rock into the Town Square pot.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_ante(notif) {
+        debug('notif_ante');
+        debug(notif);
+
+        const args = notif.args;
+        if (typeof this.animateGhostRockToAnte === 'function') {
+            await this.animateGhostRockToAnte(args.player_id);
+        }
+        this.updateGhostRock(
+            args.player_id,
+            args.ghost_rock,
+            args.available_ghost_rock
+        );
+        if (typeof this.updateAnteDisplay === 'function') {
+            this.updateAnteDisplay(args.ante);
+        }
+    }
+
+    /**
+     * Private five-card Lowball / gambling hand (above the play hand).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_gamblingHand(notif) {
+        debug('notif_gamblingHand');
+        debug(notif);
+
+        const args = notif.args;
+        const hand = Array.isArray(args.hand) ? args.hand : [];
+        this.gamedatas.gamblingHand = hand;
+        if (args.deckCount !== undefined && this.gamedatas.players) {
+            const currentId = this.bga.players.getCurrentPlayerId();
+            if (this.gamedatas.players[currentId]) {
+                this.gamedatas.players[currentId].deckCount = args.deckCount;
+            }
+        }
+        if (typeof this.showGamblingHand === 'function') {
+            void this.showGamblingHand(hand);
         }
     }
 

@@ -81,6 +81,17 @@ class FrameworkActions_Test extends TestCase
                 Assert::same('SDSloaneGang', $deck->id, 'same starter');
                 Assert::same('24012', $game->players[2]['player_outfit'], 'outfit');
             },
+
+            'actConfirmGamblin releases the player toward gamblinDone' => function () {
+                $game = new FrameworkActionsGame();
+                $game->currentPlayerId = 1;
+                $game->actConfirmGamblin();
+                Assert::same(
+                    [['playerId' => 1, 'transition' => 'gamblinDone']],
+                    $game->gamestate->nonMultiactive,
+                    'released'
+                );
+            },
         ];
     }
 }

@@ -43,6 +43,8 @@ class Game extends \Table
     final const PHASE = 'phase';
     final const PHASE_SELECTING_STARTING_GANG = 'Selecting Starting Gang';
     final const PHASE_GAMBLIN = "Gamblin'";
+    /** @var string Ghost Rock currently in the Gamblin' pot (Town Square ante). */
+    final const ANTE = 'ante';
     /** @var string JSON map playerId => pending core deed card id */
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     /** @var string 1 after public starting-gang reveals have been sent */
@@ -144,9 +146,11 @@ class Game extends \Table
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
+        $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['day'] = (int) $this->globals->get(self::DAY, 0);
         $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
+        $result['ante'] = (int) $this->globals->get(self::ANTE, 0);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
@@ -185,6 +189,7 @@ class Game extends \Table
 
         $this->globals->set(self::DAY, 0);
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
+        $this->globals->set(self::ANTE, 0);
 
         $this->activeNextPlayer();
     }
@@ -277,12 +282,30 @@ class Game extends \Table
      */
     public function getCardPropertiesInPlayerHand(int $playerId): array
     {
+        return $this->getCardPropertiesInLocation($this->getPlayerHandName($playerId), $playerId);
+    }
+
+    /**
+     * Private Gamblin' / shootout draw hand (separate from the play hand).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesInGamblingHand(int $playerId): array
+    {
+        return $this->getCardPropertiesInLocation($this->getPlayerGamblingHandName($playerId), $playerId);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function getCardPropertiesInLocation(string $location, int $playerId): array
+    {
         if ($playerId <= 0) {
             return [];
         }
 
         $cards = [];
-        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+        foreach ($this->cards->getCardsInLocation($location) as $row) {
             // Deck rows use `id`; raw SQL dumps may use `card_id`.
             $cardId = (int) ($row['id'] ?? $row['card_id'] ?? 0);
             if ($cardId <= 0) {

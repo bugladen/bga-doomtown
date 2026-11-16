@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
@@ -106,6 +107,31 @@ class ArgumentsTrait_Test extends TestCase
                 Assert::same($deed->Id, (int) $args['_private'][1]['deed']['id'], 'alice deed');
                 Assert::same(null, $args['_private'][2]['deed'], 'bob has no pending deed');
                 Assert::true(!isset($args['deed']), 'no public deed leak');
+            },
+
+            'argGamblin exposes ante publicly and hands privately' => function () {
+                $game = new FrameworkActionsGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+                $game->buildDecks();
+                $game->drawPlayHand(1, 5);
+                $game->drawPlayHand(2, 5);
+                $game->drawGamblingHand(1, 5);
+                $game->drawGamblingHand(2, 5);
+                $game->globals->set(Game::ANTE, 2);
+                $game->currentPlayerId = 0;
+
+                $args = $game->argGamblin();
+
+                Assert::same(2, $args['ante'], 'public ante');
+                Assert::same(5, count($args['_private'][1]['hand']), 'alice play hand');
+                Assert::same(5, count($args['_private'][1]['gamblingHand']), 'alice Lowball');
+                Assert::same(5, count($args['_private'][2]['gamblingHand']), 'bob Lowball');
+                Assert::true(!isset($args['gamblingHand']), 'no public gambling hand leak');
             },
         ];
     }

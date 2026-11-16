@@ -31,6 +31,8 @@ class States
     const DRAW_PLAY_HANDS = 11;
     /** Start of a day: set Day / Phase for Gamblin'. */
     const NEW_DAY = 12;
+    /** Gamblin' / Lowball: ante, draw hands, then players confirm. */
+    const GAMBLIN = 13;
 
     const END_GAME = 99;
 }

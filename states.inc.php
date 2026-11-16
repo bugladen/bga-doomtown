@@ -184,7 +184,7 @@ $machinestates = [
         ],
     ],
 
-    // Start of Day: increment Day, Phase Gamblin' (placeholder until full day loop).
+    // Start of Day: increment Day, Phase Gamblin'.
     States::NEW_DAY => [
         "name" => "newDay",
         "description" => clienttranslate('A new day dawns...'),
@@ -192,8 +192,24 @@ $machinestates = [
         "action" => "stNewDay",
         "updateGameProgression" => true,
         "transitions" => [
-            // Placeholder until Gamblin' / lowball lands.
-            "" => States::END_GAME,
+            "" => States::GAMBLIN,
+        ],
+    ],
+
+    // DT2e Gamblin': ante 1 Ghost Rock each, draw Lowball hands, confirm ready.
+    States::GAMBLIN => [
+        "name" => "gamblin",
+        "description" => clienttranslate('Other players must confirm their Lowball hands'),
+        "descriptionmyturn" => clienttranslate('${you} must confirm your Lowball hand'),
+        "type" => "multipleactiveplayer",
+        "action" => "stGamblin",
+        "args" => "argGamblin",
+        "possibleactions" => [
+            "actConfirmGamblin",
+        ],
+        "transitions" => [
+            // Placeholder until Upkeep lands.
+            "gamblinDone" => States::END_GAME,
         ],
     ],
 

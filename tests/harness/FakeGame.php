@@ -23,6 +23,7 @@ class Game
     final const PHASE = 'phase';
     final const PHASE_SELECTING_STARTING_GANG = 'Selecting Starting Gang';
     final const PHASE_GAMBLIN = "Gamblin'";
+    final const ANTE = 'ante';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
 
@@ -69,6 +70,7 @@ class Game
         $this->cards = new MemoryDeck($this);
         $this->globals->set(self::DAY, 0);
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
+        $this->globals->set(self::ANTE, 0);
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],
@@ -369,6 +371,22 @@ class Game
             ];
         }
 
+        if (preg_match(
+            '/SELECT\s+player_ghost_rock,\s*player_available_ghost_rock\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            $row = $this->players[$id] ?? null;
+            if ($row === null) {
+                return null;
+            }
+            return [
+                'player_ghost_rock' => (int) ($row['player_ghost_rock'] ?? 0),
+                'player_available_ghost_rock' => (int) ($row['player_available_ghost_rock'] ?? 0),
+            ];
+        }
+
         if (preg_match('/SELECT\s+event_id\s+AS\s+id,\s*event_serialized\s+AS\s+json\s+FROM\s+events/i', $sql)) {
             $runImmediately = str_contains($sql, 'runImmediately');
             $rows = array_values($this->eventRows);
@@ -511,9 +529,11 @@ class Game
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
+        $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['day'] = (int) $this->globals->get(self::DAY, 0);
         $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
+        $result['ante'] = (int) $this->globals->get(self::ANTE, 0);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
@@ -589,13 +609,26 @@ class Game
 
     public function getCardPropertiesInPlayerHand(int $playerId): array
     {
+        return $this->getCardPropertiesInNamedLocation($this->getPlayerHandName($playerId), $playerId);
+    }
+
+    public function getCardPropertiesInGamblingHand(int $playerId): array
+    {
+        return $this->getCardPropertiesInNamedLocation($this->getPlayerGamblingHandName($playerId), $playerId);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function getCardPropertiesInNamedLocation(string $location, int $playerId): array
+    {
         if ($playerId <= 0) {
             return [];
         }
 
         $cards = [];
-        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
-            $card = $this->getCardObjectFromDb((int) $row['id']);
+        foreach ($this->cards->getCardsInLocation($location) as $row) {
+            $card = $this->getCardObjectFromDb((int) ($row['id'] ?? $row['card_id'] ?? 0));
             $cards[] = $card->getPropertyArray($this);
         }
 
@@ -657,6 +690,11 @@ class Game
     public function getPlayerHandName(int $playerId): string
     {
         return 'Hand-' . $playerId;
+    }
+
+    public function getPlayerGamblingHandName(int $playerId): string
+    {
+        return 'GamblingHand-' . $playerId;
     }
 
     public function getPlayerStreetLeftName(int $playerId): string

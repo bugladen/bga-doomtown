@@ -91,6 +91,27 @@ class DeckTrait_Draw_Test extends TestCase
                 Assert::same(0, $host->cards->countCardsInLocation($discard), 'discard consumed');
                 Assert::count(1, $host->notifsOfType('playerDiscardShuffled'), 'reshuffled once');
             },
+
+            'drawGamblingHand draws into GamblingHand without touching play hand' => function () {
+                $host = new DeckTraitHost();
+                $deck = $host->getPlayerDeckName(1);
+                $hand = $host->getPlayerHandName(1);
+                $gambling = $host->getPlayerGamblingHandName(1);
+                for ($i = 0; $i < 8; $i++) {
+                    $host->createCardInLocation('24095', $deck, 1, 1);
+                }
+                $play = $host->playerDrawCard(1);
+                $host->deckShuffles = [];
+
+                $drawn = $host->drawGamblingHand(1, 5);
+
+                Assert::same(5, count($drawn), 'five cards');
+                Assert::same(1, $host->cards->countCardsInLocation($hand), 'play hand kept');
+                Assert::same($hand, $host->cards->getCard($play->Id)['location'], 'play card stays');
+                Assert::same(5, $host->cards->countCardsInLocation($gambling), 'gambling size');
+                Assert::same($gambling, $drawn[0]->Location, 'Location GamblingHand-1');
+                Assert::same(0, count($host->deckShuffles), 'no full-deck reshuffle');
+            },
         ];
     }
 }

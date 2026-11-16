@@ -199,6 +199,16 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Player has reviewed their Lowball hand (placeholder until reveal/compare).
+     */
+    public function actConfirmGamblin(): void
+    {
+        $this->checkAction('actConfirmGamblin');
+        $playerId = (int) $this->getCurrentPlayerId();
+        $this->gamestate->setPlayerNonMultiactive($playerId, 'gamblinDone');
+    }
+
+    /**
      * Place the pending Core deed left or right of the Outfit.
      */
     public function actChooseCoreDeedSide(string $side): void

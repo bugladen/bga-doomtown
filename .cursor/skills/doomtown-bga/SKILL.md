@@ -31,7 +31,7 @@ Open the rulebook for any rules question; fetch or open Studio docs pages for th
 
 | Do | Don't |
 |---|---|
-| Model Doomtown rules (Gamblin', Upkeep, High Noon, Sundown, shootouts, lowball) | Port 7s5s Dawn/Planning/High Drama/Plunder/Dusk as-is |
+| Model Doomtown rules (Gamblin', Upkeep, High Noon, Sundown, shootouts, Lowball) | Port 7s5s Dawn/Planning/High Drama/Plunder/Dusk as-is |
 | Name things in weird-west terms (outfit, dude, deed, ghost rock, boot, control, influence) | Keep pirate names (Theah, renown-as-7s5s, city docks/forum, crew cap, panache) |
 | Reuse BGA *patterns* (state hub + card-specific states, event queue, serialized cards) | Copy card IDs, namespaces, or ability text from 7s5s |
 | Prefer Studio docs for framework APIs | Assume undocumented 7s5s helpers are required |
@@ -40,7 +40,7 @@ Open the rulebook for any rules question; fetch or open Studio docs pages for th
 
 When implementing anything in this project:
 
-1. **Confirm domain** — What Doomtown rule/object is this? (outfit, dude, deed, goods, spell, action, shootout round, lowball, town square / street, etc.) Check [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf). If unclear, ask; do not invent 7s5s-shaped mechanics.
+1. **Confirm domain** — What Doomtown rule/object is this? (outfit, dude, deed, goods, spell, action, shootout round, Lowball, town square / street, etc.) Check [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf). If unclear, ask; do not invent 7s5s-shaped mechanics.
 2. **Check Studio docs** — Open the relevant section on [doc.studio.boardgamearena.com](https://doc.studio.boardgamearena.com/) for the framework piece involved (state definition, `act*` methods, notifications, DB schema, game options).
 3. **Study the exemplar pattern in 7s5s** — Find the analogous *structure* (e.g. how `states.inc.php` + `States.php` + `StatesTrait` + JS `onEnteringState` wire together). Read [reference-bga-from-7s5s.md](reference-bga-from-7s5s.md).
 4. **Translate, don't transplant** — Redesign names, data model, and state graph for Doomtown. Use [reference-domain.md](reference-domain.md) for concept mapping; use the DT2e rulebook for actual rules text.

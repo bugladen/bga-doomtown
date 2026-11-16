@@ -87,6 +87,19 @@ class ZombieTrait_Test extends TestCase
                     'game type'
                 );
             },
+
+            'gamblin auto-confirms without needing a current player' => function () {
+                $game = new ZombieTraitGame();
+                $game->runZombieTurn(
+                    ['type' => 'multipleactiveplayer', 'name' => 'gamblin'],
+                    2
+                );
+                Assert::same(
+                    [['playerId' => 2, 'transition' => 'gamblinDone']],
+                    $game->gamestate->nonMultiactive,
+                    'released'
+                );
+            },
         ];
     }
 }

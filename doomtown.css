@@ -134,6 +134,38 @@
     white-space: nowrap;
 }
 
+.ante-pot {
+    display: inline-block;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 30px;
+    height: 31px;
+    padding: 0;
+    margin: 0;
+    background-image: url('img/icons/ghostrock.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 31px;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 0 2px rgba(26, 18, 8, 0.85);
+}
+
+.ante-pot-hidden {
+    display: none;
+}
+
+.ghostrock-flyer {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    margin: 0;
+}
+
 .location-label {
     font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
     font-size: 1.15rem;
@@ -481,7 +513,9 @@
     bottom: 48px;
     z-index: 200;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
     pointer-events: none;
     padding: 0 12px 8px;
     background: transparent;
@@ -494,6 +528,57 @@
     pointer-events: auto;
     max-width: 96vw;
     padding: 0;
+}
+
+.gambling-hand-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 36px;
+    pointer-events: auto;
+    /* Shrink-wrap like the play hand — width:100% stretched HandStock into a tent. */
+    width: max-content;
+    max-width: 96vw;
+}
+
+.gambling-hand-label {
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--leather-dark);
+    opacity: 0.85;
+}
+
+#gambling-hand,
+.gambling-hand {
+    --bga-cards_card-width: 108px;
+    --bga-cards_card-height: 147px;
+    min-height: 170px;
+    overflow: visible;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+#gambling-hand .bga-cards_card {
+    width: 108px;
+    height: 147px;
+    overflow: visible !important;
+    pointer-events: auto;
+    transition: transform 0.15s ease;
+}
+
+#gambling-hand .card-stock.hand-stock > .bga-cards_card:hover {
+    transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 12px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg))
+        scale(1.04) !important;
+    z-index: 90 !important;
 }
 
 /* Parked in document flow (mobile, or before the hand is shown) */
@@ -611,7 +696,7 @@
 }
 
 @media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
-    /* Parked in-flow; horizontal scroll on the wrapper (7s5s faction-hand) */
+    /* Stack Lowball + play hand; each child owns its own horizontal scroll. */
     .starting-hand-wrapper,
     .starting-hand-wrapper.starting-hand-not-floating {
         position: relative !important;
@@ -620,12 +705,33 @@
         bottom: auto !important;
         z-index: auto !important;
         pointer-events: auto !important;
-        display: block !important;
-        justify-content: flex-start;
-        padding: 10px 0 14px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 12px;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+        max-width: 100%;
+    }
+
+    .gambling-hand-row {
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        /* Same horizontal inset model as .starting-hand-container (0 here, 10px on the hand). */
+        padding: 8px 0 22px;
         border: 2px solid rgba(92, 61, 34, 0.35);
         border-radius: 2px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
         background: linear-gradient(
             180deg,
             rgba(240, 226, 196, 0.55) 0%,
@@ -634,15 +740,77 @@
         overflow-x: auto !important;
         overflow-y: hidden !important;
         -webkit-overflow-scrolling: touch;
-        max-width: 100%;
+        scrollbar-gutter: stable;
+        box-sizing: border-box;
+    }
+
+    .gambling-hand-label {
+        padding: 0 10px 2px;
+        flex-shrink: 0;
+    }
+
+    #gambling-hand,
+    .gambling-hand,
+    #gambling-hand.bga-cards_hand-stock,
+    #gambling-hand.bga-cards_line-stock {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        gap: 8px !important;
+        /* Mirror #starting-hand mobile padding so the first card inset matches. */
+        padding: 5px 10px !important;
+        margin: 0 !important;
+        width: max-content !important;
+        min-width: 100%;
+        min-height: 160px !important;
+        overflow: visible !important;
+        box-sizing: border-box;
+        /* Kill any HandStock overlap vars if the stock type lagged a resize. */
+        --card-overlap: 0px !important;
+        --card-shift: 0px !important;
+        --bga-cards_hand-stock-card-y: 0px !important;
+        --bga-cards_hand-stock-card-a: 0deg !important;
+    }
+
+    #gambling-hand .bga-cards_card {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 108px !important;
+        height: 147px !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+        transform: none !important;
+    }
+
+    #gambling-hand .bga-cards_card:last-child {
+        margin-right: 0 !important;
+    }
+
+    #gambling-hand .card-stock.hand-stock > .bga-cards_card:hover {
+        transform: none !important;
     }
 
     .starting-hand-container {
-        width: max-content;
-        min-width: 100%;
-        max-width: none !important;
-        padding: 5px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 8px 0 10px !important;
         margin: 0 !important;
+        border: 2px solid rgba(92, 61, 34, 0.35);
+        border-radius: 2px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        background: linear-gradient(
+            180deg,
+            rgba(240, 226, 196, 0.55) 0%,
+            rgba(184, 149, 99, 0.35) 100%
+        );
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        box-sizing: border-box;
     }
 
     /* Single horizontal row — no fan, no wrap */

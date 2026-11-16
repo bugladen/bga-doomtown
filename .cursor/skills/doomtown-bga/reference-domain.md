@@ -8,7 +8,7 @@ Doomtown is a **weird west** LCG-style game: gangs, ghost rock, deeds on streets
 
 | Doomtown | Rough 7s5s analogy (structure only) | Notes |
 |---|---|---|
-| **Gamblin'** (lowball poker → Winner) | First-player / initiative setup | Draw hand from deck ≠ play hand; ante ghost rock |
+| **Gamblin'** (Lowball poker → Winner) | First-player / initiative setup | Draw hand from deck ≠ play hand; ante ghost rock |
 | **Upkeep** (production, pay dude upkeep) | Dawn/Planning economy beats | Discard unpaid dudes; collect from controlled deeds |
 | **High Noon** (plays until mutual pass) | High Drama action window | Actin' / Movin' / Callin' Out / Shoppin' / Tradin' / Passin' |
 | **Sundown** (victory check, draw, unboot) | Dusk / end-of-day | Control vs Influence win check |
@@ -31,7 +31,7 @@ Do not implement Dawn → Planning → High Drama → Plunder → Dusk as Doomto
 | **Street** | Outfit home + deeds left/right | Approach deck / city towers |
 | **Control / Influence** | Victory currencies | Renown as sole score |
 | **Posse** | Dudes committed to a shootout | Dueling line only |
-| **Draw hand** | Poker hand for lowball or shootout | Combat card announce as 7s5s duel |
+| **Draw hand** | Poker hand for Lowball or shootout | Combat card announce as 7s5s duel |
 
 ## Combat: shootouts ≠ 7s5s duels
 
@@ -68,13 +68,13 @@ gameSetup
   → endGame
 ```
 
-Use `multipleactiveplayer` where both (or all) players act simultaneously (e.g. lowball reveal, simultaneous posse join if rules require). Use `activeplayer` for Winner-first alternating High Noon and shootout play opportunities.
+Use `multipleactiveplayer` where both (or all) players act simultaneously (e.g. Lowball reveal, simultaneous posse join if rules require). Use `activeplayer` for Winner-first alternating High Noon and shootout play opportunities.
 
 ## Theme & copy checklist
 
 Player-facing strings should sound like Deadlands / weird west, not Théah:
 
-- Yes: outfit, dude, deed, ghost rock, boot, town square, shootout, lowball, hex, huckster, blessed, abomination  
+- Yes: outfit, dude, deed, ghost rock, boot, town square, shootout, Lowball, hex, huckster, blessed, abomination  
 - No: city of five sails, renown (as 7s5s), plunder, locker-as-briny-deep, crew cap, panache, Vodacce/Montaigne/…  
 
 Supernatural is first-class (hexes, miracles, monsters) — lean into it in UI flavor, not pirate magic.

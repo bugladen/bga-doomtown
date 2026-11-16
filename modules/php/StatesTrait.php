@@ -113,7 +113,7 @@ trait StatesTrait
 
     /**
      * TOSS_COIN — pick a random Dealer for the opening turn (DT2e setup step 2).
-     * Only matters through the first Gamblin' phase; lowball chooses Dealer thereafter.
+     * Only matters through the first Gamblin' phase; Lowball chooses Dealer thereafter.
      */
     public function stTossCoin(): void
     {
@@ -333,5 +333,76 @@ trait StatesTrait
         );
 
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * GAMBLIN — each player antes 1 Ghost Rock into the pot, then draws a
+     * five-card Lowball hand kept separate from their play hand.
+     */
+    public function stGamblin(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $this->globals->set(Game::ANTE, 0);
+
+        foreach ($players as $playerId => $player) {
+            $playerId = (int) $playerId;
+            $row = $this->getObjectFromDB(
+                "SELECT player_ghost_rock, player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            );
+            $ghostRock = (int) ($row['player_ghost_rock'] ?? 0) - 1;
+            $available = (int) ($row['player_available_ghost_rock'] ?? 0) - 1;
+            // WHY: DT2e lets a broke player borrow the ante from the bank (repay in Upkeep).
+            $this->DbQuery(
+                "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
+                "player_available_ghost_rock = {$available} WHERE player_id = {$playerId}"
+            );
+
+            $ante = (int) $this->globals->get(Game::ANTE, 0) + 1;
+            $this->globals->set(Game::ANTE, $ante);
+
+            $this->notifyAllPlayers(
+                'ante',
+                clienttranslate('${player_name} antes 1 Ghost Rock (pot: ${ante})'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $player['player_name'],
+                    'ghost_rock' => $ghostRock,
+                    'available_ghost_rock' => $available,
+                    'ante' => $ante,
+                ]
+            );
+        }
+
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $drawn = $this->drawGamblingHand($playerId, 5);
+            $handProps = [];
+            foreach ($drawn as $card) {
+                $handProps[] = $card->getPropertyArray($this);
+            }
+
+            $deckCount = $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
+
+            $this->notifyPlayer(
+                $playerId,
+                'gamblingHand',
+                clienttranslate('You draw a Lowball hand'),
+                [
+                    'hand' => $handProps,
+                    'deckCount' => $deckCount,
+                ]
+            );
+
+            $this->notifyAllPlayers(
+                'deckCount',
+                '',
+                [
+                    'player_id' => $playerId,
+                    'deckCount' => $deckCount,
+                ]
+            );
+        }
+
+        $this->gamestate->setAllPlayersMultiactive();
     }
 }

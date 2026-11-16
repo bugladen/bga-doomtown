@@ -41,6 +41,12 @@ export class Game extends Notifications {
         this.startingChoiceAvailableGhostRock = 0;
         /** @type {Promise<void> | null} */
         this._startingHandMutation = null;
+        /** @type {Promise<void> | null} */
+        this._gamblingHandMutation = null;
+        /** @type {object | null} */
+        this.gamblingHand = null;
+        /** @type {boolean} */
+        this.gamblingHandIsMobile = false;
     }
 
     /**
@@ -57,6 +63,7 @@ export class Game extends Notifications {
                     <div class="town-square-header">
                         <div id="day-indicator" class="day-indicator" title="${_('Day')}" aria-label="${_('Day')}">0</div>
                         <div id="day-phase" class="day-phase" title="${_('Phase')}"></div>
+                        <div id="ante-pot" class="ante-pot ante-pot-hidden" title="${_('Ante')}" aria-label="${_('Ante')}">0</div>
                         <div class="location-label">${_('Town Square')}</div>
                     </div>
                     <div id="town-square-cards" class="town-square-cards"></div>
@@ -69,6 +76,10 @@ export class Game extends Notifications {
 
                 <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
                     <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
+                        <div id="gambling-hand-row" class="gambling-hand-row" style="display: none;">
+                            <div class="gambling-hand-label">${_("Lowball")}</div>
+                            <div id="gambling-hand" class="gambling-hand"></div>
+                        </div>
                         <div id="starting-hand-container" class="starting-hand-container">
                             <div id="starting-hand" class="starting-hand"></div>
                         </div>
@@ -88,12 +99,17 @@ export class Game extends Notifications {
         this.setupStreetCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.updateDayPhaseDisplay(gamedatas.day, gamedatas.phase);
+        this.updateAnteDisplay(gamedatas.ante);
         this.setupNotifications();
 
         // Refresh after setup draw (or mid-game): reuse the same HandStock UI.
         const hand = this.asCardList(gamedatas.hand);
         if (hand.length > 0) {
             void this.showPlayHand(hand);
+        }
+        const gamblingHand = this.asCardList(gamedatas.gamblingHand);
+        if (gamblingHand.length > 0) {
+            void this.showGamblingHand(gamblingHand);
         }
     }
 
@@ -143,6 +159,7 @@ export class Game extends Notifications {
             'resize',
             () => {
                 void this.swapStartingHandStockIfNeeded();
+                void this.swapGamblingHandStockIfNeeded();
                 this.updateStartingHandFloating();
             },
             { passive: true }
@@ -550,6 +567,97 @@ export class Game extends Notifications {
         }
     }
 
+    /**
+     * Town Square ante pot (Gamblin' pot size from globals.ANTE).
+     *
+     * @param {number|string|null|undefined} ante
+     */
+    updateAnteDisplay(ante) {
+        const value = ante === undefined || ante === null ? 0 : Number(ante);
+        const el = document.getElementById('ante-pot');
+        if (el) {
+            el.textContent = String(value);
+            el.classList.toggle('ante-pot-hidden', value <= 0);
+        }
+        this.gamedatas.ante = value;
+    }
+
+    /**
+     * Fly a Ghost Rock chip from a player panel into the Town Square ante pot.
+     * Mirrors 7s5s Web Animations “pulse / fly” token style.
+     *
+     * @param {number|string} playerId
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockToAnte(playerId) {
+        const fromEl = document.getElementById('ghostrock-' + playerId);
+        const toEl = document.getElementById('ante-pot');
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        const animationsOn =
+            this.animationManager &&
+            typeof this.animationManager.animationsActive === 'function'
+                ? this.animationManager.animationsActive()
+                : typeof this.bga?.gameui?.bgaAnimationsActive === 'function'
+                  ? this.bga.gameui.bgaAnimationsActive()
+                  : true;
+        if (!animationsOn) {
+            return;
+        }
+
+        // Reveal pot before measuring so the destination rect is valid.
+        toEl.classList.remove('ante-pot-hidden');
+
+        const fromRect = fromEl.getBoundingClientRect();
+        const toRect = toEl.getBoundingClientRect();
+        if (fromRect.width <= 0 || toRect.width <= 0) {
+            return;
+        }
+
+        const flyer = document.createElement('div');
+        flyer.className = 'ghostrock-counter ghostrock-flyer';
+        flyer.textContent = '1';
+        flyer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(flyer);
+
+        const startX = fromRect.left + fromRect.width / 2 - 15;
+        const startY = fromRect.top + fromRect.height / 2 - 15.5;
+        const endX = toRect.left + toRect.width / 2 - 15;
+        const endY = toRect.top + toRect.height / 2 - 15.5;
+        flyer.style.left = `${startX}px`;
+        flyer.style.top = `${startY}px`;
+
+        try {
+            await flyer.animate(
+                [
+                    {
+                        transform: 'translate(0, 0) scale(1)',
+                        opacity: 1,
+                    },
+                    {
+                        transform: `translate(${endX - startX}px, ${endY - startY}px) scale(1.15)`,
+                        opacity: 1,
+                        offset: 0.85,
+                    },
+                    {
+                        transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.85)`,
+                        opacity: 0.35,
+                    },
+                ],
+                {
+                    duration: 550,
+                    easing: 'ease-in-out',
+                    fill: 'forwards',
+                }
+            ).finished;
+        } catch (e) {
+            // Animation may be aborted on leave / replay — still clean up.
+        }
+        flyer.remove();
+    }
+
     ///////////////////////////////////////////////////
     //// Game & client states
 
@@ -564,6 +672,10 @@ export class Game extends Notifications {
                 break;
             case 'chooseStartingDudes':
                 void this.showStartingHand(args?.args || {});
+                break;
+            case 'gamblin':
+                this.updateAnteDisplay(args?.args?.ante);
+                void this.showGamblinHands(args?.args || {});
                 break;
         }
     }
@@ -618,6 +730,12 @@ export class Game extends Notifications {
                 });
                 this.bga.statusBar.addActionButton(_('Right of Outfit'), () => this.onChooseCoreDeedSide('right'), {
                     id: 'actChooseCoreDeedSide-right-btn',
+                });
+                break;
+            case 'gamblin':
+                void this.showGamblinHands(args || {});
+                this.bga.statusBar.addActionButton(_('Confirm Lowball hand'), () => this.onConfirmGamblin(), {
+                    id: 'actConfirmGamblin-btn',
                 });
                 break;
         }
@@ -881,6 +999,190 @@ export class Game extends Notifications {
             selectionMode: 'none',
             updateStartingDudesTitle: false,
         });
+    }
+
+    /**
+     * Show play hand + gambling (Lowball) hand stacked above it.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showGamblinHands(args) {
+        const playHand = this.asCardList(args?.hand ?? this.gamedatas?.hand);
+        const gamblingHand = this.asCardList(
+            args?.gamblingHand ?? this.gamedatas?.gamblingHand
+        );
+        if (playHand.length > 0) {
+            await this.showPlayHand(playHand);
+        } else {
+            // Still open the hand chrome so the gambling row has a place to sit.
+            const placeholder = document.getElementById('starting-hand-placeholder');
+            if (placeholder) {
+                placeholder.style.display = 'block';
+                placeholder.classList.add('starting-hand-placeholder-floating');
+            }
+            const wrapper = document.getElementById('starting-hand-wrapper');
+            if (wrapper) {
+                wrapper.classList.remove('starting-hand-not-floating');
+            }
+        }
+        if (gamblingHand.length > 0) {
+            await this.showGamblingHand(gamblingHand);
+        }
+    }
+
+    /**
+     * @param {object[]|object} handOrArgs
+     * @returns {Promise<void>}
+     */
+    showGamblingHand(handOrArgs) {
+        const hand = Array.isArray(handOrArgs)
+            ? handOrArgs
+            : this.asCardList(handOrArgs?.hand ?? handOrArgs?.gamblingHand);
+        this.gamedatas.gamblingHand = hand;
+        return this.queueGamblingHandMutation(async () => {
+            const row = document.getElementById('gambling-hand-row');
+            if (row) {
+                row.style.display = hand.length > 0 ? 'flex' : 'none';
+            }
+            if (hand.length === 0) {
+                return;
+            }
+
+            const wantsMobile = this.isStartingHandMobile();
+            if (
+                !this.gamblingHand ||
+                wantsMobile !== this.gamblingHandIsMobile
+            ) {
+                await this.rebuildGamblingHandStock(hand);
+                return;
+            }
+
+            const current = this.gamblingHand.getCards() || [];
+            const currentIds = current
+                .map((card) => String(card.id))
+                .sort()
+                .join(',');
+            const wantedIds = hand
+                .map((card) => String(card.id))
+                .sort()
+                .join(',');
+            if (currentIds === wantedIds) {
+                hand.forEach((card) => {
+                    this.cardProperties[card.id] = card;
+                });
+                return;
+            }
+            if (current.length > 0) {
+                await this.gamblingHand.removeCards(current);
+            }
+            hand.forEach((card) => {
+                this.cardProperties[card.id] = card;
+            });
+            this.gamblingHand.setSelectionMode('none');
+            await this.gamblingHand.addCards(hand);
+        });
+    }
+
+    createGamblingHandStock() {
+        const handEl = document.getElementById('gambling-hand');
+        const mobile = this.isStartingHandMobile();
+        this.gamblingHandIsMobile = mobile;
+        let stock;
+        if (mobile) {
+            // Flat spaced row (matches play hand); own panel scrolls horizontally.
+            stock = new BgaCards.LineStock(this.cardsManager, handEl, {
+                center: false,
+            });
+        } else {
+            // Same fan settings as the play hand so the arc matches.
+            stock = new BgaCards.HandStock(this.cardsManager, handEl, {
+                cardOverlap: this.startingHandOverlapPct || 37,
+                fanShaped: true,
+                floatZIndex: 210,
+            });
+        }
+        stock.setSelectionMode('none');
+        return stock;
+    }
+
+    /**
+     * Drop and recreate the gambling stock (HandStock ↔ LineStock), then refill.
+     *
+     * @param {object[]} cards
+     * @returns {Promise<void>}
+     */
+    async rebuildGamblingHandStock(cards) {
+        const handEl = document.getElementById('gambling-hand');
+        if (!handEl || !handEl.parentNode) {
+            return;
+        }
+
+        const oldStock = this.gamblingHand;
+        if (oldStock) {
+            const existing = oldStock.getCards() || [];
+            if (existing.length) {
+                await oldStock.removeCards(existing);
+            }
+        }
+
+        const freshEl = handEl.cloneNode(false);
+        freshEl.className = handEl.className;
+        handEl.id = 'gambling-hand-pre-swap';
+        freshEl.id = 'gambling-hand';
+        handEl.parentNode.insertBefore(freshEl, handEl);
+        handEl.style.display = 'none';
+
+        this.gamblingHand = this.createGamblingHandStock();
+        (cards || []).forEach((card) => {
+            this.cardProperties[card.id] = card;
+        });
+        if (cards?.length) {
+            await this.gamblingHand.addCards(cards);
+        }
+        this.gamblingHand.setSelectionMode('none');
+
+        if (handEl.parentNode) {
+            handEl.parentNode.removeChild(handEl);
+        }
+        if (oldStock && typeof this.cardsManager.removeStock === 'function') {
+            this.cardsManager.removeStock(oldStock);
+        }
+    }
+
+    /**
+     * @returns {Promise<void>}
+     */
+    async swapGamblingHandStockIfNeeded() {
+        if (!this.gamblingHand) {
+            return;
+        }
+        const wantsMobile = this.isStartingHandMobile();
+        if (wantsMobile === this.gamblingHandIsMobile) {
+            return;
+        }
+        const cards = this.gamblingHand.getCards() || [];
+        await this.queueGamblingHandMutation(async () => {
+            if (wantsMobile === this.gamblingHandIsMobile) {
+                return;
+            }
+            await this.rebuildGamblingHandStock(cards);
+        });
+    }
+
+    /**
+     * @param {() => Promise<void>} work
+     * @returns {Promise<void>}
+     */
+    queueGamblingHandMutation(work) {
+        const prior = this._gamblingHandMutation || Promise.resolve();
+        const next = prior.catch(() => {}).then(work);
+        this._gamblingHandMutation = next;
+        return next;
+    }
+
+    onConfirmGamblin() {
+        this.bga.actions.performAction('actConfirmGamblin', {});
     }
 
     /**

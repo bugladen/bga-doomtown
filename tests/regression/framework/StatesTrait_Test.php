@@ -169,6 +169,58 @@ class StatesTrait_Test extends TestCase
                 Assert::same("Gamblin'", $notifs[0]['args']['phase'], 'notif phase');
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
+
+            'stGamblin antes 1 GR each, stores ANTE, draws gambling hands' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->drawPlayHand(1, 5);
+                $game->drawPlayHand(2, 5);
+                $before1 = (int) $game->players[1]['player_ghost_rock'];
+                $before2 = (int) $game->players[2]['player_ghost_rock'];
+                $playHand1 = $game->cards->countCardsInLocation('Hand-1');
+                $deckBefore1 = $game->cards->countCardsInLocation('Deck-1');
+                $game->notify->messages = [];
+                $game->gamestate->allMultiactiveCalls = 0;
+
+                $game->stGamblin();
+
+                Assert::same(2, (int) $game->globals->get(Game::ANTE), 'ante pot');
+                Assert::same($before1 - 1, (int) $game->players[1]['player_ghost_rock'], 'alice GR');
+                Assert::same($before2 - 1, (int) $game->players[2]['player_ghost_rock'], 'bob GR');
+                Assert::same(
+                    $before1 - 1,
+                    (int) $game->players[1]['player_available_ghost_rock'],
+                    'alice available'
+                );
+                Assert::same(5, $game->cards->countCardsInLocation('GamblingHand-1'), 'alice Lowball');
+                Assert::same(5, $game->cards->countCardsInLocation('GamblingHand-2'), 'bob Lowball');
+                Assert::same($playHand1, $game->cards->countCardsInLocation('Hand-1'), 'play hand intact');
+                Assert::same($deckBefore1 - 5, $game->cards->countCardsInLocation('Deck-1'), 'deck drew 5');
+
+                $antes = $game->notifsOfType('ante');
+                Assert::count(2, $antes, 'ante notifs');
+                Assert::same(1, $antes[0]['args']['ante'], 'first ante total');
+                Assert::same(2, $antes[1]['args']['ante'], 'second ante total');
+
+                $privateHands = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn(array $m) => $m['type'] === 'gamblingHand'
+                ));
+                Assert::count(2, $privateHands, 'private gamblingHand notifs');
+                Assert::same(5, count($privateHands[0]['args']['hand']), 'five props');
+                Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
+            },
+
+            'stGamblin allows borrowing when a player has 0 Ghost Rock' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->players[1]['player_ghost_rock'] = 0;
+                $game->players[1]['player_available_ghost_rock'] = 0;
+                $game->notify->messages = [];
+
+                $game->stGamblin();
+
+                Assert::same(-1, (int) $game->players[1]['player_ghost_rock'], 'borrowed');
+                Assert::same(2, (int) $game->globals->get(Game::ANTE), 'pot still full');
+            },
         ];
     }
 }

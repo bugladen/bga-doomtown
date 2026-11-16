@@ -8,7 +8,7 @@ The board needs a shared Day number and Phase string so players can see where th
 
 - Globals `DAY` (int, default 0) and `PHASE` (string, default `Selecting Starting Gang`) on `Game` / FakeGame; seeded in `setupNewGame`
 - `getAllDatas` exposes `day` + `phase`
-- State `NEW_DAY` (`stNewDay`) increments Day + sets Phase `Gamblin'`, notifies `newDay`, wired after `DRAW_PLAY_HANDS` (still ends at `END_GAME` until Gamblin' exists)
+- State `NEW_DAY` (`stNewDay`) increments Day + sets Phase `Gamblin'`, notifies `newDay`, wired after `DRAW_PLAY_HANDS` → `GAMBLIN`
 - Town Square header: 7s sun icon (`img/icons/day.png`) + day number + phase name on the same row as "Town Square"
 - Client `updateDayPhaseDisplay` + `notif_newDay`
 

@@ -99,4 +99,32 @@ trait ArgumentsTrait
             '_private' => $private,
         ];
     }
+
+    /**
+     * Public ante pot + private Lowball hand (and play hand for refresh).
+     *
+     * @return array{
+     *   ante: int,
+     *   _private: array<int, array{
+     *     gamblingHand: list<array<string, mixed>>,
+     *     hand: list<array<string, mixed>>
+     *   }>
+     * }
+     */
+    public function argGamblin(): array
+    {
+        $private = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $playerId = (int) $playerId;
+            $private[$playerId] = [
+                'gamblingHand' => $this->getCardPropertiesInGamblingHand($playerId),
+                'hand' => $this->getCardPropertiesInPlayerHand($playerId),
+            ];
+        }
+
+        return [
+            'ante' => (int) $this->globals->get(Game::ANTE, 0),
+            '_private' => $private,
+        ];
+    }
 }

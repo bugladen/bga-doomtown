@@ -78,6 +78,7 @@ class World
             $playerId = (int) $playerId;
             $locations[] = $this->game->getPlayerHomeName($playerId);
             $locations[] = $this->game->getPlayerHandName($playerId);
+            $locations[] = $this->game->getPlayerGamblingHandName($playerId);
             $locations[] = $this->game->getPlayerDiscardName($playerId);
         }
 

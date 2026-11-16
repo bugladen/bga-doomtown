@@ -99,6 +99,10 @@ trait ZombieTrait
                     $this->gamestate->setPlayerNonMultiactive($playerId, 'coreDeedPlaced');
                     break;
 
+                case 'gamblin':
+                    $this->gamestate->setPlayerNonMultiactive($playerId, 'gamblinDone');
+                    break;
+
                 default:
                     throw new \feException("Zombie mode not supported at this game state: \"{$stateName}\".");
             }

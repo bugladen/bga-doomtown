@@ -46,6 +46,12 @@ trait DeckTrait
         return 'Hand-' . $playerId;
     }
 
+    /** Private Gamblin' / shootout draw hand (kept separate from the play hand). */
+    public function getPlayerGamblingHandName(int $playerId): string
+    {
+        return 'GamblingHand-' . $playerId;
+    }
+
     public function getPlayerStreetLeftName(int $playerId): string
     {
         return 'StreetLeft-' . $playerId;
@@ -162,10 +168,19 @@ trait DeckTrait
     }
 
     /**
-     * Draw one card from a player's deck into their private hand.
+     * Draw one card from a player's deck into their private play hand.
      * Empty deck → shuffle Discard-{id} into Deck-{id} first (DT2e / 7s5s pattern).
      */
     public function playerDrawCard(int $playerId): Card
+    {
+        return $this->playerDrawCardTo($playerId, $this->getPlayerHandName($playerId));
+    }
+
+    /**
+     * Draw one card from a player's deck into `$location`.
+     * Empty deck → shuffle Discard-{id} into Deck-{id} first (DT2e / 7s5s pattern).
+     */
+    public function playerDrawCardTo(int $playerId, string $location): Card
     {
         $deckLocation = $this->getPlayerDeckName($playerId);
         if ($this->cards->countCardsInLocation($deckLocation) === 0) {
@@ -177,8 +192,7 @@ trait DeckTrait
             throw new SystemException("Player {$playerId} has no cards left to draw");
         }
 
-        $handLocation = $this->getPlayerHandName($playerId);
-        $card = $this->moveCard((int) $cardInfo['id'], $handLocation, $playerId);
+        $card = $this->moveCard((int) $cardInfo['id'], $location, $playerId);
         $card->ControllerId = $playerId;
         $card->OwnerId = $card->OwnerId ?: $playerId;
         $this->updateCardObjectInDb($card);
@@ -234,6 +248,23 @@ trait DeckTrait
         $drawn = [];
         for ($i = 0; $i < $count; $i++) {
             $drawn[] = $this->playerDrawCard($playerId);
+        }
+
+        return $drawn;
+    }
+
+    /**
+     * Gamblin' / shootout helper — draw `$count` cards into GamblingHand-{id}.
+     * Does not reshuffle the deck first (play hand already sits aside in Hand-{id}).
+     *
+     * @return list<Card>
+     */
+    public function drawGamblingHand(int $playerId, int $count = 5): array
+    {
+        $location = $this->getPlayerGamblingHandName($playerId);
+        $drawn = [];
+        for ($i = 0; $i < $count; $i++) {
+            $drawn[] = $this->playerDrawCardTo($playerId, $location);
         }
 
         return $drawn;
