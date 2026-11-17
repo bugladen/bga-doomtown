@@ -133,6 +133,19 @@ class ArgumentsTrait_Test extends TestCase
                 Assert::same(5, count($args['_private'][2]['gamblingHand']), 'bob Lowball');
                 Assert::true(!isset($args['gamblingHand']), 'no public gambling hand leak');
             },
+
+            'argsForStatePrivate returns empty active private args scaffold' => function () {
+                $game = new FrameworkActionsGame();
+                $args = $game->argsForStatePrivate();
+                Assert::true(isset($args['_private']['active']['args']), 'shape');
+                Assert::same([], $args['_private']['active']['args'], 'empty until React handlers');
+            },
+
+            'argsChooseNextReaction returns empty reactions scaffold' => function () {
+                $game = new FrameworkActionsGame();
+                $args = $game->argsChooseNextReaction();
+                Assert::same([], $args['reactions'], 'empty until choose-next logic');
+            },
         ];
     }
 }

@@ -52,6 +52,36 @@ class ZombieTrait_Test extends TestCase
                 );
             },
 
+            'playerReaction zombie skips via done' => function () {
+                $game = new ZombieTraitGame();
+                $game->gamestate->transitions = [];
+                $game->runZombieTurn(
+                    ['type' => 'activeplayer', 'name' => 'playerReaction'],
+                    1
+                );
+                Assert::same(['done'], $game->gamestate->transitions, 'done');
+            },
+
+            'playerPayForReaction zombie backs out' => function () {
+                $game = new ZombieTraitGame();
+                $game->gamestate->transitions = [];
+                $game->runZombieTurn(
+                    ['type' => 'activeplayer', 'name' => 'playerPayForReaction'],
+                    1
+                );
+                Assert::same(['back'], $game->gamestate->transitions, 'back');
+            },
+
+            'chooseNextReaction zombie resumes events hub' => function () {
+                $game = new ZombieTraitGame();
+                $game->gamestate->transitions = [];
+                $game->runZombieTurn(
+                    ['type' => 'activeplayer', 'name' => 'chooseNextReaction'],
+                    1
+                );
+                Assert::same([''], $game->gamestate->transitions, 'empty');
+            },
+
             'activeplayer unsupported states throw feException' => function () {
                 $game = new ZombieTraitGame();
                 Assert::throws(

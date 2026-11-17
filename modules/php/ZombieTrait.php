@@ -34,9 +34,25 @@ trait ZombieTrait
 
         if ($state['type'] === 'activeplayer') {
             switch ($stateName) {
+                case 'playerReaction':
+                    // Skip React; resume the event hub.
+                    $this->gamestate->nextState('done');
+                    break;
+
+                case 'playerPayForReaction':
+                    // Back out of pay UI rather than inventing a payment.
+                    $this->gamestate->nextState('back');
+                    break;
+
+                case 'chooseNextReaction':
+                    // Release nothing new; resume the event hub.
+                    $this->gamestate->nextState('');
+                    break;
+
                 default:
                     throw new \feException("Zombie mode not supported at this game state: \"{$stateName}\".");
             }
+            return;
         }
 
         if ($state['type'] === 'multipleactiveplayer') {

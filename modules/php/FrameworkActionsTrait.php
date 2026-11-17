@@ -259,6 +259,43 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Shared by every event-loop playerReaction state (7s5s pattern).
+     * Card React handlers fill this in; scaffold returns to the events hub.
+     */
+    public function actReactionForState(string $reactionId): void
+    {
+        $this->checkAction('actReactionForState');
+        $this->gamestate->nextState('done');
+    }
+
+    /**
+     * Shared by every event-loop playerPayForReaction state.
+     */
+    public function actPayForReaction(string $payWithCards = ''): void
+    {
+        $this->checkAction('actPayForReaction');
+        $this->gamestate->nextState('paid');
+    }
+
+    /**
+     * Return from pay-for-React UI to the reaction picker.
+     */
+    public function actBack(): void
+    {
+        $this->checkAction('actBack');
+        $this->gamestate->nextState('back');
+    }
+
+    /**
+     * Dealer picks which simultaneous React is released next.
+     */
+    public function actChooseNextReaction(string $eventIds = ''): void
+    {
+        $this->checkAction('actChooseNextReaction');
+        $this->gamestate->nextState('');
+    }
+
+    /**
      * @return list<int>
      */
     private function parseCardIdList(string $cardIds): array

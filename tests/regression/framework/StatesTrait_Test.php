@@ -10,8 +10,10 @@ use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
+use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 
 class StatesTrait_Test extends TestCase
@@ -189,6 +191,47 @@ class StatesTrait_Test extends TestCase
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventGamblinPhaseBegin::class, $event, 'gamblin begin');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stGamblinPhaseEnd queues EventGamblinPhaseEnd' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinPhaseEnd();
+
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventGamblinPhaseEnd::class, $event, 'gamblin end');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stProductionPhaseBegin sets phase and queues EventProductionPhaseBegin' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+                $game->globals->set(Game::PHASE, Game::PHASE_GAMBLIN);
+
+                $game->stProductionPhaseBegin();
+
+                Assert::same(Game::PHASE_PRODUCTION, $game->globals->get(Game::PHASE), 'phase');
+                $notifs = $game->notifsOfType('phaseChange');
+                Assert::count(1, $notifs, 'phaseChange notif');
+                Assert::same('Production', $notifs[0]['args']['phase'], 'notif phase');
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventProductionPhaseBegin::class, $event, 'production begin');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stProductionPhase advances (placeholder)' => function () {
+                $game = new StatesTraitGame();
+                $game->gamestate->transitions = [];
+
+                $game->stProductionPhase();
+
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 

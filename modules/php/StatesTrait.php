@@ -346,6 +346,44 @@ trait StatesTrait
     }
 
     /**
+     * GAMBLIN_PHASE_END — queue EventGamblinPhaseEnd after Lowball resolution reacts.
+     */
+    public function stGamblinPhaseEnd(): void
+    {
+        $this->world->queueEvent(EventFactory::createGamblinPhaseEndEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * PRODUCTION_PHASE_BEGIN — set Phase, queue EventProductionPhaseBegin.
+     */
+    public function stProductionPhaseBegin(): void
+    {
+        $this->globals->set(Game::PHASE, Game::PHASE_PRODUCTION);
+
+        $this->notifyAllPlayers(
+            'phaseChange',
+            clienttranslate('It is ${phase}'),
+            [
+                'i18n' => ['phase'],
+                'phase' => clienttranslate('Production'),
+            ]
+        );
+
+        $this->world->queueEvent(EventFactory::createProductionPhaseBeginEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * PRODUCTION_PHASE — collect Ghost Rock from controlled deeds / outfits.
+     * Placeholder until production collection lands.
+     */
+    public function stProductionPhase(): void
+    {
+        $this->gamestate->nextState('');
+    }
+
+    /**
      * GAMBLIN — each player antes 1 Ghost Rock into the pot, then draws a
      * five-card Lowball hand kept separate from their play hand.
      */

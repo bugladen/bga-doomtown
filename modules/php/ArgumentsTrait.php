@@ -127,4 +127,33 @@ trait ArgumentsTrait
             '_private' => $private,
         ];
     }
+
+    /**
+     * Private args for playerReaction / playerPayForReaction states.
+     * Full React option lists land with card React handlers.
+     *
+     * @return array{_private: array{active: array{args: array<string, mixed>}}}
+     */
+    public function argsForStatePrivate(): array
+    {
+        return [
+            '_private' => [
+                'active' => [
+                    'args' => [],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Args for chooseNextReaction (Dealer orders simultaneous Reacts).
+     *
+     * @return array{reactions: list<array<string, mixed>>}
+     */
+    public function argsChooseNextReaction(): array
+    {
+        return [
+            'reactions' => [],
+        ];
+    }
 }

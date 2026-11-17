@@ -9,6 +9,9 @@
  * -----
  *
  * Named numeric IDs for entries in states.inc.php.
+ *
+ * Main flow states use multiples of 10. Event hubs are main×10; reaction
+ * suites are events+1 / +2 / +3 (7s5s-style room for card-specific states).
  */
 
 declare(strict_types=1);
@@ -18,31 +21,66 @@ namespace Bga\Games\doomtown;
 class States
 {
     const GAME_SETUP = 1;
-    const DECK_PICKER = 2;
+    const DECK_PICKER = 10;
 
-    const BUILD_TABLE = 4;
-    const SETUP_TABLE = 5;
-    const SETUP_TABLE_EVENTS = 6;
-    const TOSS_COIN = 7;
-    const CHOOSE_STARTING_DUDES = 8;
-    const AFTER_STARTING_DUDES = 9;
-    const CHOOSE_CORE_DEED_SIDE = 10;
+    const BUILD_TABLE = 20;
+    const SETUP_TABLE = 30;
+    const SETUP_TABLE_EVENTS = 300;
+    const SETUP_TABLE_REACTIONS = 301;
+    const SETUP_TABLE_PAY_FOR_REACTION = 302;
+    const SETUP_TABLE_CHOOSE_NEXT_ABILITY = 303;
+
+    const TOSS_COIN = 40;
+    const CHOOSE_STARTING_DUDES = 50;
+    const AFTER_STARTING_DUDES = 60;
+    const CHOOSE_CORE_DEED_SIDE = 70;
     /** DT2e setup step 5: shuffle decks and draw five-card play hands. */
-    const DRAW_PLAY_HANDS = 11;
+    const DRAW_PLAY_HANDS = 80;
+
     /** Start of a day: set Day / Phase for Gamblin'. */
-    const NEW_DAY = 12;
+    const NEW_DAY = 90;
     /** Drain World event queue from NEW_DAY (per-day card resets, etc.). */
-    const NEW_DAY_EVENTS = 14;
+    const NEW_DAY_EVENTS = 900;
+    const NEW_DAY_REACTIONS = 901;
+    const NEW_DAY_PAY_FOR_REACTION = 902;
+    const NEW_DAY_CHOOSE_NEXT_ABILITY = 903;
+
     /** Gamblin' phase begin: queue EventGamblinPhaseBegin. */
-    const GAMBLIN_PHASE_BEGIN = 15;
+    const GAMBLIN_PHASE_BEGIN = 100;
     /** Drain World event queue from Gamblin' phase begin. */
-    const GAMBLIN_EVENTS = 16;
+    const GAMBLIN_PHASE_BEGIN_EVENTS = 1000;
+    const GAMBLIN_PHASE_BEGIN_REACTIONS = 1001;
+    const GAMBLIN_PHASE_BEGIN_PAY_FOR_REACTION = 1002;
+    const GAMBLIN_PHASE_BEGIN_CHOOSE_NEXT_ABILITY = 1003;
+
     /** Gamblin' / Lowball: ante, draw hands, then players confirm. */
-    const GAMBLIN = 13;
+    const GAMBLIN = 110;
     /** Reveal Lowball hands, compare Tied Hand Ranks, set Dealer. */
-    const GAMBLIN_RESOLUTION = 17;
+    const GAMBLIN_RESOLUTION = 120;
     /** Drain World event queue after Lowball resolution (card Reacts). */
-    const GAMBLIN_RESOLUTION_EVENTS = 18;
+    const GAMBLIN_RESOLUTION_EVENTS = 1200;
+    const GAMBLIN_RESOLUTION_REACTIONS = 1201;
+    const GAMBLIN_RESOLUTION_PAY_FOR_REACTION = 1202;
+    const GAMBLIN_RESOLUTION_CHOOSE_NEXT_ABILITY = 1203;
+
+    /** Gamblin' phase end: queue EventGamblinPhaseEnd. */
+    const GAMBLIN_PHASE_END = 130;
+    /** Drain World event queue from Gamblin' phase end. */
+    const GAMBLIN_PHASE_END_EVENTS = 1300;
+    const GAMBLIN_PHASE_END_REACTIONS = 1301;
+    const GAMBLIN_PHASE_END_PAY_FOR_REACTION = 1302;
+    const GAMBLIN_PHASE_END_CHOOSE_NEXT_ABILITY = 1303;
+
+    /** Production phase begin: queue EventProductionPhaseBegin. */
+    const PRODUCTION_PHASE_BEGIN = 140;
+    /** Drain World event queue from Production phase begin. */
+    const PRODUCTION_PHASE_BEGIN_EVENTS = 1400;
+    const PRODUCTION_PHASE_BEGIN_REACTIONS = 1401;
+    const PRODUCTION_PHASE_BEGIN_PAY_FOR_REACTION = 1402;
+    const PRODUCTION_PHASE_BEGIN_CHOOSE_NEXT_ABILITY = 1403;
+
+    /** Production: collect Ghost Rock from controlled deeds / outfits. */
+    const PRODUCTION_PHASE = 150;
 
     const END_GAME = 99;
 }

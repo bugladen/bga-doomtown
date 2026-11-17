@@ -52,6 +52,64 @@ namespace Bga\Games\doomtown;
 
 //    !! It is not a good idea to modify this file when a game is running !!
 
+/**
+ * 7s5s-style reaction suite for an event-drain hub.
+ * Shared state names (`playerReaction`, etc.) so zombie / client switch once.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+$doomtownReactionSuite = static function (
+    int $eventsState,
+    int $reactionsState,
+    int $payState,
+    int $chooseNextState
+): array {
+    return [
+        $reactionsState => [
+            'name' => 'playerReaction',
+            'description' => clienttranslate('${actplayer} is choosing React options.'),
+            'descriptionmyturn' => '',
+            'type' => 'activeplayer',
+            'args' => 'argsForStatePrivate',
+            'possibleactions' => [
+                'actReactionForState',
+            ],
+            'transitions' => [
+                'done' => $eventsState,
+            ],
+        ],
+        $payState => [
+            'name' => 'playerPayForReaction',
+            'description' => clienttranslate('${actplayer} is paying for a React.'),
+            'descriptionmyturn' => '',
+            'type' => 'activeplayer',
+            'args' => 'argsForStatePrivate',
+            'possibleactions' => [
+                'actBack',
+                'actPayForReaction',
+            ],
+            'transitions' => [
+                'back' => $reactionsState,
+                'paid' => $eventsState,
+            ],
+        ],
+        $chooseNextState => [
+            'name' => 'chooseNextReaction',
+            'description' => clienttranslate(
+                'There are multiple Reacts triggering. ${actplayer} (Dealer) is choosing the order to release them.'
+            ),
+            'descriptionmyturn' => clienttranslate(
+                '${you} must choose which React is released to its owner next:'
+            ),
+            'type' => 'activeplayer',
+            'args' => 'argsChooseNextReaction',
+            'possibleactions' => ['actChooseNextReaction'],
+            'transitions' => [
+                '' => $eventsState,
+            ],
+        ],
+    ];
+};
 
 $machinestates = [
 
@@ -110,6 +168,9 @@ $machinestates = [
         "type" => "game",
         "action" => "stRunEvents",
         "transitions" => [
+            "chooseNext" => States::SETUP_TABLE_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::SETUP_TABLE_REACTIONS,
+            "pay" => States::SETUP_TABLE_PAY_FOR_REACTION,
             "endOfEvents" => States::TOSS_COIN,
             "endOfGame" => States::END_GAME,
         ],
@@ -203,6 +264,9 @@ $machinestates = [
         "type" => "game",
         "action" => "stRunEvents",
         "transitions" => [
+            "chooseNext" => States::NEW_DAY_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NEW_DAY_REACTIONS,
+            "pay" => States::NEW_DAY_PAY_FOR_REACTION,
             "endOfEvents" => States::GAMBLIN_PHASE_BEGIN,
             "endOfGame" => States::END_GAME,
         ],
@@ -216,17 +280,20 @@ $machinestates = [
         "action" => "stGamblinPhaseBegin",
         "updateGameProgression" => true,
         "transitions" => [
-            "" => States::GAMBLIN_EVENTS,
+            "" => States::GAMBLIN_PHASE_BEGIN_EVENTS,
         ],
     ],
 
     // Drain World event queue from Gamblin' phase begin.
-    States::GAMBLIN_EVENTS => [
-        "name" => "gamblinEvents",
+    States::GAMBLIN_PHASE_BEGIN_EVENTS => [
+        "name" => "gamblinPhaseBeginEvents",
         "description" => clienttranslate("Resolving Gamblin' events..."),
         "type" => "game",
         "action" => "stRunEvents",
         "transitions" => [
+            "chooseNext" => States::GAMBLIN_PHASE_BEGIN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::GAMBLIN_PHASE_BEGIN_REACTIONS,
+            "pay" => States::GAMBLIN_PHASE_BEGIN_PAY_FOR_REACTION,
             "endOfEvents" => States::GAMBLIN,
             "endOfGame" => States::END_GAME,
         ],
@@ -267,9 +334,78 @@ $machinestates = [
         "type" => "game",
         "action" => "stRunEvents",
         "transitions" => [
-            // Placeholder until Upkeep lands.
-            "endOfEvents" => States::END_GAME,
+            "chooseNext" => States::GAMBLIN_RESOLUTION_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::GAMBLIN_RESOLUTION_REACTIONS,
+            "pay" => States::GAMBLIN_RESOLUTION_PAY_FOR_REACTION,
+            "endOfEvents" => States::GAMBLIN_PHASE_END,
             "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // End of Gamblin': queue EventGamblinPhaseEnd before Production.
+    States::GAMBLIN_PHASE_END => [
+        "name" => "gamblinPhaseEnd",
+        "description" => clienttranslate("Ending Gamblin'..."),
+        "type" => "game",
+        "action" => "stGamblinPhaseEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::GAMBLIN_PHASE_END_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Gamblin' phase end.
+    States::GAMBLIN_PHASE_END_EVENTS => [
+        "name" => "gamblinPhaseEndEvents",
+        "description" => clienttranslate("Resolving Gamblin' end events..."),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::GAMBLIN_PHASE_END_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::GAMBLIN_PHASE_END_REACTIONS,
+            "pay" => States::GAMBLIN_PHASE_END_PAY_FOR_REACTION,
+            "endOfEvents" => States::PRODUCTION_PHASE_BEGIN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Start of Production: queue EventProductionPhaseBegin before collecting Ghost Rock.
+    States::PRODUCTION_PHASE_BEGIN => [
+        "name" => "productionPhaseBegin",
+        "description" => clienttranslate('Beginning Production...'),
+        "type" => "game",
+        "action" => "stProductionPhaseBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::PRODUCTION_PHASE_BEGIN_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Production phase begin.
+    States::PRODUCTION_PHASE_BEGIN_EVENTS => [
+        "name" => "productionPhaseBeginEvents",
+        "description" => clienttranslate('Resolving Production events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::PRODUCTION_PHASE_BEGIN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::PRODUCTION_PHASE_BEGIN_REACTIONS,
+            "pay" => States::PRODUCTION_PHASE_BEGIN_PAY_FOR_REACTION,
+            "endOfEvents" => States::PRODUCTION_PHASE,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // DT2e Production: collect Ghost Rock from controlled deeds / outfits.
+    States::PRODUCTION_PHASE => [
+        "name" => "productionPhase",
+        "description" => clienttranslate('Collecting production...'),
+        "type" => "game",
+        "action" => "stProductionPhase",
+        "updateGameProgression" => true,
+        "transitions" => [
+            // Placeholder until production collection / Upkeep lands.
+            "" => States::END_GAME,
         ],
     ],
 
@@ -283,3 +419,41 @@ $machinestates = [
     ],
 
 ];
+
+// Attach REACTIONS / PAY / CHOOSE_NEXT suites to every stRunEvents hub (7s5s pattern).
+$machinestates += $doomtownReactionSuite(
+    States::SETUP_TABLE_EVENTS,
+    States::SETUP_TABLE_REACTIONS,
+    States::SETUP_TABLE_PAY_FOR_REACTION,
+    States::SETUP_TABLE_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NEW_DAY_EVENTS,
+    States::NEW_DAY_REACTIONS,
+    States::NEW_DAY_PAY_FOR_REACTION,
+    States::NEW_DAY_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::GAMBLIN_PHASE_BEGIN_EVENTS,
+    States::GAMBLIN_PHASE_BEGIN_REACTIONS,
+    States::GAMBLIN_PHASE_BEGIN_PAY_FOR_REACTION,
+    States::GAMBLIN_PHASE_BEGIN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::GAMBLIN_RESOLUTION_EVENTS,
+    States::GAMBLIN_RESOLUTION_REACTIONS,
+    States::GAMBLIN_RESOLUTION_PAY_FOR_REACTION,
+    States::GAMBLIN_RESOLUTION_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::GAMBLIN_PHASE_END_EVENTS,
+    States::GAMBLIN_PHASE_END_REACTIONS,
+    States::GAMBLIN_PHASE_END_PAY_FOR_REACTION,
+    States::GAMBLIN_PHASE_END_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::PRODUCTION_PHASE_BEGIN_EVENTS,
+    States::PRODUCTION_PHASE_BEGIN_REACTIONS,
+    States::PRODUCTION_PHASE_BEGIN_PAY_FOR_REACTION,
+    States::PRODUCTION_PHASE_BEGIN_CHOOSE_NEXT_ABILITY
+);

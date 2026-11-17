@@ -22,8 +22,10 @@ use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
+use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 
@@ -118,6 +120,24 @@ class EventFactory
         if ($event instanceof EventGamblinResolution) {
             $event->dealerId = $dealerId;
             $event->handRanks = $handRanks;
+        }
+
+        return $event;
+    }
+
+    public static function createGamblinPhaseEndEvent(): EventGamblinPhaseEnd
+    {
+        $event = self::createEvent(Events::GamblinPhaseEnd);
+        if ($event instanceof EventGamblinPhaseEnd) {
+        }
+
+        return $event;
+    }
+
+    public static function createProductionPhaseBeginEvent(): EventProductionPhaseBegin
+    {
+        $event = self::createEvent(Events::ProductionPhaseBegin);
+        if ($event instanceof EventProductionPhaseBegin) {
         }
 
         return $event;

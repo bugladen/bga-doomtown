@@ -539,6 +539,9 @@ export class Game extends Notifications {
             case "Gamblin'":
                 phaseName = _("Gamblin'");
                 break;
+            case 'Production':
+                phaseName = _('Production');
+                break;
             case 'Selecting Starting Gang':
                 phaseName = _('Selecting Starting Gang');
                 break;

@@ -32,6 +32,7 @@ export class Notifications extends Utilities {
             ['ghostRock', 1],
             ['dealer', 500],
             ['newDay', 500],
+            ['phaseChange', 500],
             ['ante', 600],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
@@ -157,6 +158,23 @@ export class Notifications extends Utilities {
         const args = notif.args;
         if (typeof this.updateDayPhaseDisplay === 'function') {
             this.updateDayPhaseDisplay(args.day, args.phase);
+        }
+    }
+
+    /**
+     * Mid-day phase change (e.g. Gamblin' → Production); day stays the same.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_phaseChange(notif) {
+        debug('notif_phaseChange');
+        debug(notif);
+
+        const args = notif.args;
+        if (typeof this.updateDayPhaseDisplay === 'function') {
+            const day =
+                args.day !== undefined ? args.day : this.gamedatas?.day;
+            this.updateDayPhaseDisplay(day, args.phase);
         }
     }
 

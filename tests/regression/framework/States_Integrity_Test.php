@@ -78,6 +78,60 @@ class States_Integrity_Test extends TestCase
                     }
                 }
             },
+
+            'every stRunEvents hub has a reaction suite' => function () {
+                $machinestates = $this->loadMachineStates();
+                $required = ['chooseNext', 'reaction', 'pay', 'endOfEvents', 'endOfGame'];
+
+                foreach ($machinestates as $id => $state) {
+                    if (($state['action'] ?? null) !== 'stRunEvents') {
+                        continue;
+                    }
+
+                    $transitions = $state['transitions'] ?? [];
+                    foreach ($required as $key) {
+                        Assert::true(
+                            array_key_exists($key, $transitions),
+                            "events state {$id} missing '{$key}'"
+                        );
+                    }
+
+                    $reactionsId = $transitions['reaction'];
+                    $payId = $transitions['pay'];
+                    $chooseId = $transitions['chooseNext'];
+
+                    Assert::same(
+                        'playerReaction',
+                        $machinestates[$reactionsId]['name'] ?? null,
+                        "reaction suite for {$id}"
+                    );
+                    Assert::same(
+                        'playerPayForReaction',
+                        $machinestates[$payId]['name'] ?? null,
+                        "pay suite for {$id}"
+                    );
+                    Assert::same(
+                        'chooseNextReaction',
+                        $machinestates[$chooseId]['name'] ?? null,
+                        "chooseNext suite for {$id}"
+                    );
+                    Assert::same(
+                        $id,
+                        $machinestates[$reactionsId]['transitions']['done'] ?? null,
+                        "reaction returns to {$id}"
+                    );
+                    Assert::same(
+                        $id,
+                        $machinestates[$payId]['transitions']['paid'] ?? null,
+                        "pay returns to {$id}"
+                    );
+                    Assert::same(
+                        $id,
+                        $machinestates[$chooseId]['transitions'][''] ?? null,
+                        "chooseNext returns to {$id}"
+                    );
+                }
+            },
         ];
     }
 }

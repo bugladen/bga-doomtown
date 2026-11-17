@@ -92,6 +92,34 @@ class FrameworkActions_Test extends TestCase
                     'released'
                 );
             },
+
+            'actReactionForState returns to events hub via done' => function () {
+                $game = new FrameworkActionsGame();
+                $game->gamestate->transitions = [];
+                $game->actReactionForState('pass');
+                Assert::same(['done'], $game->gamestate->transitions, 'done');
+            },
+
+            'actPayForReaction returns to events hub via paid' => function () {
+                $game = new FrameworkActionsGame();
+                $game->gamestate->transitions = [];
+                $game->actPayForReaction('[]');
+                Assert::same(['paid'], $game->gamestate->transitions, 'paid');
+            },
+
+            'actBack returns to reaction picker' => function () {
+                $game = new FrameworkActionsGame();
+                $game->gamestate->transitions = [];
+                $game->actBack();
+                Assert::same(['back'], $game->gamestate->transitions, 'back');
+            },
+
+            'actChooseNextReaction resumes events hub' => function () {
+                $game = new FrameworkActionsGame();
+                $game->gamestate->transitions = [];
+                $game->actChooseNextReaction('[]');
+                Assert::same([''], $game->gamestate->transitions, 'empty transition');
+            },
         ];
     }
 }

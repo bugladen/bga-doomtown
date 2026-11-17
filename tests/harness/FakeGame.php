@@ -23,6 +23,7 @@ class Game
     final const PHASE = 'phase';
     final const PHASE_SELECTING_STARTING_GANG = 'Selecting Starting Gang';
     final const PHASE_GAMBLIN = "Gamblin'";
+    final const PHASE_PRODUCTION = 'Production';
     final const ANTE = 'ante';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
