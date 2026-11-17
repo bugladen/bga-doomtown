@@ -28,6 +28,7 @@ class Events
     public const NewDay = 'EventNewDay';
     public const GamblinPhaseBegin = 'EventGamblinPhaseBegin';
     public const GamblinResolution = 'EventGamblinResolution';
+    public const CheatinHand = 'EventCheatinHand';
     public const GamblinPhaseEnd = 'EventGamblinPhaseEnd';
     public const ProductionPhaseBegin = 'EventProductionPhaseBegin';
     public const ProductionPhaseEnd = 'EventProductionPhaseEnd';

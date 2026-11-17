@@ -22,6 +22,7 @@ use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
@@ -123,6 +124,17 @@ class EventFactory
         if ($event instanceof EventGamblinResolution) {
             $event->dealerId = $dealerId;
             $event->handRanks = $handRanks;
+        }
+
+        return $event;
+    }
+
+    public static function createCheatinHandEvent(int $playerId, int $handRank = 0): EventCheatinHand
+    {
+        $event = self::createEvent(Events::CheatinHand);
+        if ($event instanceof EventCheatinHand) {
+            $event->playerId = $playerId;
+            $event->handRank = $handRank;
         }
 
         return $event;

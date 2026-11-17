@@ -60,14 +60,21 @@ final class PokerHand
     public array $faces;
 
     /**
+     * DT2e: illegal / cheatin' if the hand needs duplicate suit+value cards
+     * from a second deck. Jokers are wild and never create cheatin' by themselves.
+     */
+    public bool $isCheatin;
+
+    /**
      * @param list<array{suit: string, rank: int}> $faces
      * @param list<int> $tiebreakers
      */
-    private function __construct(int $handRank, array $tiebreakers, array $faces)
+    private function __construct(int $handRank, array $tiebreakers, array $faces, bool $isCheatin = false)
     {
         $this->handRank = $handRank;
         $this->tiebreakers = $tiebreakers;
         $this->faces = $faces;
+        $this->isCheatin = $isCheatin;
     }
 
     /**
@@ -89,12 +96,17 @@ final class PokerHand
             ];
         }
 
-        return self::evaluateNormalized($normalized);
+        return self::evaluateNormalized(
+            $normalized,
+            self::hasDuplicateSuitAndValue($normalized)
+        );
     }
 
     /**
      * Evaluate cards from a draw / gambling hand. Unassigned jokers are wild:
      * for Lowball they are assigned to produce the lowest possible strength.
+     * Cheatin' is based only on non-joker cards (DT2e: a joker never makes a
+     * hand cheatin'; a cheatin' four-of-a-kind stays cheatin' with a joker).
      *
      * @param list<Card> $cards
      */
@@ -117,11 +129,38 @@ final class PokerHand
             ];
         }
 
+        $isCheatin = self::hasDuplicateSuitAndValue($fixed);
+
         if ($jokerCount === 0) {
-            return self::fromFaces($fixed);
+            return self::evaluateNormalized($fixed, $isCheatin);
         }
 
-        return self::assignJokers($fixed, $jokerCount, $minimizeForLowball);
+        return self::assignJokers($fixed, $jokerCount, $minimizeForLowball, $isCheatin);
+    }
+
+    /** DT2e: true when the hand could not be made from a single 52-card deck. */
+    public function isCheatin(): bool
+    {
+        return $this->isCheatin;
+    }
+
+    /**
+     * Two cards with the same suit and value cannot exist in one deck.
+     *
+     * @param list<array{suit: string, rank: int}> $faces
+     */
+    public static function hasDuplicateSuitAndValue(array $faces): bool
+    {
+        $seen = [];
+        foreach ($faces as $face) {
+            $key = $face['suit'] . ':' . $face['rank'];
+            if (isset($seen[$key])) {
+                return true;
+            }
+            $seen[$key] = true;
+        }
+
+        return false;
     }
 
     /**
@@ -229,20 +268,24 @@ final class PokerHand
     /**
      * @param list<array{suit: string, rank: int}> $fixed
      */
-    private static function assignJokers(array $fixed, int $jokerCount, bool $minimizeForLowball): self
-    {
+    private static function assignJokers(
+        array $fixed,
+        int $jokerCount,
+        bool $minimizeForLowball,
+        bool $isCheatin
+    ): self {
         $options = self::allFaceOptions();
         $best = null;
 
         if ($jokerCount === 1) {
             foreach ($options as $face) {
-                $candidate = self::fromFaces([...$fixed, $face]);
+                $candidate = self::evaluateNormalized([...$fixed, $face], $isCheatin);
                 $best = self::pickPreferred($best, $candidate, $minimizeForLowball);
             }
         } elseif ($jokerCount === 2) {
             foreach ($options as $a) {
                 foreach ($options as $b) {
-                    $candidate = self::fromFaces([...$fixed, $a, $b]);
+                    $candidate = self::evaluateNormalized([...$fixed, $a, $b], $isCheatin);
                     $best = self::pickPreferred($best, $candidate, $minimizeForLowball);
                 }
             }
@@ -289,10 +332,10 @@ final class PokerHand
     /**
      * @param list<array{suit: string, rank: int}> $faces
      */
-    private static function evaluateNormalized(array $faces): self
+    private static function evaluateNormalized(array $faces, bool $isCheatin = false): self
     {
         if (self::isDeadMansHand($faces)) {
-            return new self(self::RANK_DEAD_MANS_HAND, [], $faces);
+            return new self(self::RANK_DEAD_MANS_HAND, [], $faces, $isCheatin);
         }
 
         $ranks = array_map(static fn(array $f): int => $f['rank'], $faces);
@@ -322,11 +365,11 @@ final class PokerHand
         if (in_array(5, $counts, true)) {
             $value = $rankWithCount($counts, 5);
 
-            return new self(self::RANK_FIVE_OF_A_KIND, [(int) $value], $faces);
+            return new self(self::RANK_FIVE_OF_A_KIND, [(int) $value], $faces, $isCheatin);
         }
 
         if ($isStraight && $isFlush) {
-            return new self(self::RANK_STRAIGHT_FLUSH, [$straightHigh], $faces);
+            return new self(self::RANK_STRAIGHT_FLUSH, [$straightHigh], $faces, $isCheatin);
         }
 
         if (in_array(4, $counts, true)) {
@@ -339,22 +382,22 @@ final class PokerHand
                 }
             }
 
-            return new self(self::RANK_FOUR_OF_A_KIND, [$quad, $kicker], $faces);
+            return new self(self::RANK_FOUR_OF_A_KIND, [$quad, $kicker], $faces, $isCheatin);
         }
 
         if (in_array(3, $counts, true) && in_array(2, $counts, true)) {
             $trips = (int) $rankWithCount($counts, 3);
             $pair = (int) $rankWithCount($counts, 2);
 
-            return new self(self::RANK_FULL_HOUSE, [$trips, $pair], $faces);
+            return new self(self::RANK_FULL_HOUSE, [$trips, $pair], $faces, $isCheatin);
         }
 
         if ($isFlush) {
-            return new self(self::RANK_FLUSH, $ranks, $faces);
+            return new self(self::RANK_FLUSH, $ranks, $faces, $isCheatin);
         }
 
         if ($isStraight) {
-            return new self(self::RANK_STRAIGHT, [$straightHigh], $faces);
+            return new self(self::RANK_STRAIGHT, [$straightHigh], $faces, $isCheatin);
         }
 
         if (in_array(3, $counts, true)) {
@@ -366,7 +409,7 @@ final class PokerHand
                 }
             }
 
-            return new self(self::RANK_THREE_OF_A_KIND, [$trips, ...$kickers], $faces);
+            return new self(self::RANK_THREE_OF_A_KIND, [$trips, ...$kickers], $faces, $isCheatin);
         }
 
         $pairs = [];
@@ -386,7 +429,7 @@ final class PokerHand
                 }
             }
 
-            return new self(self::RANK_TWO_PAIR, [$pairs[0], $pairs[1], $kicker], $faces);
+            return new self(self::RANK_TWO_PAIR, [$pairs[0], $pairs[1], $kicker], $faces, $isCheatin);
         }
 
         if (count($pairs) === 1) {
@@ -398,10 +441,10 @@ final class PokerHand
                 }
             }
 
-            return new self(self::RANK_PAIR, [$pair, ...$kickers], $faces);
+            return new self(self::RANK_PAIR, [$pair, ...$kickers], $faces, $isCheatin);
         }
 
-        return new self(self::RANK_HIGH_CARD, $ranks, $faces);
+        return new self(self::RANK_HIGH_CARD, $ranks, $faces, $isCheatin);
     }
 
     /**

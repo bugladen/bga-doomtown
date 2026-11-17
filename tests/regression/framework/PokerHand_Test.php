@@ -7,6 +7,8 @@ namespace Bga\Games\doomtown\Tests\Regression\Framework;
 use Bga\Games\doomtown\PokerHand;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\cards\dt2\_24012;
+use Bga\Games\doomtown\cards\dt2\_24258;
 
 class PokerHand_Test extends TestCase
 {
@@ -177,6 +179,50 @@ class PokerHand_Test extends TestCase
                 ]));
                 Assert::same('A♣ 3♦ 7♠ J♣ K♠', $hand->formatCards(), 'format');
                 Assert::same('High Card', $hand->rankLabel(), 'label');
+            },
+
+            'legal four of a kind is not cheatin\'' => function () {
+                $hand = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Spades'], [6, 'Hearts'], [6, 'Diams'], [12, 'Hearts'],
+                ]));
+                Assert::same(PokerHand::RANK_FOUR_OF_A_KIND, $hand->handRank, 'rank');
+                Assert::false($hand->isCheatin(), 'legal quads');
+            },
+
+            'duplicate suit and value is cheatin\'' => function () {
+                // Two 6♣ — needs a second deck (DT2e cheatin' example).
+                $hand = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Clubs'], [6, 'Hearts'], [6, 'Diams'], [12, 'Hearts'],
+                ]));
+                Assert::same(PokerHand::RANK_FOUR_OF_A_KIND, $hand->handRank, 'rank');
+                Assert::true($hand->isCheatin(), 'duplicate 6♣');
+            },
+
+            'joker making five of a kind is not cheatin\'' => function () {
+                $cards = [];
+                foreach ([['Clubs', 1], ['Spades', 1], ['Hearts', 1], ['Diams', 1]] as [$suit, $rank]) {
+                    $card = new _24012();
+                    $card->Suit = $suit;
+                    $card->Rank = $rank;
+                    $cards[] = $card;
+                }
+                $cards[] = new _24258();
+                $hand = PokerHand::fromCards($cards, false);
+                Assert::same(PokerHand::RANK_FIVE_OF_A_KIND, $hand->handRank, 'five via joker');
+                Assert::false($hand->isCheatin(), 'joker does not create cheatin\'');
+            },
+
+            'cheatin\' four of a kind stays cheatin\' with a joker' => function () {
+                $cards = [];
+                foreach ([['Clubs', 6], ['Clubs', 6], ['Hearts', 6], ['Diams', 6]] as [$suit, $rank]) {
+                    $card = new _24012();
+                    $card->Suit = $suit;
+                    $card->Rank = $rank;
+                    $cards[] = $card;
+                }
+                $cards[] = new _24258();
+                $hand = PokerHand::fromCards($cards, false);
+                Assert::true($hand->isCheatin(), 'still cheatin\' with joker');
             },
         ];
     }

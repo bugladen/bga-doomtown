@@ -813,9 +813,12 @@ trait StatesTrait
                     $handProps[] = $card->getPropertyArray($this);
                 }
 
+                $cheatin = $hand->isCheatin();
                 $this->notifyAllPlayers(
                     'lowballHandReveal',
-                    clienttranslate('${player_name} reveals ${cards} (${hand_rank})'),
+                    $cheatin
+                        ? clienttranslate('${player_name} reveals ${cards} (${hand_rank}) — Cheatin\'!')
+                        : clienttranslate('${player_name} reveals ${cards} (${hand_rank})'),
                     [
                         'i18n' => ['hand_rank'],
                         'player_id' => $playerId,
@@ -823,6 +826,7 @@ trait StatesTrait
                         'cards' => $hand->formatCards(),
                         'hand_rank' => $hand->rankLabel(),
                         'handRank' => $hand->handRank,
+                        'cheatin' => $cheatin,
                         'hand' => $handProps,
                     ]
                 );
@@ -848,8 +852,8 @@ trait StatesTrait
     }
 
     /**
-     * Set Dealer, discard Lowball hands, queue EventGamblinResolution for card Reacts,
-     * then drain via events state.
+     * Set Dealer, discard Lowball hands, queue EventCheatinHand for each cheatin'
+     * reveal (Dealer order), then EventGamblinResolution for card Reacts.
      *
      * @param array<int, array<string, mixed>> $players
      * @param array<int, PokerHand> $evaluated
@@ -877,6 +881,18 @@ trait StatesTrait
                 'discards' => $discards,
             ]
         );
+
+        // WHY: DT2e Cheatin' While Gamblin' — traits / Cheatin' Resolutions fire per
+        // revealed cheatin' hand, starting with the Dealer and going clockwise.
+        foreach ($this->getPlayersInDealerOrder() as $playerId) {
+            $hand = $evaluated[$playerId] ?? null;
+            if ($hand === null || !$hand->isCheatin()) {
+                continue;
+            }
+            $this->world->queueEvent(
+                EventFactory::createCheatinHandEvent($playerId, $hand->handRank)
+            );
+        }
 
         $this->world->queueEvent(
             EventFactory::createGamblinResolutionEvent($dealerId, $handRanks)

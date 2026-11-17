@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
 use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\PokerHand;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
@@ -79,6 +81,13 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(EventGamblinResolution::class, $event, 'type');
                 Assert::same(4, $event->dealerId, 'dealer');
                 Assert::same([4 => 1, 9 => 2], $event->handRanks, 'ranks');
+            },
+
+            'createCheatinHandEvent' => function () {
+                $event = EventFactory::createCheatinHandEvent(9, PokerHand::RANK_FOUR_OF_A_KIND);
+                Assert::instanceOf(EventCheatinHand::class, $event, 'type');
+                Assert::same(9, $event->playerId, 'player');
+                Assert::same(PokerHand::RANK_FOUR_OF_A_KIND, $event->handRank, 'rank');
             },
 
             'createGamblinPhaseEndEvent' => function () {

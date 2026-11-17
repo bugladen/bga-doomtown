@@ -9,6 +9,7 @@ use Bga\Games\doomtown\PokerHand;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
@@ -744,7 +745,7 @@ class StatesTrait_Test extends TestCase
                 Assert::contains('Stash:', $dealerNotifs[0]['message'], 'available log');
                 Assert::true(!str_contains($dealerNotifs[0]['message'], 'debt:'), 'no debt note when clear');
                 Assert::same([1], $game->gamestate->activePlayerChanges, 'active dealer');
-                Assert::count(1, $game->eventRows, 'queued resolution event');
+                Assert::count(1, $game->eventRows, 'queued resolution event only (no cheatin\')');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventGamblinResolution::class, $event, 'resolution event');
                 Assert::same(1, $event->dealerId, 'event dealer');
@@ -786,6 +787,39 @@ class StatesTrait_Test extends TestCase
                 Assert::same(2, $event->dealerId, 'event dealer');
                 Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-1'), 'alice Lowball discarded');
                 Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-2'), 'bob Lowball discarded');
+            },
+
+            'stGamblinResolution queues EventCheatinHand for each cheatin\' reveal' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stGamblin();
+                // Alice: legal high card (wins Lowball). Bob: cheatin' quads (duplicate 6♣).
+                $this->forceGamblingHandFaces($game, 1, [
+                    [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                ]);
+                $this->forceGamblingHandFaces($game, 2, [
+                    [6, 'Clubs'], [6, 'Clubs'], [6, 'Hearts'], [6, 'Diams'], [12, 'Hearts'],
+                ]);
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinResolution();
+
+                $reveals = $game->notifsOfType('lowballHandReveal');
+                Assert::false((bool) $reveals[0]['args']['cheatin'], 'alice legal');
+                Assert::true((bool) $reveals[1]['args']['cheatin'], 'bob cheatin\'');
+                Assert::contains('Cheatin', $reveals[1]['message'], 'cheatin\' announced');
+
+                $events = [];
+                foreach ($game->eventRows as $row) {
+                    $events[] = unserialize($row['event_serialized']);
+                }
+                Assert::count(2, $events, 'cheatin\' then resolution');
+                Assert::instanceOf(EventCheatinHand::class, $events[0], 'cheatin\' first');
+                Assert::same(2, $events[0]->playerId, 'cheatin\' player');
+                Assert::same(PokerHand::RANK_FOUR_OF_A_KIND, $events[0]->handRank, 'cheatin\' rank');
+                Assert::instanceOf(EventGamblinResolution::class, $events[1], 'resolution second');
+                Assert::same(1, $events[1]->dealerId, 'dealer after Lowball');
             },
         ];
     }
