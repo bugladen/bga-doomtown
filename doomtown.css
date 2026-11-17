@@ -76,6 +76,81 @@
         );
 }
 
+/********* Gamblin' focus — soft-blur board behind Lowball hand *********/
+/* WHY: filter on a parent blurs every descendant — leave #ante-pot sharp by
+ * blurring Town Square pieces individually instead of #town-square itself. */
+
+#doomtown-table.board-blurred #player-streets,
+#doomtown-table.board-blurred #town-square-cards,
+#doomtown-table.board-blurred .day-indicator,
+#doomtown-table.board-blurred .day-phase,
+#doomtown-table.board-blurred .location-label,
+.doomtown-table.board-blurred .player-streets,
+.doomtown-table.board-blurred .town-square-cards,
+.doomtown-table.board-blurred .day-indicator,
+.doomtown-table.board-blurred .day-phase,
+.doomtown-table.board-blurred .location-label {
+    filter: blur(3px);
+    opacity: 0.72;
+    transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+#doomtown-table.board-blurred #town-square,
+#doomtown-table.board-blurred #player-streets,
+.doomtown-table.board-blurred .town-square,
+.doomtown-table.board-blurred .player-streets {
+    /* Board is backdrop during Lowball — no accidental street/TS clicks. */
+    pointer-events: none;
+}
+
+#doomtown-table.board-blurred #ante-pot,
+.doomtown-table.board-blurred .ante-pot {
+    position: relative;
+    z-index: 2;
+    filter: none;
+    opacity: 1;
+    /* Parent #town-square is pointer-events:none — re-enable for Ante title hover. */
+    pointer-events: auto;
+}
+
+#doomtown-table:not(.board-blurred) #player-streets,
+#doomtown-table:not(.board-blurred) #town-square-cards,
+#doomtown-table:not(.board-blurred) .day-indicator,
+#doomtown-table:not(.board-blurred) .day-phase,
+#doomtown-table:not(.board-blurred) .location-label,
+.doomtown-table:not(.board-blurred) .player-streets,
+.doomtown-table:not(.board-blurred) .town-square-cards,
+.doomtown-table:not(.board-blurred) .day-indicator,
+.doomtown-table:not(.board-blurred) .day-phase,
+.doomtown-table:not(.board-blurred) .location-label {
+    transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #doomtown-table.board-blurred #player-streets,
+    #doomtown-table.board-blurred #town-square-cards,
+    #doomtown-table.board-blurred .day-indicator,
+    #doomtown-table.board-blurred .day-phase,
+    #doomtown-table.board-blurred .location-label,
+    .doomtown-table.board-blurred .player-streets,
+    .doomtown-table.board-blurred .town-square-cards,
+    .doomtown-table.board-blurred .day-indicator,
+    .doomtown-table.board-blurred .day-phase,
+    .doomtown-table.board-blurred .location-label,
+    #doomtown-table:not(.board-blurred) #player-streets,
+    #doomtown-table:not(.board-blurred) #town-square-cards,
+    #doomtown-table:not(.board-blurred) .day-indicator,
+    #doomtown-table:not(.board-blurred) .day-phase,
+    #doomtown-table:not(.board-blurred) .location-label,
+    .doomtown-table:not(.board-blurred) .player-streets,
+    .doomtown-table:not(.board-blurred) .town-square-cards,
+    .doomtown-table:not(.board-blurred) .day-indicator,
+    .doomtown-table:not(.board-blurred) .day-phase,
+    .doomtown-table:not(.board-blurred) .location-label {
+        transition: none;
+    }
+}
+
 /********* Town Square (shared top location) *********/
 
 .town-square {
@@ -94,11 +169,14 @@
 }
 
 .town-square-header {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 14px;
     margin-bottom: 10px;
+    /* Reserve a line so absolute title doesn't collide with chrome. */
+    min-height: 1.4em;
 }
 
 .day-indicator {
@@ -167,6 +245,9 @@
 }
 
 .location-label {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
     font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
     font-size: 1.15rem;
     font-weight: 700;
@@ -174,8 +255,8 @@
     text-transform: uppercase;
     text-align: center;
     color: var(--leather-dark);
-    margin-left: auto;
-    margin-right: auto;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 .town-square-cards {
@@ -338,12 +419,12 @@
 .street-outfit {
     position: relative;
     display: flex;
-    /* Left-align so the card sits next to the pile icons (min-width > card width). */
+    /* Hug the card so right street gap matches left (pile icons ↔ left deeds). */
     justify-content: flex-start;
     align-items: flex-start;
-    min-width: 160px;
-    min-height: 150px;
-    padding: 4px 4px 4px 0;
+    min-width: var(--dt-card-width, 100px);
+    min-height: var(--dt-card-height, 140px);
+    padding: 0;
     overflow: visible;
     z-index: 2;
 }

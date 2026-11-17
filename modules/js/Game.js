@@ -689,6 +689,7 @@ export class Game extends Notifications {
                 void this.showStartingHand(args?.args ?? args ?? {});
                 break;
             case 'gamblin':
+                this.setBoardBlurred(true);
                 this.updateAnteDisplay(args?.args?.ante);
                 void this.showGamblinHands(args?.args || {});
                 break;
@@ -707,6 +708,9 @@ export class Game extends Notifications {
                 break;
             case 'chooseStartingDudes':
                 void this.hideStartingHand();
+                break;
+            case 'gamblin':
+                this.setBoardBlurred(false);
                 break;
         }
     }
@@ -798,6 +802,20 @@ export class Game extends Notifications {
         if (streets) {
             streets.style.display = display;
         }
+    }
+
+    /**
+     * Soft-blur Town Square + streets so the Lowball / play hand is the focus.
+     * Hand chrome is a sibling (and often fixed), so it stays sharp.
+     *
+     * @param {boolean} blurred
+     */
+    setBoardBlurred(blurred) {
+        const table = document.getElementById('doomtown-table');
+        if (!table) {
+            return;
+        }
+        table.classList.toggle('board-blurred', !!blurred);
     }
 
     /**
