@@ -52,9 +52,9 @@ trait ZombieTrait
                     break;
 
                 case 'upkeepDiscardDudes':
-                    // Discard highest ModifiedUpkeep first until remaining fits Available GR.
-                    $available = (int) $this->getUniqueValueFromDB(
-                        "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+                    // Discard highest ModifiedUpkeep first until remaining fits Stash.
+                    $stash = (int) $this->getUniqueValueFromDB(
+                        "SELECT player_stash FROM player WHERE player_id = {$playerId}"
                     );
                     $dudes = $this->getInPlayDudesForPlayer($playerId);
                     usort(
@@ -67,7 +67,7 @@ trait ZombieTrait
                     }
                     $discardIds = [];
                     foreach ($dudes as $dude) {
-                        if ($remaining <= $available) {
+                        if ($remaining <= $stash) {
                             break;
                         }
                         if ($dude->ModifiedUpkeep <= 0) {

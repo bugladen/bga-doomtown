@@ -159,11 +159,11 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('You may select only one Grifter'));
         }
 
-        $available = (int) $this->getUniqueValueFromDB(
-            "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
         );
-        if ($totalCost > $available) {
-            throw new UserException(clienttranslate('Total cost cannot exceed your Available Ghost Rock'));
+        if ($totalCost > $stash) {
+            throw new UserException(clienttranslate('Total cost cannot exceed your Stash'));
         }
 
         $outfitGangCode = $this->getOutfitGangCode($playerId);
@@ -176,10 +176,9 @@ trait FrameworkActionsTrait
             }
         }
 
-        $remaining = $available - $totalCost;
+        $remaining = $stash - $totalCost;
         $this->DbQuery(
-            "UPDATE player SET player_ghost_rock = {$remaining}, " .
-            "player_available_ghost_rock = {$remaining} WHERE player_id = {$playerId}"
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
         );
 
         foreach ($dudes as $dude) {
@@ -231,7 +230,7 @@ trait FrameworkActionsTrait
 
     /**
      * UPKEEP_DISCARD_DUDES — discard selected unpaid Dudes (DT2e: discard pile, not Boot Hill).
-     * Remaining ModifiedUpkeep must fit Available Ghost Rock. Zero-upkeep Dudes cannot be discarded this way.
+     * Remaining ModifiedUpkeep must fit Stash. Zero-upkeep Dudes cannot be discarded this way.
      *
      * @param string $card_ids Comma-separated instance ids to discard
      */
@@ -266,10 +265,15 @@ trait FrameworkActionsTrait
             $remainingUpkeep += $dude->ModifiedUpkeep;
         }
 
-        $available = (int) $this->getUniqueValueFromDB(
-            "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+        $row = $this->getObjectFromDB(
+            "SELECT player_stash, player_bank_debt " .
+            "FROM player WHERE player_id = {$playerId}"
         );
-        if ($remainingUpkeep > $available) {
+        $stash = (int) ($row['player_stash'] ?? 0);
+        $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
+        // WHY: DT2e — unresolved bank debt blocks paying Dude upkeep.
+        $stashForDudes = $bankDebt > 0 ? 0 : $stash;
+        if ($remainingUpkeep > $stashForDudes) {
             throw new UserException(clienttranslate('You must discard enough Dudes to afford the remaining upkeep'));
         }
 

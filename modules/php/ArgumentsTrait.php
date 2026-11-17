@@ -49,7 +49,7 @@ trait ArgumentsTrait
      * come from that notif / playerDeckCount (not state args).
      *
      * @return array{
-     *   _private: array<int, array{availableGhostRock: int, hand: list<array<string, mixed>>}>
+     *   _private: array<int, array{stash: int, hand: list<array<string, mixed>>}>
      * }
      */
     public function argChooseStartingDudes(): array
@@ -57,11 +57,11 @@ trait ArgumentsTrait
         $private = [];
         foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
             $playerId = (int) $playerId;
-            $available = (int) $this->getUniqueValueFromDB(
-                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            $stash = (int) $this->getUniqueValueFromDB(
+                "SELECT player_stash FROM player WHERE player_id = {$playerId}"
             );
             $private[$playerId] = [
-                'availableGhostRock' => $available,
+                'stash' => $stash,
                 'hand' => $this->getCardPropertiesInPlayerHand($playerId),
             ];
         }
@@ -75,7 +75,7 @@ trait ArgumentsTrait
      * Private per player: pending Core deed + Ghost Rock.
      *
      * @return array{
-     *   _private: array<int, array{deed: ?array<string, mixed>, availableGhostRock: int}>
+     *   _private: array<int, array{deed: ?array<string, mixed>, stash: int}>
      * }
      */
     public function argChooseCoreDeedSide(): array
@@ -88,12 +88,12 @@ trait ArgumentsTrait
             if (isset($pending[$playerId])) {
                 $deed = $this->getCardObjectFromDb($pending[$playerId])->getPropertyArray($this);
             }
-            $available = (int) $this->getUniqueValueFromDB(
-                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            $stash = (int) $this->getUniqueValueFromDB(
+                "SELECT player_stash FROM player WHERE player_id = {$playerId}"
             );
             $private[$playerId] = [
                 'deed' => $deed,
-                'availableGhostRock' => $available,
+                'stash' => $stash,
             ];
         }
 
@@ -131,11 +131,12 @@ trait ArgumentsTrait
     }
 
     /**
-     * Public list of in-play Dudes + Available GR for the upkeep discard panel.
+     * Public list of in-play Dudes + Stash for the upkeep discard panel.
      *
      * @return array{
      *   playerId: int,
-     *   availableGhostRock: int,
+     *   stash: int,
+     *   bankDebt: int,
      *   totalUpkeep: int,
      *   dudes: list<array<string, mixed>>
      * }
@@ -143,9 +144,12 @@ trait ArgumentsTrait
     public function argUpkeepDiscardDudes(): array
     {
         $playerId = (int) $this->getActivePlayerId();
-        $available = (int) $this->getUniqueValueFromDB(
-            "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+        $row = $this->getObjectFromDB(
+            "SELECT player_stash, player_bank_debt " .
+            "FROM player WHERE player_id = {$playerId}"
         );
+        $stash = (int) ($row['player_stash'] ?? 0);
+        $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
         $dudes = [];
         $totalUpkeep = 0;
         foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
@@ -158,7 +162,8 @@ trait ArgumentsTrait
 
         return [
             'playerId' => $playerId,
-            'availableGhostRock' => $available,
+            'stash' => $stash,
+            'bankDebt' => $bankDebt,
             'totalUpkeep' => $totalUpkeep,
             'dudes' => $dudes,
         ];

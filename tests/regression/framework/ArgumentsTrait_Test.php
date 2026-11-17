@@ -46,8 +46,8 @@ class ArgumentsTrait_Test extends TestCase
                 $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
                 $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
                 $game->buildDecks();
-                $game->players[1]['player_available_ghost_rock'] = 17;
-                $game->players[2]['player_available_ghost_rock'] = 9;
+                $game->players[1]['player_stash'] = 17;
+                $game->players[2]['player_stash'] = 9;
 
                 foreach ([1, 2] as $playerId) {
                     $hand = $game->getPlayerHandName($playerId);
@@ -60,8 +60,8 @@ class ArgumentsTrait_Test extends TestCase
                 $args = $game->argChooseStartingDudes();
 
                 Assert::true(isset($args['_private'][1], $args['_private'][2]), 'both players');
-                Assert::same(17, $args['_private'][1]['availableGhostRock'], 'alice GR');
-                Assert::same(9, $args['_private'][2]['availableGhostRock'], 'bob GR');
+                Assert::same(17, $args['_private'][1]['stash'], 'alice stash');
+                Assert::same(9, $args['_private'][2]['stash'], 'bob stash');
                 Assert::true(count($args['_private'][1]['hand']) > 0, 'alice hand');
                 Assert::true(count($args['_private'][2]['hand']) > 0, 'bob hand');
 
@@ -147,7 +147,7 @@ class ArgumentsTrait_Test extends TestCase
                 Assert::same([], $args['reactions'], 'empty until choose-next logic');
             },
 
-            'argUpkeepDiscardDudes lists in-play Dudes and Available GR' => function () {
+            'argUpkeepDiscardDudes lists in-play Dudes and Stash' => function () {
                 $game = new FrameworkActionsGame();
                 $game->seedPlayers([
                     1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
@@ -168,13 +168,15 @@ class ArgumentsTrait_Test extends TestCase
                 Assert::true($dude !== null, 'dude seated');
                 $dude->ModifiedUpkeep = 4;
                 $game->updateCardObjectInDb($dude);
-                $game->players[1]['player_available_ghost_rock'] = 2;
+                $game->players[1]['player_stash'] = 2;
+                $game->players[1]['player_bank_debt'] = 1;
                 $game->activePlayerId = 1;
 
                 $args = $game->argUpkeepDiscardDudes();
 
                 Assert::same(1, $args['playerId'], 'active player');
-                Assert::same(2, $args['availableGhostRock'], 'available');
+                Assert::same(2, $args['stash'], 'stash');
+                Assert::same(1, $args['bankDebt'], 'bank debt');
                 Assert::same(4, $args['totalUpkeep'], 'total');
                 Assert::count(1, $args['dudes'], 'one dude');
                 Assert::same((int) $dude->Id, (int) $args['dudes'][0]['id'], 'dude id');

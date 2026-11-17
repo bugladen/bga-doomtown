@@ -81,19 +81,17 @@ trait StatesTrait
                 throw new SystemException("Player {$playerId} outfit_card_id is not an Outfit");
             }
 
-            $ghostRock = $outfit->Wealth;
+            $stash = $outfit->Wealth;
             $this->DbQuery(
-                "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
-                "player_available_ghost_rock = {$ghostRock} WHERE player_id = {$playerId}"
+                "UPDATE player SET player_stash = {$stash} WHERE player_id = {$playerId}"
             );
             $this->notifyAllPlayers(
-                'ghostRock',
-                clienttranslate('${player_name} starts with ${ghost_rock} Ghost Rock'),
+                'stash',
+                clienttranslate('${player_name} starts with ${stash} Ghost Rock'),
                 [
                     'player_id' => $playerId,
                     'player_name' => $player['player_name'],
-                    'ghost_rock' => $ghostRock,
-                    'available_ghost_rock' => $ghostRock,
+                    'stash' => $stash,
                 ]
             );
         }
@@ -157,8 +155,8 @@ trait StatesTrait
                 $handProps[] = $card->getPropertyArray($this);
             }
 
-            $available = (int) $this->getUniqueValueFromDB(
-                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            $stash = (int) $this->getUniqueValueFromDB(
+                "SELECT player_stash FROM player WHERE player_id = {$playerId}"
             );
             $deckCount = (int) $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
 
@@ -169,7 +167,7 @@ trait StatesTrait
                 [
                     'player_id' => $playerId,
                     'hand' => $handProps,
-                    'availableGhostRock' => $available,
+                    'stash' => $stash,
                     // Absolute remaining Deck-{id} size after staging candidates.
                     'deckCount' => $deckCount,
                 ]
@@ -238,19 +236,18 @@ trait StatesTrait
                 }
             }
 
-            $remaining = (int) $this->getUniqueValueFromDB(
-                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            $stash = (int) $this->getUniqueValueFromDB(
+                "SELECT player_stash FROM player WHERE player_id = {$playerId}"
             );
 
             $this->notifyAllPlayers(
                 'startingGang',
-                clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock (Available: ${available_ghost_rock})'),
+                clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock (Stash: ${stash})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => $player['player_name'],
                     'cost' => $totalCost,
-                    'ghost_rock' => $remaining,
-                    'available_ghost_rock' => $remaining,
+                    'stash' => $stash,
                     'dudes' => $dudeProps,
                     'pending_deed' => $pendingDeed,
                 ]
@@ -397,25 +394,27 @@ trait StatesTrait
 
             $amount = $outfit->ModifiedProduction;
             $row = $this->getObjectFromDB(
-                "SELECT player_ghost_rock, player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+                "SELECT player_stash, player_bank_debt " .
+                "FROM player WHERE player_id = {$playerId}"
             );
-            $ghostRock = (int) ($row['player_ghost_rock'] ?? 0) + $amount;
-            $available = (int) ($row['player_available_ghost_rock'] ?? 0) + $amount;
+            $stash = (int) ($row['player_stash'] ?? 0) + $amount;
+            $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
             $this->DbQuery(
-                "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
-                "player_available_ghost_rock = {$available} WHERE player_id = {$playerId}"
+                "UPDATE player SET player_stash = {$stash} WHERE player_id = {$playerId}"
             );
 
             $this->notifyAllPlayers(
                 'production',
-                clienttranslate('${player_name} produces ${amount} Ghost Rock from their outfit (Available: ${available_ghost_rock})'),
+                $bankDebt > 0
+                    ? clienttranslate('${player_name} produces ${amount} Ghost Rock from their outfit (Stash: ${stash}, debt: ${bank_debt})')
+                    : clienttranslate('${player_name} produces ${amount} Ghost Rock from their outfit (Stash: ${stash})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => $players[$playerId]['player_name'],
                     'amount' => $amount,
                     'outfit_id' => $outfit->Id,
-                    'ghost_rock' => $ghostRock,
-                    'available_ghost_rock' => $available,
+                    'stash' => $stash,
+                    'bank_debt' => $bankDebt,
                 ]
             );
         }
@@ -453,9 +452,55 @@ trait StatesTrait
     }
 
     /**
-     * UPKEEP_CHECK — Dealer-order affordability pass.
-     * If a player's ModifiedUpkeep sum exceeds Available Ghost Rock, open discard UI.
-     * Otherwise continue to UPKEEP_PHASE payment.
+     * UPKEEP_REPAY_BANK — pay back ante borrowed from the bank (Dealer order).
+     * Runs before discard / Dude upkeep so the log and panel update first.
+     */
+    public function stUpkeepRepayBank(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+
+        foreach ($this->getPlayersInDealerOrder() as $playerId) {
+            $playerId = (int) $playerId;
+            $row = $this->getObjectFromDB(
+                "SELECT player_stash, player_bank_debt " .
+                "FROM player WHERE player_id = {$playerId}"
+            );
+            $stash = (int) ($row['player_stash'] ?? 0);
+            $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
+            if ($bankDebt <= 0) {
+                continue;
+            }
+
+            $repay = min($bankDebt, $stash);
+            if ($repay <= 0) {
+                continue;
+            }
+
+            $stash -= $repay;
+            $bankDebt -= $repay;
+            $this->DbQuery(
+                "UPDATE player SET player_stash = {$stash}, " .
+                "player_bank_debt = {$bankDebt} WHERE player_id = {$playerId}"
+            );
+            $this->notifyAllPlayers(
+                'bankDebtRepay',
+                clienttranslate('${player_name} repays ${amount} Ghost Rock to the bank (debt: ${bank_debt}, Stash: ${stash})'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $players[$playerId]['player_name'],
+                    'amount' => $repay,
+                    'stash' => $stash,
+                    'bank_debt' => $bankDebt,
+                ]
+            );
+        }
+
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * UPKEEP_CHECK — Dealer-order affordability pass (after bank repayment).
+     * If Stash cannot cover ModifiedUpkeep, open discard UI. Otherwise pay.
      */
     public function stUpkeepCheck(): void
     {
@@ -473,19 +518,27 @@ trait StatesTrait
             }
 
             $totalUpkeep = $this->getTotalModifiedUpkeepForPlayer($playerId);
-            $available = (int) $this->getUniqueValueFromDB(
-                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            $row = $this->getObjectFromDB(
+                "SELECT player_stash, player_bank_debt " .
+                "FROM player WHERE player_id = {$playerId}"
             );
+            $stash = (int) ($row['player_stash'] ?? 0);
+            $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
+            // WHY: DT2e — unresolved bank debt blocks paying Dude upkeep.
+            $stashForDudes = $bankDebt > 0 ? 0 : $stash;
 
-            if ($totalUpkeep > $available) {
+            if ($totalUpkeep > $stashForDudes) {
                 $players = $this->loadPlayersBasicInfos();
                 $this->notifyAllPlayers(
                     'message',
-                    clienttranslate('${player_name} must discard Dudes to afford upkeep (Available: ${available_ghost_rock}, Upkeep: ${upkeep})'),
+                    $bankDebt > 0
+                        ? clienttranslate('${player_name} must discard Dudes to afford upkeep (Stash: ${stash}, Debt: ${bank_debt}, Upkeep: ${upkeep})')
+                        : clienttranslate('${player_name} must discard Dudes to afford upkeep (Stash: ${stash}, Upkeep: ${upkeep})'),
                     [
                         'player_id' => $playerId,
                         'player_name' => $players[$playerId]['player_name'],
-                        'available_ghost_rock' => $available,
+                        'stash' => $stash,
+                        'bank_debt' => $bankDebt,
                         'upkeep' => $totalUpkeep,
                     ]
                 );
@@ -502,7 +555,7 @@ trait StatesTrait
 
     /**
      * UPKEEP_PHASE — pay ModifiedUpkeep for each in-play Dude (Dealer order).
-     * Decrements Available Ghost Rock; client flies GR from the panel to each Dude.
+     * Skips players who still owe the bank after UPKEEP_REPAY_BANK.
      */
     public function stUpkeepPhase(): void
     {
@@ -510,21 +563,31 @@ trait StatesTrait
 
         foreach ($this->getPlayersInDealerOrder() as $playerId) {
             $playerId = (int) $playerId;
+            $row = $this->getObjectFromDB(
+                "SELECT player_stash, player_bank_debt " .
+                "FROM player WHERE player_id = {$playerId}"
+            );
+            $stash = (int) ($row['player_stash'] ?? 0);
+            $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
+
+            // WHY: DT2e — unresolved bank debt blocks paying any other upkeep.
+            if ($bankDebt > 0) {
+                continue;
+            }
+
             foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
                 $amount = $dude->ModifiedUpkeep;
-                $row = $this->getObjectFromDB(
-                    "SELECT player_ghost_rock, player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
-                );
-                $ghostRock = (int) ($row['player_ghost_rock'] ?? 0) - $amount;
-                $available = (int) ($row['player_available_ghost_rock'] ?? 0) - $amount;
+                if ($amount <= 0) {
+                    continue;
+                }
+                $stash -= $amount;
                 $this->DbQuery(
-                    "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
-                    "player_available_ghost_rock = {$available} WHERE player_id = {$playerId}"
+                    "UPDATE player SET player_stash = {$stash} WHERE player_id = {$playerId}"
                 );
 
                 $this->notifyAllPlayers(
                     'upkeep',
-                    clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (Available: ${available_ghost_rock})'),
+                    clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (Stash: ${stash})'),
                     [
                         'i18n' => ['card_name'],
                         'player_id' => $playerId,
@@ -532,8 +595,8 @@ trait StatesTrait
                         'amount' => $amount,
                         'card_id' => $dude->Id,
                         'card_name' => $dude->Title,
-                        'ghost_rock' => $ghostRock,
-                        'available_ghost_rock' => $available,
+                        'stash' => $stash,
+                        'bank_debt' => $bankDebt,
                     ]
                 );
             }
@@ -626,14 +689,25 @@ trait StatesTrait
         foreach ($players as $playerId => $player) {
             $playerId = (int) $playerId;
             $row = $this->getObjectFromDB(
-                "SELECT player_ghost_rock, player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+                "SELECT player_stash, player_bank_debt " .
+                "FROM player WHERE player_id = {$playerId}"
             );
-            $ghostRock = (int) ($row['player_ghost_rock'] ?? 0) - 1;
-            $available = (int) ($row['player_available_ghost_rock'] ?? 0) - 1;
-            // WHY: DT2e lets a broke player borrow the ante from the bank (repay in Upkeep).
+            $stash = (int) ($row['player_stash'] ?? 0);
+            $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
+            $borrowed = false;
+
+            // WHY: DT2e — broke players borrow ante from the bank and repay in Upkeep.
+            if ($stash >= 1) {
+                $stash -= 1;
+            } else {
+                $stash = 0;
+                $bankDebt += 1;
+                $borrowed = true;
+            }
+
             $this->DbQuery(
-                "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
-                "player_available_ghost_rock = {$available} WHERE player_id = {$playerId}"
+                "UPDATE player SET player_stash = {$stash}, " .
+                "player_bank_debt = {$bankDebt} WHERE player_id = {$playerId}"
             );
 
             $ante = (int) $this->globals->get(Game::ANTE, 0) + 1;
@@ -641,12 +715,15 @@ trait StatesTrait
 
             $this->notifyAllPlayers(
                 'ante',
-                clienttranslate('${player_name} antes 1 Ghost Rock (pot: ${ante})'),
+                $borrowed
+                    ? clienttranslate('${player_name} borrows 1 Ghost Rock from the bank to ante (pot: ${ante}, debt: ${bank_debt})')
+                    : clienttranslate('${player_name} antes 1 Ghost Rock (pot: ${ante})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => $player['player_name'],
-                    'ghost_rock' => $ghostRock,
-                    'available_ghost_rock' => $available,
+                    'stash' => $stash,
+                    'bank_debt' => $bankDebt,
+                    'borrowed' => $borrowed,
                     'ante' => $ante,
                 ]
             );
@@ -836,6 +913,8 @@ trait StatesTrait
     }
 
     /**
+     * Award the ante pot to the Lowball winner, set them as Dealer, and announce both.
+     *
      * @param array<int, array<string, mixed>> $players
      */
     private function setDealerFromLowball(int $dealerId, array $players): void
@@ -843,14 +922,32 @@ trait StatesTrait
         $this->globals->set(Game::DEALER, $dealerId);
         $this->gamestate->changeActivePlayer($dealerId);
 
+        $amount = (int) $this->globals->get(Game::ANTE, 0);
+        $row = $this->getObjectFromDB(
+            "SELECT player_stash, player_bank_debt " .
+            "FROM player WHERE player_id = {$dealerId}"
+        );
+        $stash = (int) ($row['player_stash'] ?? 0) + $amount;
+        $bankDebt = (int) ($row['player_bank_debt'] ?? 0);
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$stash} WHERE player_id = {$dealerId}"
+        );
+        $this->globals->set(Game::ANTE, 0);
+
         $this->notifyAllPlayers(
             'dealer',
-            clienttranslate('${player_name} wins Lowball and is the ${role}'),
+            $bankDebt > 0
+                ? clienttranslate('${player_name} wins Lowball, collects ${amount} Ghost Rock from the pot, and is the ${role} (Stash: ${stash}, debt: ${bank_debt})')
+                : clienttranslate('${player_name} wins Lowball, collects ${amount} Ghost Rock from the pot, and is the ${role} (Stash: ${stash})'),
             [
                 'i18n' => ['role'],
                 'player_id' => $dealerId,
                 'player_name' => $players[$dealerId]['player_name'],
                 'role' => clienttranslate('Dealer'),
+                'amount' => $amount,
+                'stash' => $stash,
+                'bank_debt' => $bankDebt,
+                'ante' => 0,
             ]
         );
     }

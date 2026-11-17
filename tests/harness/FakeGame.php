@@ -100,8 +100,8 @@ class Game
                 'player_outfit' => null,
                 'deck_source' => null,
                 'outfit_card_id' => null,
-                'player_ghost_rock' => 0,
-                'player_available_ghost_rock' => 0,
+                'player_stash' => 0,
+                'player_bank_debt' => 0,
             ];
         }
     }
@@ -300,11 +300,11 @@ class Game
         if (preg_match('/outfit_card_id\s*=\s*(\d+)/i', $sql, $m)) {
             $this->players[$playerId]['outfit_card_id'] = (int) $m[1];
         }
-        if (preg_match('/player_ghost_rock\s*=\s*(-?\d+)/i', $sql, $m)) {
-            $this->players[$playerId]['player_ghost_rock'] = (int) $m[1];
+        if (preg_match('/player_stash\s*=\s*(-?\d+)/i', $sql, $m)) {
+            $this->players[$playerId]['player_stash'] = (int) $m[1];
         }
-        if (preg_match('/player_available_ghost_rock\s*=\s*(-?\d+)/i', $sql, $m)) {
-            $this->players[$playerId]['player_available_ghost_rock'] = (int) $m[1];
+        if (preg_match('/player_bank_debt\s*=\s*(-?\d+)/i', $sql, $m)) {
+            $this->players[$playerId]['player_bank_debt'] = (int) $m[1];
         }
     }
 
@@ -332,12 +332,21 @@ class Game
         }
 
         if (preg_match(
-            '/SELECT\s+player_available_ghost_rock\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            '/SELECT\s+player_stash\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
             $sql,
             $m
         )) {
             $id = (int) $m[1];
-            return (int) ($this->players[$id]['player_available_ghost_rock'] ?? 0);
+            return (int) ($this->players[$id]['player_stash'] ?? 0);
+        }
+
+        if (preg_match(
+            '/SELECT\s+player_bank_debt\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            return (int) ($this->players[$id]['player_bank_debt'] ?? 0);
         }
 
         if (preg_match(
@@ -399,7 +408,7 @@ class Game
         }
 
         if (preg_match(
-            '/SELECT\s+player_ghost_rock,\s*player_available_ghost_rock\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            '/SELECT\s+player_stash,\s*player_bank_debt\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
             $sql,
             $m
         )) {
@@ -409,8 +418,8 @@ class Game
                 return null;
             }
             return [
-                'player_ghost_rock' => (int) ($row['player_ghost_rock'] ?? 0),
-                'player_available_ghost_rock' => (int) ($row['player_available_ghost_rock'] ?? 0),
+                'player_stash' => (int) ($row['player_stash'] ?? 0),
+                'player_bank_debt' => (int) ($row['player_bank_debt'] ?? 0),
             ];
         }
 
@@ -467,8 +476,8 @@ class Game
                     'outfit' => $row['player_outfit'],
                     'deck_source' => $row['deck_source'],
                     'outfit_card_id' => $row['outfit_card_id'],
-                    'ghost_rock' => $row['player_ghost_rock'],
-                    'available_ghost_rock' => $row['player_available_ghost_rock'],
+                    'stash' => $row['player_stash'],
+                    'bank_debt' => $row['player_bank_debt'] ?? 0,
                 ];
             }
             return $out;
@@ -501,11 +510,7 @@ class Game
 
     public function upgradeTableDb($from_version)
     {
-        if ($from_version <= 2611151521) {
-            $this->applyDbUpgradeToAllDB(
-                "ALTER TABLE DBPREFIX_player ADD `player_available_ghost_rock` INT NOT NULL DEFAULT 0"
-            );
-        }
+        // Unreleased: schema lives in dbmodel.sql only.
     }
 
     public function getAllDatas(): array
@@ -516,8 +521,8 @@ class Game
         $result['players'] = $this->getCollectionFromDb(
             "SELECT player_id id, player_id, player_score score, player_no no, " .
             "player_color color, player_name name, player_outfit outfit, deck_source, " .
-            "outfit_card_id, player_ghost_rock ghost_rock, " .
-            "player_available_ghost_rock available_ghost_rock FROM player"
+            "outfit_card_id, player_stash stash, " .
+            "player_bank_debt bank_debt FROM player"
         );
 
         foreach ($result['players'] as $playerId => $player) {
@@ -533,10 +538,8 @@ class Game
             }
             $result['players'][$playerId]['deck_id'] = $deckId;
             $result['players'][$playerId]['gang'] = $gang;
-            $result['players'][$playerId]['ghost_rock'] = (int) ($player['ghost_rock'] ?? 0);
-            $result['players'][$playerId]['available_ghost_rock'] = (int) (
-                $player['available_ghost_rock'] ?? 0
-            );
+            $result['players'][$playerId]['stash'] = (int) ($player['stash'] ?? 0);
+            $result['players'][$playerId]['bank_debt'] = (int) ($player['bank_debt'] ?? 0);
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );

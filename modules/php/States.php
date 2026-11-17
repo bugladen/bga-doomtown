@@ -99,8 +99,14 @@ class States
     const UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY = 1703;
 
     /**
+     * Upkeep: repay bank debt from Gamblin' ante borrow (Dealer order) before
+     * affordability / discard.
+     */
+    const UPKEEP_REPAY_BANK = 171;
+
+    /**
      * Upkeep affordability pass (Dealer order). Transitions to discard UI when
-     * a player's Dude upkeep exceeds Available Ghost Rock.
+     * a player's Dude upkeep exceeds Stash.
      */
     const UPKEEP_CHECK = 172;
 

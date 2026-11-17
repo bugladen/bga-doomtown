@@ -155,7 +155,7 @@ class FrameworkActions_Test extends TestCase
                 [$game, $dude] = $this->gameWithDudeAtHome(1);
                 $dude->ModifiedUpkeep = 3;
                 $game->updateCardObjectInDb($dude);
-                $game->players[1]['player_available_ghost_rock'] = 0;
+                $game->players[1]['player_stash'] = 0;
 
                 $game->actConfirmUpkeepDiscard((string) $dude->Id);
 
@@ -171,7 +171,7 @@ class FrameworkActions_Test extends TestCase
                 [$game, $dude] = $this->gameWithDudeAtHome(1);
                 $dude->ModifiedUpkeep = 0;
                 $game->updateCardObjectInDb($dude);
-                $game->players[1]['player_available_ghost_rock'] = 0;
+                $game->players[1]['player_stash'] = 0;
                 Assert::throws(
                     fn() => $game->actConfirmUpkeepDiscard((string) $dude->Id),
                     'zero upkeep',
@@ -179,7 +179,7 @@ class FrameworkActions_Test extends TestCase
                 );
             },
 
-            'actConfirmUpkeepDiscard rejects when remaining upkeep still exceeds Available GR' => function () {
+            'actConfirmUpkeepDiscard rejects when remaining upkeep still exceeds Stash' => function () {
                 [$game, $expensive] = $this->gameWithDudeAtHome(1);
                 $expensive->ModifiedUpkeep = 2;
                 $game->updateCardObjectInDb($expensive);
@@ -195,12 +195,26 @@ class FrameworkActions_Test extends TestCase
                 Assert::true($other instanceof Dude, 'second dude');
                 $other->ModifiedUpkeep = 5;
                 $game->updateCardObjectInDb($other);
-                $game->players[1]['player_available_ghost_rock'] = 1;
+                $game->players[1]['player_stash'] = 1;
 
                 Assert::throws(
                     fn() => $game->actConfirmUpkeepDiscard((string) $expensive->Id),
                     'afford the remaining',
                     'must discard enough'
+                );
+            },
+
+            'actConfirmUpkeepDiscard reserves bank debt when judging remaining upkeep' => function () {
+                [$game, $dude] = $this->gameWithDudeAtHome(1);
+                $dude->ModifiedUpkeep = 2;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 2;
+                $game->players[1]['player_bank_debt'] = 1;
+
+                Assert::throws(
+                    fn() => $game->actConfirmUpkeepDiscard(''),
+                    'afford the remaining',
+                    'debt reserves GR'
                 );
             },
         ];

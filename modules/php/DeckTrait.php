@@ -338,10 +338,10 @@ trait DeckTrait
                 throw new SystemException("Deck outfit {$deck->outfit} is not an Outfit card");
             }
 
-            $ghostRock = $outfit->Wealth;
+            $stash = $outfit->Wealth;
             $this->DbQuery(
                 "UPDATE player SET outfit_card_id = {$outfit->Id}, " .
-                "player_ghost_rock = {$ghostRock}, player_available_ghost_rock = {$ghostRock} " .
+                "player_stash = {$stash} " .
                 "WHERE player_id = {$playerId}"
             );
 
@@ -375,8 +375,7 @@ trait DeckTrait
                     'player_id' => $playerId,
                     'player_color' => $player['player_color'],
                     'outfit' => $outfit->getPropertyArray($this),
-                    'ghost_rock' => $ghostRock,
-                    'available_ghost_rock' => $ghostRock,
+                    'stash' => $stash,
                     'deckCount' => $deckCount,
                     'i18n' => ['gang', 'outfit_inject'],
                 ]

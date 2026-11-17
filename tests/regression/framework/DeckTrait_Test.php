@@ -110,7 +110,7 @@ class DeckTrait_Test extends TestCase
                 Assert::true(($host->players[1]['outfit_card_id'] ?? 0) > 0, 'outfit_card_id');
                 $outfit = $host->getCardObjectFromDb((int) $host->players[1]['outfit_card_id']);
                 Assert::instanceOf(Outfit::class, $outfit, 'outfit type');
-                Assert::same($outfit->Wealth, $host->players[1]['player_ghost_rock'], 'ghost rock');
+                Assert::same($outfit->Wealth, $host->players[1]['player_stash'], 'stash');
             },
 
             'buildDecks throws without deck_source' => function () {

@@ -115,7 +115,7 @@ class ChooseStartingDudes_Test extends TestCase
                     Assert::true(str_starts_with($notif['channel'], 'player:'), 'private channel');
                     Assert::true(count($notif['args']['hand']) > 0, 'notif hand payload');
                     Assert::true(
-                        array_key_exists('availableGhostRock', $notif['args']),
+                        array_key_exists('stash', $notif['args']),
                         'notif GR budget'
                     );
                     Assert::true(
@@ -206,8 +206,7 @@ class ChooseStartingDudes_Test extends TestCase
                     1
                 );
                 Assert::true($clone instanceof Dude, 'clone is dude');
-                $game->players[1]['player_available_ghost_rock'] = 999;
-                $game->players[1]['player_ghost_rock'] = 999;
+                $game->players[1]['player_stash'] = 999;
                 Assert::throws(
                     fn() => $game->actChooseStartingDudes($template->Id . ',' . $clone->Id),
                     'more than one copy',
@@ -237,7 +236,7 @@ class ChooseStartingDudes_Test extends TestCase
                 }
                 Assert::same(2, count($pick), 'picked two legal dudes');
 
-                $availableBefore = (int) $game->players[1]['player_available_ghost_rock'];
+                $stashBefore = (int) $game->players[1]['player_stash'];
                 $ids = implode(',', array_map(static fn(Dude $d) => (string) $d->Id, $pick));
                 $game->actChooseStartingDudes($ids);
 
@@ -249,8 +248,8 @@ class ChooseStartingDudes_Test extends TestCase
                     );
                 }
                 Assert::same(
-                    $availableBefore - $cost,
-                    (int) $game->players[1]['player_available_ghost_rock'],
+                    $stashBefore - $cost,
+                    (int) $game->players[1]['player_stash'],
                     'spent'
                 );
                 Assert::count(0, $game->notifsOfType('startingGang'), 'no public announce yet');
@@ -280,8 +279,7 @@ class ChooseStartingDudes_Test extends TestCase
                     array_slice($dudes, 0, 6)
                 ));
                 // Raise wealth so cost is not the failure mode.
-                $game->players[1]['player_available_ghost_rock'] = 999;
-                $game->players[1]['player_ghost_rock'] = 999;
+                $game->players[1]['player_stash'] = 999;
                 Assert::throws(
                     fn() => $game->actChooseStartingDudes($ids),
                     'at most five',
@@ -289,7 +287,7 @@ class ChooseStartingDudes_Test extends TestCase
                 );
             },
 
-            'actChooseStartingDudes rejects overspending Available Ghost Rock' => function () {
+            'actChooseStartingDudes rejects overspending Stash' => function () {
                 $game = $this->actionsAfterChoiceSetup();
                 $dudes = array_values(array_filter(
                     $this->handDudes($game, 1),
@@ -298,11 +296,10 @@ class ChooseStartingDudes_Test extends TestCase
                         && (int) ($d->Cost ?? 0) > 0
                 ));
                 Assert::true($dudes !== [], 'need a costly dude');
-                $game->players[1]['player_available_ghost_rock'] = 0;
-                $game->players[1]['player_ghost_rock'] = 0;
+                $game->players[1]['player_stash'] = 0;
                 Assert::throws(
                     fn() => $game->actChooseStartingDudes((string) $dudes[0]->Id),
-                    'Available Ghost Rock',
+                    'Stash',
                     'overspend'
                 );
             },
@@ -334,8 +331,7 @@ class ChooseStartingDudes_Test extends TestCase
                 }
                 Assert::true($core instanceof Deed, 'seeded Core deed from deck');
 
-                $game->players[1]['player_available_ghost_rock'] = 99;
-                $game->players[1]['player_ghost_rock'] = 99;
+                $game->players[1]['player_stash'] = 99;
                 $game->actChooseStartingDudes((string) $core->Id);
 
                 Assert::same([$core->Id], array_values($game->getPendingCoreDeeds()), 'pending');
@@ -411,7 +407,7 @@ class ChooseStartingDudes_Test extends TestCase
                     }
                 }
                 Assert::same(2, count($pick), 'picked two legal dudes');
-                $availableBefore = (int) $game->players[1]['player_available_ghost_rock'];
+                $stashBefore = (int) $game->players[1]['player_stash'];
                 $ids = implode(',', array_map(static fn(Dude $d) => (string) $d->Id, $pick));
                 $game->actChooseStartingDudes($ids);
 
@@ -432,16 +428,11 @@ class ChooseStartingDudes_Test extends TestCase
                 }
                 Assert::true($alice !== null, 'alice reveal');
                 Assert::same($cost, (int) $alice['args']['cost'], 'cost in log');
-                Assert::contains('Available:', $alice['message'], 'log announces available GR');
+                Assert::contains('Stash:', $alice['message'], 'log announces stash');
                 Assert::same(
-                    $availableBefore - $cost,
-                    (int) $alice['args']['ghost_rock'],
-                    'remaining GR'
-                );
-                Assert::same(
-                    $availableBefore - $cost,
-                    (int) $alice['args']['available_ghost_rock'],
-                    'available in log'
+                    $stashBefore - $cost,
+                    (int) $alice['args']['stash'],
+                    'stash in log'
                 );
                 Assert::count(2, $alice['args']['dudes'], 'dudes on board');
             },

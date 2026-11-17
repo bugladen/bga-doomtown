@@ -19,10 +19,10 @@ ALTER TABLE `player` ADD `deck_source` TEXT NULL;
 ALTER TABLE `player` ADD `outfit_card_id` INT UNSIGNED NULL;
 
 -- Ghost rock stash (starting Wealth from outfit, then production / spends).
-ALTER TABLE `player` ADD `player_ghost_rock` INT NOT NULL DEFAULT 0;
+ALTER TABLE `player` ADD `player_stash` INT NOT NULL DEFAULT 0;
 
--- Available Ghost Rock (starting posse budget / unspent stash; starts at outfit Wealth).
-ALTER TABLE `player` ADD `player_available_ghost_rock` INT NOT NULL DEFAULT 0;
+-- Ghost Rock owed to the bank (ante borrow; repaid first in Upkeep; may persist).
+ALTER TABLE `player` ADD `player_bank_debt` INT NOT NULL DEFAULT 0;
 
 -- BGA Deck component + serialized Card objects (same pattern as Studio Deck docs / 7s5s).
 CREATE TABLE IF NOT EXISTS `card` (

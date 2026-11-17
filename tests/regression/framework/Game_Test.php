@@ -47,14 +47,10 @@ class Game_Test extends TestCase
                 Assert::same(100, $game->getGameProgression(), 'all');
             },
 
-            'upgradeTableDb applies available_ghost_rock for old versions' => function () {
+            'upgradeTableDb is a no-op while unreleased' => function () {
                 $game = new Game();
                 $game->upgradeTableDb(2611151521);
-                Assert::count(1, $game->dbUpgrades, 'upgrade ran');
-                Assert::contains('player_available_ghost_rock', $game->dbUpgrades[0], 'column');
-                $game->dbUpgrades = [];
-                $game->upgradeTableDb(2611151522);
-                Assert::count(0, $game->dbUpgrades, 'newer skipped');
+                Assert::count(0, $game->dbUpgrades, 'no upgrades while unreleased');
             },
 
             'getAllDatas shapes client payload' => function () {
@@ -81,6 +77,8 @@ class Game_Test extends TestCase
                 Assert::same([], $data['players'][1]['discard'], 'discard empty after build');
                 Assert::true(is_array($data['players'][1]['bootHill']), 'bootHill array');
                 Assert::same([], $data['players'][1]['bootHill'], 'bootHill empty after build');
+                Assert::same(0, (int) $data['players'][1]['bank_debt'], 'bank debt default');
+                Assert::true(isset($data['players'][1]['stash']), 'stash field');
                 Assert::count(2, $data['starterDecks'], 'starters');
                 Assert::count(1, $data['homeCards'], 'home cards');
             },

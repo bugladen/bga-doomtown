@@ -19,7 +19,7 @@ import { Utilities } from './Utilities.js';
  * Notification subscriptions and `notif_*` handlers.
  * Game extends this so handlers remain available as `this.*`.
  *
- * Expects the host instance to provide: bga, gamedatas, updateGhostRock, notifqueue.
+ * Expects the host instance to provide: bga, gamedatas, updateStash, notifqueue.
  */
 export class Notifications extends Utilities {
     setupNotifications() {
@@ -29,13 +29,15 @@ export class Notifications extends Utilities {
         const notifs = [
             ['deckChosen', 1],
             ['playOutfit', 500],
-            ['ghostRock', 1],
-            ['dealer', 500],
+            ['stash', 1],
+            // dealer / bankDebtRepay / production / upkeep / ante: dynamic duration (see handlers)
+            ['dealer', null],
+            ['bankDebtRepay', null],
             ['newDay', 500],
             ['phaseChange', 500],
-            ['ante', 600],
-            ['production', 700],
-            ['upkeep', 700],
+            ['ante', null],
+            ['production', null],
+            ['upkeep', null],
             ['cardDiscardedFromPlay', 600],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
@@ -56,12 +58,35 @@ export class Notifications extends Utilities {
                 ? this.bga.gameui.bgaAnimationsActive()
                 : true;
 
+        const supportsDynamic =
+            queue && typeof queue.setSynchronousDuration === 'function';
+
         notifs.forEach(([name, duration]) => {
             dojo.subscribe(name, this, `notif_${name}`);
             if (queue && typeof queue.setSynchronous === 'function') {
-                queue.setSynchronous(name, animationsOn ? duration : 1);
+                if (duration === null && supportsDynamic) {
+                    // Handler must call setSynchronousDuration (awaits Promise animations).
+                    queue.setSynchronous(name);
+                } else {
+                    const fallbackMs = duration === null ? 900 : duration;
+                    queue.setSynchronous(name, animationsOn ? fallbackMs : 1);
+                }
             }
         });
+    }
+
+    /**
+     * Release a dynamic synchronous notif after an awaited animation (or immediately).
+     *
+     * @param {number} [ms]
+     */
+    releaseNotifQueue(ms = 1) {
+        const queue = this.notifqueue || this.bga?.gameui?.notifqueue;
+        if (queue && typeof queue.setSynchronousDuration === 'function') {
+            queue.setSynchronousDuration(
+                this.areAnimationsActive?.() === false ? 1 : Math.max(1, ms)
+            );
+        }
     }
 
     /**
@@ -108,12 +133,8 @@ export class Notifications extends Utilities {
                 player.deckCount = args.deckCount;
             }
         }
-        if (args.ghost_rock !== undefined) {
-            this.updateGhostRock(
-                args.player_id,
-                args.ghost_rock,
-                args.available_ghost_rock
-            );
+        if (args.stash !== undefined) {
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
         }
 
         if (args.outfit) {
@@ -128,28 +149,42 @@ export class Notifications extends Utilities {
     /**
      * @param {{ args: object }} notif
      */
-    notif_ghostRock(notif) {
-        debug('notif_ghostRock');
+    notif_stash(notif) {
+        debug('notif_stash');
         debug(notif);
 
         const args = notif.args;
-        this.updateGhostRock(
-            args.player_id,
-            args.ghost_rock,
-            args.available_ghost_rock
-        );
+        this.updateStash(args.player_id, args.stash);
     }
 
     /**
      * @param {{ args: object }} notif
      */
-    notif_dealer(notif) {
+    async notif_dealer(notif) {
         debug('notif_dealer');
         debug(notif);
 
         const args = notif.args;
         this.gamedatas.dealer = args.player_id;
         this.updateDealerChip(args.player_id);
+        const potAmount = Number(args.amount ?? 0);
+        try {
+            if (
+                potAmount > 0 &&
+                typeof this.animateGhostRockFromAnte === 'function'
+            ) {
+                await this.animateGhostRockFromAnte(args.player_id, potAmount);
+            }
+            if (args.stash !== undefined) {
+                this.updateStash(args.player_id, args.stash, args.bank_debt);
+            }
+            if (typeof this.updateAnteDisplay === 'function') {
+                this.updateAnteDisplay(args.ante ?? 0);
+            }
+        } finally {
+            // WHY: dynamic sync — wait for pot flight (or a short beat for coin-toss dealer).
+            this.releaseNotifQueue(potAmount > 0 ? 200 : 400);
+        }
     }
 
     /**
@@ -192,21 +227,38 @@ export class Notifications extends Utilities {
         debug(notif);
 
         const args = notif.args;
-        if (typeof this.animateGhostRockToAnte === 'function') {
-            await this.animateGhostRockToAnte(args.player_id);
-        }
-        this.updateGhostRock(
-            args.player_id,
-            args.ghost_rock,
-            args.available_ghost_rock
-        );
-        if (typeof this.updateAnteDisplay === 'function') {
-            this.updateAnteDisplay(args.ante);
+        try {
+            if (typeof this.animateGhostRockToAnte === 'function') {
+                await this.animateGhostRockToAnte(args.player_id);
+            }
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
+            if (typeof this.updateAnteDisplay === 'function') {
+                this.updateAnteDisplay(args.ante);
+            }
+        } finally {
+            this.releaseNotifQueue(150);
         }
     }
 
     /**
-     * Outfit production: fly Ghost Rock from the outfit into Available GR.
+     * Player repays borrowed ante Ghost Rock to the bank during Upkeep.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_bankDebtRepay(notif) {
+        debug('notif_bankDebtRepay');
+        debug(notif);
+
+        const args = notif.args;
+        try {
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
+        } finally {
+            this.releaseNotifQueue(200);
+        }
+    }
+
+    /**
+     * Outfit production: fly Ghost Rock from the outfit into Stash.
      *
      * @param {{ args: object }} notif
      */
@@ -215,22 +267,22 @@ export class Notifications extends Utilities {
         debug(notif);
 
         const args = notif.args;
-        if (typeof this.animateGhostRockFromOutfit === 'function') {
-            await this.animateGhostRockFromOutfit(
-                args.player_id,
-                args.amount,
-                args.outfit_id
-            );
+        try {
+            if (typeof this.animateGhostRockFromOutfit === 'function') {
+                await this.animateGhostRockFromOutfit(
+                    args.player_id,
+                    args.amount,
+                    args.outfit_id
+                );
+            }
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
+        } finally {
+            this.releaseNotifQueue(150);
         }
-        this.updateGhostRock(
-            args.player_id,
-            args.ghost_rock,
-            args.available_ghost_rock
-        );
     }
 
     /**
-     * Dude upkeep: fly Ghost Rock from Available GR onto the Dude.
+     * Dude upkeep: fly Ghost Rock from Stash onto the Dude.
      *
      * @param {{ args: object }} notif
      */
@@ -277,18 +329,18 @@ export class Notifications extends Utilities {
         debug(notif);
 
         const args = notif.args;
-        if (typeof this.animateGhostRockToDude === 'function') {
-            await this.animateGhostRockToDude(
-                args.player_id,
-                args.amount,
-                args.card_id
-            );
+        try {
+            if (typeof this.animateGhostRockToDude === 'function') {
+                await this.animateGhostRockToDude(
+                    args.player_id,
+                    args.amount,
+                    args.card_id
+                );
+            }
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
+        } finally {
+            this.releaseNotifQueue(150);
         }
-        this.updateGhostRock(
-            args.player_id,
-            args.ghost_rock,
-            args.available_ghost_rock
-        );
     }
 
     /**
@@ -397,7 +449,7 @@ export class Notifications extends Utilities {
         if (typeof this.showStartingHand === 'function') {
             void this.showStartingHand({
                 hand,
-                availableGhostRock: args.availableGhostRock,
+                stash: args.stash,
             });
         }
     }
@@ -434,12 +486,8 @@ export class Notifications extends Utilities {
 
         const args = notif.args;
 
-        if (args.ghost_rock !== undefined) {
-            this.updateGhostRock(
-                args.player_id,
-                args.ghost_rock,
-                args.available_ghost_rock
-            );
+        if (args.stash !== undefined) {
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
         }
 
         const currentId = this.bga.players.getCurrentPlayerId();

@@ -38,7 +38,7 @@ export class Game extends Notifications {
         /** @type {Object.<string|number, object>} */
         this.cardProperties = {};
         /** @type {number} */
-        this.startingChoiceAvailableGhostRock = 0;
+        this.startingChoiceStash = 0;
         /** @type {Promise<void> | null} */
         this._startingHandMutation = null;
         /** @type {Promise<void> | null} */
@@ -505,15 +505,18 @@ export class Game extends Notifications {
             const player = gamedatas.players[playerId];
             const control = Number(player.control ?? 0);
             const influence = Number(player.influence ?? 0);
-            const ghostRock = Number(
-                player.available_ghost_rock ?? player.ghost_rock ?? 0
-            );
+            const stash = Number(player.stash ?? 0);
+            const bankDebt = Number(player.bank_debt ?? 0);
+            const stashTitle = this.stashCounterTitle(bankDebt);
+            const stashClass =
+                'ghostrock-counter' +
+                (bankDebt > 0 ? ' ghostrock-counter-debt' : '');
             panel.insertAdjacentHTML(
                 'beforeend',
                 `<div id="player-board-${playerId}" class="dt-player-board">
                     <div id="control-${playerId}" class="control-counter" title="${_('Control')}" aria-label="${_('Control')}">${control}</div>
                     <div id="influence-${playerId}" class="influence-counter" title="${_('Influence')}" aria-label="${_('Influence')}">${influence}</div>
-                    <div id="ghostrock-${playerId}" class="ghostrock-counter" title="${_('Ghost Rock')}" aria-label="${_('Ghost Rock')}">${ghostRock}</div>
+                    <div id="ghostrock-${playerId}" class="${stashClass}" title="${this.escapeAttr(stashTitle)}" aria-label="${this.escapeAttr(stashTitle)}">${stash}</div>
                     <div id="dealer-chip-${playerId}" class="dealer-chip dealer-chip-hidden" title="${_('Dealer')}" aria-label="${_('Dealer')}"></div>
                 </div>`
             );
@@ -565,20 +568,45 @@ export class Game extends Notifications {
 
     /**
      * @param {number|string} playerId
-     * @param {number} ghostRock
-     * @param {number} [availableGhostRock]
+     * @param {number} stash
+     * @param {number} [bankDebt]
      */
-    updateGhostRock(playerId, ghostRock, availableGhostRock) {
-        const available =
-            availableGhostRock !== undefined ? availableGhostRock : ghostRock;
+    updateStash(playerId, stash, bankDebt) {
+        const value = Number(stash ?? 0);
+        if (this.gamedatas.players[playerId]) {
+            this.gamedatas.players[playerId].stash = value;
+            if (bankDebt !== undefined) {
+                this.gamedatas.players[playerId].bank_debt = Number(bankDebt);
+            }
+        }
+        const debt = Number(
+            bankDebt !== undefined
+                ? bankDebt
+                : this.gamedatas.players[playerId]?.bank_debt ?? 0
+        );
         const el = document.getElementById('ghostrock-' + playerId);
         if (el) {
-            el.textContent = String(available);
+            el.textContent = String(value);
+            el.classList.toggle('ghostrock-counter-debt', debt > 0);
+            const title = this.stashCounterTitle(debt);
+            el.title = title;
+            el.setAttribute('aria-label', title);
         }
-        if (this.gamedatas.players[playerId]) {
-            this.gamedatas.players[playerId].ghost_rock = ghostRock;
-            this.gamedatas.players[playerId].available_ghost_rock = available;
+    }
+
+    /**
+     * @param {number} bankDebt
+     * @returns {string}
+     */
+    stashCounterTitle(bankDebt) {
+        if (!(bankDebt > 0)) {
+            return _('Stash');
         }
+        const template = _('Stash (bank debt: ${debt})');
+        if (typeof dojo !== 'undefined' && dojo.string?.substitute) {
+            return dojo.string.substitute(template, { debt: String(bankDebt) });
+        }
+        return template.replace('${debt}', String(bankDebt));
     }
 
     /**
@@ -695,7 +723,34 @@ export class Game extends Notifications {
     }
 
     /**
-     * Fly production Ghost Rock from the outfit card to Available GR in the panel.
+     * Fly the Town Square ante pot into the Lowball winner's Stash.
+     *
+     * @param {number|string} playerId
+     * @param {number|string} amount
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockFromAnte(playerId, amount) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        const fromEl = document.getElementById('ante-pot');
+        const toEl = document.getElementById('ghostrock-' + playerId);
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        // WHY: pot may be display:none — unhide, stamp amount, and reflow before measure.
+        fromEl.classList.remove('ante-pot-hidden');
+        fromEl.textContent = String(value);
+        void fromEl.offsetWidth;
+        await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        await this.animateGhostRockFlight(fromEl, toEl, value);
+    }
+
+    /**
+     * Fly production Ghost Rock from the outfit card to Stash in the panel.
      *
      * @param {number|string} playerId
      * @param {number|string} amount
@@ -724,7 +779,7 @@ export class Game extends Notifications {
     }
 
     /**
-     * Fly upkeep Ghost Rock from Available GR in the panel onto an in-play Dude.
+     * Fly upkeep Ghost Rock from Stash in the panel onto an in-play Dude.
      *
      * @param {number|string} playerId
      * @param {number|string} amount
@@ -1002,7 +1057,7 @@ export class Game extends Notifications {
      * args._private[playerId].hand depending on merge settings.
      *
      * @param {object} args
-     * @returns {{ hand: object[], availableGhostRock: number|undefined }}
+     * @returns {{ hand: object[], stash: number|undefined }}
      */
     resolveStartingHandArgs(args) {
         const playerId = this.bga.players.getCurrentPlayerId();
@@ -1015,7 +1070,7 @@ export class Game extends Notifications {
         ];
 
         let hand = [];
-        let availableGhostRock;
+        let stash;
         for (const bucket of buckets) {
             if (!bucket || typeof bucket !== 'object') {
                 continue;
@@ -1027,15 +1082,15 @@ export class Game extends Notifications {
                 }
             }
             if (
-                availableGhostRock === undefined &&
-                bucket.availableGhostRock !== undefined &&
-                bucket.availableGhostRock !== null
+                stash === undefined &&
+                bucket.stash !== undefined &&
+                bucket.stash !== null
             ) {
-                availableGhostRock = bucket.availableGhostRock;
+                stash = bucket.stash;
             }
         }
 
-        return { hand, availableGhostRock };
+        return { hand, stash };
     }
 
     /**
@@ -1089,10 +1144,10 @@ export class Game extends Notifications {
         await new Promise((resolve) => requestAnimationFrame(resolve));
 
         const resolved = this.resolveStartingHandArgs(args || {});
-        this.startingChoiceAvailableGhostRock = Number(
-            resolved.availableGhostRock ??
+        this.startingChoiceStash = Number(
+            resolved.stash ??
                 this.gamedatas.players[this.bga.players.getCurrentPlayerId()]
-                    ?.available_ghost_rock ??
+                    ?.stash ??
                 0
         );
 
@@ -1459,11 +1514,11 @@ export class Game extends Notifications {
         }
         const selected = this.startingHand.getSelection() || [];
         const spent = selected.reduce((sum, card) => sum + Number(card.cost || 0), 0);
-        const available = this.startingChoiceAvailableGhostRock;
+        const stash = this.startingChoiceStash;
         this.bga.statusBar.setTitle(
-            _('Choose starting dudes spending (${spent}/${available} Ghost Rock)')
+            _('Choose starting dudes spending (${spent}/${stash} Ghost Rock)')
                 .replace('${spent}', String(spent))
-                .replace('${available}', String(available))
+                .replace('${stash}', String(stash))
         );
     }
 
@@ -1496,12 +1551,13 @@ export class Game extends Notifications {
         this.hideUpkeepDiscardPanel();
         this.setBoardBlurred(true);
 
-        const available = Number(args.availableGhostRock ?? 0);
+        const stash = Number(args.stash ?? 0);
+        const bankDebt = Number(args.bankDebt ?? 0);
         const dudes = Array.isArray(args.dudes) ? args.dudes : [];
         const playerId = Number(args.playerId ?? this.bga.players.getActivePlayerId?.() ?? 0);
         const isActive = this.bga.players.isCurrentPlayerActive();
         this._upkeepDiscardSelected = new Set();
-        this._upkeepDiscardArgs = { availableGhostRock: available, dudes };
+        this._upkeepDiscardArgs = { stash, bankDebt, dudes };
 
         const playerName =
             (playerId && this.bga?.players?.getFormattedPlayerName?.(playerId)) ||
@@ -1606,7 +1662,8 @@ export class Game extends Notifications {
             return;
         }
 
-        const available = Number(args.availableGhostRock ?? 0);
+        const stash = Number(args.stash ?? 0);
+        const bankDebt = Number(args.bankDebt ?? 0);
         let remainingUpkeep = 0;
         (args.dudes || []).forEach((dude) => {
             if (selected?.has(String(dude.id))) {
@@ -1615,9 +1672,14 @@ export class Game extends Notifications {
             remainingUpkeep += Number(dude.modifiedUpkeep ?? dude.upkeep ?? 0);
         });
 
-        const canConfirm = remainingUpkeep <= available;
+        // Unresolved bank debt blocks Dude upkeep (repay runs before this panel).
+        const stashForDudes = bankDebt > 0 ? 0 : stash;
+        const canConfirm = remainingUpkeep <= stashForDudes;
         balanceEl.innerHTML =
-            `<span>${_('Available Ghost Rock')}: <b>${available}</b></span>` +
+            `<span>${_('Stash')}: <b>${stash}</b></span>` +
+            (bankDebt > 0
+                ? `<span>${_('Bank debt')}: <b>${bankDebt}</b></span>`
+                : '') +
             `<span>${_('Remaining upkeep')}: <b>${remainingUpkeep}</b></span>` +
             (canConfirm
                 ? `<span class="dt-upkeep-discard-ok">${_('You can afford the rest')}</span>`

@@ -457,12 +457,24 @@ $machinestates = [
             "chooseNext" => States::UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY,
             "reaction" => States::UPKEEP_PHASE_BEGIN_REACTIONS,
             "pay" => States::UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION,
-            "endOfEvents" => States::UPKEEP_CHECK,
+            "endOfEvents" => States::UPKEEP_REPAY_BANK,
             "endOfGame" => States::END_GAME,
         ],
     ],
 
-    // DT2e: before paying, discard unpaid Dudes when Available GR cannot cover upkeep.
+    // DT2e: repay borrowed ante to the bank before discard / Dude upkeep.
+    States::UPKEEP_REPAY_BANK => [
+        "name" => "upkeepRepayBank",
+        "description" => clienttranslate('Repaying the bank...'),
+        "type" => "game",
+        "action" => "stUpkeepRepayBank",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::UPKEEP_CHECK,
+        ],
+    ],
+
+    // DT2e: before paying, discard unpaid Dudes when Stash cannot cover upkeep.
     States::UPKEEP_CHECK => [
         "name" => "upkeepCheck",
         "description" => clienttranslate('Checking upkeep...'),

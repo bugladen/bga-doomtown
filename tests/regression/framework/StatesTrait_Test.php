@@ -62,7 +62,7 @@ class StatesTrait_Test extends TestCase
             'stSetupTable grants ghost rock, queues TableSetup, transitions' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->stSetupTable();
-                Assert::count(2, $game->notifsOfType('ghostRock'), 'ghost rock notifs');
+                Assert::count(2, $game->notifsOfType('stash'), 'stash notifs');
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventTableSetup::class, $event, 'table setup');
@@ -232,10 +232,8 @@ class StatesTrait_Test extends TestCase
             'stProductionPhase adds outfit ModifiedProduction in Dealer order' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->globals->set(Game::DEALER, 2);
-                $game->players[1]['player_ghost_rock'] = 10;
-                $game->players[1]['player_available_ghost_rock'] = 10;
-                $game->players[2]['player_ghost_rock'] = 7;
-                $game->players[2]['player_available_ghost_rock'] = 7;
+                $game->players[1]['player_stash'] = 10;
+                $game->players[2]['player_stash'] = 7;
                 $game->notify->messages = [];
                 $game->gamestate->transitions = [];
 
@@ -246,10 +244,10 @@ class StatesTrait_Test extends TestCase
 
                 $game->stProductionPhase();
 
-                Assert::same(10 + $prod1, (int) $game->players[1]['player_ghost_rock'], 'alice stash');
-                Assert::same(10 + $prod1, (int) $game->players[1]['player_available_ghost_rock'], 'alice available');
-                Assert::same(7 + $prod2, (int) $game->players[2]['player_ghost_rock'], 'bob stash');
-                Assert::same(7 + $prod2, (int) $game->players[2]['player_available_ghost_rock'], 'bob available');
+                Assert::same(10 + $prod1, (int) $game->players[1]['player_stash'], 'alice stash');
+                Assert::same(10 + $prod1, (int) $game->players[1]['player_stash'], 'alice stash');
+                Assert::same(7 + $prod2, (int) $game->players[2]['player_stash'], 'bob stash');
+                Assert::same(7 + $prod2, (int) $game->players[2]['player_stash'], 'bob stash');
 
                 $notifs = $game->notifsOfType('production');
                 Assert::count(2, $notifs, 'one production notif per player');
@@ -259,9 +257,31 @@ class StatesTrait_Test extends TestCase
                 Assert::same(1, (int) $notifs[1]['args']['player_id'], 'alice second');
                 Assert::same($prod1, (int) $notifs[1]['args']['amount'], 'alice amount');
                 Assert::contains('produces', $notifs[0]['message'], 'log announces production');
-                Assert::contains('Available:', $notifs[0]['message'], 'log announces available GR');
-                Assert::same(7 + $prod2, (int) $notifs[0]['args']['available_ghost_rock'], 'bob available in log');
+                Assert::contains('Stash:', $notifs[0]['message'], 'log announces stash');
+                Assert::true(!str_contains($notifs[0]['message'], 'debt:'), 'no debt note when clear');
+                Assert::same(7 + $prod2, (int) $notifs[0]['args']['stash'], 'bob stash in log');
                 Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stProductionPhase notes bank debt in the log when owing' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->players[1]['player_bank_debt'] = 2;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stProductionPhase();
+
+                $alice = null;
+                foreach ($game->notifsOfType('production') as $notif) {
+                    if ((int) $notif['args']['player_id'] === 1) {
+                        $alice = $notif;
+                        break;
+                    }
+                }
+                Assert::true($alice !== null, 'alice production notif');
+                Assert::same(2, (int) $alice['args']['bank_debt'], 'debt in args');
+                Assert::contains('debt:', $alice['message'], 'debt note in log');
             },
 
             'stProductionPhase uses ModifiedProduction not printed Production' => function () {
@@ -271,7 +291,7 @@ class StatesTrait_Test extends TestCase
                 $outfit = $game->getCardObjectFromDb($outfitId);
                 $outfit->ModifiedProduction = $outfit->Production + 2;
                 $game->updateCardObjectInDb($outfit);
-                $before = (int) $game->players[1]['player_available_ghost_rock'];
+                $before = (int) $game->players[1]['player_stash'];
                 $game->notify->messages = [];
                 $game->gamestate->transitions = [];
 
@@ -281,7 +301,7 @@ class StatesTrait_Test extends TestCase
                 Assert::same($outfit->ModifiedProduction, (int) $alice['args']['amount'], 'modified amount');
                 Assert::same(
                     $before + $outfit->ModifiedProduction,
-                    (int) $game->players[1]['player_available_ghost_rock'],
+                    (int) $game->players[1]['player_stash'],
                     'available increased by modified'
                 );
             },
@@ -325,8 +345,8 @@ class StatesTrait_Test extends TestCase
                 $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
                 $dude->ModifiedUpkeep = 2;
                 $game->updateCardObjectInDb($dude);
-                $game->players[1]['player_available_ghost_rock'] = 5;
-                $game->players[2]['player_available_ghost_rock'] = 5;
+                $game->players[1]['player_stash'] = 5;
+                $game->players[2]['player_stash'] = 5;
                 $game->gamestate->transitions = [];
                 $game->gamestate->activePlayerChanges = [];
 
@@ -343,8 +363,8 @@ class StatesTrait_Test extends TestCase
                 $dude2 = $this->moveFirstDudeFromDeckToHome($game, 2);
                 $dude2->ModifiedUpkeep = 5;
                 $game->updateCardObjectInDb($dude2);
-                $game->players[2]['player_available_ghost_rock'] = 1;
-                $game->players[1]['player_available_ghost_rock'] = 10;
+                $game->players[2]['player_stash'] = 1;
+                $game->players[1]['player_stash'] = 10;
                 $game->gamestate->transitions = [];
                 $game->gamestate->activePlayerChanges = [];
                 $game->notify->messages = [];
@@ -358,7 +378,7 @@ class StatesTrait_Test extends TestCase
                 Assert::count(1, $log, 'must-discard log');
                 Assert::same(2, (int) $log[0]['args']['player_id'], 'bob in log');
                 Assert::contains('must discard', $log[0]['message'], 'log text');
-                Assert::same(1, (int) $log[0]['args']['available_ghost_rock'], 'available in log');
+                Assert::same(1, (int) $log[0]['args']['stash'], 'stash in log');
                 Assert::same(5, (int) $log[0]['args']['upkeep'], 'upkeep in log');
             },
 
@@ -372,8 +392,8 @@ class StatesTrait_Test extends TestCase
                 $dude1 = $this->moveFirstDudeFromDeckToHome($game, 1);
                 $dude1->ModifiedUpkeep = 4;
                 $game->updateCardObjectInDb($dude1);
-                $game->players[2]['player_available_ghost_rock'] = 5;
-                $game->players[1]['player_available_ghost_rock'] = 1;
+                $game->players[2]['player_stash'] = 5;
+                $game->players[1]['player_stash'] = 1;
                 $game->gamestate->transitions = [];
                 $game->gamestate->activePlayerChanges = [];
 
@@ -384,7 +404,7 @@ class StatesTrait_Test extends TestCase
                 Assert::same([1], $game->gamestate->activePlayerChanges, 'alice active');
             },
 
-            'stUpkeepPhase pays ModifiedUpkeep in Dealer order and announces Available GR' => function () {
+            'stUpkeepPhase pays ModifiedUpkeep in Dealer order and announces Stash' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->globals->set(Game::DEALER, 2);
                 $dude2 = $this->moveFirstDudeFromDeckToHome($game, 2);
@@ -394,30 +414,28 @@ class StatesTrait_Test extends TestCase
                 $game->updateCardObjectInDb($dude2);
                 $game->updateCardObjectInDb($dude1);
 
-                $game->players[1]['player_ghost_rock'] = 10;
-                $game->players[1]['player_available_ghost_rock'] = 10;
-                $game->players[2]['player_ghost_rock'] = 7;
-                $game->players[2]['player_available_ghost_rock'] = 7;
+                $game->players[1]['player_stash'] = 10;
+                $game->players[2]['player_stash'] = 7;
                 $game->notify->messages = [];
                 $game->gamestate->transitions = [];
 
                 $game->stUpkeepPhase();
 
-                Assert::same(7 - 2, (int) $game->players[2]['player_ghost_rock'], 'bob stash');
-                Assert::same(7 - 2, (int) $game->players[2]['player_available_ghost_rock'], 'bob available');
-                Assert::same(10 - 1, (int) $game->players[1]['player_ghost_rock'], 'alice stash');
-                Assert::same(10 - 1, (int) $game->players[1]['player_available_ghost_rock'], 'alice available');
+                Assert::same(7 - 2, (int) $game->players[2]['player_stash'], 'bob stash');
+                Assert::same(7 - 2, (int) $game->players[2]['player_stash'], 'bob stash');
+                Assert::same(10 - 1, (int) $game->players[1]['player_stash'], 'alice stash');
+                Assert::same(10 - 1, (int) $game->players[1]['player_stash'], 'alice stash');
 
                 $notifs = $game->notifsOfType('upkeep');
                 Assert::count(2, $notifs, 'one upkeep notif per dude');
                 Assert::same(2, (int) $notifs[0]['args']['player_id'], 'dealer first');
                 Assert::same(2, (int) $notifs[0]['args']['amount'], 'bob amount');
                 Assert::same((int) $dude2->Id, (int) $notifs[0]['args']['card_id'], 'bob dude');
-                Assert::same(5, (int) $notifs[0]['args']['available_ghost_rock'], 'bob available in log');
+                Assert::same(5, (int) $notifs[0]['args']['stash'], 'bob stash in log');
                 Assert::same(1, (int) $notifs[1]['args']['player_id'], 'alice second');
                 Assert::same(1, (int) $notifs[1]['args']['amount'], 'alice amount');
                 Assert::contains('upkeep', $notifs[0]['message'], 'log announces upkeep');
-                Assert::contains('Available:', $notifs[0]['message'], 'log announces available GR');
+                Assert::contains('Stash:', $notifs[0]['message'], 'log announces stash');
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 
@@ -427,7 +445,7 @@ class StatesTrait_Test extends TestCase
                 $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
                 $dude->ModifiedUpkeep = $dude->Upkeep + 3;
                 $game->updateCardObjectInDb($dude);
-                $before = (int) $game->players[1]['player_available_ghost_rock'];
+                $before = (int) $game->players[1]['player_stash'];
                 $game->notify->messages = [];
                 $game->gamestate->transitions = [];
 
@@ -437,7 +455,7 @@ class StatesTrait_Test extends TestCase
                 Assert::same($dude->ModifiedUpkeep, (int) $notif['args']['amount'], 'modified amount');
                 Assert::same(
                     $before - $dude->ModifiedUpkeep,
-                    (int) $game->players[1]['player_available_ghost_rock'],
+                    (int) $game->players[1]['player_stash'],
                     'available decreased by modified'
                 );
             },
@@ -446,8 +464,8 @@ class StatesTrait_Test extends TestCase
                 $game = $this->gameWithBuiltDecks();
                 $game->drawPlayHand(1, 5);
                 $game->drawPlayHand(2, 5);
-                $before1 = (int) $game->players[1]['player_ghost_rock'];
-                $before2 = (int) $game->players[2]['player_ghost_rock'];
+                $before1 = (int) $game->players[1]['player_stash'];
+                $before2 = (int) $game->players[2]['player_stash'];
                 $playHand1 = $game->cards->countCardsInLocation('Hand-1');
                 $deckBefore1 = $game->cards->countCardsInLocation('Deck-1');
                 $game->notify->messages = [];
@@ -456,12 +474,12 @@ class StatesTrait_Test extends TestCase
                 $game->stGamblin();
 
                 Assert::same(2, (int) $game->globals->get(Game::ANTE), 'ante pot');
-                Assert::same($before1 - 1, (int) $game->players[1]['player_ghost_rock'], 'alice GR');
-                Assert::same($before2 - 1, (int) $game->players[2]['player_ghost_rock'], 'bob GR');
+                Assert::same($before1 - 1, (int) $game->players[1]['player_stash'], 'alice GR');
+                Assert::same($before2 - 1, (int) $game->players[2]['player_stash'], 'bob GR');
                 Assert::same(
                     $before1 - 1,
-                    (int) $game->players[1]['player_available_ghost_rock'],
-                    'alice available'
+                    (int) $game->players[1]['player_stash'],
+                    'alice stash'
                 );
                 Assert::same(5, $game->cards->countCardsInLocation('GamblingHand-1'), 'alice Lowball');
                 Assert::same(5, $game->cards->countCardsInLocation('GamblingHand-2'), 'bob Lowball');
@@ -484,20 +502,205 @@ class StatesTrait_Test extends TestCase
 
             'stGamblin allows borrowing when a player has 0 Ghost Rock' => function () {
                 $game = $this->gameWithBuiltDecks();
-                $game->players[1]['player_ghost_rock'] = 0;
-                $game->players[1]['player_available_ghost_rock'] = 0;
+                $game->players[1]['player_stash'] = 0;
+                $game->players[1]['player_bank_debt'] = 0;
                 $game->notify->messages = [];
 
                 $game->stGamblin();
 
-                Assert::same(-1, (int) $game->players[1]['player_ghost_rock'], 'borrowed');
+                Assert::same(0, (int) $game->players[1]['player_stash'], 'stash stays 0');
+                Assert::same(0, (int) $game->players[1]['player_stash'], 'stash stays 0');
+                Assert::same(1, (int) $game->players[1]['player_bank_debt'], 'owes bank 1');
                 Assert::same(2, (int) $game->globals->get(Game::ANTE), 'pot still full');
+                $antes = $game->notifsOfType('ante');
+                $aliceAnte = null;
+                foreach ($antes as $notif) {
+                    if ((int) $notif['args']['player_id'] === 1) {
+                        $aliceAnte = $notif;
+                        break;
+                    }
+                }
+                Assert::true($aliceAnte !== null, 'alice ante notif');
+                Assert::true((bool) $aliceAnte['args']['borrowed'], 'borrowed flag');
+                Assert::same(1, (int) $aliceAnte['args']['bank_debt'], 'debt in notif');
+                Assert::contains('borrows', $aliceAnte['message'], 'borrow log');
+            },
+
+            'stGamblin accumulates bank debt across days' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->players[1]['player_stash'] = 0;
+                $game->players[1]['player_bank_debt'] = 1;
+
+                $game->stGamblin();
+
+                Assert::same(2, (int) $game->players[1]['player_bank_debt'], 'debt accumulates');
+                Assert::same(0, (int) $game->players[1]['player_stash'], 'stash still 0');
+            },
+
+            'stGamblinResolution notes bank debt when Lowball winner still owes' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 2);
+                $game->players[1]['player_stash'] = 0;
+                $game->players[1]['player_bank_debt'] = 0;
+                $game->stGamblin();
+                Assert::same(1, (int) $game->players[1]['player_bank_debt'], 'borrowed ante');
+                $this->forceGamblingHandFaces($game, 1, [
+                    [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                ]);
+                $this->forceGamblingHandFaces($game, 2, [
+                    [10, 'Hearts'], [10, 'Clubs'], [2, 'Spades'], [4, 'Diams'], [6, 'Hearts'],
+                ]);
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinResolution();
+
+                Assert::same(1, (int) $game->globals->get(Game::DEALER), 'alice wins');
+                Assert::same(1, (int) $game->players[1]['player_bank_debt'], 'debt uncleared by pot');
+                $dealer = $game->notifsOfType('dealer')[0];
+                Assert::same(1, (int) $dealer['args']['bank_debt'], 'debt in args');
+                Assert::contains('debt:', $dealer['message'], 'debt note in Lowball win log');
+            },
+
+            'stUpkeepRepayBank announces repayment and updates stash before discard' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->players[1]['player_stash'] = 5;
+                $game->players[1]['player_bank_debt'] = 1;
+                $game->players[2]['player_stash'] = 3;
+                $game->players[2]['player_bank_debt'] = 2;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepRepayBank();
+
+                Assert::same(0, (int) $game->players[1]['player_bank_debt'], 'alice cleared');
+                Assert::same(4, (int) $game->players[1]['player_stash'], 'alice stash');
+                Assert::same(0, (int) $game->players[2]['player_bank_debt'], 'bob cleared');
+                Assert::same(1, (int) $game->players[2]['player_stash'], 'bob stash');
+                $repay = $game->notifsOfType('bankDebtRepay');
+                Assert::count(2, $repay, 'both repay notifs');
+                Assert::same(1, (int) $repay[0]['args']['player_id'], 'dealer first');
+                Assert::same(1, (int) $repay[0]['args']['amount'], 'alice amount');
+                Assert::same(4, (int) $repay[0]['args']['stash'], 'alice stash in notif');
+                Assert::same([''], $game->gamestate->transitions, 'to check');
+            },
+
+            'stUpkeepRepayBank partially repays when stash is short' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->players[1]['player_stash'] = 1;
+                $game->players[1]['player_bank_debt'] = 2;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepRepayBank();
+
+                Assert::same(1, (int) $game->players[1]['player_bank_debt'], 'debt remains');
+                Assert::same(0, (int) $game->players[1]['player_stash'], 'stash emptied');
+                Assert::count(1, $game->notifsOfType('bankDebtRepay'), 'partial repay');
+            },
+
+            'stUpkeepRepayBank skips players with no debt' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->players[1]['player_stash'] = 5;
+                $game->players[1]['player_bank_debt'] = 0;
+                $game->notify->messages = [];
+
+                $game->stUpkeepRepayBank();
+
+                Assert::same(5, (int) $game->players[1]['player_stash'], 'unchanged');
+                Assert::count(0, $game->notifsOfType('bankDebtRepay'), 'no repay');
+            },
+
+            'stUpkeepPhase pays dudes after debt already cleared' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude->ModifiedUpkeep = 2;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 4;
+                $game->players[1]['player_bank_debt'] = 0;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepPhase();
+
+                Assert::same(2, (int) $game->players[1]['player_stash'], 'stash after upkeep');
+                Assert::count(0, $game->notifsOfType('bankDebtRepay'), 'no repay in pay phase');
+                $upkeep = $game->notifsOfType('upkeep');
+                Assert::count(1, $upkeep, 'dude upkeep');
+                Assert::same(2, (int) $upkeep[0]['args']['amount'], 'dude amount');
+            },
+
+            'stUpkeepPhase skips dude upkeep when debt remains' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude->ModifiedUpkeep = 1;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 0;
+                $game->players[1]['player_bank_debt'] = 1;
+                $game->notify->messages = [];
+
+                $game->stUpkeepPhase();
+
+                Assert::same(1, (int) $game->players[1]['player_bank_debt'], 'debt persists');
+                Assert::count(0, $game->notifsOfType('upkeep'), 'dude upkeep blocked');
+            },
+
+            'stUpkeepCheck requires discard after bank repay left insufficient stash' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->globals->set(Game::UPKEEP_CHECK_PLAYER, 0);
+                $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude->ModifiedUpkeep = 2;
+                $game->updateCardObjectInDb($dude);
+                // After repay: stash 1, debt 0 — cannot cover upkeep 2.
+                $game->players[1]['player_stash'] = 1;
+                $game->players[1]['player_bank_debt'] = 0;
+                $game->players[2]['player_stash'] = 10;
+                $game->gamestate->transitions = [];
+                $game->gamestate->activePlayerChanges = [];
+                $game->notify->messages = [];
+
+                $game->stUpkeepCheck();
+
+                Assert::same(['discard'], $game->gamestate->transitions, 'must discard');
+                Assert::same(1, (int) $game->globals->get(Game::UPKEEP_CHECK_PLAYER), 'alice resume');
+                $log = $game->notifsOfType('message')[0];
+                Assert::same(1, (int) $log['args']['stash'], 'stash in log');
+                Assert::same(0, (int) $log['args']['bank_debt'], 'debt already repaid');
+            },
+
+            'stUpkeepCheck forces discard when residual debt blocks dude upkeep' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->globals->set(Game::UPKEEP_CHECK_PLAYER, 0);
+                $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude->ModifiedUpkeep = 1;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 0;
+                $game->players[1]['player_bank_debt'] = 1;
+                $game->players[2]['player_stash'] = 10;
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $game->stUpkeepCheck();
+
+                Assert::same(['discard'], $game->gamestate->transitions, 'must discard');
+                $log = $game->notifsOfType('message')[0];
+                Assert::same(1, (int) $log['args']['bank_debt'], 'residual debt in log');
             },
 
             'stGamblinResolution announces hands and sets Lowball winner as Dealer' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->globals->set(Game::DEALER, 2);
                 $game->stGamblin();
+                $aliceAfterAnte = (int) $game->players[1]['player_stash'];
+                $bobAfterAnte = (int) $game->players[2]['player_stash'];
                 $this->forceGamblingHandFaces($game, 1, [
                     [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
                 ]);
@@ -517,9 +720,29 @@ class StatesTrait_Test extends TestCase
                 Assert::same(PokerHand::RANK_PAIR, $reveals[1]['args']['handRank'], 'bob pair');
                 Assert::same('High Card', $reveals[0]['args']['hand_rank'], 'alice label');
                 Assert::same(1, (int) $game->globals->get(Game::DEALER), 'alice wins Lowball');
+                Assert::same(0, (int) $game->globals->get(Game::ANTE), 'pot cleared');
+                Assert::same(
+                    $aliceAfterAnte + 2,
+                    (int) $game->players[1]['player_stash'],
+                    'alice collects pot'
+                );
+                Assert::same(
+                    $bobAfterAnte,
+                    (int) $game->players[2]['player_stash'],
+                    'bob stash unchanged'
+                );
                 $dealerNotifs = $game->notifsOfType('dealer');
                 Assert::count(1, $dealerNotifs, 'dealer notif');
                 Assert::same(1, $dealerNotifs[0]['args']['player_id'], 'dealer id');
+                Assert::same(2, (int) $dealerNotifs[0]['args']['amount'], 'pot amount');
+                Assert::same(
+                    $aliceAfterAnte + 2,
+                    (int) $dealerNotifs[0]['args']['stash'],
+                    'stash in log'
+                );
+                Assert::contains('collects', $dealerNotifs[0]['message'], 'pot log');
+                Assert::contains('Stash:', $dealerNotifs[0]['message'], 'available log');
+                Assert::true(!str_contains($dealerNotifs[0]['message'], 'debt:'), 'no debt note when clear');
                 Assert::same([1], $game->gamestate->activePlayerChanges, 'active dealer');
                 Assert::count(1, $game->eventRows, 'queued resolution event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
