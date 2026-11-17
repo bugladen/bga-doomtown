@@ -23,4 +23,8 @@ class Events
 
     // Table setup
     public const TableSetup = 'EventTableSetup';
+
+    // Day cycle
+    public const NewDay = 'EventNewDay';
+    public const GamblinPhaseBegin = 'EventGamblinPhaseBegin';
 }

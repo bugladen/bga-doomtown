@@ -314,7 +314,7 @@ trait StatesTrait
     }
 
     /**
-     * NEW_DAY — advance the day, set Phase to Gamblin', refresh Town Square chrome.
+     * NEW_DAY — advance the day, set Phase to Gamblin', queue EventNewDay.
      */
     public function stNewDay(): void
     {
@@ -332,6 +332,16 @@ trait StatesTrait
             ]
         );
 
+        $this->world->queueEvent(EventFactory::createNewDayEvent($day));
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * GAMBLIN_PHASE_BEGIN — queue EventGamblinPhaseBegin before ante / Lowball.
+     */
+    public function stGamblinPhaseBegin(): void
+    {
+        $this->world->queueEvent(EventFactory::createGamblinPhaseBeginEvent());
         $this->gamestate->nextState('');
     }
 

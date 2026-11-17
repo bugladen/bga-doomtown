@@ -21,6 +21,8 @@ namespace Bga\Games\doomtown;
 use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 
@@ -82,6 +84,25 @@ class EventFactory
     {
         $event = self::createEvent(Events::TableSetup);
         if ($event instanceof EventTableSetup) {
+        }
+
+        return $event;
+    }
+
+    public static function createNewDayEvent(int $dayNumber): EventNewDay
+    {
+        $event = self::createEvent(Events::NewDay);
+        if ($event instanceof EventNewDay) {
+            $event->dayNumber = $dayNumber;
+        }
+
+        return $event;
+    }
+
+    public static function createGamblinPhaseBeginEvent(): EventGamblinPhaseBegin
+    {
+        $event = self::createEvent(Events::GamblinPhaseBegin);
+        if ($event instanceof EventGamblinPhaseBegin) {
         }
 
         return $event;

@@ -9,6 +9,8 @@ use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
+use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 
@@ -48,6 +50,20 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(
                     EventTableSetup::class,
                     EventFactory::createTableSetupEvent(),
+                    'type'
+                );
+            },
+
+            'createNewDayEvent' => function () {
+                $event = EventFactory::createNewDayEvent(3);
+                Assert::instanceOf(EventNewDay::class, $event, 'type');
+                Assert::same(3, $event->dayNumber, 'day');
+            },
+
+            'createGamblinPhaseBeginEvent' => function () {
+                Assert::instanceOf(
+                    EventGamblinPhaseBegin::class,
+                    EventFactory::createGamblinPhaseBeginEvent(),
                     'type'
                 );
             },

@@ -8,6 +8,8 @@ use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 
 class StatesTrait_Test extends TestCase
@@ -152,12 +154,13 @@ class StatesTrait_Test extends TestCase
                 );
             },
 
-            'stNewDay increments Day and sets Gamblin phase then notifies' => function () {
+            'stNewDay increments Day, sets Gamblin phase, notifies and queues NewDay' => function () {
                 $game = new StatesTraitGame();
                 $game->globals->set(Game::DAY, 0);
                 $game->globals->set(Game::PHASE, Game::PHASE_SELECTING_STARTING_GANG);
                 $game->notify->messages = [];
                 $game->gamestate->transitions = [];
+                $game->eventRows = [];
 
                 $game->stNewDay();
 
@@ -167,6 +170,23 @@ class StatesTrait_Test extends TestCase
                 Assert::count(1, $notifs, 'newDay notif');
                 Assert::same(1, $notifs[0]['args']['day'], 'notif day');
                 Assert::same("Gamblin'", $notifs[0]['args']['phase'], 'notif phase');
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventNewDay::class, $event, 'new day event');
+                Assert::same(1, $event->dayNumber, 'event day number');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stGamblinPhaseBegin queues EventGamblinPhaseBegin' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinPhaseBegin();
+
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventGamblinPhaseBegin::class, $event, 'gamblin begin');
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 

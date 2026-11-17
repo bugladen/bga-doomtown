@@ -505,19 +505,19 @@
     min-height: 180px;
 }
 
-/* Desktop floating hand — cards only, no panel chrome (7s5s pattern) */
+/* Desktop floating hand — cards only, no panel chrome (7s5s: bottom 50px) */
 .starting-hand-wrapper {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 48px;
+    bottom: 50px;
     z-index: 200;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
     pointer-events: none;
-    padding: 0 12px 8px;
+    padding: 0 12px;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -527,7 +527,8 @@
 .starting-hand-container {
     pointer-events: auto;
     max-width: 96vw;
-    padding: 0;
+    /* Match 7s5s ._7sfs-floating-hand-container */
+    padding: 5px 10px 10px;
 }
 
 .gambling-hand-row {

@@ -31,6 +31,12 @@ class States
     const DRAW_PLAY_HANDS = 11;
     /** Start of a day: set Day / Phase for Gamblin'. */
     const NEW_DAY = 12;
+    /** Drain World event queue from NEW_DAY (per-day card resets, etc.). */
+    const NEW_DAY_EVENTS = 14;
+    /** Gamblin' phase begin: queue EventGamblinPhaseBegin. */
+    const GAMBLIN_PHASE_BEGIN = 15;
+    /** Drain World event queue from Gamblin' phase begin. */
+    const GAMBLIN_EVENTS = 16;
     /** Gamblin' / Lowball: ante, draw hands, then players confirm. */
     const GAMBLIN = 13;
 

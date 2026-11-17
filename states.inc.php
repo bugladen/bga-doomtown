@@ -184,7 +184,7 @@ $machinestates = [
         ],
     ],
 
-    // Start of Day: increment Day, Phase Gamblin'.
+    // Start of Day: increment Day, Phase Gamblin', queue EventNewDay.
     States::NEW_DAY => [
         "name" => "newDay",
         "description" => clienttranslate('A new day dawns...'),
@@ -192,7 +192,43 @@ $machinestates = [
         "action" => "stNewDay",
         "updateGameProgression" => true,
         "transitions" => [
-            "" => States::GAMBLIN,
+            "" => States::NEW_DAY_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from new day (per-day card resets, etc.).
+    States::NEW_DAY_EVENTS => [
+        "name" => "newDayEvents",
+        "description" => clienttranslate('Resolving new day events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "endOfEvents" => States::GAMBLIN_PHASE_BEGIN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Start of Gamblin': queue EventGamblinPhaseBegin before ante / Lowball.
+    States::GAMBLIN_PHASE_BEGIN => [
+        "name" => "gamblinPhaseBegin",
+        "description" => clienttranslate("Beginning Gamblin'..."),
+        "type" => "game",
+        "action" => "stGamblinPhaseBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::GAMBLIN_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Gamblin' phase begin.
+    States::GAMBLIN_EVENTS => [
+        "name" => "gamblinEvents",
+        "description" => clienttranslate("Resolving Gamblin' events..."),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "endOfEvents" => States::GAMBLIN,
+            "endOfGame" => States::END_GAME,
         ],
     ],
 
