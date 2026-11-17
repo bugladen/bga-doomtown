@@ -372,6 +372,14 @@ class StatesTrait_Test extends TestCase
                     'event ranks'
                 );
                 Assert::same([''], $game->gamestate->transitions, 'next to resolution events');
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-1'), 'alice Lowball discarded');
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-2'), 'bob Lowball discarded');
+                Assert::same(5, $game->cards->countCardsInLocation('Discard-1'), 'alice discard pile');
+                Assert::same(5, $game->cards->countCardsInLocation('Discard-2'), 'bob discard pile');
+                $discardNotifs = $game->notifsOfType('gamblingHandsDiscarded');
+                Assert::count(1, $discardNotifs, 'discard notif');
+                Assert::same(5, count($discardNotifs[0]['args']['discards'][1]), 'alice discard props');
+                Assert::same(5, count($discardNotifs[0]['args']['discards'][2]), 'bob discard props');
             },
 
             'stGamblinResolution uses Tied Hand Ranks when ranks match' => function () {
@@ -394,6 +402,8 @@ class StatesTrait_Test extends TestCase
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventGamblinResolution::class, $event, 'resolution event');
                 Assert::same(2, $event->dealerId, 'event dealer');
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-1'), 'alice Lowball discarded');
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-2'), 'bob Lowball discarded');
             },
         ];
     }

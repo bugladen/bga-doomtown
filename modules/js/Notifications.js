@@ -43,6 +43,7 @@ export class Notifications extends Utilities {
             ['gamblingHand', 500],
             ['lowballHandReveal', 800],
             ['lowballTie', 500],
+            ['gamblingHandsDiscarded', 500],
             ['playerDeckCount', 1],
             ['playerDiscardShuffled', 500],
         ];
@@ -283,6 +284,26 @@ export class Notifications extends Utilities {
     notif_lowballTie(notif) {
         debug('notif_lowballTie');
         debug(notif);
+    }
+
+    /**
+     * Lowball resolved — draw hands move to discard piles; clear the gambling row.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_gamblingHandsDiscarded(notif) {
+        debug('notif_gamblingHandsDiscarded');
+        debug(notif);
+
+        const discards = notif.args?.discards || {};
+        Object.keys(discards).forEach((playerId) => {
+            this.updateDiscardCountDisplay(playerId, discards[playerId] || []);
+        });
+        if (typeof this.hideGamblingHand === 'function') {
+            void this.hideGamblingHand();
+        } else {
+            this.gamedatas.gamblingHand = [];
+        }
     }
 
     /**

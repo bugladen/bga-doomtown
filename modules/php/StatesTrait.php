@@ -608,7 +608,8 @@ trait StatesTrait
     }
 
     /**
-     * Set Dealer, queue EventGamblinResolution for card Reacts, then drain via events state.
+     * Set Dealer, discard Lowball hands, queue EventGamblinResolution for card Reacts,
+     * then drain via events state.
      *
      * @param array<int, array<string, mixed>> $players
      * @param array<int, PokerHand> $evaluated
@@ -621,6 +622,21 @@ trait StatesTrait
         foreach ($evaluated as $playerId => $hand) {
             $handRanks[(int) $playerId] = $hand->handRank;
         }
+
+        // WHY: DT2e — once Lowball is decided, everyone discards their draw hands.
+        $discards = [];
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $this->discardGamblingHand($playerId);
+            $discards[$playerId] = $this->getCardPropertiesInPlayerDiscard($playerId);
+        }
+        $this->notifyAllPlayers(
+            'gamblingHandsDiscarded',
+            clienttranslate('Everyone discards their Lowball hands'),
+            [
+                'discards' => $discards,
+            ]
+        );
 
         $this->world->queueEvent(
             EventFactory::createGamblinResolutionEvent($dealerId, $handRanks)

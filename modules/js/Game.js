@@ -766,6 +766,10 @@ export class Game extends Notifications {
             case 'gamblin':
                 this.setBoardBlurred(false);
                 break;
+            case 'gamblinResolution':
+                // Server discards Lowball hands as the state finishes; clear the row if the notif raced.
+                void this.hideGamblingHand();
+                break;
         }
     }
 
@@ -1273,6 +1277,51 @@ export class Game extends Notifications {
 
     onConfirmGamblin() {
         this.bga.actions.performAction('actConfirmGamblin', {});
+    }
+
+    /**
+     * Clear the Lowball row after hands are discarded (DT2e end of Gambling).
+     *
+     * @returns {Promise<void>}
+     */
+    hideGamblingHand() {
+        this.gamedatas.gamblingHand = [];
+        return this.queueGamblingHandMutation(async () => {
+            const oldStock = this.gamblingHand;
+            if (oldStock) {
+                const current = oldStock.getCards() || [];
+                if (current.length) {
+                    await oldStock.removeCards(current);
+                }
+                this.gamblingHand = null;
+                if (typeof this.cardsManager.removeStock === 'function') {
+                    this.cardsManager.removeStock(oldStock);
+                }
+            }
+            const handEl = document.getElementById('gambling-hand');
+            if (handEl) {
+                handEl.innerHTML = '';
+            }
+            const row = document.getElementById('gambling-hand-row');
+            if (row) {
+                row.style.display = 'none';
+            }
+
+            // Placeholder was opened only for Lowball when the play hand was empty.
+            const playCards = this.asCardList(this.gamedatas?.hand);
+            const stockCards = this.startingHand?.getCards?.() || [];
+            if (playCards.length === 0 && stockCards.length === 0) {
+                const placeholder = document.getElementById('starting-hand-placeholder');
+                if (placeholder) {
+                    placeholder.style.display = 'none';
+                    placeholder.classList.remove('starting-hand-placeholder-floating');
+                }
+                const wrapper = document.getElementById('starting-hand-wrapper');
+                if (wrapper) {
+                    wrapper.classList.add('starting-hand-not-floating');
+                }
+            }
+        });
     }
 
     /**
