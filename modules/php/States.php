@@ -82,5 +82,24 @@ class States
     /** Production: collect Ghost Rock from controlled deeds / outfits. */
     const PRODUCTION_PHASE = 150;
 
+    /** Production phase end: queue EventProductionPhaseEnd. */
+    const PRODUCTION_PHASE_END = 160;
+    /** Drain World event queue from Production phase end. */
+    const PRODUCTION_PHASE_END_EVENTS = 1600;
+    const PRODUCTION_PHASE_END_REACTIONS = 1601;
+    const PRODUCTION_PHASE_END_PAY_FOR_REACTION = 1602;
+    const PRODUCTION_PHASE_END_CHOOSE_NEXT_ABILITY = 1603;
+
+    /** Upkeep phase begin: queue EventUpkeepPhaseBegin. */
+    const UPKEEP_PHASE_BEGIN = 170;
+    /** Drain World event queue from Upkeep phase begin. */
+    const UPKEEP_PHASE_BEGIN_EVENTS = 1700;
+    const UPKEEP_PHASE_BEGIN_REACTIONS = 1701;
+    const UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION = 1702;
+    const UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY = 1703;
+
+    /** Upkeep: pay ModifiedUpkeep for each in-play Dude. */
+    const UPKEEP_PHASE = 180;
+
     const END_GAME = 99;
 }

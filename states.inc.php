@@ -404,7 +404,73 @@ $machinestates = [
         "action" => "stProductionPhase",
         "updateGameProgression" => true,
         "transitions" => [
-            // Placeholder until Upkeep lands.
+            "" => States::PRODUCTION_PHASE_END,
+        ],
+    ],
+
+    // End of Production: queue EventProductionPhaseEnd before Upkeep.
+    States::PRODUCTION_PHASE_END => [
+        "name" => "productionPhaseEnd",
+        "description" => clienttranslate('Ending Production...'),
+        "type" => "game",
+        "action" => "stProductionPhaseEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::PRODUCTION_PHASE_END_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Production phase end.
+    States::PRODUCTION_PHASE_END_EVENTS => [
+        "name" => "productionPhaseEndEvents",
+        "description" => clienttranslate('Resolving Production end events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::PRODUCTION_PHASE_END_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::PRODUCTION_PHASE_END_REACTIONS,
+            "pay" => States::PRODUCTION_PHASE_END_PAY_FOR_REACTION,
+            "endOfEvents" => States::UPKEEP_PHASE_BEGIN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Start of Upkeep: queue EventUpkeepPhaseBegin before paying Dude upkeep.
+    States::UPKEEP_PHASE_BEGIN => [
+        "name" => "upkeepPhaseBegin",
+        "description" => clienttranslate('Beginning Upkeep...'),
+        "type" => "game",
+        "action" => "stUpkeepPhaseBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::UPKEEP_PHASE_BEGIN_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Upkeep phase begin.
+    States::UPKEEP_PHASE_BEGIN_EVENTS => [
+        "name" => "upkeepPhaseBeginEvents",
+        "description" => clienttranslate('Resolving Upkeep events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::UPKEEP_PHASE_BEGIN_REACTIONS,
+            "pay" => States::UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION,
+            "endOfEvents" => States::UPKEEP_PHASE,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // DT2e Upkeep: pay ModifiedUpkeep for each in-play Dude.
+    States::UPKEEP_PHASE => [
+        "name" => "upkeepPhase",
+        "description" => clienttranslate('Paying upkeep...'),
+        "type" => "game",
+        "action" => "stUpkeepPhase",
+        "updateGameProgression" => true,
+        "transitions" => [
+            // Placeholder until High Noon lands.
             "" => States::END_GAME,
         ],
     ],
@@ -456,4 +522,16 @@ $machinestates += $doomtownReactionSuite(
     States::PRODUCTION_PHASE_BEGIN_REACTIONS,
     States::PRODUCTION_PHASE_BEGIN_PAY_FOR_REACTION,
     States::PRODUCTION_PHASE_BEGIN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::PRODUCTION_PHASE_END_EVENTS,
+    States::PRODUCTION_PHASE_END_REACTIONS,
+    States::PRODUCTION_PHASE_END_PAY_FOR_REACTION,
+    States::PRODUCTION_PHASE_END_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::UPKEEP_PHASE_BEGIN_EVENTS,
+    States::UPKEEP_PHASE_BEGIN_REACTIONS,
+    States::UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION,
+    States::UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY
 );

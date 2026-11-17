@@ -723,6 +723,32 @@ export class Game extends Notifications {
         await this.animateGhostRockFlight(fromEl, toEl, value);
     }
 
+    /**
+     * Fly upkeep Ghost Rock from Available GR in the panel onto an in-play Dude.
+     *
+     * @param {number|string} playerId
+     * @param {number|string} amount
+     * @param {number|string} cardId
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockToDude(playerId, amount, cardId) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        const fromEl = document.getElementById('ghostrock-' + playerId);
+        const toEl =
+            cardId !== undefined && cardId !== null
+                ? document.getElementById('card-' + cardId)
+                : null;
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        await this.animateGhostRockFlight(fromEl, toEl, value);
+    }
+
     ///////////////////////////////////////////////////
     //// Game & client states
 

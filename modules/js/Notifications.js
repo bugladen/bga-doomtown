@@ -35,6 +35,7 @@ export class Notifications extends Utilities {
             ['phaseChange', 500],
             ['ante', 600],
             ['production', 700],
+            ['upkeep', 700],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -218,6 +219,30 @@ export class Notifications extends Utilities {
                 args.player_id,
                 args.amount,
                 args.outfit_id
+            );
+        }
+        this.updateGhostRock(
+            args.player_id,
+            args.ghost_rock,
+            args.available_ghost_rock
+        );
+    }
+
+    /**
+     * Dude upkeep: fly Ghost Rock from Available GR onto the Dude.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_upkeep(notif) {
+        debug('notif_upkeep');
+        debug(notif);
+
+        const args = notif.args;
+        if (typeof this.animateGhostRockToDude === 'function') {
+            await this.animateGhostRockToDude(
+                args.player_id,
+                args.amount,
+                args.card_id
             );
         }
         this.updateGhostRock(

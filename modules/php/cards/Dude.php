@@ -21,8 +21,11 @@ use Bga\Games\doomtown\Game;
 abstract class Dude extends Card
 {
     public int $Bullets = 0;
+    public int $ModifiedBullets = 0;
     public int $Influence = 0;
+    public int $ModifiedInfluence = 0;
     public int $Upkeep = 0;
+    public int $ModifiedUpkeep = 0;
 
     /** "Stud" or "Draw". */
     public string $Shooter = '';
@@ -33,6 +36,14 @@ abstract class Dude extends Card
 
         $this->Type = clienttranslate('Dude');
         $this->TypeCode = 'dude';
+    }
+
+    public function resetCard(): void
+    {
+        parent::resetCard();
+        $this->ModifiedBullets = $this->Bullets;
+        $this->ModifiedInfluence = $this->Influence;
+        $this->ModifiedUpkeep = $this->Upkeep;
     }
 
     /**
@@ -49,8 +60,11 @@ abstract class Dude extends Card
     {
         $properties = parent::getPropertyArray($game);
         $properties['bullets'] = $this->Bullets;
+        $properties['modifiedBullets'] = $this->ModifiedBullets;
         $properties['influence'] = $this->Influence;
+        $properties['modifiedInfluence'] = $this->ModifiedInfluence;
         $properties['upkeep'] = $this->Upkeep;
+        $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;
 
         return $properties;

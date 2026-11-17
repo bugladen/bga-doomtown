@@ -26,8 +26,10 @@ use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
+use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
+use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 
 class EventFactory
 {
@@ -138,6 +140,24 @@ class EventFactory
     {
         $event = self::createEvent(Events::ProductionPhaseBegin);
         if ($event instanceof EventProductionPhaseBegin) {
+        }
+
+        return $event;
+    }
+
+    public static function createProductionPhaseEndEvent(): EventProductionPhaseEnd
+    {
+        $event = self::createEvent(Events::ProductionPhaseEnd);
+        if ($event instanceof EventProductionPhaseEnd) {
+        }
+
+        return $event;
+    }
+
+    public static function createUpkeepPhaseBeginEvent(): EventUpkeepPhaseBegin
+    {
+        $event = self::createEvent(Events::UpkeepPhaseBegin);
+        if ($event instanceof EventUpkeepPhaseBegin) {
         }
 
         return $event;

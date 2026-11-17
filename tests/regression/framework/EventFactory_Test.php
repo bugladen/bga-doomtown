@@ -14,8 +14,10 @@ use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
+use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
+use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 
 class EventFactory_Test extends TestCase
 {
@@ -90,6 +92,22 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(
                     EventProductionPhaseBegin::class,
                     EventFactory::createProductionPhaseBeginEvent(),
+                    'type'
+                );
+            },
+
+            'createProductionPhaseEndEvent' => function () {
+                Assert::instanceOf(
+                    EventProductionPhaseEnd::class,
+                    EventFactory::createProductionPhaseEndEvent(),
+                    'type'
+                );
+            },
+
+            'createUpkeepPhaseBeginEvent' => function () {
+                Assert::instanceOf(
+                    EventUpkeepPhaseBegin::class,
+                    EventFactory::createUpkeepPhaseBeginEvent(),
                     'type'
                 );
             },

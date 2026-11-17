@@ -424,6 +424,108 @@ trait StatesTrait
     }
 
     /**
+     * PRODUCTION_PHASE_END — queue EventProductionPhaseEnd after collecting Ghost Rock.
+     */
+    public function stProductionPhaseEnd(): void
+    {
+        $this->world->queueEvent(EventFactory::createProductionPhaseEndEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * UPKEEP_PHASE_BEGIN — set Phase, queue EventUpkeepPhaseBegin.
+     */
+    public function stUpkeepPhaseBegin(): void
+    {
+        $this->globals->set(Game::PHASE, Game::PHASE_UPKEEP);
+
+        $this->notifyAllPlayers(
+            'phaseChange',
+            clienttranslate('It is ${phase}'),
+            [
+                'i18n' => ['phase'],
+                'phase' => clienttranslate('Upkeep'),
+            ]
+        );
+
+        $this->world->queueEvent(EventFactory::createUpkeepPhaseBeginEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * UPKEEP_PHASE — pay ModifiedUpkeep for each in-play Dude (Dealer order).
+     * Decrements Available Ghost Rock; client flies GR from the panel to each Dude.
+     */
+    public function stUpkeepPhase(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+
+        foreach ($this->getPlayersInDealerOrder() as $playerId) {
+            $playerId = (int) $playerId;
+            foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+                $amount = $dude->ModifiedUpkeep;
+                $row = $this->getObjectFromDB(
+                    "SELECT player_ghost_rock, player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+                );
+                $ghostRock = (int) ($row['player_ghost_rock'] ?? 0) - $amount;
+                $available = (int) ($row['player_available_ghost_rock'] ?? 0) - $amount;
+                $this->DbQuery(
+                    "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
+                    "player_available_ghost_rock = {$available} WHERE player_id = {$playerId}"
+                );
+
+                $this->notifyAllPlayers(
+                    'upkeep',
+                    clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (Available: ${available_ghost_rock})'),
+                    [
+                        'i18n' => ['card_name'],
+                        'player_id' => $playerId,
+                        'player_name' => $players[$playerId]['player_name'],
+                        'amount' => $amount,
+                        'card_id' => $dude->Id,
+                        'card_name' => $dude->Title,
+                        'ghost_rock' => $ghostRock,
+                        'available_ghost_rock' => $available,
+                    ]
+                );
+            }
+        }
+
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * In-play Dudes controlled by a player (home, streets, town square).
+     *
+     * @return list<Dude>
+     */
+    private function getInPlayDudesForPlayer(int $playerId): array
+    {
+        $locations = [
+            $this->getPlayerHomeName($playerId),
+            $this->getPlayerStreetLeftName($playerId),
+            $this->getPlayerStreetRightName($playerId),
+            Game::LOCATION_TOWN_SQUARE,
+        ];
+
+        $dudes = [];
+        foreach ($locations as $location) {
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if (!$card instanceof Dude) {
+                    continue;
+                }
+                if ((int) $card->ControllerId !== $playerId) {
+                    continue;
+                }
+                $dudes[] = $card;
+            }
+        }
+
+        return $dudes;
+    }
+
+    /**
      * Player ids starting with the Dealer, then clockwise (player_no order).
      *
      * @return list<int>

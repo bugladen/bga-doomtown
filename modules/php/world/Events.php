@@ -30,4 +30,6 @@ class Events
     public const GamblinResolution = 'EventGamblinResolution';
     public const GamblinPhaseEnd = 'EventGamblinPhaseEnd';
     public const ProductionPhaseBegin = 'EventProductionPhaseBegin';
+    public const ProductionPhaseEnd = 'EventProductionPhaseEnd';
+    public const UpkeepPhaseBegin = 'EventUpkeepPhaseBegin';
 }

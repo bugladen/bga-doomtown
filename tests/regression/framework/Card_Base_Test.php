@@ -45,12 +45,36 @@ class Card_Base_Test extends TestCase
                 Assert::true(isset($props['wealth'], $props['production']), 'props');
             },
 
+            'Dude resetCard syncs modified bullets influence upkeep' => function () {
+                $dude = new _24095();
+                Assert::instanceOf(Dude::class, $dude, 'type');
+                Assert::same($dude->Bullets, $dude->ModifiedBullets, 'bullets after construct');
+                Assert::same($dude->Influence, $dude->ModifiedInfluence, 'influence after construct');
+                Assert::same($dude->Upkeep, $dude->ModifiedUpkeep, 'upkeep after construct');
+                $dude->ModifiedBullets = 99;
+                $dude->ModifiedInfluence = 99;
+                $dude->ModifiedUpkeep = 99;
+                $dude->resetCard();
+                Assert::same($dude->Bullets, $dude->ModifiedBullets, 'bullets reset');
+                Assert::same($dude->Influence, $dude->ModifiedInfluence, 'influence reset');
+                Assert::same($dude->Upkeep, $dude->ModifiedUpkeep, 'upkeep reset');
+            },
+
             'Dude getPropertyArray exposes bullets influence upkeep shooter' => function () {
                 $dude = new _24095();
                 $props = $dude->getPropertyArray(new Game());
                 Assert::same('dude', $props['type'], 'type');
                 Assert::true(
-                    isset($props['bullets'], $props['influence'], $props['upkeep'], $props['shooter'], $props['cost']),
+                    isset(
+                        $props['bullets'],
+                        $props['modifiedBullets'],
+                        $props['influence'],
+                        $props['modifiedInfluence'],
+                        $props['upkeep'],
+                        $props['modifiedUpkeep'],
+                        $props['shooter'],
+                        $props['cost']
+                    ),
                     'dude props'
                 );
             },

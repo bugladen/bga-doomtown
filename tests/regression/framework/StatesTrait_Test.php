@@ -13,8 +13,11 @@ use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
+use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
+use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
+use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 
 class StatesTrait_Test extends TestCase
 {
@@ -283,6 +286,96 @@ class StatesTrait_Test extends TestCase
                 );
             },
 
+            'stProductionPhaseEnd queues EventProductionPhaseEnd' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stProductionPhaseEnd();
+
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventProductionPhaseEnd::class, $event, 'production end');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stUpkeepPhaseBegin sets phase and queues EventUpkeepPhaseBegin' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+                $game->globals->set(Game::PHASE, Game::PHASE_PRODUCTION);
+
+                $game->stUpkeepPhaseBegin();
+
+                Assert::same(Game::PHASE_UPKEEP, $game->globals->get(Game::PHASE), 'phase');
+                $notifs = $game->notifsOfType('phaseChange');
+                Assert::count(1, $notifs, 'phaseChange notif');
+                Assert::same('Upkeep', $notifs[0]['args']['phase'], 'notif phase');
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventUpkeepPhaseBegin::class, $event, 'upkeep begin');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stUpkeepPhase pays ModifiedUpkeep in Dealer order and announces Available GR' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 2);
+                $dude2 = $this->moveFirstDudeFromDeckToHome($game, 2);
+                $dude1 = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude2->ModifiedUpkeep = 2;
+                $dude1->ModifiedUpkeep = 1;
+                $game->updateCardObjectInDb($dude2);
+                $game->updateCardObjectInDb($dude1);
+
+                $game->players[1]['player_ghost_rock'] = 10;
+                $game->players[1]['player_available_ghost_rock'] = 10;
+                $game->players[2]['player_ghost_rock'] = 7;
+                $game->players[2]['player_available_ghost_rock'] = 7;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepPhase();
+
+                Assert::same(7 - 2, (int) $game->players[2]['player_ghost_rock'], 'bob stash');
+                Assert::same(7 - 2, (int) $game->players[2]['player_available_ghost_rock'], 'bob available');
+                Assert::same(10 - 1, (int) $game->players[1]['player_ghost_rock'], 'alice stash');
+                Assert::same(10 - 1, (int) $game->players[1]['player_available_ghost_rock'], 'alice available');
+
+                $notifs = $game->notifsOfType('upkeep');
+                Assert::count(2, $notifs, 'one upkeep notif per dude');
+                Assert::same(2, (int) $notifs[0]['args']['player_id'], 'dealer first');
+                Assert::same(2, (int) $notifs[0]['args']['amount'], 'bob amount');
+                Assert::same((int) $dude2->Id, (int) $notifs[0]['args']['card_id'], 'bob dude');
+                Assert::same(5, (int) $notifs[0]['args']['available_ghost_rock'], 'bob available in log');
+                Assert::same(1, (int) $notifs[1]['args']['player_id'], 'alice second');
+                Assert::same(1, (int) $notifs[1]['args']['amount'], 'alice amount');
+                Assert::contains('upkeep', $notifs[0]['message'], 'log announces upkeep');
+                Assert::contains('Available:', $notifs[0]['message'], 'log announces available GR');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stUpkeepPhase uses ModifiedUpkeep not printed Upkeep' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude->ModifiedUpkeep = $dude->Upkeep + 3;
+                $game->updateCardObjectInDb($dude);
+                $before = (int) $game->players[1]['player_available_ghost_rock'];
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepPhase();
+
+                $notif = $game->notifsOfType('upkeep')[0];
+                Assert::same($dude->ModifiedUpkeep, (int) $notif['args']['amount'], 'modified amount');
+                Assert::same(
+                    $before - $dude->ModifiedUpkeep,
+                    (int) $game->players[1]['player_available_ghost_rock'],
+                    'available decreased by modified'
+                );
+            },
+
             'stGamblin antes 1 GR each, stores ANTE, draws gambling hands' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->drawPlayHand(1, 5);
@@ -424,5 +517,20 @@ class StatesTrait_Test extends TestCase
             $card->Value = $faces[$i][1] . $faces[$i][0];
             $game->updateCardObjectInDb($card);
         }
+    }
+
+    private function moveFirstDudeFromDeckToHome(StatesTraitGame $game, int $playerId): Dude
+    {
+        foreach ($game->cards->getCardsInLocation('Deck-' . $playerId) as $row) {
+            $card = $game->getCardObjectFromDb((int) $row['id']);
+            if (!$card instanceof Dude) {
+                continue;
+            }
+            $game->moveCard($card->Id, 'Home-' . $playerId, $playerId, $card);
+            return $card;
+        }
+
+        Assert::true(false, "player {$playerId} has a dude in deck");
+        throw new \RuntimeException('unreachable');
     }
 }
