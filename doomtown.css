@@ -859,6 +859,35 @@
     max-width: 96vw;
     /* Match 7s5s ._7sfs-floating-hand-container */
     padding: 5px 10px 10px;
+    transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+/* Gamblin': play hand is backdrop — Lowball row above stays interactive. */
+#starting-hand-container.play-hand-blurred,
+.starting-hand-container.play-hand-blurred {
+    filter: blur(3px);
+    opacity: 0.72;
+    pointer-events: none;
+}
+
+#starting-hand-container.play-hand-blurred .bga-cards_card,
+.starting-hand-container.play-hand-blurred .bga-cards_card {
+    pointer-events: none !important;
+}
+
+#starting-hand-container.play-hand-blurred .card-stock.hand-stock > .bga-cards_card:hover,
+.starting-hand-container.play-hand-blurred .card-stock.hand-stock > .bga-cards_card:hover {
+    transform: translateY(var(--bga-cards_hand-stock-card-y, 0px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg)) !important;
+    z-index: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .starting-hand-container,
+    #starting-hand-container.play-hand-blurred,
+    .starting-hand-container.play-hand-blurred {
+        transition: none;
+    }
 }
 
 .gambling-hand-row {
@@ -866,7 +895,10 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    margin: 0 0 36px;
+    /* Sit Lowball over the blurred play hand (was 36px clear gap). */
+    margin: 0 0 -152px;
+    position: relative;
+    z-index: 3;
     pointer-events: auto;
     /* Shrink-wrap like the play hand — width:100% stretched HandStock into a tent. */
     width: max-content;
@@ -1057,7 +1089,10 @@
         gap: 4px;
         width: 100% !important;
         max-width: 100% !important;
-        margin: 0 !important;
+        /* Overlap the blurred play panel below (wrapper gap is 12px). */
+        margin: 0 0 -140px !important;
+        position: relative;
+        z-index: 3;
         /* Same horizontal inset model as .starting-hand-container (0 here, 10px on the hand). */
         padding: 8px 0 22px;
         border: 2px solid rgba(92, 61, 34, 0.35);

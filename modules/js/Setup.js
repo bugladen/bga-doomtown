@@ -92,6 +92,8 @@ export class Setup extends Notifications {
         }
         const gamblingHand = this.asCardList(gamedatas.gamblingHand);
         if (gamblingHand.length > 0) {
+            // Mid-Gamblin' refresh: keep play hand dimmed while Lowball is up.
+            this.setPlayHandBlurred(true);
             void this.showGamblingHand(gamblingHand);
         }
     }
@@ -558,6 +560,23 @@ export class Setup extends Notifications {
     }
 
     /**
+     * Soft-blur + disable the play hand during Gamblin' so Lowball is the focus.
+     * Gambling row stays sharp (sibling of #starting-hand-container).
+     *
+     * @param {boolean} blurred
+     */
+    setPlayHandBlurred(blurred) {
+        const container = document.getElementById('starting-hand-container');
+        if (!container) {
+            return;
+        }
+        container.classList.toggle('play-hand-blurred', !!blurred);
+        if (blurred && this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+        }
+    }
+
+    /**
      * @param {object} args
      */
     renderDeckButtons(args) {
@@ -768,12 +787,15 @@ export class Setup extends Notifications {
      * @returns {Promise<void>}
      */
     async showGamblinHands(args) {
+        this.setPlayHandBlurred(true);
         const playHand = this.asCardList(args?.hand ?? this.gamedatas?.hand);
         const gamblingHand = this.asCardList(
             args?.gamblingHand ?? this.gamedatas?.gamblingHand
         );
         if (playHand.length > 0) {
             await this.showPlayHand(playHand);
+            // showPlayHand may remount selection; keep Lowball-only interaction.
+            this.setPlayHandBlurred(true);
         } else {
             // Still open the hand chrome so the gambling row has a place to sit.
             const placeholder = document.getElementById('starting-hand-placeholder');
@@ -948,6 +970,7 @@ export class Setup extends Notifications {
      */
     hideGamblingHand() {
         this.gamedatas.gamblingHand = [];
+        this.setPlayHandBlurred(false);
         return this.queueGamblingHandMutation(async () => {
             const oldStock = this.gamblingHand;
             if (oldStock) {

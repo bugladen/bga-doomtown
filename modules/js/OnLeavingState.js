@@ -34,6 +34,7 @@ export class OnLeavingState extends OnEnteringState {
                 break;
             case 'gamblin':
                 this.setBoardBlurred(false);
+                this.setPlayHandBlurred(false);
                 break;
             case 'gamblinResolution':
                 // Server discards Lowball hands as the state finishes; clear the row if the notif raced.

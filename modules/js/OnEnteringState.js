@@ -40,6 +40,7 @@ export class OnEnteringState extends Setup {
                 break;
             case 'gamblin':
                 this.setBoardBlurred(true);
+                this.setPlayHandBlurred(true);
                 this.updateAnteDisplay(args?.args?.ante);
                 void this.showGamblinHands(args?.args || {});
                 break;
