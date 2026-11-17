@@ -143,7 +143,7 @@ trait StatesTrait
 
     /**
      * CHOOSE_STARTING_DUDES — move each player's eligible deck cards into their
-     * private hand (all Dudes + Core Deeds from the deck they selected).
+     * private hand (legal starting Dudes + Core Deeds; Unique titles once).
      */
     public function stChooseStartingDudes(): void
     {

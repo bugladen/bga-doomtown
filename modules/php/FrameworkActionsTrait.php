@@ -103,6 +103,8 @@ trait FrameworkActionsTrait
         $coreDeeds = [];
         $grifterCount = 0;
         $totalCost = 0;
+        /** @var array<string, true> */
+        $seenUniqueTitles = [];
 
         foreach ($selected as $card) {
             if ($card instanceof Dude) {
@@ -111,6 +113,15 @@ trait FrameworkActionsTrait
                         clienttranslate('%s cannot be in your starting gang'),
                         $card->Title
                     ));
+                }
+                if ($card->isUnique()) {
+                    if (isset($seenUniqueTitles[$card->Title])) {
+                        throw new UserException(sprintf(
+                            clienttranslate('You cannot hire more than one copy of %s'),
+                            $card->Title
+                        ));
+                    }
+                    $seenUniqueTitles[$card->Title] = true;
                 }
                 if ($card->hasKeyword('Grifter')) {
                     $grifterCount++;
@@ -121,6 +132,15 @@ trait FrameworkActionsTrait
             }
 
             if ($card instanceof Deed && $card->hasKeyword('Core')) {
+                if ($card->isUnique()) {
+                    if (isset($seenUniqueTitles[$card->Title])) {
+                        throw new UserException(sprintf(
+                            clienttranslate('You cannot hire more than one copy of %s'),
+                            $card->Title
+                        ));
+                    }
+                    $seenUniqueTitles[$card->Title] = true;
+                }
                 $coreDeeds[] = $card;
                 $totalCost += (int) ($card->Cost ?? 0);
                 continue;

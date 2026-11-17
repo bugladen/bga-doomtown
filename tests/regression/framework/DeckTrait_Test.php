@@ -10,6 +10,8 @@ use Bga\Games\doomtown\Tests\Harness\DeckTraitHost;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\cards\Outfit;
 use Bga\Games\doomtown\cards\dt2\_24012;
+use Bga\Games\doomtown\cards\dt2\_24073;
+use Bga\Games\doomtown\cards\dt2\_24261;
 
 class DeckTrait_Test extends TestCase
 {
@@ -119,6 +121,15 @@ class DeckTrait_Test extends TestCase
                     'no valid deck_source',
                     'missing deck'
                 );
+            },
+
+            'isUnique defaults for Dude/Deed and honors Non-Unique' => function () {
+                $harry = new _24073();
+                Assert::true($harry->isUnique(), 'dude Unique by default');
+                Assert::false($harry->canBeInStartingGang(), 'Harry banned from starting gang');
+
+                $token = new _24261();
+                Assert::false($token->isUnique(), 'Non-Unique keyword');
             },
         ];
     }

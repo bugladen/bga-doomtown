@@ -81,6 +81,22 @@ abstract class Card
         return false;
     }
 
+    /**
+     * DT2e: Dudes and Deeds are Unique by default; other types are not unless
+     * they print Unique. Non-Unique overrides the Dude/Deed default.
+     */
+    public function isUnique(): bool
+    {
+        if ($this->hasKeyword('Non-Unique')) {
+            return false;
+        }
+        if ($this->TypeCode === 'dude' || $this->TypeCode === 'deed') {
+            return true;
+        }
+
+        return $this->hasKeyword('Unique');
+    }
+
     /** Reset runtime modifiers back to printed values; default is a no-op. */
     public function resetCard(): void
     {

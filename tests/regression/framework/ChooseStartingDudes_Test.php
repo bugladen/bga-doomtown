@@ -87,14 +87,25 @@ class ChooseStartingDudes_Test extends TestCase
                     $game->cards->countCardsInLocation('Deck-1') < $deckBefore,
                     'cards left the chosen deck'
                 );
+                $dudeTitles = [];
                 foreach ($hand as $card) {
                     Assert::true(
                         $card['type'] === 'dude' || $card['type'] === 'deed',
                         'dude or core deed'
                     );
+                    $obj = $game->getCardObjectFromDb((int) $card['id']);
                     if ($card['type'] === 'deed') {
-                        $obj = $game->getCardObjectFromDb((int) $card['id']);
                         Assert::true($obj->hasKeyword('Core'), 'deed must be Core');
+                    }
+                    if ($obj instanceof Dude) {
+                        Assert::true($obj->canBeInStartingGang(), 'illegal starting dude filtered');
+                        if ($obj->isUnique()) {
+                            Assert::true(
+                                !isset($dudeTitles[$obj->Title]),
+                                'unique dude title offered once'
+                            );
+                            $dudeTitles[$obj->Title] = true;
+                        }
                     }
                 }
                 Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
@@ -127,6 +138,81 @@ class ChooseStartingDudes_Test extends TestCase
                     Assert::same($expected, (int) $notif['args']['deckCount'], 'deckCount matches Deck-' . $pid);
                     Assert::true((int) $notif['args']['deckCount'] < $deckBefore, 'count dropped after staging');
                 }
+            },
+
+            'getStartingChoiceCardsFromDeck omits illegal and duplicate Unique dudes' => function () {
+                $game = $this->gameReadyForChoice();
+                // Law Dogs starter includes two Judge Harry Somerset (Exp.1) copies.
+                $deckDudes = [];
+                foreach ($game->cards->getCardsInLocation('Deck-2') as $row) {
+                    $card = $game->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof Dude) {
+                        $deckDudes[] = $card;
+                    }
+                }
+                $harryInDeck = array_values(array_filter(
+                    $deckDudes,
+                    static fn(Dude $d) => $d->Code === '24073'
+                ));
+                Assert::same(2, count($harryInDeck), 'Harry x2 in Law Dogs deck');
+
+                $offered = $game->getStartingChoiceCardsFromDeck(2);
+                $offeredDudes = array_values(array_filter(
+                    $offered,
+                    static fn($c) => $c instanceof Dude
+                ));
+                foreach ($offeredDudes as $dude) {
+                    Assert::true($dude->canBeInStartingGang(), 'Harry / illegal omitted');
+                    Assert::true($dude->Code !== '24073', 'Harry code omitted');
+                }
+
+                $uniqueTitles = [];
+                $duplicateUniqueOffered = 0;
+                foreach ($offeredDudes as $dude) {
+                    if (!$dude->isUnique()) {
+                        continue;
+                    }
+                    if (isset($uniqueTitles[$dude->Title])) {
+                        $duplicateUniqueOffered++;
+                    }
+                    $uniqueTitles[$dude->Title] = true;
+                }
+                Assert::same(0, $duplicateUniqueOffered, 'no duplicate Unique titles offered');
+                Assert::true(
+                    count($offeredDudes) < count($deckDudes),
+                    'extra Unique copies remain in deck'
+                );
+            },
+
+            'actChooseStartingDudes rejects duplicate Unique titles' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $template = null;
+                foreach ($this->handDudes($game, 1) as $dude) {
+                    if ($dude->canBeInStartingGang()
+                        && $dude->isUnique()
+                        && ($dude->GangCode === 'neutral' || $dude->GangCode === 'outlaws')
+                    ) {
+                        $template = $dude;
+                        break;
+                    }
+                }
+                Assert::true($template instanceof Dude, 'need a Unique legal dude');
+
+                // Force a second copy into the hand pool (offered list normally dedupes).
+                $clone = $game->createCardInLocation(
+                    $template->Code,
+                    $game->getPlayerHandName(1),
+                    1,
+                    1
+                );
+                Assert::true($clone instanceof Dude, 'clone is dude');
+                $game->players[1]['player_available_ghost_rock'] = 999;
+                $game->players[1]['player_ghost_rock'] = 999;
+                Assert::throws(
+                    fn() => $game->actChooseStartingDudes($template->Id . ',' . $clone->Id),
+                    'more than one copy',
+                    'duplicate Unique'
+                );
             },
 
             'actChooseStartingDudes places dudes on home and spends Ghost Rock' => function () {

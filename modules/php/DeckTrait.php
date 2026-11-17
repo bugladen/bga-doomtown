@@ -87,20 +87,39 @@ trait DeckTrait
 
     /**
      * Eligible starting-gang cards from this player's chosen draw deck:
-     * every Dude, plus Deeds that print the Core keyword.
+     * Dudes that may join a starting gang (canBeInStartingGang), plus Core Deeds.
+     * Unique titles are offered once (extra copies stay in the deck); Non-Unique
+     * cards keep every copy.
      *
      * @return list<Card>
      */
     public function getStartingChoiceCardsFromDeck(int $playerId): array
     {
         $cards = [];
+        /** @var array<string, true> */
+        $seenUniqueTitles = [];
         foreach ($this->cards->getCardsInLocation($this->getPlayerDeckName($playerId)) as $row) {
             $card = $this->getCardObjectFromDb((int) $row['id']);
             if ($card instanceof Dude) {
+                if (!$card->canBeInStartingGang()) {
+                    continue;
+                }
+                if ($card->isUnique()) {
+                    if (isset($seenUniqueTitles[$card->Title])) {
+                        continue;
+                    }
+                    $seenUniqueTitles[$card->Title] = true;
+                }
                 $cards[] = $card;
                 continue;
             }
             if ($card instanceof Deed && $card->hasKeyword('Core')) {
+                if ($card->isUnique()) {
+                    if (isset($seenUniqueTitles[$card->Title])) {
+                        continue;
+                    }
+                    $seenUniqueTitles[$card->Title] = true;
+                }
                 $cards[] = $card;
             }
         }
