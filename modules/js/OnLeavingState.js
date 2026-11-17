@@ -1,0 +1,47 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * modules/js/OnLeavingState.js
+ *
+ * Client onLeavingState cleanup (7s5s OnLeavingState.js pattern).
+ *
+ */
+
+import { OnEnteringState } from './OnEnteringState.js';
+
+/**
+ * State-leave cleanup.
+ */
+export class OnLeavingState extends OnEnteringState {
+    /**
+     * @param {string} stateName
+     */
+    onLeavingState(stateName) {
+        debug('Leaving state: ' + stateName);
+
+        switch (stateName) {
+            case 'deckPicker':
+                this.hideDeckPicker();
+                break;
+            case 'chooseStartingDudes':
+                void this.hideStartingHand();
+                break;
+            case 'gamblin':
+                this.setBoardBlurred(false);
+                break;
+            case 'gamblinResolution':
+                // Server discards Lowball hands as the state finishes; clear the row if the notif raced.
+                void this.hideGamblingHand();
+                break;
+            case 'upkeepDiscardDudes':
+                this.hideUpkeepDiscardPanel();
+                break;
+        }
+    }
+}

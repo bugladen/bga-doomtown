@@ -1,0 +1,51 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * modules/js/OnEnteringState.js
+ *
+ * Client onEnteringState dispatch (7s5s OnEnteringState.js pattern).
+ *
+ */
+
+import { Setup } from './Setup.js';
+
+/**
+ * State-enter UI. Extends Setup so hand/deck helpers stay on `this`.
+ */
+export class OnEnteringState extends Setup {
+    ///////////////////////////////////////////////////
+    //// Game & client states
+
+    /**
+     * @param {string} stateName
+     * @param {{ args?: object } | null} args
+     */
+    onEnteringState(stateName, args) {
+        debug('Entering state: ' + stateName, args);
+
+        switch (stateName) {
+            case 'deckPicker':
+                this.showDeckPicker(args?.args || {});
+                break;
+            case 'chooseStartingDudes':
+                // Deck counts: startingChoiceHand / playerDeckCount notifs only.
+                this.showPlayerPileIcons();
+                void this.showStartingHand(args?.args ?? args ?? {});
+                break;
+            case 'gamblin':
+                this.setBoardBlurred(true);
+                this.updateAnteDisplay(args?.args?.ante);
+                void this.showGamblinHands(args?.args || {});
+                break;
+            case 'upkeepDiscardDudes':
+                this.showUpkeepDiscardPanel(args?.args ?? args ?? {});
+                break;
+        }
+    }
+}

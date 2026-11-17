@@ -10,14 +10,14 @@
  * modules/js/Utilities.js
  *
  * Shared client helpers mixed into Game via Notifications (card HTML, tooltips,
- * street order, escaping).
+ * street order, escaping, day/phase/stash chrome, Ghost Rock flight animations).
  *
  */
 
 /**
- * Utility methods for the Doomtown client. Notifications (then Game) extend this
- * so helpers remain available as `this.*` (same shape as 7s5s utilities,
- * ES-module style).
+ * Utility methods for the Doomtown client. Notifications → Setup → … → Game
+ * extend this so helpers remain available as `this.*` (same shape as 7s5s
+ * utilities, ES-module style).
  *
  * Expects the host instance to provide: bga, tippy, gamedatas, cardProperties.
  */
@@ -1048,4 +1048,294 @@ export class Utilities {
                 return '';
         }
     }
+
+    /**
+     * Town Square day/phase chrome (globals mirrored in gamedatas).
+     *
+     * @param {number|string|null|undefined} day
+     * @param {string|null|undefined} phase
+     */
+    updateDayPhaseDisplay(day, phase) {
+        const dayValue = day === undefined || day === null ? 0 : Number(day);
+        const phaseKey =
+            phase === undefined || phase === null || phase === ''
+                ? 'Selecting Starting Gang'
+                : String(phase);
+        // Literals for BGA i18n extraction; unknown phases fall back to raw text.
+        let phaseName;
+        switch (phaseKey) {
+            case "Gamblin'":
+                phaseName = _("Gamblin'");
+                break;
+            case 'Production':
+                phaseName = _('Production');
+                break;
+            case 'Selecting Starting Gang':
+                phaseName = _('Selecting Starting Gang');
+                break;
+            default:
+                phaseName = phaseKey;
+                break;
+        }
+
+        const dayEl = document.getElementById('day-indicator');
+        if (dayEl) {
+            dayEl.textContent = String(dayValue);
+        }
+        const phaseEl = document.getElementById('day-phase');
+        if (phaseEl) {
+            phaseEl.textContent = phaseName;
+        }
+
+        this.gamedatas.day = dayValue;
+        this.gamedatas.phase = phaseKey;
+    }
+
+    /**
+     * @param {number|string} playerId
+     * @param {number} stash
+     * @param {number} [bankDebt]
+     */
+    updateStash(playerId, stash, bankDebt) {
+        const value = Number(stash ?? 0);
+        if (this.gamedatas.players[playerId]) {
+            this.gamedatas.players[playerId].stash = value;
+            if (bankDebt !== undefined) {
+                this.gamedatas.players[playerId].bank_debt = Number(bankDebt);
+            }
+        }
+        const debt = Number(
+            bankDebt !== undefined
+                ? bankDebt
+                : this.gamedatas.players[playerId]?.bank_debt ?? 0
+        );
+        const el = document.getElementById('ghostrock-' + playerId);
+        if (el) {
+            el.textContent = String(value);
+            el.classList.toggle('ghostrock-counter-debt', debt > 0);
+            const title = this.stashCounterTitle(debt);
+            el.title = title;
+            el.setAttribute('aria-label', title);
+        }
+    }
+
+    /**
+     * @param {number} bankDebt
+     * @returns {string}
+     */
+    stashCounterTitle(bankDebt) {
+        if (!(bankDebt > 0)) {
+            return _('Stash');
+        }
+        const template = _('Stash (bank debt: ${debt})');
+        if (typeof dojo !== 'undefined' && dojo.string?.substitute) {
+            return dojo.string.substitute(template, { debt: String(bankDebt) });
+        }
+        return template.replace('${debt}', String(bankDebt));
+    }
+
+    /**
+     * Town Square ante pot (Gamblin' pot size from globals.ANTE).
+     *
+     * @param {number|string|null|undefined} ante
+     */
+    updateAnteDisplay(ante) {
+        const value = ante === undefined || ante === null ? 0 : Number(ante);
+        const el = document.getElementById('ante-pot');
+        if (el) {
+            el.textContent = String(value);
+            el.classList.toggle('ante-pot-hidden', value <= 0);
+        }
+        this.gamedatas.ante = value;
+    }
+
+    /**
+     * Whether BGA / AnimationManager currently wants motion.
+     *
+     * @returns {boolean}
+     */
+    areAnimationsActive() {
+        if (
+            this.animationManager &&
+            typeof this.animationManager.animationsActive === 'function'
+        ) {
+            return this.animationManager.animationsActive();
+        }
+        if (typeof this.bga?.gameui?.bgaAnimationsActive === 'function') {
+            return this.bga.gameui.bgaAnimationsActive();
+        }
+        return true;
+    }
+
+    /**
+     * Fly a Ghost Rock chip from `fromEl` to `toEl` (Web Animations).
+     *
+     * @param {Element} fromEl
+     * @param {Element} toEl
+     * @param {number|string} amount
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockFlight(fromEl, toEl, amount) {
+        if (!fromEl || !toEl || !this.areAnimationsActive()) {
+            return;
+        }
+
+        const fromRect = fromEl.getBoundingClientRect();
+        const toRect = toEl.getBoundingClientRect();
+        if (fromRect.width <= 0 || toRect.width <= 0) {
+            return;
+        }
+
+        const flyer = document.createElement('div');
+        flyer.className = 'ghostrock-counter ghostrock-flyer';
+        flyer.textContent = String(amount);
+        flyer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(flyer);
+
+        const startX = fromRect.left + fromRect.width / 2 - 15;
+        const startY = fromRect.top + fromRect.height / 2 - 15.5;
+        const endX = toRect.left + toRect.width / 2 - 15;
+        const endY = toRect.top + toRect.height / 2 - 15.5;
+        flyer.style.left = `${startX}px`;
+        flyer.style.top = `${startY}px`;
+
+        try {
+            await flyer.animate(
+                [
+                    {
+                        transform: 'translate(0, 0) scale(1)',
+                        opacity: 1,
+                    },
+                    {
+                        transform: `translate(${endX - startX}px, ${endY - startY}px) scale(1.15)`,
+                        opacity: 1,
+                        offset: 0.85,
+                    },
+                    {
+                        transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.85)`,
+                        opacity: 0.35,
+                    },
+                ],
+                {
+                    duration: 550,
+                    easing: 'ease-in-out',
+                    fill: 'forwards',
+                }
+            ).finished;
+        }
+
+    catch (e) {
+            // Animation may be aborted on leave / replay — still clean up.
+        }
+        flyer.remove();
+    }
+
+    /**
+     * Fly a Ghost Rock chip from a player panel into the Town Square ante pot.
+     * Mirrors 7s5s Web Animations “pulse / fly” token style.
+     *
+     * @param {number|string} playerId
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockToAnte(playerId) {
+        const fromEl = document.getElementById('ghostrock-' + playerId);
+        const toEl = document.getElementById('ante-pot');
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        // Reveal pot before measuring so the destination rect is valid.
+        toEl.classList.remove('ante-pot-hidden');
+        await this.animateGhostRockFlight(fromEl, toEl, 1);
+    }
+
+    /**
+     * Fly the Town Square ante pot into the Lowball winner's Stash.
+     *
+     * @param {number|string} playerId
+     * @param {number|string} amount
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockFromAnte(playerId, amount) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        const fromEl = document.getElementById('ante-pot');
+        const toEl = document.getElementById('ghostrock-' + playerId);
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        // WHY: pot may be display:none — unhide, stamp amount, and reflow before measure.
+        fromEl.classList.remove('ante-pot-hidden');
+        fromEl.textContent = String(value);
+        void fromEl.offsetWidth;
+        await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        await this.animateGhostRockFlight(fromEl, toEl, value);
+    }
+
+    /**
+     * Fly production Ghost Rock from the outfit card to Stash in the panel.
+     *
+     * @param {number|string} playerId
+     * @param {number|string} amount
+     * @param {number|string} [outfitId]
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockFromOutfit(playerId, amount, outfitId) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        const toEl = document.getElementById('ghostrock-' + playerId);
+        let fromEl =
+            outfitId !== undefined && outfitId !== null
+                ? document.getElementById('card-' + outfitId)
+                : null;
+        if (!fromEl) {
+            fromEl = document.getElementById('street-outfit-' + playerId);
+        }
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        await this.animateGhostRockFlight(fromEl, toEl, value);
+    }
+
+    /**
+     * Fly upkeep Ghost Rock from Stash in the panel onto an in-play Dude.
+     *
+     * @param {number|string} playerId
+     * @param {number|string} amount
+     * @param {number|string} cardId
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockToDude(playerId, amount, cardId) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        const fromEl = document.getElementById('ghostrock-' + playerId);
+        const toEl =
+            cardId !== undefined && cardId !== null
+                ? document.getElementById('card-' + cardId)
+                : null;
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        await this.animateGhostRockFlight(fromEl, toEl, value);
+    }
+
+    ///////////////////////////////////////////////////
+    //// Game & client states
+
+    /**
+     * @param {string} stateName
+     * @param {{ args?: object } | null} args
+     */
 }

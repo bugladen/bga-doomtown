@@ -63,7 +63,7 @@ Treat these as the backbone every feature must fit:
 
 - **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`. Do not copy 7s5s `_NNNNN.php` / leading-underscore numeric filenames. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. See `.cursor/rules/pascal-case-names.mdc`.
 - Backend: PHP (PSR-12 style, strict types when matching Studio/7s5s practice).
-- Frontend: `modules/js/Game.js` (`export class Game`); build UI in `setup` via `this.bga.gameArea` — do not use `.tpl` / `view.php` / `.action.php` (deprecated for new projects).
+- Frontend: `modules/js/Game.js` thin hub (`export class Game`) composing `Setup` / `OnEnteringState` / `OnLeavingState` / `OnUpdateActionButtons` / `PlayerActions` (7s5s mixin split, ES classes); build UI in `setup` via `this.bga.gameArea` — do not use `.tpl` / `view.php` / `.action.php` (deprecated for new projects).
 - Deploy: SFTP to BGA Studio (no local npm build required unless this repo later adds one).
 - Prerequisites: complete BGA Studio tutorials (Reversi / Hearts) before deep framework work — same advice as 7s5s README.
 - Journal: if `.cursor/journal/` exists in this project, follow the same session-journal discipline as 7s5s (`YYYY-MM-DD-NN-topic.md`, capture WHY).

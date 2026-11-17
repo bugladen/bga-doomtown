@@ -1,0 +1,72 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * modules/js/OnUpdateActionButtons.js
+ *
+ * Client onUpdateActionButtons (7s5s OnUpdateActionButtons.js pattern).
+ *
+ */
+
+import { OnLeavingState } from './OnLeavingState.js';
+
+/**
+ * Status-bar action buttons for interactive states.
+ */
+export class OnUpdateActionButtons extends OnLeavingState {
+    /**
+     * Multi-active clients often only get this after another player acts — rebuild
+     * picker availability here (same pattern as 7s5s pickDecks).
+     *
+     * @param {string} stateName
+     * @param {object | null} args
+     */
+    onUpdateActionButtons(stateName, args) {
+        debug('onUpdateActionButtons: ' + stateName, args);
+
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        switch (stateName) {
+            case 'deckPicker':
+                this.showDeckPicker(args || {});
+                (args?.availableDecks || []).forEach((deck) => {
+                    this.bga.statusBar.addActionButton(_(deck.gang), () => this.onPickDeck(deck.id), {
+                        id: 'actPickDeck-' + deck.id + '-btn',
+                    });
+                });
+                break;
+            case 'chooseStartingDudes':
+                this.showPlayerPileIcons();
+                void this.showStartingHand(args || {});
+                this.updateStartingDudesTitle();
+                this.bga.statusBar.addActionButton(_('Confirm starting gang'), () => this.onConfirmStartingDudes(), {
+                    id: 'actChooseStartingDudes-btn',
+                });
+                break;
+            case 'chooseCoreDeedSide':
+                this.bga.statusBar.addActionButton(_('Left of Outfit'), () => this.onChooseCoreDeedSide('left'), {
+                    id: 'actChooseCoreDeedSide-left-btn',
+                });
+                this.bga.statusBar.addActionButton(_('Right of Outfit'), () => this.onChooseCoreDeedSide('right'), {
+                    id: 'actChooseCoreDeedSide-right-btn',
+                });
+                break;
+            case 'gamblin':
+                void this.showGamblinHands(args || {});
+                this.bga.statusBar.addActionButton(_('Confirm Lowball hand'), () => this.onConfirmGamblin(), {
+                    id: 'actConfirmGamblin-btn',
+                });
+                break;
+            case 'upkeepDiscardDudes':
+                this.showUpkeepDiscardPanel(args || {});
+                break;
+        }
+    }
+}

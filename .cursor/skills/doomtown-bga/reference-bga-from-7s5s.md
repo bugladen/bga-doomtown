@@ -27,8 +27,9 @@ Sibling path (from this repo): `../7s5s`.
 | World model | `modules/php/theah/Theah.php` + `DB.php` | In-memory card world + DB sync | Town / street / posse model (new names) |
 | Events | `EventFactory.php`, `theah/events/`, `EventHub.php` | Typed `EventFactory::create…` + queued drain + reaction windows | `modules/php/EventFactory.php` + `world/events/` + `EventHub` — grow factories as Doomtown events land |
 | Cards | `modules/php/cards/` + type base classes | One class per card; actions/reactions as composites | Dude / Deed / Goods / Spell / Action bases |
-| Client entry | `seventhseacityoffivesails.js` (legacy AMD) | Setup, state dispatch, notifs | `modules/js/Game.js` (`export class Game`) — docs forbid `.tpl` / `view.php` for new projects |
-| Client state UI | `modules/js/OnEnteringState*.js`, `OnUpdateActionButtons*.js` | Per-state selection UI + buttons | High Noon plays, call outs, shootout rounds (JS state classes or Game hooks) |
+| Client entry | `seventhseacityoffivesails.js` (legacy AMD mixins) | Setup, state dispatch, notifs | `modules/js/Game.js` thin hub (`export class Game`) — docs forbid `.tpl` / `view.php` for new projects |
+| Client mixins | dojo `Setup` / `OnEnteringState*` / `OnLeavingState*` / `OnUpdateActionButtons*` / `PlayerActions` | One concern per file, mixed into gamegui | ES inheritance: `Utilities` → `Notifications` → `Setup` → `OnEnteringState` → `OnLeavingState` → `OnUpdateActionButtons` → `PlayerActions` → `Game` |
+| Client state UI | `modules/js/OnEnteringState*.js`, `OnUpdateActionButtons*.js` | Per-state selection UI + buttons | Same filenames under `modules/js/`; grow switches (or later expansion files) for High Noon / shootouts |
 | Notifs / templates | `Notifications.js`, `Templates.js`, `Utilities.js` | Animate moves, log tooltips | Build HTML in `setup` via `this.bga.gameArea`; boot/unboot, posse, poker hand reveal |
 | Schema | `dbmodel.sql` | `card` + serialized blob; extra tables for combat | Lowball / shootout / draw-hand tables as needed |
 | Tests | `tests/run.php`, `tests/regression/` | Local PHP harness without PHPUnit | `tests/` (FakeGame + `framework/` + `dt2/` suites); run `php tests/run.php` |
