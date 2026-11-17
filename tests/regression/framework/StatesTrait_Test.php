@@ -461,6 +461,49 @@ class StatesTrait_Test extends TestCase
                 );
             },
 
+            'stUpkeepPhase adds influence and explains other-faction upkeep in the log' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                // Player 1 is Sloane (Outlaws); seat a Law Dogs dude.
+                $dude = $game->createCardInLocation('24070', 'Home-1', 1, 1);
+                $dude->ModifiedUpkeep = 1;
+                $dude->ModifiedInfluence = 2;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 10;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepPhase();
+
+                Assert::same(7, (int) $game->players[1]['player_stash'], '1+2 paid');
+                $notif = $game->notifsOfType('upkeep')[0];
+                Assert::same(3, (int) $notif['args']['amount'], 'payable amount');
+                Assert::same(1, (int) $notif['args']['base_upkeep'], 'base');
+                Assert::same(2, (int) $notif['args']['faction_surcharge'], 'surcharge');
+                Assert::contains('other faction', $notif['message'], 'log explains surcharge');
+                Assert::contains('influence', $notif['message'], 'log mentions influence');
+            },
+
+            'stUpkeepCheck requires discard when other-faction surcharge exceeds Stash' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->globals->set(Game::UPKEEP_CHECK_PLAYER, 0);
+                $dude = $game->createCardInLocation('24070', 'Home-1', 1, 1);
+                $dude->ModifiedUpkeep = 1;
+                $dude->ModifiedInfluence = 2;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 2;
+                $game->players[2]['player_stash'] = 10;
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $game->stUpkeepCheck();
+
+                Assert::same(['discard'], $game->gamestate->transitions, 'cannot afford 3');
+                $log = $game->notifsOfType('message');
+                Assert::same(3, (int) $log[0]['args']['upkeep'], 'payable total in log');
+            },
+
             'stGamblin antes 1 GR each, stores ANTE, draws gambling hands' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->drawPlayHand(1, 5);

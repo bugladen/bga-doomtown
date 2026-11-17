@@ -158,6 +158,37 @@ trait DeckTrait
     }
 
     /**
+     * DT2e Upkeep: payable amount for a Dude you control.
+     * Other-faction dudes (not same gang, not drifters) add their ModifiedInfluence.
+     */
+    public function getPayableUpkeepForDude(Dude $dude, ?int $playerId = null): int
+    {
+        $playerId = $playerId ?? (int) $dude->ControllerId;
+        $amount = $dude->ModifiedUpkeep;
+        $outfitGangCode = $this->getOutfitGangCode($playerId);
+        if (!$this->dudeMatchesOutfitOrDrifter($dude, $outfitGangCode)) {
+            $amount += $dude->ModifiedInfluence;
+        }
+
+        return $amount;
+    }
+
+    /**
+     * Influence added to upkeep when the Dude's faction differs from the Outfit.
+     * Zero for same-faction dudes and drifters.
+     */
+    public function getOtherFactionUpkeepSurcharge(Dude $dude, ?int $playerId = null): int
+    {
+        $playerId = $playerId ?? (int) $dude->ControllerId;
+        $outfitGangCode = $this->getOutfitGangCode($playerId);
+        if ($this->dudeMatchesOutfitOrDrifter($dude, $outfitGangCode)) {
+            return 0;
+        }
+
+        return max(0, $dude->ModifiedInfluence);
+    }
+
+    /**
      * Resolve a printed card code (e.g. 24012) to its PHP class.
      */
     public function getCardClassName(string $cardCode): string

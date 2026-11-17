@@ -182,6 +182,31 @@ class ArgumentsTrait_Test extends TestCase
                 Assert::same((int) $dude->Id, (int) $args['dudes'][0]['id'], 'dude id');
                 Assert::same(4, (int) $args['dudes'][0]['modifiedUpkeep'], 'modified upkeep');
             },
+
+            'argUpkeepDiscardDudes includes other-faction influence in payable upkeep' => function () {
+                $game = new FrameworkActionsGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+                $game->buildDecks();
+                $dude = $game->createCardInLocation('24070', 'Home-1', 1, 1);
+                $dude->ModifiedUpkeep = 1;
+                $dude->ModifiedInfluence = 2;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_stash'] = 2;
+                $game->activePlayerId = 1;
+
+                $args = $game->argUpkeepDiscardDudes();
+
+                Assert::same(3, $args['totalUpkeep'], 'base + influence');
+                Assert::same(3, (int) $args['dudes'][0]['payableUpkeep'], 'payableUpkeep for panel');
+                Assert::same(3, (int) $args['dudes'][0]['modifiedUpkeep'], 'modifiedUpkeep is payable');
+                Assert::same(2, (int) $args['dudes'][0]['factionUpkeepSurcharge'], 'surcharge exposed');
+                Assert::same(1, (int) $args['dudes'][0]['upkeep'], 'printed upkeep preserved');
+            },
         ];
     }
 }

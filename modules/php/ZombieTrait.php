@@ -52,29 +52,31 @@ trait ZombieTrait
                     break;
 
                 case 'upkeepDiscardDudes':
-                    // Discard highest ModifiedUpkeep first until remaining fits Stash.
+                    // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(
                         "SELECT player_stash FROM player WHERE player_id = {$playerId}"
                     );
                     $dudes = $this->getInPlayDudesForPlayer($playerId);
+                    $payableById = [];
+                    foreach ($dudes as $dude) {
+                        $payableById[$dude->Id] = $this->getPayableUpkeepForDude($dude, $playerId);
+                    }
                     usort(
                         $dudes,
-                        static fn ($a, $b) => $b->ModifiedUpkeep <=> $a->ModifiedUpkeep
+                        static fn ($a, $b) => $payableById[$b->Id] <=> $payableById[$a->Id]
                     );
-                    $remaining = 0;
-                    foreach ($dudes as $dude) {
-                        $remaining += $dude->ModifiedUpkeep;
-                    }
+                    $remaining = array_sum($payableById);
                     $discardIds = [];
                     foreach ($dudes as $dude) {
                         if ($remaining <= $stash) {
                             break;
                         }
-                        if ($dude->ModifiedUpkeep <= 0) {
+                        $payable = $payableById[$dude->Id];
+                        if ($payable <= 0) {
                             continue;
                         }
                         $discardIds[] = $dude->Id;
-                        $remaining -= $dude->ModifiedUpkeep;
+                        $remaining -= $payable;
                     }
                     foreach ($discardIds as $cardId) {
                         $dude = $this->getCardObjectFromDb($cardId);

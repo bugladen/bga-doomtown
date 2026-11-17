@@ -595,7 +595,9 @@
 .dt-upkeep-discard-upkeep {
     margin-top: 4px;
     font-size: 12px;
+    line-height: 1.25;
     color: #3b2a1a;
+    text-align: center;
 }
 
 .dt-upkeep-discard-buttons {

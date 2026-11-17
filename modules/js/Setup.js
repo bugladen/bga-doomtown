@@ -1169,7 +1169,9 @@ export class Setup extends Notifications {
 
         const cardsEl = document.getElementById('upkeep-discard-cards');
         dudes.forEach((dude) => {
-            const upkeep = Number(dude.modifiedUpkeep ?? dude.upkeep ?? 0);
+            const upkeep = this.getUpkeepDiscardPayable(dude);
+            const surcharge = Number(dude.factionUpkeepSurcharge ?? 0);
+            const baseUpkeep = Math.max(0, upkeep - surcharge);
             const selectable = isActive && upkeep > 0;
             const wrap = document.createElement('div');
             wrap.className =
@@ -1178,12 +1180,17 @@ export class Setup extends Notifications {
             wrap.dataset.cardId = String(dude.id);
             wrap.dataset.upkeep = String(upkeep);
 
+            const upkeepLabel =
+                surcharge > 0
+                    ? `${_('Upkeep')}: ${upkeep} (${baseUpkeep} + ${surcharge} ${_('other faction')})`
+                    : `${_('Upkeep')}: ${upkeep}`;
+
             const image = this.getCardImageUrl(dude.image);
             wrap.innerHTML =
                 (image
                     ? `<img class="dt-upkeep-discard-img" src="${this.escapeAttr(image)}" alt="" />`
                     : `<div class="dt-upkeep-discard-fallback">${this.escapeHtml(_(dude.title || ''))}</div>`) +
-                `<div class="dt-upkeep-discard-upkeep">${_('Upkeep')}: ${upkeep}</div>`;
+                `<div class="dt-upkeep-discard-upkeep">${upkeepLabel}</div>`;
 
             if (selectable) {
                 wrap.addEventListener('click', () => this.toggleUpkeepDiscardSelection(dude.id));
@@ -1205,6 +1212,16 @@ export class Setup extends Notifications {
         this.setBoardBlurred(false);
         this._upkeepDiscardSelected = null;
         this._upkeepDiscardArgs = null;
+    }
+
+    /**
+     * Payable upkeep for the discard panel (includes other-faction influence).
+     *
+     * @param {object} dude
+     * @returns {number}
+     */
+    getUpkeepDiscardPayable(dude) {
+        return Number(dude?.payableUpkeep ?? dude?.modifiedUpkeep ?? dude?.upkeep ?? 0);
     }
 
     /**
@@ -1246,7 +1263,7 @@ export class Setup extends Notifications {
             if (selected?.has(String(dude.id))) {
                 return;
             }
-            remainingUpkeep += Number(dude.modifiedUpkeep ?? dude.upkeep ?? 0);
+            remainingUpkeep += this.getUpkeepDiscardPayable(dude);
         });
 
         // Unresolved bank debt blocks Dude upkeep (repay runs before this panel).

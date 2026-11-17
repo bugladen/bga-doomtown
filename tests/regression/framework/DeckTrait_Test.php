@@ -131,6 +131,38 @@ class DeckTrait_Test extends TestCase
                 $token = new _24261();
                 Assert::false($token->isUnique(), 'Non-Unique keyword');
             },
+
+            'getPayableUpkeepForDude adds influence for other-faction Dudes' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'Alice', 'player_color' => 'aa0000']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+
+                // Law Dogs dude under Outlaws outfit → +ModifiedInfluence.
+                $other = $host->createCardInLocation('24070', 'Home-1', 1, 1);
+                $other->ModifiedUpkeep = 1;
+                $other->ModifiedInfluence = 2;
+                $host->updateCardObjectInDb($other);
+
+                Assert::same(3, $host->getPayableUpkeepForDude($other, 1), 'base + influence');
+                Assert::same(2, $host->getOtherFactionUpkeepSurcharge($other, 1), 'surcharge');
+
+                // Same faction (Outlaws) — no surcharge.
+                $same = $host->createCardInLocation('24085', 'Home-1', 1, 1);
+                $same->ModifiedUpkeep = 1;
+                $same->ModifiedInfluence = 3;
+                $host->updateCardObjectInDb($same);
+                Assert::same(1, $host->getPayableUpkeepForDude($same, 1), 'same faction');
+                Assert::same(0, $host->getOtherFactionUpkeepSurcharge($same, 1), 'no surcharge');
+
+                // Drifter — no surcharge.
+                $drifter = $host->createCardInLocation('24093', 'Home-1', 1, 1);
+                $drifter->ModifiedUpkeep = 1;
+                $drifter->ModifiedInfluence = 4;
+                $host->updateCardObjectInDb($drifter);
+                Assert::same(1, $host->getPayableUpkeepForDude($drifter, 1), 'drifter');
+                Assert::same(0, $host->getOtherFactionUpkeepSurcharge($drifter, 1), 'drifter no surcharge');
+            },
         ];
     }
 }

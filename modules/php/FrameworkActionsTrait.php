@@ -229,7 +229,7 @@ trait FrameworkActionsTrait
 
     /**
      * UPKEEP_DISCARD_DUDES — discard selected unpaid Dudes (DT2e: discard pile, not Boot Hill).
-     * Remaining ModifiedUpkeep must fit Stash. Zero-upkeep Dudes cannot be discarded this way.
+     * Remaining payable upkeep must fit Stash. Zero-upkeep Dudes cannot be discarded this way.
      *
      * @param string $card_ids Comma-separated instance ids to discard
      */
@@ -250,7 +250,7 @@ trait FrameworkActionsTrait
                 throw new UserException(clienttranslate('That Dude is not in play under your control'));
             }
             $dude = $inPlay[$id];
-            if ($dude->ModifiedUpkeep <= 0) {
+            if ($this->getPayableUpkeepForDude($dude, $playerId) <= 0) {
                 throw new UserException(clienttranslate('You cannot discard a Dude with zero upkeep this way'));
             }
             $discarding[$id] = $dude;
@@ -261,7 +261,7 @@ trait FrameworkActionsTrait
             if (isset($discarding[$id])) {
                 continue;
             }
-            $remainingUpkeep += $dude->ModifiedUpkeep;
+            $remainingUpkeep += $this->getPayableUpkeepForDude($dude, $playerId);
         }
 
         $row = $this->getObjectFromDB(

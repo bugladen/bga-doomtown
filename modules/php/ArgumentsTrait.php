@@ -156,8 +156,16 @@ trait ArgumentsTrait
             if (!$dude instanceof Dude) {
                 continue;
             }
-            $totalUpkeep += $dude->ModifiedUpkeep;
-            $dudes[] = $dude->getPropertyArray($this);
+            $surcharge = $this->getOtherFactionUpkeepSurcharge($dude, $playerId);
+            $payable = $this->getPayableUpkeepForDude($dude, $playerId);
+            $totalUpkeep += $payable;
+            $props = $dude->getPropertyArray($this);
+            // DT2e: panel must show payable upkeep (other-faction + influence).
+            $props['factionUpkeepSurcharge'] = $surcharge;
+            $props['payableUpkeep'] = $payable;
+            // Prefer payable for clients that only read modifiedUpkeep.
+            $props['modifiedUpkeep'] = $payable;
+            $dudes[] = $props;
         }
 
         return [

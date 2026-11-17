@@ -554,8 +554,8 @@ trait StatesTrait
     }
 
     /**
-     * UPKEEP_PHASE — pay ModifiedUpkeep for each in-play Dude (Dealer order).
-     * Skips players who still owe the bank after UPKEEP_REPAY_BANK.
+     * UPKEEP_PHASE — pay payable upkeep for each in-play Dude (Dealer order).
+     * Other-faction Dudes add ModifiedInfluence. Skips players who still owe the bank.
      */
     public function stUpkeepPhase(): void
     {
@@ -576,7 +576,9 @@ trait StatesTrait
             }
 
             foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
-                $amount = $dude->ModifiedUpkeep;
+                $baseUpkeep = $dude->ModifiedUpkeep;
+                $factionSurcharge = $this->getOtherFactionUpkeepSurcharge($dude, $playerId);
+                $amount = $baseUpkeep + $factionSurcharge;
                 if ($amount <= 0) {
                     continue;
                 }
@@ -585,14 +587,21 @@ trait StatesTrait
                     "UPDATE player SET player_stash = {$stash} WHERE player_id = {$playerId}"
                 );
 
+                // WHY: DT2e — other-faction upkeep + influence must be visible in the log.
+                $message = $factionSurcharge > 0
+                    ? clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (${base_upkeep} + ${faction_surcharge} influence for other faction, Stash: ${stash})')
+                    : clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (Stash: ${stash})');
+
                 $this->notifyAllPlayers(
                     'upkeep',
-                    clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (Stash: ${stash})'),
+                    $message,
                     [
                         'i18n' => ['card_name'],
                         'player_id' => $playerId,
                         'player_name' => $players[$playerId]['player_name'],
                         'amount' => $amount,
+                        'base_upkeep' => $baseUpkeep,
+                        'faction_surcharge' => $factionSurcharge,
                         'card_id' => $dude->Id,
                         'card_name' => $dude->Title,
                         'stash' => $stash,
@@ -606,13 +615,13 @@ trait StatesTrait
     }
 
     /**
-     * Sum of ModifiedUpkeep for in-play Dudes controlled by the player.
+     * Sum of payable upkeep for in-play Dudes (includes other-faction influence).
      */
     protected function getTotalModifiedUpkeepForPlayer(int $playerId): int
     {
         $total = 0;
         foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
-            $total += $dude->ModifiedUpkeep;
+            $total += $this->getPayableUpkeepForDude($dude, $playerId);
         }
 
         return $total;
