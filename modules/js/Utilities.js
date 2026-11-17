@@ -604,6 +604,280 @@ export class Utilities {
     }
 
     /**
+     * Show deck/discard icons once chooseStartingDudes (or later) is live.
+     * Early setup states stay without pile chrome.
+     *
+     * @param {object} [gamedatas]
+     * @returns {boolean}
+     */
+    shouldShowPlayerPileIcons(gamedatas) {
+        const data = gamedatas || this.gamedatas || {};
+        const stateName =
+            data.gamestate?.name ||
+            this.bga?.gameui?.gamedatas?.gamestate?.name ||
+            '';
+        const early = new Set([
+            'gameSetup',
+            'deckPicker',
+            'buildTable',
+            'setupTable',
+            'setupTableEvents',
+            'tossCoin',
+        ]);
+        if (stateName) {
+            return !early.has(stateName);
+        }
+        // Fallback when gamestate name is missing: outfits already on the street.
+        return (data.homeCards || []).some((card) => card?.type === 'outfit');
+    }
+
+    /**
+     * Resolve a player row in gamedatas.players across string/number id shapes.
+     *
+     * @param {string|number} playerId
+     * @returns {object|null}
+     */
+    getGamedatasPlayer(playerId) {
+        const players = this.gamedatas?.players;
+        if (!players) {
+            return null;
+        }
+        const id = String(playerId);
+        if (players[id]) {
+            return players[id];
+        }
+        if (players[playerId]) {
+            return players[playerId];
+        }
+        const asNum = Number(playerId);
+        for (const key of Object.keys(players)) {
+            if (String(key) === id || Number(key) === asNum) {
+                return players[key];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Reveal deck/discard/Boot Hill icons left of each Outfit and wire hover/click (7s5s).
+     * Counts are painted from gamedatas (updated by startingChoiceHand /
+     * playerDeckCount notifs — not from state args).
+     */
+    showPlayerPileIcons() {
+        if (!this.gamedatas?.players) {
+            return;
+        }
+
+        for (const playerId of Object.keys(this.gamedatas.players)) {
+            const piles = document.getElementById('street-piles-' + playerId);
+            if (!piles) {
+                continue;
+            }
+            piles.classList.remove('street-pile-icons-hidden');
+            piles.setAttribute('aria-hidden', 'false');
+
+            if (!this.gamedatas.players[playerId].discard) {
+                this.gamedatas.players[playerId].discard = [];
+            }
+            if (!this.gamedatas.players[playerId].bootHill) {
+                this.gamedatas.players[playerId].bootHill = [];
+            }
+
+            this.updateDeckCountDisplay(
+                playerId,
+                this.gamedatas.players[playerId].deckCount ?? 0
+            );
+            this.updateDiscardCountDisplay(playerId);
+            this.updateBootHillCountDisplay(playerId);
+
+            const deckEl = document.getElementById(`${playerId}-deck-count`);
+            if (deckEl && !deckEl.dataset.pileTippyBound) {
+                deckEl.dataset.pileTippyBound = '1';
+                this.tippy.addTooltip(
+                    `${playerId}-deck-count`,
+                    `<div class="dt-basic-tooltip">${_('Cards remaining in deck')}</div>`
+                );
+                this.tippy.addTooltip(
+                    `${playerId}-discard`,
+                    `<div class="dt-basic-tooltip">${_('Discard pile')}</div>`
+                );
+                this.tippy.addTooltip(
+                    `${playerId}-boothill`,
+                    `<div class="dt-basic-tooltip">${_('Boot Hill')}</div>`
+                );
+            }
+
+            const discardEl = document.getElementById(`${playerId}-discard`);
+            if (discardEl && !discardEl.dataset.pileBound) {
+                discardEl.dataset.pileBound = '1';
+                discardEl.addEventListener('click', (event) => this.onPlayerDiscardClicked(event));
+            }
+
+            const bootHillEl = document.getElementById(`${playerId}-boothill`);
+            if (bootHillEl && !bootHillEl.dataset.pileBound) {
+                bootHillEl.dataset.pileBound = '1';
+                bootHillEl.addEventListener('click', (event) => this.onPlayerBootHillClicked(event));
+            }
+        }
+    }
+
+    /**
+     * @param {string|number} playerId
+     * @param {number} deckCount
+     */
+    updateDeckCountDisplay(playerId, deckCount) {
+        const id = String(playerId);
+        const count = Number(deckCount ?? 0);
+        if (Number.isNaN(count)) {
+            return;
+        }
+
+        const player = this.getGamedatasPlayer(playerId);
+        if (player) {
+            player.deckCount = count;
+        }
+
+        const el =
+            document.getElementById(`${id}-deck-count`) ||
+            document.getElementById(`${playerId}-deck-count`);
+        if (el) {
+            el.textContent = String(count);
+        }
+    }
+
+    /**
+     * @param {string|number} playerId
+     * @param {object[]|undefined} [discard]
+     */
+    updateDiscardCountDisplay(playerId, discard) {
+        const id = String(playerId);
+        const player = this.getGamedatasPlayer(playerId);
+        if (!player) {
+            return;
+        }
+        if (discard !== undefined) {
+            player.discard = Array.isArray(discard) ? discard : [];
+        }
+        const pile = player.discard || [];
+        const el =
+            document.getElementById(`${id}-discard`) ||
+            document.getElementById(`${playerId}-discard`);
+        if (el) {
+            el.textContent = String(pile.length);
+        }
+    }
+
+    /**
+     * @param {string|number} playerId
+     * @param {object[]|undefined} [bootHill]
+     */
+    updateBootHillCountDisplay(playerId, bootHill) {
+        const id = String(playerId);
+        const player = this.getGamedatasPlayer(playerId);
+        if (!player) {
+            return;
+        }
+        if (bootHill !== undefined) {
+            player.bootHill = Array.isArray(bootHill) ? bootHill : [];
+        }
+        const pile = player.bootHill || [];
+        const el =
+            document.getElementById(`${id}-boothill`) ||
+            document.getElementById(`${playerId}-boothill`);
+        if (el) {
+            el.textContent = String(pile.length);
+        }
+    }
+
+    /**
+     * Open a read-only overlay of a player's discard pile (7s5s pattern).
+     *
+     * @param {Event} event
+     */
+    onPlayerDiscardClicked(event) {
+        this.openPlayerPileDialog(event, {
+            idSuffix: '-discard',
+            cardsKey: 'discard',
+            titleTemplate: _('${playerName} Discard Pile'),
+        });
+    }
+
+    /**
+     * Open a read-only overlay of a player's Boot Hill (aced cards).
+     *
+     * @param {Event} event
+     */
+    onPlayerBootHillClicked(event) {
+        this.openPlayerPileDialog(event, {
+            idSuffix: '-boothill',
+            cardsKey: 'bootHill',
+            titleTemplate: _('${playerName} Boot Hill'),
+        });
+    }
+
+    /**
+     * Shared discard / Boot Hill card-list overlay.
+     *
+     * @param {Event} event
+     * @param {{ idSuffix: string, cardsKey: string, titleTemplate: string }} options
+     */
+    openPlayerPileDialog(event, options) {
+        const target = event.currentTarget || event.target;
+        const suffix = options.idSuffix;
+        const playerId =
+            target?.getAttribute?.('data-player-id') ||
+            (typeof target?.id === 'string' && target.id.endsWith(suffix)
+                ? target.id.slice(0, -suffix.length)
+                : null);
+        if (!playerId || !this.gamedatas?.players?.[playerId]) {
+            return;
+        }
+
+        const playerName =
+            this.bga?.players?.getFormattedPlayerName?.(Number(playerId)) ||
+            this.gamedatas.players[playerId].name ||
+            playerId;
+        const cards = this.gamedatas.players[playerId][options.cardsKey] || [];
+
+        let cardsHtml = '';
+        cards.forEach((card) => {
+            const image = this.getCardImageUrl(card.image);
+            if (!image) {
+                return;
+            }
+            cardsHtml += `<img class="dt-discard-pile-card" src="${this.escapeAttr(image)}" alt="" />`;
+        });
+
+        const title =
+            typeof dojo !== 'undefined' && dojo.string?.substitute
+                ? dojo.string.substitute(options.titleTemplate, { playerName })
+                : options.titleTemplate.replace('${playerName}', playerName);
+
+        const overlay = document.createElement('div');
+        overlay.className = 'dt-confirm-overlay';
+
+        const dialog = document.createElement('div');
+        dialog.className = 'dt-confirm-dialog dt-discard-dialog';
+        dialog.innerHTML =
+            `<div class="dt-confirm-text">${title}</div>` +
+            `<div class="dt-discard-cards">${cardsHtml}</div>` +
+            `<div class="dt-confirm-buttons">` +
+            `<button type="button" class="dt-confirm-btn dt-confirm-close">${_('Close')}</button>` +
+            `</div>`;
+
+        overlay.appendChild(dialog);
+        document.body.appendChild(overlay);
+
+        const close = () => overlay.remove();
+        dialog.querySelector('.dt-confirm-close')?.addEventListener('click', close);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                close();
+            }
+        });
+    }
+
+    /**
      * @param {string} gang
      * @returns {string}
      */

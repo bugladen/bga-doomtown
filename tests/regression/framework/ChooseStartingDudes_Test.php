@@ -107,6 +107,25 @@ class ChooseStartingDudes_Test extends TestCase
                         array_key_exists('availableGhostRock', $notif['args']),
                         'notif GR budget'
                     );
+                    Assert::true(
+                        array_key_exists('deckCount', $notif['args']),
+                        'notif deck count after staging'
+                    );
+                    Assert::same(
+                        $game->cards->countCardsInLocation(
+                            'Deck-' . (int) $notif['args']['player_id']
+                        ),
+                        (int) $notif['args']['deckCount'],
+                        'private notif deckCount is post-staging'
+                    );
+                }
+                $deckCountNotifs = $game->notifsOfType('playerDeckCount');
+                Assert::count(2, $deckCountNotifs, 'public playerDeckCount per player');
+                foreach ($deckCountNotifs as $notif) {
+                    $pid = (int) $notif['args']['player_id'];
+                    $expected = $game->cards->countCardsInLocation('Deck-' . $pid);
+                    Assert::same($expected, (int) $notif['args']['deckCount'], 'deckCount matches Deck-' . $pid);
+                    Assert::true((int) $notif['args']['deckCount'] < $deckBefore, 'count dropped after staging');
                 }
             },
 

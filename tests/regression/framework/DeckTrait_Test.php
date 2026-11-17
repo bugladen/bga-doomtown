@@ -26,6 +26,7 @@ class DeckTrait_Test extends TestCase
                 Assert::same('Home-7', $host->getPlayerHomeName(7), 'home');
                 Assert::same('Deck-7', $host->getPlayerDeckName(7), 'deck');
                 Assert::same('Discard-7', $host->getPlayerDiscardName(7), 'discard');
+                Assert::same('BootHill-7', $host->getPlayerBootHillName(7), 'boot hill');
             },
 
             'getCardClassName maps 24xxxx to dt2' => function () {

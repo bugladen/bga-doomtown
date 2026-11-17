@@ -46,7 +46,9 @@ class DeckTrait_Draw_Test extends TestCase
 
                 Assert::same($card->Id, $drawn->Id, 'drew recycled');
                 Assert::same($host->getPlayerHandName(1), $drawn->Location, 'in hand');
-                Assert::count(1, $host->notifsOfType('playerDiscardShuffled'), 'shuffle announce');
+                $shuffleNotifs = $host->notifsOfType('playerDiscardShuffled');
+                Assert::count(1, $shuffleNotifs, 'shuffle announce');
+                Assert::same([], $shuffleNotifs[0]['args']['discard'] ?? null, 'discard cleared in notif');
                 Assert::same(0, $host->cards->countCardsInLocation($discard), 'discard empty');
             },
 

@@ -40,6 +40,29 @@ trait DeckTrait
         return 'Discard-' . $playerId;
     }
 
+    /** Face-up aced cards (Boot Hill) — public pile, never reshuffled into deck. */
+    public function getPlayerBootHillName(int $playerId): string
+    {
+        return 'BootHill-' . $playerId;
+    }
+
+    /**
+     * Push the absolute Deck-{id} size to all clients (7s5s factionDeckCount pattern).
+     */
+    public function notifyPlayerDeckCount(int $playerId): void
+    {
+        $this->notifyAllPlayers(
+            'playerDeckCount',
+            '',
+            [
+                'player_id' => $playerId,
+                'deckCount' => (int) $this->cards->countCardsInLocation(
+                    $this->getPlayerDeckName($playerId)
+                ),
+            ]
+        );
+    }
+
     /** Private selection / play hand for one player (cards come from their deck). */
     public function getPlayerHandName(int $playerId): string
     {
@@ -232,6 +255,7 @@ trait DeckTrait
                 'player_id' => $playerId,
                 'player_name' => $this->getPlayerNameById($playerId),
                 'deckCount' => $this->cards->countCardsInLocation($deckLocation),
+                'discard' => [],
             ]
         );
     }

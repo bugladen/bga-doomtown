@@ -513,6 +513,8 @@ class Game
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );
+            $result['players'][$playerId]['discard'] = $this->getCardPropertiesInPlayerDiscard($playerId);
+            $result['players'][$playerId]['bootHill'] = $this->getCardPropertiesInPlayerBootHill($playerId);
             unset($result['players'][$playerId]['deck_source']);
         }
 
@@ -617,6 +619,16 @@ class Game
         return $this->getCardPropertiesInNamedLocation($this->getPlayerGamblingHandName($playerId), $playerId);
     }
 
+    public function getCardPropertiesInPlayerDiscard(int $playerId): array
+    {
+        return $this->getCardPropertiesInNamedLocation($this->getPlayerDiscardName($playerId), $playerId);
+    }
+
+    public function getCardPropertiesInPlayerBootHill(int $playerId): array
+    {
+        return $this->getCardPropertiesInNamedLocation($this->getPlayerBootHillName($playerId), $playerId);
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -685,6 +697,11 @@ class Game
     public function getPlayerDiscardName(int $playerId): string
     {
         return 'Discard-' . $playerId;
+    }
+
+    public function getPlayerBootHillName(int $playerId): string
+    {
+        return 'BootHill-' . $playerId;
     }
 
     public function getPlayerHandName(int $playerId): string

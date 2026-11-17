@@ -80,6 +80,7 @@ class World
             $locations[] = $this->game->getPlayerHandName($playerId);
             $locations[] = $this->game->getPlayerGamblingHandName($playerId);
             $locations[] = $this->game->getPlayerDiscardName($playerId);
+            $locations[] = $this->game->getPlayerBootHillName($playerId);
         }
 
         foreach ($locations as $location) {

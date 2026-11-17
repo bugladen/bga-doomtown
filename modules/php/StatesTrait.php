@@ -160,16 +160,23 @@ trait StatesTrait
             $available = (int) $this->getUniqueValueFromDB(
                 "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
             );
+            $deckCount = (int) $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
 
             $this->notifyPlayer(
                 $playerId,
                 'startingChoiceHand',
                 clienttranslate('Look through your deck for a starting gang'),
                 [
+                    'player_id' => $playerId,
                     'hand' => $handProps,
                     'availableGhostRock' => $available,
+                    // Absolute remaining Deck-{id} size after staging candidates.
+                    'deckCount' => $deckCount,
                 ]
             );
+
+            // Public: every client (incl. opponents/spectators) refreshes the icon.
+            $this->notifyPlayerDeckCount($playerId);
         }
 
         $this->globals->set(Game::PENDING_CORE_DEEDS, '{}');
@@ -288,7 +295,7 @@ trait StatesTrait
                 $handProps[] = $card->getPropertyArray($this);
             }
 
-            $deckCount = $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
+            $deckCount = (int) $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
 
             $this->notifyPlayer(
                 $playerId,
@@ -300,14 +307,7 @@ trait StatesTrait
                 ]
             );
 
-            $this->notifyAllPlayers(
-                'deckCount',
-                '',
-                [
-                    'player_id' => $playerId,
-                    'deckCount' => $deckCount,
-                ]
-            );
+            $this->notifyPlayerDeckCount($playerId);
         }
 
         $this->gamestate->nextState('');
@@ -391,7 +391,7 @@ trait StatesTrait
                 $handProps[] = $card->getPropertyArray($this);
             }
 
-            $deckCount = $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
+            $deckCount = (int) $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));
 
             $this->notifyPlayer(
                 $playerId,
@@ -403,14 +403,7 @@ trait StatesTrait
                 ]
             );
 
-            $this->notifyAllPlayers(
-                'deckCount',
-                '',
-                [
-                    'player_id' => $playerId,
-                    'deckCount' => $deckCount,
-                ]
-            );
+            $this->notifyPlayerDeckCount($playerId);
         }
 
         $this->gamestate->setAllPlayersMultiactive();

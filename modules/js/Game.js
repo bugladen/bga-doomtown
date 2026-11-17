@@ -100,6 +100,10 @@ export class Game extends Notifications {
         this.setupPlayerBoards(gamedatas);
         this.updateDayPhaseDisplay(gamedatas.day, gamedatas.phase);
         this.updateAnteDisplay(gamedatas.ante);
+        // Refresh mid/post chooseStartingDudes: pile icons stay visible once shown.
+        if (this.shouldShowPlayerPileIcons(gamedatas)) {
+            this.showPlayerPileIcons();
+        }
         this.setupNotifications();
 
         // Refresh after setup draw (or mid-game): reuse the same HandStock UI.
@@ -439,7 +443,14 @@ export class Game extends Notifications {
                     </div>
                     <div class="street-row">
                         <div id="street-left-${playerId}" class="street-deeds street-deeds-left" aria-label="${_('Deeds')}"></div>
-                        <div id="street-outfit-${playerId}" class="street-outfit" data-location="Home-${playerId}" aria-label="${_('Outfit')}"></div>
+                        <div class="street-home">
+                            <div id="street-piles-${playerId}" class="street-pile-icons street-pile-icons-hidden" aria-hidden="true">
+                                <div id="${playerId}-deck-count" class="dt-home-deck-count"></div>
+                                <div id="${playerId}-discard" data-player-id="${playerId}" class="dt-home-discard"></div>
+                                <div id="${playerId}-boothill" data-player-id="${playerId}" class="dt-home-boothill"></div>
+                            </div>
+                            <div id="street-outfit-${playerId}" class="street-outfit" data-location="Home-${playerId}" aria-label="${_('Outfit')}"></div>
+                        </div>
                         <div id="street-right-${playerId}" class="street-deeds street-deeds-right" aria-label="${_('Deeds')}"></div>
                     </div>
                     <div class="out-of-town">
@@ -666,12 +677,16 @@ export class Game extends Notifications {
      * @param {{ args?: object } | null} args
      */
     onEnteringState(stateName, args) {
+        debug('Entering state: ' + stateName, args);
+
         switch (stateName) {
             case 'deckPicker':
                 this.showDeckPicker(args?.args || {});
                 break;
             case 'chooseStartingDudes':
-                void this.showStartingHand(args?.args || {});
+                // Deck counts: startingChoiceHand / playerDeckCount notifs only.
+                this.showPlayerPileIcons();
+                void this.showStartingHand(args?.args ?? args ?? {});
                 break;
             case 'gamblin':
                 this.updateAnteDisplay(args?.args?.ante);
@@ -684,6 +699,8 @@ export class Game extends Notifications {
      * @param {string} stateName
      */
     onLeavingState(stateName) {
+        debug('Leaving state: ' + stateName);
+
         switch (stateName) {
             case 'deckPicker':
                 this.hideDeckPicker();
@@ -702,6 +719,8 @@ export class Game extends Notifications {
      * @param {object | null} args
      */
     onUpdateActionButtons(stateName, args) {
+        debug('onUpdateActionButtons: ' + stateName, args);
+
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
@@ -716,8 +735,7 @@ export class Game extends Notifications {
                 });
                 break;
             case 'chooseStartingDudes':
-                // Multi-active: private args are reliable here. Always try mount;
-                // populateStartingHand ignores empty/stale overwrites.
+                this.showPlayerPileIcons();
                 void this.showStartingHand(args || {});
                 this.updateStartingDudesTitle();
                 this.bga.statusBar.addActionButton(_('Confirm starting gang'), () => this.onConfirmStartingDudes(), {

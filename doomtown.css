@@ -241,6 +241,80 @@
     min-height: 150px;
 }
 
+/* Outfit + vertical deck/discard icons (7s5s home pile pattern). */
+.street-home {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    /* WHY: Icons sit flush against the Outfit card, not out in the street gutter. */
+    gap: 2px;
+    z-index: 2;
+}
+
+.street-pile-icons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-top: 6px;
+    flex-shrink: 0;
+}
+
+.street-pile-icons-hidden {
+    display: none;
+}
+
+/* WHY: Icons cropped from 7s5s boardResources (deck @ native ~684, discard @ ~416). */
+.dt-home-deck-count {
+    background-image: url('img/icons/deck.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    width: 32px;
+    height: 28px;
+    box-sizing: border-box;
+    padding-left: 4px;
+    text-align: center;
+    line-height: 28px;
+    font-size: 12pt;
+    color: white;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+}
+
+.dt-home-discard {
+    background-image: url('img/icons/discard.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    width: 36px;
+    height: 24px;
+    box-sizing: border-box;
+    text-align: center;
+    line-height: 24px;
+    font-size: 11pt;
+    color: white;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    cursor: zoom-in;
+}
+
+/* Boot Hill (aced cards) — tombstone below discard. */
+.dt-home-boothill {
+    background-image: url('img/icons/tombstone.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    width: 32px;
+    height: 28px;
+    box-sizing: border-box;
+    text-align: center;
+    line-height: 38px;
+    font-size: 11pt;
+    color: white;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    cursor: zoom-in;
+}
+
 .street-deeds {
     display: flex;
     flex-wrap: wrap;
@@ -264,13 +338,75 @@
 .street-outfit {
     position: relative;
     display: flex;
-    justify-content: center;
+    /* Left-align so the card sits next to the pile icons (min-width > card width). */
+    justify-content: flex-start;
     align-items: flex-start;
     min-width: 160px;
     min-height: 150px;
-    padding: 4px;
+    padding: 4px 4px 4px 0;
     overflow: visible;
     z-index: 2;
+}
+
+/* Discard pile contents dialog (7s5s confirm/discard pattern). */
+.dt-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.dt-confirm-dialog {
+    background: #d4b896;
+    border: 2px solid #8b6d4b;
+    border-radius: 8px;
+    padding: 18px 24px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    text-align: center;
+    width: max-content;
+}
+
+.dt-confirm-text {
+    font-size: 16px;
+    color: #3b2a1a;
+    margin-bottom: 14px;
+}
+
+.dt-confirm-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.dt-confirm-btn {
+    font-size: 15px;
+    padding: 6px 22px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.dt-discard-dialog {
+    max-width: 675px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.dt-discard-cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 14px;
+}
+
+.dt-discard-pile-card {
+    width: 200px;
+    border-radius: 10px;
+    border: 2px solid black;
+    margin: 5px;
 }
 
 /*
@@ -1018,8 +1154,9 @@
         grid-template-rows: auto auto auto;
     }
 
-    .street-outfit {
+    .street-home {
         order: -1;
+        justify-content: center;
     }
 
     .street-deeds {

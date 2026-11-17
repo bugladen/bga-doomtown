@@ -104,6 +104,17 @@ class World_Test extends TestCase
                 Assert::same(count($cards), count($again), 'cached');
             },
 
+            'buildWorld includes Boot Hill cards' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $aced = $host->createCardInLocation('24095', $host->getPlayerBootHillName(1), 1, 1);
+                $cards = $host->world->getAllCards();
+                Assert::true(isset($cards[$aced->Id]), 'Boot Hill card in world');
+                Assert::same($host->getPlayerBootHillName(1), $cards[$aced->Id]->Location, 'location');
+            },
+
             'createEvent instantiates by short name' => function () {
                 $game = new Game();
                 Assert::instanceOf(

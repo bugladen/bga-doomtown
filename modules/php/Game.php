@@ -129,6 +129,10 @@ class Game extends \Table
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );
+            // Public discard face-up for pile click UI (7s5s pattern).
+            $result['players'][$playerId]['discard'] = $this->getCardPropertiesInPlayerDiscard($playerId);
+            // Public Boot Hill (aced cards) for tombstone click UI.
+            $result['players'][$playerId]['bootHill'] = $this->getCardPropertiesInPlayerBootHill($playerId);
             // Full deck lists are large; clients only need pick metadata until buildDecks.
             unset($result['players'][$playerId]['deck_source']);
         }
@@ -293,6 +297,26 @@ class Game extends \Table
     public function getCardPropertiesInGamblingHand(int $playerId): array
     {
         return $this->getCardPropertiesInLocation($this->getPlayerGamblingHandName($playerId), $playerId);
+    }
+
+    /**
+     * Cards in Discard-{playerId} (public; used for discard-pile click UI).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesInPlayerDiscard(int $playerId): array
+    {
+        return $this->getCardPropertiesInLocation($this->getPlayerDiscardName($playerId), $playerId);
+    }
+
+    /**
+     * Cards in BootHill-{playerId} (public; used for tombstone click UI).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesInPlayerBootHill(int $playerId): array
+    {
+        return $this->getCardPropertiesInLocation($this->getPlayerBootHillName($playerId), $playerId);
     }
 
     /**

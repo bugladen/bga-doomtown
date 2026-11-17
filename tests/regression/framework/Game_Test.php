@@ -76,6 +76,11 @@ class Game_Test extends TestCase
                 Assert::true(!isset($data['players'][1]['deck_source']), 'deck_source stripped');
                 Assert::same('SDSloaneGang', $data['players'][1]['deck_id'], 'deck_id');
                 Assert::same('Outlaws', $data['players'][1]['gang'], 'gang');
+                Assert::true(isset($data['players'][1]['deckCount']), 'deckCount');
+                Assert::true(is_array($data['players'][1]['discard']), 'discard array');
+                Assert::same([], $data['players'][1]['discard'], 'discard empty after build');
+                Assert::true(is_array($data['players'][1]['bootHill']), 'bootHill array');
+                Assert::same([], $data['players'][1]['bootHill'], 'bootHill empty after build');
                 Assert::count(2, $data['starterDecks'], 'starters');
                 Assert::count(1, $data['homeCards'], 'home cards');
             },
@@ -89,6 +94,28 @@ class Game_Test extends TestCase
                 Assert::count(1, $props, 'one home card');
                 Assert::same('outfit', $props[0]['type'], 'type');
                 Assert::true(isset($props[0]['wealth']), 'wealth');
+            },
+
+            'getAllDatas includes discard pile card props' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'Alice']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $discarded = $host->createCardInLocation('24095', $host->getPlayerDiscardName(1), 1, 1);
+                $data = $host->getAllDatas();
+                Assert::count(1, $data['players'][1]['discard'], 'one discard card');
+                Assert::same($discarded->Id, (int) $data['players'][1]['discard'][0]['id'], 'discard id');
+            },
+
+            'getAllDatas includes Boot Hill card props' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'Alice']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $aced = $host->createCardInLocation('24095', $host->getPlayerBootHillName(1), 1, 1);
+                $data = $host->getAllDatas();
+                Assert::count(1, $data['players'][1]['bootHill'], 'one Boot Hill card');
+                Assert::same($aced->Id, (int) $data['players'][1]['bootHill'][0]['id'], 'bootHill id');
             },
         ];
     }

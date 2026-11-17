@@ -39,7 +39,7 @@ export class Notifications extends Utilities {
             ['playDeed', 500],
             ['playHand', 500],
             ['gamblingHand', 500],
-            ['deckCount', 1],
+            ['playerDeckCount', 1],
             ['playerDiscardShuffled', 500],
         ];
 
@@ -88,8 +88,18 @@ export class Notifications extends Utilities {
         const args = notif.args;
 
         if (this.gamedatas.players[args.player_id]) {
-            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
             this.gamedatas.players[args.player_id].gang = args.gang;
+            if (!this.gamedatas.players[args.player_id].discard) {
+                this.gamedatas.players[args.player_id].discard = [];
+            }
+        }
+        // Catalog size only — never touch the visible icon map. Staging notifs
+        // own the icon once chooseStartingDudes begins.
+        if (args.deckCount !== undefined) {
+            const player = this.getGamedatasPlayer(args.player_id);
+            if (player) {
+                player.deckCount = args.deckCount;
+            }
         }
         if (args.ghost_rock !== undefined) {
             this.updateGhostRock(
@@ -183,11 +193,9 @@ export class Notifications extends Utilities {
         const args = notif.args;
         const hand = Array.isArray(args.hand) ? args.hand : [];
         this.gamedatas.gamblingHand = hand;
-        if (args.deckCount !== undefined && this.gamedatas.players) {
+        if (args.deckCount !== undefined) {
             const currentId = this.bga.players.getCurrentPlayerId();
-            if (this.gamedatas.players[currentId]) {
-                this.gamedatas.players[currentId].deckCount = args.deckCount;
-            }
+            this.updateDeckCountDisplay(currentId, args.deckCount);
         }
         if (typeof this.showGamblingHand === 'function') {
             void this.showGamblingHand(hand);
@@ -196,6 +204,8 @@ export class Notifications extends Utilities {
 
     /**
      * Private hand of candidates from this player's chosen deck.
+     * Staging pulls those cards out of Deck-{id} — refresh the deck icon here
+     * (do not wait for a later public notif / state-args race).
      *
      * @param {{ args: object }} notif
      */
@@ -206,6 +216,16 @@ export class Notifications extends Utilities {
         const args = notif.args;
         const hand = Array.isArray(args.hand) ? args.hand : [];
         this.gamedatas.hand = hand;
+
+        const playerId =
+            args.player_id ?? this.bga.players.getCurrentPlayerId();
+        if (args.deckCount !== undefined) {
+            this.updateDeckCountDisplay(playerId, args.deckCount);
+        }
+
+        if (typeof this.showPlayerPileIcons === 'function') {
+            this.showPlayerPileIcons();
+        }
         if (typeof this.showStartingHand === 'function') {
             void this.showStartingHand({
                 hand,
@@ -284,11 +304,9 @@ export class Notifications extends Utilities {
         const args = notif.args;
         const hand = Array.isArray(args.hand) ? args.hand : [];
         this.gamedatas.hand = hand;
-        if (args.deckCount !== undefined && this.gamedatas.players) {
+        if (args.deckCount !== undefined) {
             const currentId = this.bga.players.getCurrentPlayerId();
-            if (this.gamedatas.players[currentId]) {
-                this.gamedatas.players[currentId].deckCount = args.deckCount;
-            }
+            this.updateDeckCountDisplay(currentId, args.deckCount);
         }
         if (typeof this.showPlayHand === 'function') {
             void this.showPlayHand(hand);
@@ -298,13 +316,13 @@ export class Notifications extends Utilities {
     /**
      * @param {{ args: object }} notif
      */
-    notif_deckCount(notif) {
-        debug('notif_deckCount');
+    notif_playerDeckCount(notif) {
+        debug('notif_playerDeckCount');
         debug(notif);
 
-        const args = notif.args;
-        if (args.player_id !== undefined && this.gamedatas.players?.[args.player_id]) {
-            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
+        const args = notif.args || {};
+        if (args.player_id !== undefined && args.deckCount !== undefined) {
+            this.updateDeckCountDisplay(args.player_id, args.deckCount);
         }
     }
 
@@ -316,10 +334,13 @@ export class Notifications extends Utilities {
         debug(notif);
 
         const args = notif.args;
-        if (args.player_id !== undefined && args.deckCount !== undefined
-            && this.gamedatas.players?.[args.player_id]) {
-            this.gamedatas.players[args.player_id].deckCount = args.deckCount;
+        if (args.player_id === undefined) {
+            return;
         }
+        if (args.deckCount !== undefined) {
+            this.updateDeckCountDisplay(args.player_id, args.deckCount);
+        }
+        this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
     }
 
     /**

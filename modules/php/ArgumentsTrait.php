@@ -43,8 +43,8 @@ trait ArgumentsTrait
 
     /**
      * Private per player: Ghost Rock budget (+ hand on refresh via Deck query).
-     * Live hand delivery is notifyPlayer(startingChoiceHand); do not use
-     * getCurrentPlayerId() for public args.
+     * Live hand delivery is notifyPlayer(startingChoiceHand); deck icon counts
+     * come from that notif / playerDeckCount (not state args).
      *
      * @return array{
      *   _private: array<int, array{availableGhostRock: int, hand: list<array<string, mixed>>}>

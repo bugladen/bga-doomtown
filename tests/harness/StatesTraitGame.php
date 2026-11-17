@@ -2,6 +2,7 @@
 
 namespace Bga\Games\doomtown\Tests\Harness;
 
+use Bga\Games\doomtown\ArgumentsTrait;
 use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\StatesTrait;
@@ -12,6 +13,7 @@ use Bga\Games\doomtown\StatesTrait;
 class StatesTraitGame extends Game
 {
     use DeckTrait;
+    use ArgumentsTrait;
     use StatesTrait;
 
     public function __construct()
