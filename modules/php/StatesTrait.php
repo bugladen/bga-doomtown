@@ -408,4 +408,177 @@ trait StatesTrait
 
         $this->gamestate->setAllPlayersMultiactive();
     }
+
+    /**
+     * GAMBLIN_RESOLUTION — reveal Lowball hands, compare via Tied Hand Ranks
+     * (lowest wins), redraw identical winning hands, then set the Dealer.
+     */
+    public function stGamblinResolution(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $allPlayerIds = array_map('intval', array_keys($players));
+        $redrawIds = [];
+
+        for ($attempt = 1; $attempt <= 20; $attempt++) {
+            if ($redrawIds !== []) {
+                foreach ($redrawIds as $playerId) {
+                    $this->discardGamblingHand($playerId);
+                    $drawn = $this->drawGamblingHand($playerId, 5);
+                    $handProps = [];
+                    foreach ($drawn as $card) {
+                        $handProps[] = $card->getPropertyArray($this);
+                    }
+                    $this->notifyPlayer(
+                        $playerId,
+                        'gamblingHand',
+                        clienttranslate('Identical Lowball hands — you draw a new hand'),
+                        [
+                            'hand' => $handProps,
+                            'deckCount' => (int) $this->cards->countCardsInLocation(
+                                $this->getPlayerDeckName($playerId)
+                            ),
+                        ]
+                    );
+                    $this->notifyPlayerDeckCount($playerId);
+                }
+            }
+
+            $evaluated = [];
+            foreach ($allPlayerIds as $playerId) {
+                // Re-announce only freshly drawn hands after a tie redraw.
+                if ($attempt > 1 && !in_array($playerId, $redrawIds, true)) {
+                    $cards = [];
+                    foreach ($this->cards->getCardsInLocation($this->getPlayerGamblingHandName($playerId)) as $row) {
+                        $cards[] = $this->getCardObjectFromDb((int) $row['id']);
+                    }
+                    $evaluated[$playerId] = PokerHand::fromCards($cards, true);
+                    continue;
+                }
+
+                $cards = [];
+                foreach ($this->cards->getCardsInLocation($this->getPlayerGamblingHandName($playerId)) as $row) {
+                    $cards[] = $this->getCardObjectFromDb((int) $row['id']);
+                }
+                $hand = PokerHand::fromCards($cards, true);
+                $evaluated[$playerId] = $hand;
+
+                $handProps = [];
+                foreach ($cards as $card) {
+                    $handProps[] = $card->getPropertyArray($this);
+                }
+
+                $this->notifyAllPlayers(
+                    'lowballHandReveal',
+                    clienttranslate('${player_name} reveals ${cards} (${hand_rank})'),
+                    [
+                        'i18n' => ['hand_rank'],
+                        'player_id' => $playerId,
+                        'player_name' => $players[$playerId]['player_name'],
+                        'cards' => $hand->formatCards(),
+                        'hand_rank' => $hand->rankLabel(),
+                        'handRank' => $hand->handRank,
+                        'hand' => $handProps,
+                    ]
+                );
+            }
+
+            $lowestIds = $this->lowestLowballPlayerIds($evaluated);
+            if (count($lowestIds) === 1) {
+                $this->finishGamblinResolution($lowestIds[0], $players, $evaluated);
+                return;
+            }
+
+            $this->notifyAllPlayers(
+                'lowballTie',
+                clienttranslate('Identical Lowball hands — drawing again'),
+                []
+            );
+            $redrawIds = $lowestIds;
+        }
+
+        // WHY: DT2e — if redraws can never break a Lowball identity tie, choose randomly.
+        $winnerId = $redrawIds[bga_rand(0, count($redrawIds) - 1)];
+        $this->finishGamblinResolution($winnerId, $players, $evaluated);
+    }
+
+    /**
+     * Set Dealer, queue EventGamblinResolution for card Reacts, then drain via events state.
+     *
+     * @param array<int, array<string, mixed>> $players
+     * @param array<int, PokerHand> $evaluated
+     */
+    private function finishGamblinResolution(int $dealerId, array $players, array $evaluated): void
+    {
+        $this->setDealerFromLowball($dealerId, $players);
+
+        $handRanks = [];
+        foreach ($evaluated as $playerId => $hand) {
+            $handRanks[(int) $playerId] = $hand->handRank;
+        }
+
+        $this->world->queueEvent(
+            EventFactory::createGamblinResolutionEvent($dealerId, $handRanks)
+        );
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * @param array<int, PokerHand> $evaluated
+     * @return list<int>
+     */
+    private function lowestLowballPlayerIds(array $evaluated): array
+    {
+        $bestIds = [];
+        $bestHand = null;
+        foreach ($evaluated as $playerId => $hand) {
+            if ($bestHand === null) {
+                $bestHand = $hand;
+                $bestIds = [$playerId];
+                continue;
+            }
+
+            // Lowball: lower poker strength wins. compareTo > 0 means current is stronger.
+            $cmp = $hand->compareTo($bestHand);
+            if ($cmp < 0) {
+                $bestHand = $hand;
+                $bestIds = [$playerId];
+            } elseif ($cmp === 0) {
+                $bestIds[] = $playerId;
+            }
+        }
+
+        return $bestIds;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $players
+     */
+    private function setDealerFromLowball(int $dealerId, array $players): void
+    {
+        $this->globals->set(Game::DEALER, $dealerId);
+        $this->gamestate->changeActivePlayer($dealerId);
+
+        $this->notifyAllPlayers(
+            'dealer',
+            clienttranslate('${player_name} wins Lowball and is the ${role}'),
+            [
+                'i18n' => ['role'],
+                'player_id' => $dealerId,
+                'player_name' => $players[$dealerId]['player_name'],
+                'role' => clienttranslate('Dealer'),
+            ]
+        );
+    }
+
+    /** Move GamblingHand-{id} cards into Discard-{id}. */
+    private function discardGamblingHand(int $playerId): void
+    {
+        $from = $this->getPlayerGamblingHandName($playerId);
+        $to = $this->getPlayerDiscardName($playerId);
+        foreach ($this->cards->getCardsInLocation($from) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            $this->moveCard($card->Id, $to, $playerId, $card);
+        }
+    }
 }
+

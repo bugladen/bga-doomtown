@@ -39,6 +39,10 @@ class States
     const GAMBLIN_EVENTS = 16;
     /** Gamblin' / Lowball: ante, draw hands, then players confirm. */
     const GAMBLIN = 13;
+    /** Reveal Lowball hands, compare Tied Hand Ranks, set Dealer. */
+    const GAMBLIN_RESOLUTION = 17;
+    /** Drain World event queue after Lowball resolution (card Reacts). */
+    const GAMBLIN_RESOLUTION_EVENTS = 18;
 
     const END_GAME = 99;
 }

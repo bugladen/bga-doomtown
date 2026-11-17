@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\PokerHand;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 
@@ -241,6 +243,85 @@ class StatesTrait_Test extends TestCase
                 Assert::same(-1, (int) $game->players[1]['player_ghost_rock'], 'borrowed');
                 Assert::same(2, (int) $game->globals->get(Game::ANTE), 'pot still full');
             },
+
+            'stGamblinResolution announces hands and sets Lowball winner as Dealer' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 2);
+                $game->stGamblin();
+                $this->forceGamblingHandFaces($game, 1, [
+                    [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                ]);
+                $this->forceGamblingHandFaces($game, 2, [
+                    [10, 'Hearts'], [10, 'Clubs'], [2, 'Spades'], [4, 'Diams'], [6, 'Hearts'],
+                ]);
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+                $game->gamestate->activePlayerChanges = [];
+
+                $game->stGamblinResolution();
+
+                $reveals = $game->notifsOfType('lowballHandReveal');
+                Assert::count(2, $reveals, 'both hands revealed');
+                Assert::same(PokerHand::RANK_HIGH_CARD, $reveals[0]['args']['handRank'], 'alice high card');
+                Assert::same(PokerHand::RANK_PAIR, $reveals[1]['args']['handRank'], 'bob pair');
+                Assert::same('High Card', $reveals[0]['args']['hand_rank'], 'alice label');
+                Assert::same(1, (int) $game->globals->get(Game::DEALER), 'alice wins Lowball');
+                $dealerNotifs = $game->notifsOfType('dealer');
+                Assert::count(1, $dealerNotifs, 'dealer notif');
+                Assert::same(1, $dealerNotifs[0]['args']['player_id'], 'dealer id');
+                Assert::same([1], $game->gamestate->activePlayerChanges, 'active dealer');
+                Assert::count(1, $game->eventRows, 'queued resolution event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventGamblinResolution::class, $event, 'resolution event');
+                Assert::same(1, $event->dealerId, 'event dealer');
+                Assert::same(
+                    [1 => PokerHand::RANK_HIGH_CARD, 2 => PokerHand::RANK_PAIR],
+                    $event->handRanks,
+                    'event ranks'
+                );
+                Assert::same([''], $game->gamestate->transitions, 'next to resolution events');
+            },
+
+            'stGamblinResolution uses Tied Hand Ranks when ranks match' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stGamblin();
+                // Same trips; Alice's 10 kicker beats Bob's 8 → Bob wins Lowball (weaker hand).
+                $this->forceGamblingHandFaces($game, 1, [
+                    [6, 'Diams'], [6, 'Clubs'], [6, 'Spades'], [9, 'Spades'], [10, 'Diams'],
+                ]);
+                $this->forceGamblingHandFaces($game, 2, [
+                    [6, 'Hearts'], [6, 'Clubs'], [6, 'Diams'], [4, 'Spades'], [8, 'Diams'],
+                ]);
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinResolution();
+
+                Assert::same(2, (int) $game->globals->get(Game::DEALER), 'weaker trips wins Lowball');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventGamblinResolution::class, $event, 'resolution event');
+                Assert::same(2, $event->dealerId, 'event dealer');
+            },
         ];
+    }
+
+    /**
+     * @param list<array{0:int,1:string}> $faces
+     */
+    private function forceGamblingHandFaces(StatesTraitGame $game, int $playerId, array $faces): void
+    {
+        $rows = array_values($game->cards->getCardsInLocation('GamblingHand-' . $playerId));
+        Assert::same(5, count($rows), "player {$playerId} gambling hand size");
+        Assert::same(5, count($faces), 'face count');
+
+        foreach ($rows as $i => $row) {
+            $card = $game->getCardObjectFromDb((int) $row['id']);
+            $card->Rank = $faces[$i][0];
+            $card->Suit = $faces[$i][1];
+            $card->Value = $faces[$i][1] . $faces[$i][0];
+            $game->updateCardObjectInDb($card);
+        }
     }
 }

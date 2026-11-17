@@ -10,6 +10,7 @@ use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
@@ -66,6 +67,13 @@ class EventFactory_Test extends TestCase
                     EventFactory::createGamblinPhaseBeginEvent(),
                     'type'
                 );
+            },
+
+            'createGamblinResolutionEvent' => function () {
+                $event = EventFactory::createGamblinResolutionEvent(4, [4 => 1, 9 => 2]);
+                Assert::instanceOf(EventGamblinResolution::class, $event, 'type');
+                Assert::same(4, $event->dealerId, 'dealer');
+                Assert::same([4 => 1, 9 => 2], $event->handRanks, 'ranks');
             },
         ];
     }

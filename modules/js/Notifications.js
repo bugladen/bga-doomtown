@@ -39,6 +39,8 @@ export class Notifications extends Utilities {
             ['playDeed', 500],
             ['playHand', 500],
             ['gamblingHand', 500],
+            ['lowballHandReveal', 800],
+            ['lowballTie', 500],
             ['playerDeckCount', 1],
             ['playerDiscardShuffled', 500],
         ];
@@ -200,6 +202,44 @@ export class Notifications extends Utilities {
         if (typeof this.showGamblingHand === 'function') {
             void this.showGamblingHand(hand);
         }
+    }
+
+    /**
+     * Public Lowball reveal — log carries faces + rank; refresh own gambling row.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_lowballHandReveal(notif) {
+        debug('notif_lowballHandReveal');
+        debug(notif);
+
+        const args = notif.args;
+        if (!this.gamedatas.lowballReveals) {
+            this.gamedatas.lowballReveals = {};
+        }
+        this.gamedatas.lowballReveals[args.player_id] = {
+            cards: args.cards,
+            handRank: args.hand_rank,
+            hand: args.hand,
+        };
+
+        const currentId = Number(this.bga.players.getCurrentPlayerId());
+        if (Number(args.player_id) === currentId && Array.isArray(args.hand)) {
+            this.gamedatas.gamblingHand = args.hand;
+            if (typeof this.showGamblingHand === 'function') {
+                void this.showGamblingHand(args.hand);
+            }
+        }
+    }
+
+    /**
+     * Identical Lowball hands — tied players will redraw.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_lowballTie(notif) {
+        debug('notif_lowballTie');
+        debug(notif);
     }
 
     /**

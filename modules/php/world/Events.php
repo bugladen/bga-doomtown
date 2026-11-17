@@ -27,4 +27,5 @@ class Events
     // Day cycle
     public const NewDay = 'EventNewDay';
     public const GamblinPhaseBegin = 'EventGamblinPhaseBegin';
+    public const GamblinResolution = 'EventGamblinResolution';
 }

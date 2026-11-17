@@ -199,7 +199,7 @@ trait FrameworkActionsTrait
     }
 
     /**
-     * Player has reviewed their Lowball hand (placeholder until reveal/compare).
+     * Player has reviewed their Lowball hand; when all confirm → GAMBLIN_RESOLUTION.
      */
     public function actConfirmGamblin(): void
     {

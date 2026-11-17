@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\Tests\Regression\Framework;
+
+use Bga\Games\doomtown\PokerHand;
+use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\TestCase;
+
+class PokerHand_Test extends TestCase
+{
+    public function name(): string
+    {
+        return 'PokerHand';
+    }
+
+    /**
+     * @param list<array{0:int,1:string}> $pairs
+     * @return list<array{suit: string, rank: int}>
+     */
+    private function faces(array $pairs): array
+    {
+        $out = [];
+        foreach ($pairs as [$rank, $suit]) {
+            $out[] = ['rank' => $rank, 'suit' => $suit];
+        }
+
+        return $out;
+    }
+
+    public function tests(): array
+    {
+        return [
+            'classifies each hand rank including Dead Man\'s Hand' => function () {
+                Assert::same(
+                    PokerHand::RANK_HIGH_CARD,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                    ]))->handRank,
+                    'high card'
+                );
+                Assert::same(
+                    PokerHand::RANK_PAIR,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                    ]))->handRank,
+                    'pair'
+                );
+                Assert::same(
+                    PokerHand::RANK_TWO_PAIR,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Diams'], [13, 'Spades'], [13, 'Clubs'], [8, 'Spades'],
+                    ]))->handRank,
+                    'two pair'
+                );
+                Assert::same(
+                    PokerHand::RANK_THREE_OF_A_KIND,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Diams'], [1, 'Spades'], [10, 'Clubs'], [13, 'Spades'],
+                    ]))->handRank,
+                    'trips'
+                );
+                Assert::same(
+                    PokerHand::RANK_STRAIGHT,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [2, 'Diams'], [3, 'Spades'], [4, 'Diams'], [5, 'Diams'],
+                    ]))->handRank,
+                    'straight A-5'
+                );
+                Assert::same(
+                    PokerHand::RANK_FLUSH,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Spades'], [5, 'Spades'], [7, 'Spades'], [8, 'Spades'], [10, 'Spades'],
+                    ]))->handRank,
+                    'flush'
+                );
+                Assert::same(
+                    PokerHand::RANK_FULL_HOUSE,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Diams'], [1, 'Spades'], [13, 'Clubs'], [13, 'Spades'],
+                    ]))->handRank,
+                    'full house'
+                );
+                Assert::same(
+                    PokerHand::RANK_FOUR_OF_A_KIND,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Spades'], [1, 'Hearts'], [1, 'Diams'], [7, 'Hearts'],
+                    ]))->handRank,
+                    'quads'
+                );
+                Assert::same(
+                    PokerHand::RANK_STRAIGHT_FLUSH,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Diams'], [2, 'Diams'], [3, 'Diams'], [4, 'Diams'], [5, 'Diams'],
+                    ]))->handRank,
+                    'straight flush'
+                );
+                Assert::same(
+                    PokerHand::RANK_FIVE_OF_A_KIND,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Clubs'], [1, 'Diams'], [1, 'Spades'], [1, 'Hearts'],
+                    ]))->handRank,
+                    'five'
+                );
+                Assert::same(
+                    PokerHand::RANK_DEAD_MANS_HAND,
+                    PokerHand::fromFaces($this->faces([
+                        [1, 'Clubs'], [1, 'Spades'], [8, 'Clubs'], [8, 'Spades'], [11, 'Diams'],
+                    ]))->handRank,
+                    'DMH'
+                );
+            },
+
+            'aces are low — A-K-Q-J-10 is not a straight' => function () {
+                $hand = PokerHand::fromFaces($this->faces([
+                    [1, 'Clubs'], [13, 'Diams'], [12, 'Spades'], [11, 'Diams'], [10, 'Hearts'],
+                ]));
+                Assert::same(PokerHand::RANK_HIGH_CARD, $hand->handRank, 'broadway not straight');
+            },
+
+            'comparison example 1: trips sixes break on kickers' => function () {
+                $a = PokerHand::fromFaces($this->faces([
+                    [6, 'Diams'], [6, 'Clubs'], [6, 'Spades'], [9, 'Spades'], [10, 'Diams'],
+                ]));
+                $b = PokerHand::fromFaces($this->faces([
+                    [6, 'Hearts'], [6, 'Clubs'], [6, 'Diams'], [4, 'Spades'], [8, 'Diams'],
+                ]));
+                Assert::same(PokerHand::RANK_THREE_OF_A_KIND, $a->handRank, 'a rank');
+                Assert::true($a->compareTo($b) > 0, 'A beats B (10 > 8)');
+            },
+
+            'comparison example 2: full house breaks on the pair' => function () {
+                $a = PokerHand::fromFaces($this->faces([
+                    [7, 'Diams'], [7, 'Clubs'], [7, 'Spades'], [9, 'Spades'], [9, 'Diams'],
+                ]));
+                $b = PokerHand::fromFaces($this->faces([
+                    [7, 'Hearts'], [7, 'Clubs'], [7, 'Diams'], [8, 'Spades'], [8, 'Diams'],
+                ]));
+                Assert::true($a->compareTo($b) > 0, 'nines beat eights');
+            },
+
+            'comparison example 3: flush breaks on highest card' => function () {
+                $a = PokerHand::fromFaces($this->faces([
+                    [2, 'Clubs'], [4, 'Clubs'], [7, 'Clubs'], [10, 'Clubs'], [11, 'Clubs'],
+                ]));
+                $b = PokerHand::fromFaces($this->faces([
+                    [6, 'Diams'], [8, 'Diams'], [10, 'Diams'], [11, 'Diams'], [13, 'Diams'],
+                ]));
+                Assert::true($b->compareTo($a) > 0, 'K flush beats J flush');
+            },
+
+            'two pair compares high pair then low pair then kicker' => function () {
+                $a = PokerHand::fromFaces($this->faces([
+                    [13, 'Clubs'], [13, 'Diams'], [8, 'Spades'], [8, 'Clubs'], [2, 'Spades'],
+                ]));
+                $b = PokerHand::fromFaces($this->faces([
+                    [12, 'Clubs'], [12, 'Diams'], [11, 'Spades'], [11, 'Clubs'], [10, 'Spades'],
+                ]));
+                Assert::true($a->compareTo($b) > 0, 'Kings over eights beat queens over jacks');
+            },
+
+            'identical hands compare equal' => function () {
+                $a = PokerHand::fromFaces($this->faces([
+                    [2, 'Spades'], [3, 'Diams'], [4, 'Diams'], [5, 'Clubs'], [7, 'Clubs'],
+                ]));
+                $b = PokerHand::fromFaces($this->faces([
+                    [2, 'Hearts'], [3, 'Clubs'], [4, 'Spades'], [5, 'Diams'], [7, 'Hearts'],
+                ]));
+                // Same ranks / kickers (suits ignored for identity in tiebreakers).
+                Assert::true($a->isIdenticalTo($b), 'identical high cards');
+            },
+
+            'formatCards uses face labels and suit glyphs' => function () {
+                $hand = PokerHand::fromFaces($this->faces([
+                    [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                ]));
+                Assert::same('A♣ 3♦ 7♠ J♣ K♠', $hand->formatCards(), 'format');
+                Assert::same('High Card', $hand->rankLabel(), 'label');
+            },
+        ];
+    }
+}

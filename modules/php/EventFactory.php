@@ -22,6 +22,7 @@ use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
+use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
@@ -103,6 +104,20 @@ class EventFactory
     {
         $event = self::createEvent(Events::GamblinPhaseBegin);
         if ($event instanceof EventGamblinPhaseBegin) {
+        }
+
+        return $event;
+    }
+
+    /**
+     * @param array<int, int> $handRanks playerId => DT2e hand rank (1–11)
+     */
+    public static function createGamblinResolutionEvent(int $dealerId, array $handRanks = []): EventGamblinResolution
+    {
+        $event = self::createEvent(Events::GamblinResolution);
+        if ($event instanceof EventGamblinResolution) {
+            $event->dealerId = $dealerId;
+            $event->handRanks = $handRanks;
         }
 
         return $event;

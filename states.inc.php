@@ -244,8 +244,32 @@ $machinestates = [
             "actConfirmGamblin",
         ],
         "transitions" => [
+            "gamblinDone" => States::GAMBLIN_RESOLUTION,
+        ],
+    ],
+
+    // Reveal Lowball hands, resolve ties via Tied Hand Ranks, set Dealer.
+    States::GAMBLIN_RESOLUTION => [
+        "name" => "gamblinResolution",
+        "description" => clienttranslate('Resolving Lowball...'),
+        "type" => "game",
+        "action" => "stGamblinResolution",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::GAMBLIN_RESOLUTION_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Lowball resolution (card Reacts).
+    States::GAMBLIN_RESOLUTION_EVENTS => [
+        "name" => "gamblinResolutionEvents",
+        "description" => clienttranslate('Resolving Lowball reactions...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
             // Placeholder until Upkeep lands.
-            "gamblinDone" => States::END_GAME,
+            "endOfEvents" => States::END_GAME,
+            "endOfGame" => States::END_GAME,
         ],
     ],
 
