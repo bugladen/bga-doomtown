@@ -20,7 +20,6 @@ namespace Bga\Games\doomtown;
 use Bga\GameFramework\UserException;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
-use Bga\Games\doomtown\cards\Outfit;
 use Bga\Games\doomtown\EventFactory;
 
 trait FrameworkActionsTrait
@@ -403,28 +402,4 @@ trait FrameworkActionsTrait
         return array_values($ids);
     }
 
-    private function getOutfitGangCode(int $playerId): string
-    {
-        $outfitCardId = (int) $this->getUniqueValueFromDB(
-            "SELECT outfit_card_id FROM player WHERE player_id = {$playerId}"
-        );
-        if ($outfitCardId <= 0) {
-            throw new UserException(clienttranslate('Outfit not found'));
-        }
-        $outfit = $this->getCardObjectFromDb($outfitCardId);
-        if (!$outfit instanceof Outfit) {
-            throw new UserException(clienttranslate('Outfit not found'));
-        }
-
-        return $outfit->GangCode;
-    }
-
-    private function dudeMatchesOutfitOrDrifter(Dude $dude, string $outfitGangCode): bool
-    {
-        if ($dude->GangCode === 'neutral' || $dude->GangLetter === '-') {
-            return true;
-        }
-
-        return $dude->GangCode === $outfitGangCode;
-    }
 }

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\SystemException;
+use Bga\GameFramework\UserException;
 use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
@@ -87,21 +88,25 @@ trait DeckTrait
 
     /**
      * Eligible starting-gang cards from this player's chosen draw deck:
-     * Dudes that may join a starting gang (canBeInStartingGang), plus Core Deeds.
-     * Unique titles are offered once (extra copies stay in the deck); Non-Unique
-     * cards keep every copy.
+     * Dudes that may join a starting gang (own faction or drifter, and
+     * canBeInStartingGang), plus Core Deeds. Unique titles are offered once
+     * (extra copies stay in the deck); Non-Unique cards keep every copy.
      *
      * @return list<Card>
      */
     public function getStartingChoiceCardsFromDeck(int $playerId): array
     {
         $cards = [];
+        $outfitGangCode = $this->getOutfitGangCode($playerId);
         /** @var array<string, true> */
         $seenUniqueTitles = [];
         foreach ($this->cards->getCardsInLocation($this->getPlayerDeckName($playerId)) as $row) {
             $card = $this->getCardObjectFromDb((int) $row['id']);
             if ($card instanceof Dude) {
                 if (!$card->canBeInStartingGang()) {
+                    continue;
+                }
+                if (!$this->dudeMatchesOutfitOrDrifter($card, $outfitGangCode)) {
                     continue;
                 }
                 if ($card->isUnique()) {
@@ -125,6 +130,31 @@ trait DeckTrait
         }
 
         return $cards;
+    }
+
+    public function getOutfitGangCode(int $playerId): string
+    {
+        $outfitCardId = (int) $this->getUniqueValueFromDB(
+            "SELECT outfit_card_id FROM player WHERE player_id = {$playerId}"
+        );
+        if ($outfitCardId <= 0) {
+            throw new UserException(clienttranslate('Outfit not found'));
+        }
+        $outfit = $this->getCardObjectFromDb($outfitCardId);
+        if (!$outfit instanceof Outfit) {
+            throw new UserException(clienttranslate('Outfit not found'));
+        }
+
+        return $outfit->GangCode;
+    }
+
+    public function dudeMatchesOutfitOrDrifter(Dude $dude, string $outfitGangCode): bool
+    {
+        if ($dude->GangCode === 'neutral' || $dude->GangLetter === '-') {
+            return true;
+        }
+
+        return $dude->GangCode === $outfitGangCode;
     }
 
     /**

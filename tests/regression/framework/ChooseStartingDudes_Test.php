@@ -99,6 +99,13 @@ class ChooseStartingDudes_Test extends TestCase
                     }
                     if ($obj instanceof Dude) {
                         Assert::true($obj->canBeInStartingGang(), 'illegal starting dude filtered');
+                        Assert::true(
+                            $game->dudeMatchesOutfitOrDrifter(
+                                $obj,
+                                $game->getOutfitGangCode(1)
+                            ),
+                            'own faction or drifter only'
+                        );
                         if ($obj->isUnique()) {
                             Assert::true(
                                 !isset($dudeTitles[$obj->Title]),
@@ -140,9 +147,10 @@ class ChooseStartingDudes_Test extends TestCase
                 }
             },
 
-            'getStartingChoiceCardsFromDeck omits illegal and duplicate Unique dudes' => function () {
+            'getStartingChoiceCardsFromDeck omits illegal, off-faction, and duplicate Unique dudes' => function () {
                 $game = $this->gameReadyForChoice();
-                // Law Dogs starter includes two Judge Harry Somerset (Exp.1) copies.
+                // Law Dogs starter includes two Judge Harry Somerset (Exp.1) copies
+                // plus off-faction dudes (e.g. Lawrence Blackwood / Outlaws).
                 $deckDudes = [];
                 foreach ($game->cards->getCardsInLocation('Deck-2') as $row) {
                     $card = $game->getCardObjectFromDb((int) $row['id']);
@@ -155,6 +163,13 @@ class ChooseStartingDudes_Test extends TestCase
                     static fn(Dude $d) => $d->Code === '24073'
                 ));
                 Assert::same(2, count($harryInDeck), 'Harry x2 in Law Dogs deck');
+                $outfitGang = $game->getOutfitGangCode(2);
+                Assert::same('lawdogs', $outfitGang, 'Law Dogs outfit');
+                $offFactionInDeck = array_values(array_filter(
+                    $deckDudes,
+                    static fn(Dude $d) => !$game->dudeMatchesOutfitOrDrifter($d, $outfitGang)
+                ));
+                Assert::true($offFactionInDeck !== [], 'starter has off-faction dudes');
 
                 $offered = $game->getStartingChoiceCardsFromDeck(2);
                 $offeredDudes = array_values(array_filter(
@@ -164,6 +179,10 @@ class ChooseStartingDudes_Test extends TestCase
                 foreach ($offeredDudes as $dude) {
                     Assert::true($dude->canBeInStartingGang(), 'Harry / illegal omitted');
                     Assert::true($dude->Code !== '24073', 'Harry code omitted');
+                    Assert::true(
+                        $game->dudeMatchesOutfitOrDrifter($dude, $outfitGang),
+                        'off-faction omitted'
+                    );
                 }
 
                 $uniqueTitles = [];
@@ -180,7 +199,7 @@ class ChooseStartingDudes_Test extends TestCase
                 Assert::same(0, $duplicateUniqueOffered, 'no duplicate Unique titles offered');
                 Assert::true(
                     count($offeredDudes) < count($deckDudes),
-                    'extra Unique copies remain in deck'
+                    'extra Unique / illegal / off-faction copies remain in deck'
                 );
             },
 
