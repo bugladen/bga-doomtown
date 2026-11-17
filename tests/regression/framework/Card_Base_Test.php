@@ -18,6 +18,9 @@ use Bga\Games\doomtown\cards\dt2\_24009;
 use Bga\Games\doomtown\cards\dt2\_24012;
 use Bga\Games\doomtown\cards\dt2\_24095;
 use Bga\Games\doomtown\cards\dt2\_24113;
+use Bga\Games\doomtown\cards\dt2\_24180;
+use Bga\Games\doomtown\cards\dt2\_24196;
+use Bga\Games\doomtown\cards\dt2\_24230;
 use Bga\Games\doomtown\cards\dt2\_24258;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 
@@ -59,15 +62,47 @@ class Card_Base_Test extends TestCase
                 Assert::true(isset($props['control'], $props['production'], $props['cost']), 'deed props');
             },
 
+            'Goods getPropertyArray exposes bullets influence shooter' => function () {
+                $goods = new _24180();
+                $props = $goods->getPropertyArray(new Game());
+                Assert::same('goods', $props['type'], 'type');
+                Assert::true(
+                    array_key_exists('bullets', $props)
+                        && array_key_exists('influence', $props)
+                        && array_key_exists('shooter', $props)
+                        && array_key_exists('cost', $props),
+                    'goods props'
+                );
+                Assert::same(1, $props['bullets'], 'bullets');
+                Assert::same(null, $props['influence'], 'influence');
+                Assert::same('Bonus', $props['shooter'], 'shooter');
+            },
+
+            'Spell getPropertyArray exposes cost and keywords' => function () {
+                $spell = new _24196();
+                $props = $spell->getPropertyArray(new Game());
+                Assert::same('spell', $props['type'], 'type');
+                Assert::true(isset($props['cost'], $props['keywords'], $props['text']), 'spell props');
+            },
+
+            'Action getPropertyArray exposes cost and keywords' => function () {
+                $action = new _24230();
+                $props = $action->getPropertyArray(new Game());
+                Assert::same('action', $props['type'], 'type');
+                Assert::true(isset($props['cost'], $props['keywords'], $props['text']), 'action props');
+            },
+
             'Law Dogs outfit is lawdogs gang' => function () {
                 $outfit = new _24009();
                 Assert::same('lawdogs', $outfit->GangCode, 'gang');
             },
 
-            'Joker type code' => function () {
+            'Joker getPropertyArray exposes type and text' => function () {
                 $joker = new _24258();
                 Assert::instanceOf(Joker::class, $joker, 'joker');
-                Assert::same('joker', $joker->TypeCode, 'code');
+                $props = $joker->getPropertyArray(new Game());
+                Assert::same('joker', $props['type'], 'code');
+                Assert::true(isset($props['text'], $props['title']), 'joker props');
             },
 
             'default eventCheck and handleEvent are no-ops' => function () {

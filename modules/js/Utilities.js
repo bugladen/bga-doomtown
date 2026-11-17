@@ -351,8 +351,24 @@ export class Utilities {
             this.createTextTooltipForDeed(card, targetId, delay);
             return;
         }
+        if (card.type === 'goods') {
+            this.createTextTooltipForGoods(card, targetId, delay);
+            return;
+        }
+        if (card.type === 'spell') {
+            this.createTextTooltipForSpell(card, targetId, delay);
+            return;
+        }
+        if (card.type === 'action') {
+            this.createTextTooltipForAction(card, targetId, delay);
+            return;
+        }
+        if (card.type === 'joker') {
+            this.createTextTooltipForJoker(card, targetId, delay);
+            return;
+        }
 
-        // Fallback for other types until type-specific tables land.
+        // Fallback for unknown types: image only.
         const imageUrl = this.getCardImageUrl(card.image);
         if (!imageUrl) {
             return;
@@ -486,6 +502,135 @@ export class Utilities {
             row(_('Control'), card.control ?? ''),
             row(_('Production'), card.production ?? ''),
             row(_('Cost'), card.cost ?? ''),
+        ];
+
+        if (keywords) {
+            rows.push(row(_('Keywords'), keywords, true));
+        }
+        if (card.text) {
+            rows.push(blank, row(_('Text'), _(card.text), true));
+        }
+        if (card.code) {
+            rows.push(row(_('Card&nbsp;#'), card.code));
+        }
+
+        this.attachImageTextTooltip(card, rows, targetId, delay);
+    }
+
+    /**
+     * Goods hover: image + bullets / influence / shooter / cost / text.
+     *
+     * @param {object} card
+     * @param {string} [nodeId]
+     * @param {number} [delay]
+     */
+    createTextTooltipForGoods(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        const targetId = nodeId ?? 'card-' + card.id;
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
+
+        const rows = [
+            row(_('Title'), _(card.title || '')),
+            row(_('Type'), this.cardTypeLabel(card.type)),
+            row(_('Gang'), card.gang ? _(card.gang) : ''),
+            blank,
+            row(_('Bullets'), card.bullets ?? ''),
+            row(_('Influence'), card.influence ?? ''),
+            row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
+            row(_('Cost'), card.cost ?? ''),
+        ];
+
+        if (keywords) {
+            rows.push(row(_('Keywords'), keywords, true));
+        }
+        if (card.text) {
+            rows.push(blank, row(_('Text'), _(card.text), true));
+        }
+        if (card.code) {
+            rows.push(row(_('Card&nbsp;#'), card.code));
+        }
+
+        this.attachImageTextTooltip(card, rows, targetId, delay);
+    }
+
+    /**
+     * Spell hover: image + cost / keywords / text.
+     *
+     * @param {object} card
+     * @param {string} [nodeId]
+     * @param {number} [delay]
+     */
+    createTextTooltipForSpell(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        const targetId = nodeId ?? 'card-' + card.id;
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
+
+        const rows = [
+            row(_('Title'), _(card.title || '')),
+            row(_('Type'), this.cardTypeLabel(card.type)),
+            row(_('Gang'), card.gang ? _(card.gang) : ''),
+            blank,
+            row(_('Cost'), card.cost ?? ''),
+        ];
+
+        if (keywords) {
+            rows.push(row(_('Keywords'), keywords, true));
+        }
+        if (card.text) {
+            rows.push(blank, row(_('Text'), _(card.text), true));
+        }
+        if (card.code) {
+            rows.push(row(_('Card&nbsp;#'), card.code));
+        }
+
+        this.attachImageTextTooltip(card, rows, targetId, delay);
+    }
+
+    /**
+     * Action hover: image + cost / keywords / text.
+     *
+     * @param {object} card
+     * @param {string} [nodeId]
+     * @param {number} [delay]
+     */
+    createTextTooltipForAction(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        const targetId = nodeId ?? 'card-' + card.id;
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
+
+        const rows = [
+            row(_('Title'), _(card.title || '')),
+            row(_('Type'), this.cardTypeLabel(card.type)),
+            row(_('Gang'), card.gang ? _(card.gang) : ''),
+            blank,
+            row(_('Cost'), card.cost ?? ''),
+        ];
+
+        if (keywords) {
+            rows.push(row(_('Keywords'), keywords, true));
+        }
+        if (card.text) {
+            rows.push(blank, row(_('Text'), _(card.text), true));
+        }
+        if (card.code) {
+            rows.push(row(_('Card&nbsp;#'), card.code));
+        }
+
+        this.attachImageTextTooltip(card, rows, targetId, delay);
+    }
+
+    /**
+     * Joker hover: image + text (draw-hand / pull only).
+     *
+     * @param {object} card
+     * @param {string} [nodeId]
+     * @param {number} [delay]
+     */
+    createTextTooltipForJoker(card, nodeId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        const targetId = nodeId ?? 'card-' + card.id;
+        const { row, blank, keywords } = this.tooltipTableHelpers(card);
+
+        const rows = [
+            row(_('Title'), _(card.title || '')),
+            row(_('Type'), this.cardTypeLabel(card.type)),
+            row(_('Gang'), card.gang ? _(card.gang) : ''),
         ];
 
         if (keywords) {

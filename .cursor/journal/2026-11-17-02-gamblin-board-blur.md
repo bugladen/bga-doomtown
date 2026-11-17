@@ -8,4 +8,4 @@ During Lowball the interactive focus is the gambling hand. Soft-blurring Town Sq
 
 - `setBoardBlurred(true|false)` toggles `#doomtown-table.board-blurred`
 - Enter / leave `gamblin` in `Game.js`
-- CSS blurs `#town-square` and `#player-streets` only (hand stays sharp); `pointer-events: none` while blurred
+- CSS blurs streets + Town Square chrome pieces (not `#town-square` itself) so `#ante-pot` stays sharp; hand stays sharp; `pointer-events: none` on board while blurred
