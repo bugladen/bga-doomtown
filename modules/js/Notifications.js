@@ -36,6 +36,7 @@ export class Notifications extends Utilities {
             ['ante', 600],
             ['production', 700],
             ['upkeep', 700],
+            ['cardDiscardedFromPlay', 600],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -233,6 +234,44 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
+    /**
+     * Card left play into the owner's discard pile (upkeep unpaid, effects, etc.).
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_cardDiscardedFromPlay(notif) {
+        debug('notif_cardDiscardedFromPlay');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = args.card_id;
+        if (cardId !== undefined && typeof this.removeCardNode === 'function') {
+            const stack = document.getElementById('card-' + cardId)?.closest?.('.dt-location-stack');
+            this.removeCardNode(cardId);
+            if (stack && typeof this.refreshLocationStackMetrics === 'function') {
+                this.refreshLocationStackMetrics(stack);
+            }
+        }
+
+        if (Array.isArray(this.gamedatas.homeCards)) {
+            this.gamedatas.homeCards = this.gamedatas.homeCards.filter(
+                (c) => Number(c.id) !== Number(cardId)
+            );
+        }
+        if (Array.isArray(this.gamedatas.streetCards)) {
+            this.gamedatas.streetCards = this.gamedatas.streetCards.filter(
+                (c) => Number(c.id) !== Number(cardId)
+            );
+        }
+        if (this.cardProperties && cardId !== undefined) {
+            delete this.cardProperties[cardId];
+        }
+
+        if (args.player_id !== undefined) {
+            this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+        }
+    }
+
     async notif_upkeep(notif) {
         debug('notif_upkeep');
         debug(notif);

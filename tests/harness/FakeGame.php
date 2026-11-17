@@ -28,6 +28,7 @@ class Game
     final const ANTE = 'ante';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
+    final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -73,6 +74,7 @@ class Game
         $this->globals->set(self::DAY, 0);
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->globals->set(self::ANTE, 0);
+        $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

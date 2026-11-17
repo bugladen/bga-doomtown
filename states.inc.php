@@ -457,7 +457,48 @@ $machinestates = [
             "chooseNext" => States::UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY,
             "reaction" => States::UPKEEP_PHASE_BEGIN_REACTIONS,
             "pay" => States::UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION,
-            "endOfEvents" => States::UPKEEP_PHASE,
+            "endOfEvents" => States::UPKEEP_CHECK,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // DT2e: before paying, discard unpaid Dudes when Available GR cannot cover upkeep.
+    States::UPKEEP_CHECK => [
+        "name" => "upkeepCheck",
+        "description" => clienttranslate('Checking upkeep...'),
+        "type" => "game",
+        "action" => "stUpkeepCheck",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "discard" => States::UPKEEP_DISCARD_DUDES,
+            "pay" => States::UPKEEP_PHASE,
+        ],
+    ],
+
+    States::UPKEEP_DISCARD_DUDES => [
+        "name" => "upkeepDiscardDudes",
+        "description" => clienttranslate('${actplayer} must discard Dudes to afford upkeep'),
+        "descriptionmyturn" => clienttranslate('${you} must discard Dudes until you can afford upkeep'),
+        "type" => "activeplayer",
+        "args" => "argUpkeepDiscardDudes",
+        "possibleactions" => [
+            "actConfirmUpkeepDiscard",
+        ],
+        "transitions" => [
+            "discardEvents" => States::UPKEEP_DISCARD_DUDES_EVENTS,
+        ],
+    ],
+
+    States::UPKEEP_DISCARD_DUDES_EVENTS => [
+        "name" => "upkeepDiscardDudesEvents",
+        "description" => clienttranslate('Resolving upkeep discards...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::UPKEEP_DISCARD_DUDES_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::UPKEEP_DISCARD_DUDES_REACTIONS,
+            "pay" => States::UPKEEP_DISCARD_DUDES_PAY_FOR_REACTION,
+            "endOfEvents" => States::UPKEEP_CHECK,
             "endOfGame" => States::END_GAME,
         ],
     ],
@@ -534,4 +575,10 @@ $machinestates += $doomtownReactionSuite(
     States::UPKEEP_PHASE_BEGIN_REACTIONS,
     States::UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION,
     States::UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::UPKEEP_DISCARD_DUDES_EVENTS,
+    States::UPKEEP_DISCARD_DUDES_REACTIONS,
+    States::UPKEEP_DISCARD_DUDES_PAY_FOR_REACTION,
+    States::UPKEEP_DISCARD_DUDES_CHOOSE_NEXT_ABILITY
 );

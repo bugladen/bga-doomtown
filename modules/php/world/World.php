@@ -52,6 +52,23 @@ class World
         $this->cards[$card->Id] = $card;
     }
 
+    public function getCardById(int $cardId): ?Card
+    {
+        if ($cardId <= 0) {
+            return null;
+        }
+
+        $this->buildWorld();
+        if (isset($this->cards[$cardId])) {
+            return $this->cards[$cardId];
+        }
+
+        $card = $this->game->getCardObjectFromDb($cardId);
+        $this->cards[$cardId] = $card;
+
+        return $card;
+    }
+
     /**
      * @return array<int, Card>
      */
@@ -77,6 +94,8 @@ class World
         foreach (array_keys($players) as $playerId) {
             $playerId = (int) $playerId;
             $locations[] = $this->game->getPlayerHomeName($playerId);
+            $locations[] = $this->game->getPlayerStreetLeftName($playerId);
+            $locations[] = $this->game->getPlayerStreetRightName($playerId);
             $locations[] = $this->game->getPlayerHandName($playerId);
             $locations[] = $this->game->getPlayerGamblingHandName($playerId);
             $locations[] = $this->game->getPlayerDiscardName($playerId);

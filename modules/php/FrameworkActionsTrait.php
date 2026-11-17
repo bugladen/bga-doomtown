@@ -21,6 +21,7 @@ use Bga\GameFramework\UserException;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Outfit;
+use Bga\Games\doomtown\EventFactory;
 
 trait FrameworkActionsTrait
 {
@@ -206,6 +207,64 @@ trait FrameworkActionsTrait
         $this->checkAction('actConfirmGamblin');
         $playerId = (int) $this->getCurrentPlayerId();
         $this->gamestate->setPlayerNonMultiactive($playerId, 'gamblinDone');
+    }
+
+    /**
+     * UPKEEP_DISCARD_DUDES — discard selected unpaid Dudes (DT2e: discard pile, not Boot Hill).
+     * Remaining ModifiedUpkeep must fit Available Ghost Rock. Zero-upkeep Dudes cannot be discarded this way.
+     *
+     * @param string $card_ids Comma-separated instance ids to discard
+     */
+    public function actConfirmUpkeepDiscard(string $card_ids = ''): void
+    {
+        $this->checkAction('actConfirmUpkeepDiscard');
+
+        $playerId = (int) $this->getCurrentPlayerId();
+        $selectedIds = $this->parseCardIdList($card_ids);
+        $inPlay = [];
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            $inPlay[$dude->Id] = $dude;
+        }
+
+        $discarding = [];
+        foreach ($selectedIds as $id) {
+            if (!isset($inPlay[$id])) {
+                throw new UserException(clienttranslate('That Dude is not in play under your control'));
+            }
+            $dude = $inPlay[$id];
+            if ($dude->ModifiedUpkeep <= 0) {
+                throw new UserException(clienttranslate('You cannot discard a Dude with zero upkeep this way'));
+            }
+            $discarding[$id] = $dude;
+        }
+
+        $remainingUpkeep = 0;
+        foreach ($inPlay as $id => $dude) {
+            if (isset($discarding[$id])) {
+                continue;
+            }
+            $remainingUpkeep += $dude->ModifiedUpkeep;
+        }
+
+        $available = (int) $this->getUniqueValueFromDB(
+            "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+        );
+        if ($remainingUpkeep > $available) {
+            throw new UserException(clienttranslate('You must discard enough Dudes to afford the remaining upkeep'));
+        }
+
+        foreach ($discarding as $dude) {
+            $ownerId = $dude->OwnerId > 0 ? $dude->OwnerId : $playerId;
+            $this->world->queueEvent(EventFactory::createCardDiscardedFromPlayEvent(
+                $ownerId,
+                $dude->Id,
+                $dude->Location,
+                0,
+                false
+            ));
+        }
+
+        $this->gamestate->nextState('discardEvents');
     }
 
     /**

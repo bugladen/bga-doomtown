@@ -318,6 +318,72 @@ class StatesTrait_Test extends TestCase
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 
+            'stUpkeepCheck pays when every player can afford total upkeep' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->globals->set(Game::UPKEEP_CHECK_PLAYER, 0);
+                $dude = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude->ModifiedUpkeep = 2;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_available_ghost_rock'] = 5;
+                $game->players[2]['player_available_ghost_rock'] = 5;
+                $game->gamestate->transitions = [];
+                $game->gamestate->activePlayerChanges = [];
+
+                $game->stUpkeepCheck();
+
+                Assert::same(['pay'], $game->gamestate->transitions, 'to pay');
+                Assert::same(0, (int) $game->globals->get(Game::UPKEEP_CHECK_PLAYER), 'cleared');
+            },
+
+            'stUpkeepCheck opens discard for broke player in Dealer order' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 2);
+                $game->globals->set(Game::UPKEEP_CHECK_PLAYER, 0);
+                $dude2 = $this->moveFirstDudeFromDeckToHome($game, 2);
+                $dude2->ModifiedUpkeep = 5;
+                $game->updateCardObjectInDb($dude2);
+                $game->players[2]['player_available_ghost_rock'] = 1;
+                $game->players[1]['player_available_ghost_rock'] = 10;
+                $game->gamestate->transitions = [];
+                $game->gamestate->activePlayerChanges = [];
+                $game->notify->messages = [];
+
+                $game->stUpkeepCheck();
+
+                Assert::same(['discard'], $game->gamestate->transitions, 'to discard');
+                Assert::same(2, (int) $game->globals->get(Game::UPKEEP_CHECK_PLAYER), 'resume bob');
+                Assert::same([2], $game->gamestate->activePlayerChanges, 'bob active');
+                $log = $game->notifsOfType('message');
+                Assert::count(1, $log, 'must-discard log');
+                Assert::same(2, (int) $log[0]['args']['player_id'], 'bob in log');
+                Assert::contains('must discard', $log[0]['message'], 'log text');
+                Assert::same(1, (int) $log[0]['args']['available_ghost_rock'], 'available in log');
+                Assert::same(5, (int) $log[0]['args']['upkeep'], 'upkeep in log');
+            },
+
+            'stUpkeepCheck resumes after prior player and continues clockwise' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 2);
+                $game->globals->set(Game::UPKEEP_CHECK_PLAYER, 2);
+                $dude2 = $this->moveFirstDudeFromDeckToHome($game, 2);
+                $dude2->ModifiedUpkeep = 1;
+                $game->updateCardObjectInDb($dude2);
+                $dude1 = $this->moveFirstDudeFromDeckToHome($game, 1);
+                $dude1->ModifiedUpkeep = 4;
+                $game->updateCardObjectInDb($dude1);
+                $game->players[2]['player_available_ghost_rock'] = 5;
+                $game->players[1]['player_available_ghost_rock'] = 1;
+                $game->gamestate->transitions = [];
+                $game->gamestate->activePlayerChanges = [];
+
+                $game->stUpkeepCheck();
+
+                Assert::same(['discard'], $game->gamestate->transitions, 'alice needs discard');
+                Assert::same(1, (int) $game->globals->get(Game::UPKEEP_CHECK_PLAYER), 'resume alice');
+                Assert::same([1], $game->gamestate->activePlayerChanges, 'alice active');
+            },
+
             'stUpkeepPhase pays ModifiedUpkeep in Dealer order and announces Available GR' => function () {
                 $game = $this->gameWithBuiltDecks();
                 $game->globals->set(Game::DEALER, 2);

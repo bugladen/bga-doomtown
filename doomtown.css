@@ -490,6 +490,119 @@
     margin: 5px;
 }
 
+/* Upkeep cannot-afford: middle panel over a greyed board. */
+.dt-upkeep-discard-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 14, 8, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.dt-upkeep-discard-panel {
+    background: #d4b896;
+    border: 2px solid #8b6d4b;
+    border-radius: 8px;
+    padding: 18px 22px 16px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+    max-width: min(920px, 94vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    text-align: center;
+}
+
+.dt-upkeep-discard-title {
+    font-size: 18px;
+    color: #3b2a1a;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.dt-upkeep-discard-balance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    justify-content: center;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: #3b2a1a;
+}
+
+.dt-upkeep-discard-ok {
+    color: #1f5c2e;
+}
+
+.dt-upkeep-discard-short {
+    color: #8a2a1a;
+    font-weight: 600;
+}
+
+.dt-upkeep-discard-cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.dt-upkeep-discard-card {
+    width: 120px;
+    border-radius: 8px;
+    border: 3px solid transparent;
+    background: #c4a882;
+    padding: 4px;
+    cursor: default;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.dt-upkeep-discard-selectable {
+    cursor: pointer;
+}
+
+.dt-upkeep-discard-selectable:hover {
+    border-color: #6b5338;
+}
+
+.dt-upkeep-discard-selected {
+    border-color: #c45c1a;
+    box-shadow: 0 0 0 2px rgba(196, 92, 26, 0.45);
+    transform: translateY(-2px);
+}
+
+.dt-upkeep-discard-locked {
+    opacity: 0.55;
+}
+
+.dt-upkeep-discard-img {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid #3b2a1a;
+}
+
+.dt-upkeep-discard-fallback {
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    font-size: 12px;
+    color: #3b2a1a;
+}
+
+.dt-upkeep-discard-upkeep {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #3b2a1a;
+}
+
+.dt-upkeep-discard-buttons {
+    display: flex;
+    justify-content: center;
+}
+
 /*
  * Location stack — Outfit/deed sizes the slot; occupants float absolutely
  * and never change street layout.

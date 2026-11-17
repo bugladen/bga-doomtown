@@ -146,6 +146,40 @@ class ArgumentsTrait_Test extends TestCase
                 $args = $game->argsChooseNextReaction();
                 Assert::same([], $args['reactions'], 'empty until choose-next logic');
             },
+
+            'argUpkeepDiscardDudes lists in-play Dudes and Available GR' => function () {
+                $game = new FrameworkActionsGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+                $game->buildDecks();
+                $dude = null;
+                foreach ($game->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $game->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                        $game->moveCard($card->Id, 'Home-1', 1, $card);
+                        $dude = $card;
+                        break;
+                    }
+                }
+                Assert::true($dude !== null, 'dude seated');
+                $dude->ModifiedUpkeep = 4;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_available_ghost_rock'] = 2;
+                $game->activePlayerId = 1;
+
+                $args = $game->argUpkeepDiscardDudes();
+
+                Assert::same(1, $args['playerId'], 'active player');
+                Assert::same(2, $args['availableGhostRock'], 'available');
+                Assert::same(4, $args['totalUpkeep'], 'total');
+                Assert::count(1, $args['dudes'], 'one dude');
+                Assert::same((int) $dude->Id, (int) $args['dudes'][0]['id'], 'dude id');
+                Assert::same(4, (int) $args['dudes'][0]['modifiedUpkeep'], 'modified upkeep');
+            },
         ];
     }
 }

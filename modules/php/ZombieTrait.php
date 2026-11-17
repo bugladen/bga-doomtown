@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\Games\doomtown\EventFactory;
+
 trait ZombieTrait
 {
     /**
@@ -47,6 +49,45 @@ trait ZombieTrait
                 case 'chooseNextReaction':
                     // Release nothing new; resume the event hub.
                     $this->gamestate->nextState('');
+                    break;
+
+                case 'upkeepDiscardDudes':
+                    // Discard highest ModifiedUpkeep first until remaining fits Available GR.
+                    $available = (int) $this->getUniqueValueFromDB(
+                        "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+                    );
+                    $dudes = $this->getInPlayDudesForPlayer($playerId);
+                    usort(
+                        $dudes,
+                        static fn ($a, $b) => $b->ModifiedUpkeep <=> $a->ModifiedUpkeep
+                    );
+                    $remaining = 0;
+                    foreach ($dudes as $dude) {
+                        $remaining += $dude->ModifiedUpkeep;
+                    }
+                    $discardIds = [];
+                    foreach ($dudes as $dude) {
+                        if ($remaining <= $available) {
+                            break;
+                        }
+                        if ($dude->ModifiedUpkeep <= 0) {
+                            continue;
+                        }
+                        $discardIds[] = $dude->Id;
+                        $remaining -= $dude->ModifiedUpkeep;
+                    }
+                    foreach ($discardIds as $cardId) {
+                        $dude = $this->getCardObjectFromDb($cardId);
+                        $ownerId = $dude->OwnerId > 0 ? $dude->OwnerId : $playerId;
+                        $this->world->queueEvent(EventFactory::createCardDiscardedFromPlayEvent(
+                            $ownerId,
+                            $dude->Id,
+                            $dude->Location,
+                            0,
+                            false
+                        ));
+                    }
+                    $this->gamestate->nextState('discardEvents');
                     break;
 
                 default:

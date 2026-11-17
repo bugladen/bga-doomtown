@@ -17,6 +17,7 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
+use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 
 class EventFactory_Test extends TestCase
@@ -110,6 +111,15 @@ class EventFactory_Test extends TestCase
                     EventFactory::createUpkeepPhaseBeginEvent(),
                     'type'
                 );
+            },
+
+            'createCardDiscardedFromPlayEvent' => function () {
+                $event = EventFactory::createCardDiscardedFromPlayEvent(7, 42, 'Home-7', 0, false);
+                Assert::instanceOf(EventCardDiscardedFromPlay::class, $event, 'type');
+                Assert::same(7, $event->ownerId, 'owner');
+                Assert::same(42, $event->cardId, 'card');
+                Assert::same('Home-7', $event->fromLocation, 'from');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
         ];
     }

@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\Games\doomtown\cards\Dude;
+
 trait ArgumentsTrait
 {
     /**
@@ -125,6 +127,40 @@ trait ArgumentsTrait
         return [
             'ante' => (int) $this->globals->get(Game::ANTE, 0),
             '_private' => $private,
+        ];
+    }
+
+    /**
+     * Public list of in-play Dudes + Available GR for the upkeep discard panel.
+     *
+     * @return array{
+     *   playerId: int,
+     *   availableGhostRock: int,
+     *   totalUpkeep: int,
+     *   dudes: list<array<string, mixed>>
+     * }
+     */
+    public function argUpkeepDiscardDudes(): array
+    {
+        $playerId = (int) $this->getActivePlayerId();
+        $available = (int) $this->getUniqueValueFromDB(
+            "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+        );
+        $dudes = [];
+        $totalUpkeep = 0;
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            if (!$dude instanceof Dude) {
+                continue;
+            }
+            $totalUpkeep += $dude->ModifiedUpkeep;
+            $dudes[] = $dude->getPropertyArray($this);
+        }
+
+        return [
+            'playerId' => $playerId,
+            'availableGhostRock' => $available,
+            'totalUpkeep' => $totalUpkeep,
+            'dudes' => $dudes,
         ];
     }
 

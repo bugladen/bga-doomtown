@@ -773,6 +773,9 @@ export class Game extends Notifications {
                 this.updateAnteDisplay(args?.args?.ante);
                 void this.showGamblinHands(args?.args || {});
                 break;
+            case 'upkeepDiscardDudes':
+                this.showUpkeepDiscardPanel(args?.args ?? args ?? {});
+                break;
         }
     }
 
@@ -795,6 +798,9 @@ export class Game extends Notifications {
             case 'gamblinResolution':
                 // Server discards Lowball hands as the state finishes; clear the row if the notif raced.
                 void this.hideGamblingHand();
+                break;
+            case 'upkeepDiscardDudes':
+                this.hideUpkeepDiscardPanel();
                 break;
         }
     }
@@ -843,6 +849,9 @@ export class Game extends Notifications {
                 this.bga.statusBar.addActionButton(_('Confirm Lowball hand'), () => this.onConfirmGamblin(), {
                     id: 'actConfirmGamblin-btn',
                 });
+                break;
+            case 'upkeepDiscardDudes':
+                this.showUpkeepDiscardPanel(args || {});
                 break;
         }
     }
@@ -1472,6 +1481,161 @@ export class Game extends Notifications {
     onChooseCoreDeedSide(side) {
         this.bga.actions.performAction('actChooseCoreDeedSide', {
             side,
+        });
+    }
+
+    ///////////////////////////////////////////////////
+    //// Upkeep discard (cannot afford all Dude upkeep)
+
+    /**
+     * Middle-screen panel: selectable in-play Dudes + running GR / upkeep balance.
+     *
+     * @param {object} args
+     */
+    showUpkeepDiscardPanel(args) {
+        this.hideUpkeepDiscardPanel();
+        this.setBoardBlurred(true);
+
+        const available = Number(args.availableGhostRock ?? 0);
+        const dudes = Array.isArray(args.dudes) ? args.dudes : [];
+        const playerId = Number(args.playerId ?? this.bga.players.getActivePlayerId?.() ?? 0);
+        const isActive = this.bga.players.isCurrentPlayerActive();
+        this._upkeepDiscardSelected = new Set();
+        this._upkeepDiscardArgs = { availableGhostRock: available, dudes };
+
+        const playerName =
+            (playerId && this.bga?.players?.getFormattedPlayerName?.(playerId)) ||
+            this.gamedatas?.players?.[playerId]?.name ||
+            String(playerId || '');
+        const titleTemplate = isActive
+            ? _('Discard Dudes to afford upkeep')
+            : _('${playerName} is discarding Dudes to afford upkeep');
+        const title =
+            typeof dojo !== 'undefined' && dojo.string?.substitute
+                ? dojo.string.substitute(titleTemplate, { playerName })
+                : titleTemplate.replace('${playerName}', playerName);
+
+        const overlay = document.createElement('div');
+        overlay.id = 'upkeep-discard-overlay';
+        overlay.className = 'dt-upkeep-discard-overlay';
+
+        const panel = document.createElement('div');
+        panel.className = 'dt-upkeep-discard-panel';
+        panel.innerHTML =
+            `<div class="dt-upkeep-discard-title">${title}</div>` +
+            `<div id="upkeep-discard-balance" class="dt-upkeep-discard-balance"></div>` +
+            `<div id="upkeep-discard-cards" class="dt-upkeep-discard-cards"></div>` +
+            (isActive
+                ? `<div class="dt-upkeep-discard-buttons">` +
+                  `<button type="button" id="upkeep-discard-confirm" class="dt-confirm-btn" disabled>${_('Confirm')}</button>` +
+                  `</div>`
+                : '');
+
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+
+        const cardsEl = document.getElementById('upkeep-discard-cards');
+        dudes.forEach((dude) => {
+            const upkeep = Number(dude.modifiedUpkeep ?? dude.upkeep ?? 0);
+            const selectable = isActive && upkeep > 0;
+            const wrap = document.createElement('div');
+            wrap.className =
+                'dt-upkeep-discard-card' +
+                (selectable ? ' dt-upkeep-discard-selectable' : ' dt-upkeep-discard-locked');
+            wrap.dataset.cardId = String(dude.id);
+            wrap.dataset.upkeep = String(upkeep);
+
+            const image = this.getCardImageUrl(dude.image);
+            wrap.innerHTML =
+                (image
+                    ? `<img class="dt-upkeep-discard-img" src="${this.escapeAttr(image)}" alt="" />`
+                    : `<div class="dt-upkeep-discard-fallback">${this.escapeHtml(_(dude.title || ''))}</div>`) +
+                `<div class="dt-upkeep-discard-upkeep">${_('Upkeep')}: ${upkeep}</div>`;
+
+            if (selectable) {
+                wrap.addEventListener('click', () => this.toggleUpkeepDiscardSelection(dude.id));
+            }
+            cardsEl?.appendChild(wrap);
+        });
+
+        if (isActive) {
+            document
+                .getElementById('upkeep-discard-confirm')
+                ?.addEventListener('click', () => this.onConfirmUpkeepDiscard());
+        }
+
+        this.refreshUpkeepDiscardBalance();
+    }
+
+    hideUpkeepDiscardPanel() {
+        document.getElementById('upkeep-discard-overlay')?.remove();
+        this.setBoardBlurred(false);
+        this._upkeepDiscardSelected = null;
+        this._upkeepDiscardArgs = null;
+    }
+
+    /**
+     * @param {number|string} cardId
+     */
+    toggleUpkeepDiscardSelection(cardId) {
+        if (!this._upkeepDiscardSelected) {
+            return;
+        }
+        const id = String(cardId);
+        if (this._upkeepDiscardSelected.has(id)) {
+            this._upkeepDiscardSelected.delete(id);
+        } else {
+            this._upkeepDiscardSelected.add(id);
+        }
+        document
+            .querySelectorAll('#upkeep-discard-cards .dt-upkeep-discard-card')
+            .forEach((el) => {
+                el.classList.toggle(
+                    'dt-upkeep-discard-selected',
+                    this._upkeepDiscardSelected.has(el.dataset.cardId)
+                );
+            });
+        this.refreshUpkeepDiscardBalance();
+    }
+
+    refreshUpkeepDiscardBalance() {
+        const args = this._upkeepDiscardArgs;
+        const selected = this._upkeepDiscardSelected;
+        const balanceEl = document.getElementById('upkeep-discard-balance');
+        if (!args || !balanceEl) {
+            return;
+        }
+
+        const available = Number(args.availableGhostRock ?? 0);
+        let remainingUpkeep = 0;
+        (args.dudes || []).forEach((dude) => {
+            if (selected?.has(String(dude.id))) {
+                return;
+            }
+            remainingUpkeep += Number(dude.modifiedUpkeep ?? dude.upkeep ?? 0);
+        });
+
+        const canConfirm = remainingUpkeep <= available;
+        balanceEl.innerHTML =
+            `<span>${_('Available Ghost Rock')}: <b>${available}</b></span>` +
+            `<span>${_('Remaining upkeep')}: <b>${remainingUpkeep}</b></span>` +
+            (canConfirm
+                ? `<span class="dt-upkeep-discard-ok">${_('You can afford the rest')}</span>`
+                : `<span class="dt-upkeep-discard-short">${_('Discard more Dudes')}</span>`);
+
+        const confirmBtn = document.getElementById('upkeep-discard-confirm');
+        if (confirmBtn) {
+            confirmBtn.disabled = !canConfirm || !this.bga.players.isCurrentPlayerActive();
+        }
+    }
+
+    onConfirmUpkeepDiscard() {
+        if (!this._upkeepDiscardSelected || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const cardIds = [...this._upkeepDiscardSelected].join(',');
+        this.bga.actions.performAction('actConfirmUpkeepDiscard', {
+            card_ids: cardIds,
         });
     }
 }

@@ -7,12 +7,42 @@ namespace Bga\Games\doomtown\Tests\Regression\Framework;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
+use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 
 class FrameworkActions_Test extends TestCase
 {
     public function name(): string
     {
         return 'FrameworkActionsTrait';
+    }
+
+    private function gameWithDudeAtHome(int $playerId = 1): array
+    {
+        $game = new FrameworkActionsGame();
+        $game->seedPlayers([
+            1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+            2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+        ]);
+        $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+        $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+        $game->buildDecks();
+        $dude = null;
+        foreach ($game->cards->getCardsInLocation('Deck-' . $playerId) as $row) {
+            $card = $game->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Dude) {
+                $game->moveCard($card->Id, 'Home-' . $playerId, $playerId, $card);
+                $dude = $card;
+                break;
+            }
+        }
+        Assert::true($dude instanceof Dude, 'dude seated');
+        $game->currentPlayerId = $playerId;
+        $game->eventRows = [];
+        $game->gamestate->transitions = [];
+        $game->notify->messages = [];
+
+        return [$game, $dude];
     }
 
     public function tests(): array
@@ -119,6 +149,59 @@ class FrameworkActions_Test extends TestCase
                 $game->gamestate->transitions = [];
                 $game->actChooseNextReaction('[]');
                 Assert::same([''], $game->gamestate->transitions, 'empty transition');
+            },
+
+            'actConfirmUpkeepDiscard queues discard events when remaining upkeep fits' => function () {
+                [$game, $dude] = $this->gameWithDudeAtHome(1);
+                $dude->ModifiedUpkeep = 3;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_available_ghost_rock'] = 0;
+
+                $game->actConfirmUpkeepDiscard((string) $dude->Id);
+
+                Assert::same(['discardEvents'], $game->gamestate->transitions, 'to events');
+                Assert::count(1, $game->eventRows, 'one discard event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventCardDiscardedFromPlay::class, $event, 'discard event');
+                Assert::same((int) $dude->Id, $event->cardId, 'card id');
+                Assert::same('Home-1', $event->fromLocation, 'from home');
+            },
+
+            'actConfirmUpkeepDiscard rejects zero-upkeep Dude' => function () {
+                [$game, $dude] = $this->gameWithDudeAtHome(1);
+                $dude->ModifiedUpkeep = 0;
+                $game->updateCardObjectInDb($dude);
+                $game->players[1]['player_available_ghost_rock'] = 0;
+                Assert::throws(
+                    fn() => $game->actConfirmUpkeepDiscard((string) $dude->Id),
+                    'zero upkeep',
+                    'rejects zero upkeep'
+                );
+            },
+
+            'actConfirmUpkeepDiscard rejects when remaining upkeep still exceeds Available GR' => function () {
+                [$game, $expensive] = $this->gameWithDudeAtHome(1);
+                $expensive->ModifiedUpkeep = 2;
+                $game->updateCardObjectInDb($expensive);
+                $other = null;
+                foreach ($game->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $game->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof Dude && $card->Id !== $expensive->Id) {
+                        $game->moveCard($card->Id, 'Home-1', 1, $card);
+                        $other = $card;
+                        break;
+                    }
+                }
+                Assert::true($other instanceof Dude, 'second dude');
+                $other->ModifiedUpkeep = 5;
+                $game->updateCardObjectInDb($other);
+                $game->players[1]['player_available_ghost_rock'] = 1;
+
+                Assert::throws(
+                    fn() => $game->actConfirmUpkeepDiscard((string) $expensive->Id),
+                    'afford the remaining',
+                    'must discard enough'
+                );
             },
         ];
     }

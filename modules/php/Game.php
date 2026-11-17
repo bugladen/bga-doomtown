@@ -51,6 +51,11 @@ class Game extends \Table
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     /** @var string 1 after public starting-gang reveals have been sent */
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
+    /**
+     * Player id to resume from during UPKEEP_CHECK (0 = start at Dealer).
+     * Stays set while that player is in UPKEEP_DISCARD_DUDES so the pass re-checks them.
+     */
+    final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
 
     public World $world;
 
@@ -196,6 +201,7 @@ class Game extends \Table
         $this->globals->set(self::DAY, 0);
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->globals->set(self::ANTE, 0);
+        $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
 
         $this->activeNextPlayer();
     }

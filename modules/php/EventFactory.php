@@ -20,6 +20,7 @@ namespace Bga\Games\doomtown;
 
 use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
@@ -158,6 +159,25 @@ class EventFactory
     {
         $event = self::createEvent(Events::UpkeepPhaseBegin);
         if ($event instanceof EventUpkeepPhaseBegin) {
+        }
+
+        return $event;
+    }
+
+    public static function createCardDiscardedFromPlayEvent(
+        int $ownerId,
+        int $cardId,
+        string $fromLocation,
+        int $sourceId = 0,
+        bool $asEffect = false
+    ): EventCardDiscardedFromPlay {
+        $event = self::createEvent(Events::CardDiscardedFromPlay);
+        if ($event instanceof EventCardDiscardedFromPlay) {
+            $event->ownerId = $ownerId;
+            $event->cardId = $cardId;
+            $event->fromLocation = $fromLocation;
+            $event->sourceId = $sourceId;
+            $event->asEffect = $asEffect;
         }
 
         return $event;

@@ -453,6 +453,54 @@ trait StatesTrait
     }
 
     /**
+     * UPKEEP_CHECK — Dealer-order affordability pass.
+     * If a player's ModifiedUpkeep sum exceeds Available Ghost Rock, open discard UI.
+     * Otherwise continue to UPKEEP_PHASE payment.
+     */
+    public function stUpkeepCheck(): void
+    {
+        $order = $this->getPlayersInDealerOrder();
+        $resumeId = (int) $this->globals->get(Game::UPKEEP_CHECK_PLAYER, 0);
+        $started = $resumeId === 0;
+
+        foreach ($order as $playerId) {
+            $playerId = (int) $playerId;
+            if (!$started) {
+                if ($playerId !== $resumeId) {
+                    continue;
+                }
+                $started = true;
+            }
+
+            $totalUpkeep = $this->getTotalModifiedUpkeepForPlayer($playerId);
+            $available = (int) $this->getUniqueValueFromDB(
+                "SELECT player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            );
+
+            if ($totalUpkeep > $available) {
+                $players = $this->loadPlayersBasicInfos();
+                $this->notifyAllPlayers(
+                    'message',
+                    clienttranslate('${player_name} must discard Dudes to afford upkeep (Available: ${available_ghost_rock}, Upkeep: ${upkeep})'),
+                    [
+                        'player_id' => $playerId,
+                        'player_name' => $players[$playerId]['player_name'],
+                        'available_ghost_rock' => $available,
+                        'upkeep' => $totalUpkeep,
+                    ]
+                );
+                $this->globals->set(Game::UPKEEP_CHECK_PLAYER, $playerId);
+                $this->gamestate->changeActivePlayer($playerId);
+                $this->gamestate->nextState('discard');
+                return;
+            }
+        }
+
+        $this->globals->set(Game::UPKEEP_CHECK_PLAYER, 0);
+        $this->gamestate->nextState('pay');
+    }
+
+    /**
      * UPKEEP_PHASE — pay ModifiedUpkeep for each in-play Dude (Dealer order).
      * Decrements Available Ghost Rock; client flies GR from the panel to each Dude.
      */
@@ -495,11 +543,24 @@ trait StatesTrait
     }
 
     /**
+     * Sum of ModifiedUpkeep for in-play Dudes controlled by the player.
+     */
+    protected function getTotalModifiedUpkeepForPlayer(int $playerId): int
+    {
+        $total = 0;
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            $total += $dude->ModifiedUpkeep;
+        }
+
+        return $total;
+    }
+
+    /**
      * In-play Dudes controlled by a player (home, streets, town square).
      *
      * @return list<Dude>
      */
-    private function getInPlayDudesForPlayer(int $playerId): array
+    protected function getInPlayDudesForPlayer(int $playerId): array
     {
         $locations = [
             $this->getPlayerHomeName($playerId),
@@ -530,7 +591,7 @@ trait StatesTrait
      *
      * @return list<int>
      */
-    private function getPlayersInDealerOrder(): array
+    protected function getPlayersInDealerOrder(): array
     {
         $players = $this->loadPlayersBasicInfos();
         $count = count($players);

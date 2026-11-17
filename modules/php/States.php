@@ -98,6 +98,20 @@ class States
     const UPKEEP_PHASE_BEGIN_PAY_FOR_REACTION = 1702;
     const UPKEEP_PHASE_BEGIN_CHOOSE_NEXT_ABILITY = 1703;
 
+    /**
+     * Upkeep affordability pass (Dealer order). Transitions to discard UI when
+     * a player's Dude upkeep exceeds Available Ghost Rock.
+     */
+    const UPKEEP_CHECK = 172;
+
+    /** Active player chooses which unpaid Dudes to discard. */
+    const UPKEEP_DISCARD_DUDES = 174;
+    /** Drain discard-from-play events after upkeep discard confirm. */
+    const UPKEEP_DISCARD_DUDES_EVENTS = 1740;
+    const UPKEEP_DISCARD_DUDES_REACTIONS = 1741;
+    const UPKEEP_DISCARD_DUDES_PAY_FOR_REACTION = 1742;
+    const UPKEEP_DISCARD_DUDES_CHOOSE_NEXT_ABILITY = 1743;
+
     /** Upkeep: pay ModifiedUpkeep for each in-play Dude. */
     const UPKEEP_PHASE = 180;
 

@@ -115,6 +115,45 @@ class World_Test extends TestCase
                 Assert::same($host->getPlayerBootHillName(1), $cards[$aced->Id]->Location, 'location');
             },
 
+            'EventCardDiscardedFromPlay moves card to owner discard not Boot Hill' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $dude = null;
+                foreach ($host->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $host->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                        $host->moveCard($card->Id, 'Home-1', 1, $card);
+                        $dude = $card;
+                        break;
+                    }
+                }
+                Assert::true($dude !== null, 'dude seated');
+                $host->notify->messages = [];
+                $host->eventRows = [];
+                $host->gamestate->transitions = [];
+
+                $host->world->queueEvent(EventFactory::createCardDiscardedFromPlayEvent(
+                    1,
+                    $dude->Id,
+                    'Home-1'
+                ));
+                $host->world->runEvents();
+
+                $after = $host->getCardObjectFromDb($dude->Id);
+                Assert::same('Discard-1', $after->Location, 'discard pile');
+                Assert::same(
+                    0,
+                    $host->cards->countCardsInLocation('BootHill-1'),
+                    'not Boot Hill'
+                );
+                $notifs = $host->notifsOfType('cardDiscardedFromPlay');
+                Assert::count(1, $notifs, 'discard notif');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['card_id'], 'card id');
+                Assert::same(['endOfEvents'], $host->gamestate->transitions, 'drained');
+            },
+
             'createEvent instantiates by short name' => function () {
                 $game = new Game();
                 Assert::instanceOf(
