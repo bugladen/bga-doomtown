@@ -396,7 +396,7 @@ $machinestates = [
         ],
     ],
 
-    // DT2e Production: collect Ghost Rock from controlled deeds / outfits.
+    // DT2e Production: collect Ghost Rock from outfits (deeds / other producers later).
     States::PRODUCTION_PHASE => [
         "name" => "productionPhase",
         "description" => clienttranslate('Collecting production...'),
@@ -404,7 +404,7 @@ $machinestates = [
         "action" => "stProductionPhase",
         "updateGameProgression" => true,
         "transitions" => [
-            // Placeholder until production collection / Upkeep lands.
+            // Placeholder until Upkeep lands.
             "" => States::END_GAME,
         ],
     ],

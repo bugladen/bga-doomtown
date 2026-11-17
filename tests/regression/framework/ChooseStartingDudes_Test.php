@@ -346,10 +346,16 @@ class ChooseStartingDudes_Test extends TestCase
                 }
                 Assert::true($alice !== null, 'alice reveal');
                 Assert::same($cost, (int) $alice['args']['cost'], 'cost in log');
+                Assert::contains('Available:', $alice['message'], 'log announces available GR');
                 Assert::same(
                     $availableBefore - $cost,
                     (int) $alice['args']['ghost_rock'],
                     'remaining GR'
+                );
+                Assert::same(
+                    $availableBefore - $cost,
+                    (int) $alice['args']['available_ghost_rock'],
+                    'available in log'
                 );
                 Assert::count(2, $alice['args']['dudes'], 'dudes on board');
             },

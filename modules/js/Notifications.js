@@ -34,6 +34,7 @@ export class Notifications extends Utilities {
             ['newDay', 500],
             ['phaseChange', 500],
             ['ante', 600],
+            ['production', 700],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -199,6 +200,30 @@ export class Notifications extends Utilities {
         if (typeof this.updateAnteDisplay === 'function') {
             this.updateAnteDisplay(args.ante);
         }
+    }
+
+    /**
+     * Outfit production: fly Ghost Rock from the outfit into Available GR.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_production(notif) {
+        debug('notif_production');
+        debug(notif);
+
+        const args = notif.args;
+        if (typeof this.animateGhostRockFromOutfit === 'function') {
+            await this.animateGhostRockFromOutfit(
+                args.player_id,
+                args.amount,
+                args.outfit_id
+            );
+        }
+        this.updateGhostRock(
+            args.player_id,
+            args.ghost_rock,
+            args.available_ghost_rock
+        );
     }
 
     /**

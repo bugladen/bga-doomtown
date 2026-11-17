@@ -166,6 +166,29 @@ class Game
         return $out;
     }
 
+    /**
+     * Next player by ascending player_no (wraps). Mirrors BGA Table::getPlayerAfter.
+     */
+    public function getPlayerAfter(int $playerId): int
+    {
+        $ordered = array_keys($this->players);
+        usort(
+            $ordered,
+            fn(int $a, int $b): int => ((int) $this->players[$a]['player_no'])
+                <=> ((int) $this->players[$b]['player_no'])
+        );
+        $count = count($ordered);
+        if ($count === 0) {
+            return 0;
+        }
+        $index = array_search($playerId, $ordered, true);
+        if ($index === false) {
+            return (int) $ordered[0];
+        }
+
+        return (int) $ordered[($index + 1) % $count];
+    }
+
     public function DbGetLastId(): int
     {
         return $this->lastInsertId;

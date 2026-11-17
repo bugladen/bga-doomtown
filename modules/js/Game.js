@@ -597,32 +597,35 @@ export class Game extends Notifications {
     }
 
     /**
-     * Fly a Ghost Rock chip from a player panel into the Town Square ante pot.
-     * Mirrors 7s5s Web Animations “pulse / fly” token style.
+     * Whether BGA / AnimationManager currently wants motion.
      *
-     * @param {number|string} playerId
-     * @returns {Promise<void>}
+     * @returns {boolean}
      */
-    async animateGhostRockToAnte(playerId) {
-        const fromEl = document.getElementById('ghostrock-' + playerId);
-        const toEl = document.getElementById('ante-pot');
-        if (!fromEl || !toEl) {
-            return;
-        }
-
-        const animationsOn =
+    areAnimationsActive() {
+        if (
             this.animationManager &&
             typeof this.animationManager.animationsActive === 'function'
-                ? this.animationManager.animationsActive()
-                : typeof this.bga?.gameui?.bgaAnimationsActive === 'function'
-                  ? this.bga.gameui.bgaAnimationsActive()
-                  : true;
-        if (!animationsOn) {
+        ) {
+            return this.animationManager.animationsActive();
+        }
+        if (typeof this.bga?.gameui?.bgaAnimationsActive === 'function') {
+            return this.bga.gameui.bgaAnimationsActive();
+        }
+        return true;
+    }
+
+    /**
+     * Fly a Ghost Rock chip from `fromEl` to `toEl` (Web Animations).
+     *
+     * @param {Element} fromEl
+     * @param {Element} toEl
+     * @param {number|string} amount
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockFlight(fromEl, toEl, amount) {
+        if (!fromEl || !toEl || !this.areAnimationsActive()) {
             return;
         }
-
-        // Reveal pot before measuring so the destination rect is valid.
-        toEl.classList.remove('ante-pot-hidden');
 
         const fromRect = fromEl.getBoundingClientRect();
         const toRect = toEl.getBoundingClientRect();
@@ -632,7 +635,7 @@ export class Game extends Notifications {
 
         const flyer = document.createElement('div');
         flyer.className = 'ghostrock-counter ghostrock-flyer';
-        flyer.textContent = '1';
+        flyer.textContent = String(amount);
         flyer.setAttribute('aria-hidden', 'true');
         document.body.appendChild(flyer);
 
@@ -670,6 +673,54 @@ export class Game extends Notifications {
             // Animation may be aborted on leave / replay — still clean up.
         }
         flyer.remove();
+    }
+
+    /**
+     * Fly a Ghost Rock chip from a player panel into the Town Square ante pot.
+     * Mirrors 7s5s Web Animations “pulse / fly” token style.
+     *
+     * @param {number|string} playerId
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockToAnte(playerId) {
+        const fromEl = document.getElementById('ghostrock-' + playerId);
+        const toEl = document.getElementById('ante-pot');
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        // Reveal pot before measuring so the destination rect is valid.
+        toEl.classList.remove('ante-pot-hidden');
+        await this.animateGhostRockFlight(fromEl, toEl, 1);
+    }
+
+    /**
+     * Fly production Ghost Rock from the outfit card to Available GR in the panel.
+     *
+     * @param {number|string} playerId
+     * @param {number|string} amount
+     * @param {number|string} [outfitId]
+     * @returns {Promise<void>}
+     */
+    async animateGhostRockFromOutfit(playerId, amount, outfitId) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        const toEl = document.getElementById('ghostrock-' + playerId);
+        let fromEl =
+            outfitId !== undefined && outfitId !== null
+                ? document.getElementById('card-' + outfitId)
+                : null;
+        if (!fromEl) {
+            fromEl = document.getElementById('street-outfit-' + playerId);
+        }
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        await this.animateGhostRockFlight(fromEl, toEl, value);
     }
 
     ///////////////////////////////////////////////////

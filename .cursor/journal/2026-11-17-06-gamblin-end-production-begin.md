@@ -13,5 +13,5 @@ After Lowball resolution reacts drain, cards need a Gamblin'-end hook before the
 
 ## Not yet
 
-- Actual production Ghost Rock collection
+- Deed / other-card production (outfit collection landed in 2026-11-17-08)
 - Upkeep / High Noon after Production

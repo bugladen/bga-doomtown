@@ -226,13 +226,61 @@ class StatesTrait_Test extends TestCase
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 
-            'stProductionPhase advances (placeholder)' => function () {
-                $game = new StatesTraitGame();
+            'stProductionPhase adds outfit ModifiedProduction in Dealer order' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 2);
+                $game->players[1]['player_ghost_rock'] = 10;
+                $game->players[1]['player_available_ghost_rock'] = 10;
+                $game->players[2]['player_ghost_rock'] = 7;
+                $game->players[2]['player_available_ghost_rock'] = 7;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $outfit1 = $game->getCardObjectFromDb((int) $game->players[1]['outfit_card_id']);
+                $outfit2 = $game->getCardObjectFromDb((int) $game->players[2]['outfit_card_id']);
+                $prod1 = $outfit1->ModifiedProduction;
+                $prod2 = $outfit2->ModifiedProduction;
+
+                $game->stProductionPhase();
+
+                Assert::same(10 + $prod1, (int) $game->players[1]['player_ghost_rock'], 'alice stash');
+                Assert::same(10 + $prod1, (int) $game->players[1]['player_available_ghost_rock'], 'alice available');
+                Assert::same(7 + $prod2, (int) $game->players[2]['player_ghost_rock'], 'bob stash');
+                Assert::same(7 + $prod2, (int) $game->players[2]['player_available_ghost_rock'], 'bob available');
+
+                $notifs = $game->notifsOfType('production');
+                Assert::count(2, $notifs, 'one production notif per player');
+                Assert::same(2, (int) $notifs[0]['args']['player_id'], 'dealer first');
+                Assert::same($prod2, (int) $notifs[0]['args']['amount'], 'bob amount');
+                Assert::same((int) $outfit2->Id, (int) $notifs[0]['args']['outfit_id'], 'bob outfit');
+                Assert::same(1, (int) $notifs[1]['args']['player_id'], 'alice second');
+                Assert::same($prod1, (int) $notifs[1]['args']['amount'], 'alice amount');
+                Assert::contains('produces', $notifs[0]['message'], 'log announces production');
+                Assert::contains('Available:', $notifs[0]['message'], 'log announces available GR');
+                Assert::same(7 + $prod2, (int) $notifs[0]['args']['available_ghost_rock'], 'bob available in log');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stProductionPhase uses ModifiedProduction not printed Production' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $outfitId = (int) $game->players[1]['outfit_card_id'];
+                $outfit = $game->getCardObjectFromDb($outfitId);
+                $outfit->ModifiedProduction = $outfit->Production + 2;
+                $game->updateCardObjectInDb($outfit);
+                $before = (int) $game->players[1]['player_available_ghost_rock'];
+                $game->notify->messages = [];
                 $game->gamestate->transitions = [];
 
                 $game->stProductionPhase();
 
-                Assert::same([''], $game->gamestate->transitions, 'next');
+                $alice = $game->notifsOfType('production')[0];
+                Assert::same($outfit->ModifiedProduction, (int) $alice['args']['amount'], 'modified amount');
+                Assert::same(
+                    $before + $outfit->ModifiedProduction,
+                    (int) $game->players[1]['player_available_ghost_rock'],
+                    'available increased by modified'
+                );
             },
 
             'stGamblin antes 1 GR each, stores ANTE, draws gambling hands' => function () {

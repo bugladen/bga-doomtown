@@ -244,7 +244,7 @@ trait StatesTrait
 
             $this->notifyAllPlayers(
                 'startingGang',
-                clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock'),
+                clienttranslate('${player_name} hires a starting gang for ${cost} Ghost Rock (Available: ${available_ghost_rock})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => $player['player_name'],
@@ -375,12 +375,80 @@ trait StatesTrait
     }
 
     /**
-     * PRODUCTION_PHASE — collect Ghost Rock from controlled deeds / outfits.
-     * Placeholder until production collection lands.
+     * PRODUCTION_PHASE — collect Ghost Rock from outfits (deeds / other producers later).
+     * DT2e: starting with the Dealer, clockwise; add ModifiedProduction to stash.
      */
     public function stProductionPhase(): void
     {
+        $players = $this->loadPlayersBasicInfos();
+
+        foreach ($this->getPlayersInDealerOrder() as $playerId) {
+            $playerId = (int) $playerId;
+            $outfitCardId = (int) $this->getUniqueValueFromDB(
+                "SELECT outfit_card_id FROM player WHERE player_id = {$playerId}"
+            );
+            if ($outfitCardId <= 0) {
+                throw new SystemException("Player {$playerId} has no outfit_card_id during Production");
+            }
+            $outfit = $this->getCardObjectFromDb($outfitCardId);
+            if (!$outfit instanceof Outfit) {
+                throw new SystemException("Player {$playerId} outfit_card_id is not an Outfit");
+            }
+
+            $amount = $outfit->ModifiedProduction;
+            $row = $this->getObjectFromDB(
+                "SELECT player_ghost_rock, player_available_ghost_rock FROM player WHERE player_id = {$playerId}"
+            );
+            $ghostRock = (int) ($row['player_ghost_rock'] ?? 0) + $amount;
+            $available = (int) ($row['player_available_ghost_rock'] ?? 0) + $amount;
+            $this->DbQuery(
+                "UPDATE player SET player_ghost_rock = {$ghostRock}, " .
+                "player_available_ghost_rock = {$available} WHERE player_id = {$playerId}"
+            );
+
+            $this->notifyAllPlayers(
+                'production',
+                clienttranslate('${player_name} produces ${amount} Ghost Rock from their outfit (Available: ${available_ghost_rock})'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $players[$playerId]['player_name'],
+                    'amount' => $amount,
+                    'outfit_id' => $outfit->Id,
+                    'ghost_rock' => $ghostRock,
+                    'available_ghost_rock' => $available,
+                ]
+            );
+        }
+
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * Player ids starting with the Dealer, then clockwise (player_no order).
+     *
+     * @return list<int>
+     */
+    private function getPlayersInDealerOrder(): array
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $count = count($players);
+        if ($count === 0) {
+            return [];
+        }
+
+        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+        if ($dealerId <= 0 || !isset($players[$dealerId])) {
+            return array_map('intval', array_keys($players));
+        }
+
+        $order = [];
+        $current = $dealerId;
+        do {
+            $order[] = $current;
+            $current = (int) $this->getPlayerAfter($current);
+        } while ($current !== $dealerId && count($order) < $count);
+
+        return $order;
     }
 
     /**
