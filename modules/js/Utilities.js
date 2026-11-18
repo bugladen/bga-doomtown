@@ -314,6 +314,15 @@ export class Utilities {
         const imageUrl = this.getCardImageUrl(card.image);
         const faceStyle = imageUrl ? ` style="background-image:url('${imageUrl}')"` : '';
         const gangClass = card.gangCode ? ' dt-card-gang-' + card.gangCode : '';
+        let badges = '';
+        if (card.type === 'dude') {
+            badges =
+                this.createDudeBulletsBadgeHtml(card) +
+                this.createDudeInfluenceBadgeHtml(card) +
+                this.createDudeUpkeepBadgeHtml(card);
+        } else if (card.type === 'outfit') {
+            badges = this.createOutfitProductionBadgeHtml(card);
+        }
 
         return `<div id="card-${card.id}" class="dt-card dt-card-${card.type || 'unknown'}${gangClass}" data-card-id="${card.id}" data-code="${card.code || ''}">
             <div class="dt-card-face"${faceStyle}>
@@ -322,7 +331,65 @@ export class Utilities {
                     <span class="dt-card-fallback-title">${this.escapeHtml(title)}</span>
                 </div>
             </div>
+            ${badges}
         </div>`;
+    }
+
+    /**
+     * Stud/Draw bullet icon + ModifiedBullets in the upper-left of an in-play Dude.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeBulletsBadgeHtml(card) {
+        const bullets = Number(card.modifiedBullets ?? card.bullets ?? 0);
+        const shooterRaw = String(card.shooter || '');
+        const isStud = /stud/i.test(shooterRaw);
+        const isDraw = /draw/i.test(shooterRaw);
+        if (!isStud && !isDraw) {
+            return '';
+        }
+        const kind = isStud ? 'stud' : 'draw';
+        const shooterLabel = _(isStud ? 'Stud' : 'Draw');
+        const label = _('Bullets');
+        return `<div class="dt-card-bullets dt-card-bullets-${kind}" title="${this.escapeAttr(`${shooterLabel} · ${label}`)}" aria-label="${this.escapeAttr(`${shooterLabel} ${label}: ${bullets}`)}">${bullets}</div>`;
+    }
+
+    /**
+     * Influence chip + ModifiedInfluence under the bullets badge on an in-play Dude.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeInfluenceBadgeHtml(card) {
+        const influence = Number(card.modifiedInfluence ?? card.influence ?? 0);
+        const label = _('Influence');
+        return `<div class="dt-card-influence" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${influence}`)}">${influence}</div>`;
+    }
+
+    /**
+     * Ghost Rock icon + ModifiedUpkeep in the bottom-right of an in-play Dude.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeUpkeepBadgeHtml(card) {
+        const upkeep = Number(card.modifiedUpkeep ?? card.upkeep ?? 0);
+        const label = _('Upkeep');
+        return `<div class="dt-card-upkeep" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${upkeep}`)}">${upkeep}</div>`;
+    }
+
+    /**
+     * Ghost Rock icon + ModifiedProduction (+N) in the bottom-right of an Outfit.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createOutfitProductionBadgeHtml(card) {
+        const production = Number(card.modifiedProduction ?? card.production ?? 0);
+        const display = `+${production}`;
+        const label = _('Production');
+        return `<div class="dt-card-production" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${display}`)}">${display}</div>`;
     }
 
     /**

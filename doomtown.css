@@ -611,7 +611,8 @@
  */
 .dt-location-stack {
     --occupant-peek: 14px;
-    --occupant-splay-gap: 72px;
+    /* Center-to-center ≥ card width so splayed dudes show in full. */
+    --occupant-splay-gap: calc(var(--dt-card-width, 100px) + 8px);
     position: relative;
     display: inline-block;
     vertical-align: bottom;
@@ -745,6 +746,72 @@
 
 .dt-card-outfit .dt-card-face {
     border-color: var(--badge-brass);
+}
+
+/* In-play card badges: dude bullets/influence/upkeep; outfit production. */
+.dt-card-bullets,
+.dt-card-influence,
+.dt-card-upkeep,
+.dt-card-production {
+    position: absolute;
+    z-index: 2;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    text-align: center;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.dt-card-bullets {
+    color: #1a1208;
+    text-shadow: 0 0 2px rgba(240, 226, 196, 0.9);
+}
+
+.dt-card-upkeep,
+.dt-card-production {
+    color: #fff;
+    text-shadow: 0 0 2px rgba(26, 18, 8, 0.9);
+}
+
+.dt-card-bullets {
+    left: -10px;
+    top: 2px;
+    width: 44px;
+    height: 44px;
+    line-height: 46px;
+    font-size: 20px;
+}
+
+.dt-card-bullets-stud {
+    background-image: url('img/icons/bullet_stud.png');
+}
+
+.dt-card-bullets-draw {
+    background-image: url('img/icons/bullet_draw.png');
+}
+
+.dt-card-influence {
+    left: -2px;
+    top: 44px;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 18px;
+    color: #1a1208;
+    text-shadow: 0 0 2px rgba(240, 226, 196, 0.9);
+    background-image: url('img/icons/influence.png');
+}
+
+.dt-card-upkeep,
+.dt-card-production {
+    right: -3px;
+    bottom: -3px;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 13px;
+    background-image: url('img/icons/ghostrock.png');
 }
 
 /********* Tippy card hover (theme: dt) *********/
@@ -1412,8 +1479,27 @@
         --dt-card-height: 118px;
     }
 
-    .dt-location-stack {
-        --occupant-splay-gap: 60px;
+    .dt-card-bullets {
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        font-size: 13px;
+    }
+
+    .dt-card-influence {
+        top: 30px;
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+        font-size: 12px;
+    }
+
+    .dt-card-upkeep,
+    .dt-card-production {
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+        font-size: 12px;
     }
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {
