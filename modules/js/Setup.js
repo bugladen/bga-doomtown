@@ -55,11 +55,12 @@ export class Setup extends Notifications {
 
                 <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
                     <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
-                        <div id="gambling-hand-row" class="gambling-hand-row" style="display: none;">
+                        <div id="gambling-hand-row" class="gambling-hand-row gambling-hand-row-hidden" style="display: none;">
                             <div class="gambling-hand-label">${_("Lowball")}</div>
                             <div id="gambling-hand" class="gambling-hand"></div>
                         </div>
                         <div id="starting-hand-container" class="starting-hand-container">
+                            <div class="play-hand-label">${_("Play Hand")}</div>
                             <div id="starting-hand" class="starting-hand"></div>
                         </div>
                     </div>
@@ -825,7 +826,9 @@ export class Setup extends Notifications {
         return this.queueGamblingHandMutation(async () => {
             const row = document.getElementById('gambling-hand-row');
             if (row) {
-                row.style.display = hand.length > 0 ? 'flex' : 'none';
+                const open = hand.length > 0;
+                row.style.display = open ? 'flex' : 'none';
+                row.classList.toggle('gambling-hand-row-hidden', !open);
             }
             if (hand.length === 0) {
                 return;
@@ -990,6 +993,7 @@ export class Setup extends Notifications {
             const row = document.getElementById('gambling-hand-row');
             if (row) {
                 row.style.display = 'none';
+                row.classList.add('gambling-hand-row-hidden');
             }
 
             // Placeholder was opened only for Lowball when the play hand was empty.

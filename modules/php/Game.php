@@ -30,6 +30,7 @@ class Game extends \Table
     use FrameworkActionsTrait;
     use ArgumentsTrait;
     use ZombieTrait;
+    use DebugTrait;
 
     // Card locations (Deck component + Card->Location)
     final const LOCATION_TOWN_SQUARE = 'Town Square';

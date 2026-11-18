@@ -1,0 +1,44 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * DebugTrait.php
+ *
+ * Studio debug-console helpers (table tools / cheat actions).
+ *
+ */
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown;
+
+use Bga\GameFramework\Actions\Debug;
+
+trait DebugTrait
+{
+    /**
+     * Set a player's Stash (Ghost Rock) to an exact value.
+     */
+    #[Debug]
+    public function debug_SetStash(int $stash, int $playerId): void
+    {
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$stash} WHERE player_id = {$playerId}"
+        );
+
+        $this->notifyAllPlayers(
+            'stash',
+            clienttranslate('DEBUG: ${player_name} Stash now at ${stash}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'stash' => $stash,
+            ]
+        );
+    }
+}

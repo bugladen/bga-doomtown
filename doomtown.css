@@ -988,7 +988,8 @@
     max-width: 96vw;
 }
 
-.gambling-hand-label {
+.gambling-hand-label,
+.play-hand-label {
     font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
     font-size: 0.85rem;
     font-weight: 600;
@@ -997,6 +998,16 @@
     text-transform: uppercase;
     color: var(--leather-dark);
     opacity: 0.85;
+}
+
+/* Desktop floating hand: label is redundant; mobile panel chrome shows it. */
+.play-hand-label {
+    display: none;
+}
+
+/* Mobile CSS uses display:flex !important on the row — beat that when closed. */
+.gambling-hand-row.gambling-hand-row-hidden {
+    display: none !important;
 }
 
 #gambling-hand,
@@ -1165,7 +1176,7 @@
         max-width: 100%;
     }
 
-    .gambling-hand-row {
+    .gambling-hand-row:not(.gambling-hand-row-hidden) {
         display: flex !important;
         flex-direction: column;
         align-items: stretch;
@@ -1193,7 +1204,9 @@
         box-sizing: border-box;
     }
 
-    .gambling-hand-label {
+    .gambling-hand-label,
+    .play-hand-label {
+        display: block;
         padding: 0 10px 2px;
         flex-shrink: 0;
     }
@@ -1243,6 +1256,9 @@
     }
 
     .starting-hand-container {
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
