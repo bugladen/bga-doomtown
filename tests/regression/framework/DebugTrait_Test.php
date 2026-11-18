@@ -47,6 +47,38 @@ class DebugTrait_Test extends TestCase
                 Assert::same(0, (int) $notifs[0]['args']['stash'], 'zero arg');
             },
 
+            'debug_AddCardToHand creates card in Hand-{id} and notifies' => function () {
+                $game = new DebugTraitHost();
+
+                $game->debug_AddCardToHand('24070', 1);
+
+                Assert::same(1, $game->cards->countCardsInLocation('Hand-1'), 'in hand');
+                $rows = $game->cards->getCardsInLocation('Hand-1');
+                $row = reset($rows);
+                $card = $game->getCardObjectFromDb((int) $row['id']);
+                Assert::same('24070', $card->Code, 'code');
+                Assert::same(1, $card->OwnerId, 'owner');
+                Assert::same(1, $card->ControllerId, 'controller');
+                Assert::same('Hand-1', $card->Location, 'location');
+
+                $notifs = $game->notifsOfType('drawCard');
+                Assert::count(1, $notifs, 'drawCard notif');
+                Assert::same('player:1', $notifs[0]['channel'], 'private to player');
+                Assert::same((int) $card->Id, (int) $notifs[0]['args']['card']['id'], 'card id');
+                Assert::same($card->Title, $notifs[0]['args']['card_name'], 'card_name');
+            },
+
+            'debug_AddCardToHand throws when card code unknown' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_AddCardToHand('99999', 1);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Card not found', $e->getMessage(), 'message');
+                }
+                Assert::same(0, $game->cards->countCardsInLocation('Hand-1'), 'no card');
+            },
+
             'debug_BootCard boots a dude and notifies' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);

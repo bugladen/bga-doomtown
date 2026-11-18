@@ -49,6 +49,7 @@ export class Notifications extends Utilities {
             ['moveDude', null],
             ['deedControlChanged', 500],
             ['playHand', 500],
+            ['drawCard', 500],
             ['gamblingHand', 500],
             ['lowballHandReveal', 800],
             ['lowballTie', 500],
@@ -597,6 +598,52 @@ export class Notifications extends Utilities {
         if (typeof this.showPlayHand === 'function') {
             void this.showPlayHand(hand);
         }
+    }
+
+    /**
+     * Add one card to the private play hand (debug / future draws).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_drawCard(notif) {
+        debug('notif_drawCard');
+        debug(notif);
+
+        const card = notif.args?.card;
+        if (!card || card.id === undefined) {
+            return;
+        }
+
+        this.cardProperties[card.id] = card;
+        if (!Array.isArray(this.gamedatas.hand)) {
+            this.gamedatas.hand = [];
+        }
+        if (!this.gamedatas.hand.some((c) => Number(c.id) === Number(card.id))) {
+            this.gamedatas.hand.push(card);
+        }
+
+        const add = async () => {
+            if (typeof this.ensureStartingHandStock === 'function') {
+                await this.ensureStartingHandStock();
+            }
+            if (!this.startingHand || typeof this.startingHand.addCards !== 'function') {
+                return;
+            }
+            const already = (this.startingHand.getCards() || []).some(
+                (c) => Number(c.id) === Number(card.id)
+            );
+            if (already) {
+                return;
+            }
+            if (typeof this.queueStartingHandMutation === 'function') {
+                await this.queueStartingHandMutation(async () => {
+                    await this.startingHand.addCards([card]);
+                });
+            } else {
+                await this.startingHand.addCards([card]);
+            }
+        };
+        void add();
     }
 
     /**

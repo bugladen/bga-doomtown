@@ -44,6 +44,32 @@ trait DebugTrait
     }
 
     /**
+     * Create a card by printed code (e.g. 24070) and put it in a player's play hand.
+     */
+    #[Debug]
+    public function debug_AddCardToHand(string $cardCode, int $playerId): void
+    {
+        $className = $this->getCardClassName($cardCode);
+        if (!class_exists($className)) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+
+        $hand = $this->getPlayerHandName($playerId);
+        $card = $this->createCardInLocation($cardCode, $hand, $playerId, $playerId);
+
+        $this->notifyPlayer(
+            $playerId,
+            'drawCard',
+            clienttranslate('DEBUG: ${card_name} added to hand'),
+            [
+                'i18n' => ['card_name'],
+                'card_name' => $card->Title,
+                'card' => $card->getPropertyArray($this),
+            ]
+        );
+    }
+
+    /**
      * Boot a card in play (same mechanism as 7s5s engage).
      */
     #[Debug]
