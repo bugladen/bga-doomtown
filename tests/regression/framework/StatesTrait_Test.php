@@ -369,7 +369,7 @@ class StatesTrait_Test extends TestCase
                 Assert::same([], $alice['args']['deed_ids'], 'no deed ids');
             },
 
-            'getAllDatas control sums Control of deeds the player controls' => function () {
+            'getAllDatas control sums ModifiedControl of deeds the player controls' => function () {
                 $game = $this->gameWithBuiltDecks();
                 // Circle M Ranch — Control 1; Alice owns, Bob controls → Bob's CP.
                 $deed = $game->createCardInLocation(
@@ -380,13 +380,15 @@ class StatesTrait_Test extends TestCase
                 );
                 Assert::true($deed instanceof Deed, 'deed');
                 Assert::true($deed->Control > 0, 'printed control');
+                $deed->ModifiedControl = $deed->Control + 2;
+                $game->updateCardObjectInDb($deed);
 
                 $data = $game->getAllDatas();
                 Assert::same(0, (int) $data['players'][1]['control'], 'owner without control');
                 Assert::same(
-                    $deed->Control,
+                    $deed->ModifiedControl,
                     (int) $data['players'][2]['control'],
-                    'controller gets control'
+                    'controller gets modified control'
                 );
             },
 

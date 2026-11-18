@@ -787,9 +787,10 @@
     border-color: var(--badge-brass);
 }
 
-/* In-play card badges: dude bullets/influence/upkeep/player color; outfit/deed production. */
+/* In-play card badges: dude bullets/influence/upkeep/player color; deed control; outfit/deed production. */
 .dt-card-bullets,
 .dt-card-influence,
+.dt-card-control,
 .dt-card-upkeep,
 .dt-card-production {
     position: absolute;
@@ -840,6 +841,19 @@
     color: #1a1208;
     text-shadow: 0 0 2px rgba(240, 226, 196, 0.9);
     background-image: url('img/icons/influence.png');
+}
+
+.dt-card-control {
+    left: 15px;
+    top: 48%;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 18px;
+    color: #1a1208;
+    text-shadow: 0 0 2px rgba(240, 226, 196, 0.9);
+    background-image: url('img/icons/control.png');
 }
 
 .dt-card-upkeep,
@@ -1630,6 +1644,13 @@
 
     .dt-card-influence {
         top: 30px;
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+        font-size: 12px;
+    }
+
+    .dt-card-control {
         width: 24px;
         height: 24px;
         line-height: 24px;

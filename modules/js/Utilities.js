@@ -608,6 +608,7 @@ export class Utilities {
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'deed') {
             badges =
+                this.createDeedControlBadgeHtml(card) +
                 this.createProductionBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'outfit') {
@@ -722,6 +723,18 @@ export class Utilities {
         if (marker) {
             marker.style.setProperty('--player-color', '#' + color);
         }
+    }
+
+    /**
+     * Control chip + ModifiedControl in the center of an in-play Deed.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDeedControlBadgeHtml(card) {
+        const control = Number(card.modifiedControl ?? card.control ?? 0);
+        const label = _('Control');
+        return `<div class="dt-card-control" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${control}`)}">${control}</div>`;
     }
 
     /**

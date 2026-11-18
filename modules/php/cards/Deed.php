@@ -21,6 +21,7 @@ use Bga\Games\doomtown\Game;
 abstract class Deed extends Card
 {
     public int $Control = 0;
+    public int $ModifiedControl = 0;
     public int $Production = 0;
     public int $ModifiedProduction = 0;
 
@@ -35,6 +36,7 @@ abstract class Deed extends Card
     public function resetCard(): void
     {
         parent::resetCard();
+        $this->ModifiedControl = $this->Control;
         $this->ModifiedProduction = $this->Production;
     }
 
@@ -42,6 +44,7 @@ abstract class Deed extends Card
     {
         $properties = parent::getPropertyArray($game);
         $properties['control'] = $this->Control;
+        $properties['modifiedControl'] = $this->ModifiedControl;
         $properties['production'] = $this->Production;
         $properties['modifiedProduction'] = $this->ModifiedProduction;
 

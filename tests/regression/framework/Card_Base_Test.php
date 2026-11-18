@@ -88,12 +88,15 @@ class Card_Base_Test extends TestCase
                 Assert::false($dude->Booted, 'cleared');
             },
 
-            'Deed resetCard syncs ModifiedProduction from Production' => function () {
+            'Deed resetCard syncs ModifiedControl and ModifiedProduction' => function () {
                 $deed = new _24113();
-                Assert::same($deed->Production, $deed->ModifiedProduction, 'ctor reset');
+                Assert::same($deed->Control, $deed->ModifiedControl, 'control ctor reset');
+                Assert::same($deed->Production, $deed->ModifiedProduction, 'production ctor reset');
+                $deed->ModifiedControl = 99;
                 $deed->ModifiedProduction = 99;
                 $deed->resetCard();
-                Assert::same($deed->Production, $deed->ModifiedProduction, 'reset');
+                Assert::same($deed->Control, $deed->ModifiedControl, 'control reset');
+                Assert::same($deed->Production, $deed->ModifiedProduction, 'production reset');
             },
 
             'Deed getPropertyArray exposes control and production' => function () {
@@ -101,9 +104,16 @@ class Card_Base_Test extends TestCase
                 $props = $deed->getPropertyArray(new Game());
                 Assert::same('deed', $props['type'], 'type');
                 Assert::true(
-                    isset($props['control'], $props['production'], $props['modifiedProduction'], $props['cost']),
+                    isset(
+                        $props['control'],
+                        $props['modifiedControl'],
+                        $props['production'],
+                        $props['modifiedProduction'],
+                        $props['cost']
+                    ),
                     'deed props'
                 );
+                Assert::same($deed->Control, $props['modifiedControl'], 'modifiedControl');
                 Assert::same($deed->Production, $props['modifiedProduction'], 'modifiedProduction');
             },
 

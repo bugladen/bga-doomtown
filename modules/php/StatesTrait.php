@@ -723,14 +723,14 @@ trait StatesTrait
     }
 
     /**
-     * Player control total for the panel / Sundown checks: sum of Control on Deeds
-     * they control in play (ownership not required).
+     * Player control total for the panel / Sundown checks: sum of ModifiedControl
+     * on Deeds they control in play (ownership not required).
      */
     public function getTotalControlForPlayer(int $playerId): int
     {
         $total = 0;
         foreach ($this->getInPlayDeedsForPlayer($playerId) as $deed) {
-            $total += $deed->Control;
+            $total += $deed->ModifiedControl;
         }
 
         return $total;
