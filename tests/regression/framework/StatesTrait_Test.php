@@ -183,6 +183,7 @@ class StatesTrait_Test extends TestCase
                 Assert::count(1, $notifs, 'newDay notif');
                 Assert::same(1, $notifs[0]['args']['day'], 'notif day');
                 Assert::same("Gamblin'", $notifs[0]['args']['phase'], 'notif phase');
+                Assert::contains('IT IS DAY', $notifs[0]['message'], 'capitalized day announcement');
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventNewDay::class, $event, 'new day event');
@@ -229,6 +230,7 @@ class StatesTrait_Test extends TestCase
                 $notifs = $game->notifsOfType('phaseChange');
                 Assert::count(1, $notifs, 'phaseChange notif');
                 Assert::same('Production', $notifs[0]['args']['phase'], 'notif phase');
+                Assert::contains('IT IS', $notifs[0]['message'], 'capitalized phase announcement');
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventProductionPhaseBegin::class, $event, 'production begin');
@@ -418,6 +420,7 @@ class StatesTrait_Test extends TestCase
                 $notifs = $game->notifsOfType('phaseChange');
                 Assert::count(1, $notifs, 'phaseChange notif');
                 Assert::same('Upkeep', $notifs[0]['args']['phase'], 'notif phase');
+                Assert::contains('IT IS', $notifs[0]['message'], 'capitalized phase announcement');
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventUpkeepPhaseBegin::class, $event, 'upkeep begin');
@@ -598,6 +601,7 @@ class StatesTrait_Test extends TestCase
                 $notifs = $game->notifsOfType('phaseChange');
                 Assert::count(1, $notifs, 'phaseChange notif');
                 Assert::same('High Noon', $notifs[0]['args']['phase'], 'notif phase');
+                Assert::contains('IT IS', $notifs[0]['message'], 'capitalized phase announcement');
                 Assert::same([2], $game->gamestate->activePlayerChanges, 'dealer active');
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
@@ -630,7 +634,9 @@ class StatesTrait_Test extends TestCase
 
                 Assert::same(Game::PHASE_SUNDOWN, $game->globals->get(Game::PHASE), 'phase');
                 Assert::same(0, (int) $game->globals->get(Game::PASS_COUNT, -1), 'pass cleared');
-                Assert::same('Sundown', $game->notifsOfType('phaseChange')[0]['args']['phase'], 'notif');
+                $sundownNotif = $game->notifsOfType('phaseChange')[0];
+                Assert::same('Sundown', $sundownNotif['args']['phase'], 'notif');
+                Assert::contains('IT IS', $sundownNotif['message'], 'capitalized phase announcement');
                 Assert::count(1, $game->eventRows, 'queued event');
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventSundownBegin::class, $event, 'sundown begin');

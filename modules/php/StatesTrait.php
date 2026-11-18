@@ -324,7 +324,7 @@ trait StatesTrait
 
         $this->notifyAllPlayers(
             'newDay',
-            clienttranslate('It is Day ${day}: ${phase}'),
+            clienttranslate('IT IS DAY ${day}: ${phase}'),
             [
                 'i18n' => ['phase'],
                 'day' => $day,
@@ -363,7 +363,7 @@ trait StatesTrait
 
         $this->notifyAllPlayers(
             'phaseChange',
-            clienttranslate('It is ${phase}'),
+            clienttranslate('IT IS ${phase}'),
             [
                 'i18n' => ['phase'],
                 'phase' => clienttranslate('Production'),
@@ -454,7 +454,7 @@ trait StatesTrait
 
         $this->notifyAllPlayers(
             'phaseChange',
-            clienttranslate('It is ${phase}'),
+            clienttranslate('IT IS ${phase}'),
             [
                 'i18n' => ['phase'],
                 'phase' => clienttranslate('Upkeep'),
@@ -646,7 +646,7 @@ trait StatesTrait
 
         $this->notifyAllPlayers(
             'phaseChange',
-            clienttranslate('It is ${phase}'),
+            clienttranslate('IT IS ${phase}'),
             [
                 'i18n' => ['phase'],
                 'phase' => clienttranslate('High Noon'),
@@ -683,7 +683,7 @@ trait StatesTrait
 
         $this->notifyAllPlayers(
             'phaseChange',
-            clienttranslate('It is ${phase}'),
+            clienttranslate('IT IS ${phase}'),
             [
                 'i18n' => ['phase'],
                 'phase' => clienttranslate('Sundown'),
