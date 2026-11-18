@@ -787,7 +787,7 @@
     border-color: var(--badge-brass);
 }
 
-/* In-play card badges: dude bullets/influence/upkeep/player color; outfit production. */
+/* In-play card badges: dude bullets/influence/upkeep/player color; outfit/deed production. */
 .dt-card-bullets,
 .dt-card-influence,
 .dt-card-upkeep,

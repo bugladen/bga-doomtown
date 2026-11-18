@@ -607,9 +607,11 @@ export class Utilities {
                 this.createDudeUpkeepBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'deed') {
-            badges = this.createControlMarkerHtml(card);
+            badges =
+                this.createProductionBadgeHtml(card) +
+                this.createControlMarkerHtml(card);
         } else if (card.type === 'outfit') {
-            badges = this.createOutfitProductionBadgeHtml(card);
+            badges = this.createProductionBadgeHtml(card);
         }
 
         // id / data-card-id = DB card_id (Studio debug_BootCard etc.). Face also
@@ -723,12 +725,13 @@ export class Utilities {
     }
 
     /**
-     * Ghost Rock icon + ModifiedProduction (+N) in the bottom-right of an Outfit.
+     * Ghost Rock icon + ModifiedProduction (+N) in the bottom-right of an
+     * in-play Outfit or Deed.
      *
      * @param {object} card
      * @returns {string}
      */
-    createOutfitProductionBadgeHtml(card) {
+    createProductionBadgeHtml(card) {
         const production = Number(card.modifiedProduction ?? card.production ?? 0);
         const display = `+${production}`;
         const label = _('Production');
@@ -911,6 +914,7 @@ export class Utilities {
             blank,
             row(_('Control'), card.control ?? ''),
             row(_('Production'), card.production ?? ''),
+            row(_('Current&nbsp;Production'), card.modifiedProduction ?? ''),
             row(_('Cost'), card.cost ?? ''),
         ];
 
