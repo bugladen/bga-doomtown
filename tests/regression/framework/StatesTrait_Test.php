@@ -394,6 +394,42 @@ class StatesTrait_Test extends TestCase
                 );
             },
 
+            'getAllDatas control includes ModifiedControl of dudes the player controls' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+                $deed->ModifiedControl = $deed->Control;
+                $game->updateCardObjectInDb($deed);
+
+                $dude = $game->createCardInLocation('24070', 'Home-1', 1, 1);
+                Assert::true($dude instanceof Dude, 'dude');
+                $dude->Control = 0;
+                $dude->ModifiedControl = 2;
+                $game->updateCardObjectInDb($dude);
+
+                $opponentDude = $game->createCardInLocation('24070', 'Home-2', 2, 2);
+                Assert::true($opponentDude instanceof Dude, 'opponent dude');
+                $opponentDude->ModifiedControl = 5;
+                $game->updateCardObjectInDb($opponentDude);
+
+                $data = $game->getAllDatas();
+                Assert::same(
+                    $deed->ModifiedControl + $dude->ModifiedControl,
+                    (int) $data['players'][1]['control'],
+                    'deed + dude control'
+                );
+                Assert::same(
+                    $opponentDude->ModifiedControl,
+                    (int) $data['players'][2]['control'],
+                    'opponent dude only'
+                );
+            },
+
             'stProductionPhaseEnd queues EventProductionPhaseEnd' => function () {
                 $game = new StatesTraitGame();
                 $game->eventRows = [];

@@ -8,7 +8,7 @@
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
  *
- * Dude card type — bullets, influence, upkeep, and shooter rating.
+ * Dude card type — bullets, influence, control, upkeep, and shooter rating.
  * Concrete dudes set printed values in their constructors.
  */
 
@@ -24,6 +24,8 @@ abstract class Dude extends Card
     public int $ModifiedBullets = 0;
     public int $Influence = 0;
     public int $ModifiedInfluence = 0;
+    public int $Control = 0;
+    public int $ModifiedControl = 0;
     public int $Upkeep = 0;
     public int $ModifiedUpkeep = 0;
 
@@ -43,6 +45,7 @@ abstract class Dude extends Card
         parent::resetCard();
         $this->ModifiedBullets = $this->Bullets;
         $this->ModifiedInfluence = $this->Influence;
+        $this->ModifiedControl = $this->Control;
         $this->ModifiedUpkeep = $this->Upkeep;
     }
 
@@ -63,6 +66,8 @@ abstract class Dude extends Card
         $properties['modifiedBullets'] = $this->ModifiedBullets;
         $properties['influence'] = $this->Influence;
         $properties['modifiedInfluence'] = $this->ModifiedInfluence;
+        $properties['control'] = $this->Control;
+        $properties['modifiedControl'] = $this->ModifiedControl;
         $properties['upkeep'] = $this->Upkeep;
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;

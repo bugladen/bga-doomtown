@@ -239,8 +239,9 @@ trait StatesTrait
             $stash = (int) $this->getUniqueValueFromDB(
                 "SELECT player_stash FROM player WHERE player_id = {$playerId}"
             );
-            // DT2e: player influence total = sum of in-play dudes' ModifiedInfluence.
+            // DT2e: panel totals = sum of in-play ModifiedInfluence / ModifiedControl.
             $influence = $this->getTotalInfluenceForPlayer($playerId);
+            $control = $this->getTotalControlForPlayer($playerId);
 
             $this->notifyAllPlayers(
                 'startingGang',
@@ -251,6 +252,7 @@ trait StatesTrait
                     'cost' => $totalCost,
                     'stash' => $stash,
                     'influence' => $influence,
+                    'control' => $control,
                     'dudes' => $dudeProps,
                     'pending_deed' => $pendingDeed,
                 ]
@@ -723,13 +725,16 @@ trait StatesTrait
 
     /**
      * Player control total for the panel / Sundown checks: sum of ModifiedControl
-     * on Deeds they control in play (ownership not required).
+     * on Deeds and Dudes they control in play (ownership not required).
      */
     public function getTotalControlForPlayer(int $playerId): int
     {
         $total = 0;
         foreach ($this->getInPlayDeedsForPlayer($playerId) as $deed) {
             $total += $deed->ModifiedControl;
+        }
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            $total += $dude->ModifiedControl;
         }
 
         return $total;

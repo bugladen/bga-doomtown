@@ -470,6 +470,44 @@ class ChooseStartingDudes_Test extends TestCase
                 Assert::count(2, $alice['args']['dudes'], 'dudes on board');
             },
 
+            'stAfterStartingDudes updates control totals from hired dudes' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $dudes = $this->handDudes($game, 1);
+                $pick = null;
+                foreach ($dudes as $dude) {
+                    if (!$dude->canBeInStartingGang()) {
+                        continue;
+                    }
+                    if ($dude->GangCode !== 'neutral' && $dude->GangCode !== 'outlaws') {
+                        continue;
+                    }
+                    $pick = $dude;
+                    break;
+                }
+                Assert::true($pick instanceof Dude, 'legal dude');
+                $pick->Control = 2;
+                $pick->ModifiedControl = 2;
+                $game->updateCardObjectInDb($pick);
+
+                $game->players[1]['player_stash'] = 99;
+                $game->actChooseStartingDudes((string) $pick->Id);
+                $game->currentPlayerId = 2;
+                $game->actChooseStartingDudes('');
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+                $game->stAfterStartingDudes();
+
+                $alice = null;
+                foreach ($game->notifsOfType('startingGang') as $notif) {
+                    if ((int) $notif['args']['player_id'] === 1) {
+                        $alice = $notif;
+                    }
+                }
+                Assert::true($alice !== null, 'alice reveal');
+                Assert::same(2, (int) $alice['args']['control'], 'control from hired dude');
+                Assert::true(isset($alice['args']['influence']), 'influence still sent');
+            },
+
             'stChooseCoreDeedSide activates only pending players' => function () {
                 $game = $this->gameReadyForChoice();
                 $game->setPendingCoreDeed(2, 55);

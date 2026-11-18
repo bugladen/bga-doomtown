@@ -46,22 +46,25 @@ class Card_Base_Test extends TestCase
                 Assert::true(isset($props['wealth'], $props['production']), 'props');
             },
 
-            'Dude resetCard syncs modified bullets influence upkeep' => function () {
+            'Dude resetCard syncs modified bullets influence control upkeep' => function () {
                 $dude = new _24095();
                 Assert::instanceOf(Dude::class, $dude, 'type');
                 Assert::same($dude->Bullets, $dude->ModifiedBullets, 'bullets after construct');
                 Assert::same($dude->Influence, $dude->ModifiedInfluence, 'influence after construct');
+                Assert::same($dude->Control, $dude->ModifiedControl, 'control after construct');
                 Assert::same($dude->Upkeep, $dude->ModifiedUpkeep, 'upkeep after construct');
                 $dude->ModifiedBullets = 99;
                 $dude->ModifiedInfluence = 99;
+                $dude->ModifiedControl = 99;
                 $dude->ModifiedUpkeep = 99;
                 $dude->resetCard();
                 Assert::same($dude->Bullets, $dude->ModifiedBullets, 'bullets reset');
                 Assert::same($dude->Influence, $dude->ModifiedInfluence, 'influence reset');
+                Assert::same($dude->Control, $dude->ModifiedControl, 'control reset');
                 Assert::same($dude->Upkeep, $dude->ModifiedUpkeep, 'upkeep reset');
             },
 
-            'Dude getPropertyArray exposes bullets influence upkeep shooter' => function () {
+            'Dude getPropertyArray exposes bullets influence control upkeep shooter' => function () {
                 $dude = new _24095();
                 $props = $dude->getPropertyArray(new Game());
                 Assert::same('dude', $props['type'], 'type');
@@ -71,6 +74,8 @@ class Card_Base_Test extends TestCase
                         $props['modifiedBullets'],
                         $props['influence'],
                         $props['modifiedInfluence'],
+                        $props['control'],
+                        $props['modifiedControl'],
                         $props['upkeep'],
                         $props['modifiedUpkeep'],
                         $props['shooter'],
@@ -79,7 +84,22 @@ class Card_Base_Test extends TestCase
                     ),
                     'dude props'
                 );
+                Assert::same(0, $props['control'], 'printed control default');
+                Assert::same(0, $props['modifiedControl'], 'modified control default');
                 Assert::same(false, $props['booted'], 'unbooted by default');
+            },
+
+            'Dude getPropertyArray reflects Control when set on the card' => function () {
+                $dude = new _24095();
+                $dude->Control = 2;
+                $dude->resetCard();
+                $props = $dude->getPropertyArray(new Game());
+                Assert::same(2, $props['control'], 'printed control');
+                Assert::same(2, $props['modifiedControl'], 'modified control after reset');
+                $dude->ModifiedControl = 3;
+                $props = $dude->getPropertyArray(new Game());
+                Assert::same(2, $props['control'], 'printed unchanged');
+                Assert::same(3, $props['modifiedControl'], 'modified raised');
             },
 
             'Card resetCard clears Booted' => function () {

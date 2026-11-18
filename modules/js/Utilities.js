@@ -604,6 +604,7 @@ export class Utilities {
             badges =
                 this.createDudeBulletsBadgeHtml(card) +
                 this.createDudeInfluenceBadgeHtml(card) +
+                this.createDudeControlBadgeHtml(card) +
                 this.createDudeUpkeepBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'deed') {
@@ -658,6 +659,21 @@ export class Utilities {
         const influence = Number(card.modifiedInfluence ?? card.influence ?? 0);
         const label = _('Influence');
         return `<div class="dt-card-influence" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${influence}`)}">${influence}</div>`;
+    }
+
+    /**
+     * Control chip + ModifiedControl on an in-play Dude when that value is positive.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeControlBadgeHtml(card) {
+        const control = Number(card.modifiedControl ?? card.control ?? 0);
+        if (!(control > 0)) {
+            return '';
+        }
+        const label = _('Control');
+        return `<div class="dt-card-control" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${control}`)}">${control}</div>`;
     }
 
     /**
@@ -891,10 +907,17 @@ export class Utilities {
             blank,
             row(_('Bullets'), card.bullets ?? ''),
             row(_('Influence'), card.influence ?? ''),
+        ];
+
+        if (Number(card.modifiedControl ?? 0) > 0) {
+            rows.push(row(_('Control'), card.modifiedControl));
+        }
+
+        rows.push(
             row(_('Upkeep'), card.upkeep ?? ''),
             row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
             row(_('Cost'), card.cost ?? ''),
-        ];
+        );
 
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
