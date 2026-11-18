@@ -908,14 +908,17 @@ export class Setup extends Notifications {
                 ? args.movableDudeIds.map((id) => Number(id))
                 : [];
         }
+        // Drop empties / NaN so a stale or malformed list cannot force the button on.
+        movableDudeIds = movableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
 
         const canPlayDeed =
             args?.canPlayDeed === true ||
             args?.canPlayDeed === 1 ||
             buildableDeedIds.length > 0;
+        // WHY: Only show Move Dude when the server listed a real movable Dude.
+        // Do not OR a loose canMoveDude flag that can linger from a prior active player.
         const canMoveDude =
-            args?.canMoveDude === true ||
-            args?.canMoveDude === 1 ||
+            (args?.canMoveDude === true || args?.canMoveDude === 1) &&
             movableDudeIds.length > 0;
 
         return { hand, stash, buildableDeedIds, canPlayDeed, canMoveDude, movableDudeIds };
@@ -932,6 +935,8 @@ export class Setup extends Notifications {
         this._highNoonArgs = args || {};
         this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
         this._highNoonCanPlayDeed = resolved.canPlayDeed;
+        this._highNoonCanMoveDude = resolved.canMoveDude;
+        this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         await this.showPlayHand(resolved.hand);
         if (!this.startingHand) {
             return;
@@ -946,6 +951,7 @@ export class Setup extends Notifications {
     clearHighNoonHandSelection() {
         this._highNoonArgs = null;
         this._highNoonCanPlayDeed = false;
+        this._highNoonCanMoveDude = false;
         this.clearHandBuildDeedHighlights();
         if (this.startingHand) {
             this.startingHand.setSelectionMode('none');
@@ -957,6 +963,7 @@ export class Setup extends Notifications {
             }
         }
         this._highNoonBuildableIds = null;
+        this._highNoonMovableDudeIds = null;
     }
 
     /**
@@ -1118,8 +1125,9 @@ export class Setup extends Notifications {
         const canPlayDeed =
             this._highNoonCanPlayDeed === true ||
             (this._highNoonBuildableIds?.size ?? 0) > 0;
+        // WHY: Require both the server flag and a non-empty id list.
         const canMoveDude =
-            this._highNoonCanMoveDude === true ||
+            this._highNoonCanMoveDude === true &&
             (this._highNoonMovableDudeIds?.size ?? 0) > 0;
 
         // WHY: No deed in hand, or none affordable → no Play Deed button.

@@ -151,7 +151,8 @@ trait LocationTrait
     }
 
     /**
-     * Unbooted Dudes this player controls that can take a Noon Move Your Dude play.
+     * Unbooted Dudes this player controls that can take a Noon Move Your Dude play
+     * (must also have at least one other play location to move to).
      *
      * @return list<Dude>
      */
@@ -163,6 +164,13 @@ trait LocationTrait
                 continue;
             }
             if ($dude->Booted) {
+                continue;
+            }
+            if (!$this->isValidPlayLocation($dude->Location)) {
+                continue;
+            }
+            // WHY: No destination ⇒ not a legal Noon move (button must stay hidden).
+            if ($this->getNoonMoveDestinations($dude, $playerId) === []) {
                 continue;
             }
             $movable[] = $dude;

@@ -1,0 +1,12 @@
+---
+description: Prefer the plain-text Doomtown rulebook extract before the PDF
+alwaysApply: true
+---
+
+# Rulebook: text first
+
+When checking Doomtown rules, **open / search `misc/Assets/rulebook.txt` first**.
+
+- Path: `misc/Assets/rulebook.txt` (plain-text extract of DT2e)
+- Fall back to `misc/Assets/DT2eRulebook.pdf` / `DT2erulebook.pdf` only if the text extract is missing, truncated, or ambiguous
+- Do not invent rules from memory or Reloaded/classic summaries when the rulebook covers the topic

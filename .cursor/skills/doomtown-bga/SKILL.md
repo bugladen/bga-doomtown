@@ -16,8 +16,10 @@ Use the sibling repo `../7s5s` (7th Sea: City of Five Sails) as a **BGA architec
 
 ## Required references (read before inventing)
 
-1. **Doomtown rules** — [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf)  
-   Authoritative for **all** game rules and explanations (setup, phases, shootouts, card interactions, victory). Do not invent mechanics from memory, web summaries, or Reloaded/classic variants when this PDF covers the topic. When domain docs and the PDF disagree, **the PDF wins**.
+1. **Doomtown rules** — prefer the text extract first, then the PDF  
+   - **Read first:** [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) (searchable plain-text extract of DT2e)  
+   - **Canonical source:** [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf) / `DT2erulebook.pdf`  
+   Authoritative for **all** game rules and explanations (setup, phases, shootouts, card interactions, victory). Do not invent mechanics from memory, web summaries, or Reloaded/classic variants when the rulebook covers the topic. When domain docs and the rulebook disagree, **the rulebook wins**. If the `.txt` extract is missing/ambiguous, fall back to the PDF.
 2. **Official BGA Studio docs** — [https://doc.studio.boardgamearena.com/](https://doc.studio.boardgamearena.com/)  
    Authoritative for framework APIs, `states.inc.php`, `Game.php` / `Table`, notifications, material, options, stats, Studio workflow, and client JS. When 7s5s and the docs disagree, **docs win**.
 3. **Sibling exemplar** — `../7s5s` (especially `.cursor/rules/how-the-code-fits-together.mdc`, `CLAUDE.md`, `states.inc.php`, `modules/php/Game.php`, `theah/EventHub.php`).
@@ -40,7 +42,7 @@ Open the rulebook for any rules question; fetch or open Studio docs pages for th
 
 When implementing anything in this project:
 
-1. **Confirm domain** — What Doomtown rule/object is this? (outfit, dude, deed, goods, spell, action, shootout round, Lowball, town square / street, etc.) Check [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf). If unclear, ask; do not invent 7s5s-shaped mechanics.
+1. **Confirm domain** — What Doomtown rule/object is this? (outfit, dude, deed, goods, spell, action, shootout round, Lowball, town square / street, etc.) Check [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if needed). If unclear, ask; do not invent 7s5s-shaped mechanics.
 2. **Check Studio docs** — Open the relevant section on [doc.studio.boardgamearena.com](https://doc.studio.boardgamearena.com/) for the framework piece involved (state definition, `act*` methods, notifications, DB schema, game options).
 3. **Study the exemplar pattern in 7s5s** — Find the analogous *structure* (e.g. how `states.inc.php` + `States.php` + `StatesTrait` + JS `onEnteringState` wire together). Read [reference-bga-from-7s5s.md](reference-bga-from-7s5s.md).
 4. **Translate, don't transplant** — Redesign names, data model, and state graph for Doomtown. Use [reference-domain.md](reference-domain.md) for concept mapping; use the DT2e rulebook for actual rules text.
@@ -80,7 +82,7 @@ Treat these as the backbone every feature must fit:
 
 ```
 Feature: [Doomtown rule or UI piece]
-DT2e rulebook: misc/Assets/DT2eRulebook.pdf — [section / page consulted]
+DT2e rulebook: misc/Assets/rulebook.txt (then PDF if needed) — [section consulted]
 Studio docs pages consulted: [URLs under doc.studio.boardgamearena.com]
 7s5s pattern studied: [files / concept — structure only]
 Doomtown domain objects: [outfit / dude / deed / …]

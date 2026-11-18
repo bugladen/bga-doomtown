@@ -234,6 +234,18 @@ class MoveDude_Test extends TestCase
                 Assert::true(in_array($dude->Id, $args['movableDudeIds'], true), 'id listed');
             },
 
+            'argHighNoon canMoveDude false when only Dude is booted' => function () {
+                $game = $this->highNoonGame();
+                $dude = $this->putDudeAtHome($game, 1);
+                $dude->Booted = true;
+                $game->updateCardObjectInDb($dude);
+
+                $args = $game->argHighNoon();
+
+                Assert::false($args['canMoveDude'] === true, 'no Move Dude');
+                Assert::same([], $args['movableDudeIds'], 'empty list');
+            },
+
             'argHighNoonMoveSelectDestination lists willBoot flags' => function () {
                 $game = $this->highNoonGame();
                 $dude = $this->putDudeAtHome($game, 1);

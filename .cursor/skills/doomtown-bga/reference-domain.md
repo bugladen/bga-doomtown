@@ -2,7 +2,7 @@
 
 Doomtown is a **weird west** LCG-style game: gangs, ghost rock, deeds on streets, poker-based initiative and shootouts, supernatural threats. This file maps concepts so agents reuse BGA *structure* from 7s5s without importing pirate rules.
 
-**Authoritative rules:** [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf). Use that PDF for all game rules and explanations. This mapping file is orientation only — when it conflicts with the rulebook, the rulebook wins. Theme: wild west + supernatural — never Age of Sail.
+**Authoritative rules:** prefer [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (searchable extract); canonical PDF is [`misc/Assets/DT2eRulebook.pdf`](../../../misc/Assets/DT2eRulebook.pdf). This mapping file is orientation only — when it conflicts with the rulebook, the rulebook wins. Theme: wild west + supernatural — never Age of Sail.
 
 ## Day structure
 
