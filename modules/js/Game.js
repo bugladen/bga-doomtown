@@ -36,6 +36,10 @@ export class Game extends PlayerActions {
         this.tippy = new Tippy();
         /** @type {Object.<string|number, object>} */
         this.cardProperties = {};
+        /** @type {Object.<string|number, object>} */
+        this.logCardCache = {};
+        /** @type {number} */
+        this.log_span_num = 0;
         /** @type {number} */
         this.startingChoiceStash = 0;
         /** @type {Promise<void> | null} */

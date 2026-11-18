@@ -603,21 +603,20 @@ trait StatesTrait
 
                 // WHY: DT2e — other-faction upkeep + influence must be visible in the log.
                 $message = $factionSurcharge > 0
-                    ? clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (${base_upkeep} + ${faction_surcharge} influence for other faction, Stash: ${stash})')
-                    : clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_name} (Stash: ${stash})');
+                    ? clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_inject_code} (${base_upkeep} + ${faction_surcharge} influence for other faction, Stash: ${stash})')
+                    : clienttranslate('${player_name} pays ${amount} Ghost Rock upkeep for ${card_inject_code} (Stash: ${stash})');
 
                 $this->notifyAllPlayers(
                     'upkeep',
                     $message,
                     [
-                        'i18n' => ['card_name'],
                         'player_id' => $playerId,
                         'player_name' => $players[$playerId]['player_name'],
                         'amount' => $amount,
                         'base_upkeep' => $baseUpkeep,
                         'faction_surcharge' => $factionSurcharge,
                         'card_id' => $dude->Id,
-                        'card_name' => $dude->Title,
+                        'card_inject_code' => $dude->getInjectCode(),
                         'stash' => $stash,
                         'bank_debt' => $bankDebt,
                     ]

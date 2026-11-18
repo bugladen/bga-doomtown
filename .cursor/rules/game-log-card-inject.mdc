@@ -1,0 +1,43 @@
+---
+description: Game log card names use getInjectCode() badges with Tippy hover (7s5s pattern)
+alwaysApply: true
+---
+
+# Game log: card inject codes
+
+Whenever a **card name** appears in a BGA game-log notify (`notifyAllPlayers` / `notify->all` / `notifyPlayer`), use the inject-code badge — not a plain `${card_name}` / Title string.
+
+## Pattern (7s5s exemplar)
+
+1. **PHP** — pass `$card->getInjectCode()` (format `[id:typeCode:Title(image)]`)
+2. **Log string** — `${card_inject_code}` / `${deed_inject_code}` / `${outfit_inject_code}` (or another `*_inject_code` key)
+3. **Do not** list `*_inject_code` in `'i18n' => [...]` — the client badge runs `_(Title)` itself
+4. **Hydrate hover when needed** — if opponents may not already have the card in `cardProperties` (hand, deck, private reveal), also pass `'card' => $card->getPropertyArray($this)` (or `deed` / `outfit` / `cards[]`)
+
+## Example
+
+```php
+$this->notifyAllPlayers(
+    'cardBooted',
+    clienttranslate('${player_name} boots ${card_inject_code}'),
+    [
+        'player_id' => $playerId,
+        'player_name' => $playerName,
+        'card_id' => $card->Id,
+        'card_inject_code' => $card->getInjectCode(),
+        // Optional when the card may be unknown to other clients:
+        // 'card' => $card->getPropertyArray($this),
+    ]
+);
+```
+
+## Client (already wired)
+
+- `Utilities.setupLogCardInjection()` overrides `format_string_recursive`, runs `logInject`, and Tippy-attaches `.dt-log-tooltip` badges on `addToLog`
+- Do not invent a second log-badge path; reuse `getInjectCode()` + existing JS
+
+## Do not
+
+- Put `$card->Title` (or other card display names) directly into log substitution args for player-facing card mentions
+- Send raw HTML from PHP for log badges
+- Use inject tokens for non-log UI labels (status bar, destination button text) — those stay translated plain strings via `getPlayLocationLabel()` / similar

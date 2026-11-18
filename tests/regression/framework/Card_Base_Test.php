@@ -16,6 +16,7 @@ use Bga\Games\doomtown\cards\Outfit;
 use Bga\Games\doomtown\cards\Spell;
 use Bga\Games\doomtown\cards\dt2\_24009;
 use Bga\Games\doomtown\cards\dt2\_24012;
+use Bga\Games\doomtown\cards\dt2\_24073;
 use Bga\Games\doomtown\cards\dt2\_24095;
 use Bga\Games\doomtown\cards\dt2\_24113;
 use Bga\Games\doomtown\cards\dt2\_24180;
@@ -86,6 +87,30 @@ class Card_Base_Test extends TestCase
                 $dude->Booted = true;
                 $dude->resetCard();
                 Assert::false($dude->Booted, 'cleared');
+            },
+
+            'Card getInjectCode embeds id type title and image' => function () {
+                $dude = new _24095();
+                $dude->Id = 42;
+                $code = $dude->getInjectCode();
+                Assert::same(
+                    sprintf('[42:dude:%s(%s)]', $dude->Title, $dude->Image),
+                    $code,
+                    'inject token'
+                );
+            },
+
+            'Card getInjectCode keeps titles that contain parentheses' => function () {
+                $dude = new _24073();
+                $dude->Id = 7;
+                $code = $dude->getInjectCode();
+                Assert::contains('(Exp.1)', $code, 'exp title kept');
+                Assert::contains('(24073.jpg)]', $code, 'image is last paren group');
+                Assert::same(
+                    sprintf('[7:dude:%s(%s)]', $dude->Title, $dude->Image),
+                    $code,
+                    'full token'
+                );
             },
 
             'Deed resetCard syncs ModifiedControl and ModifiedProduction' => function () {

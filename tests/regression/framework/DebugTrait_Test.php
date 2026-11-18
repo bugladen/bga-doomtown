@@ -65,7 +65,7 @@ class DebugTrait_Test extends TestCase
                 Assert::count(1, $notifs, 'drawCard notif');
                 Assert::same('player:1', $notifs[0]['channel'], 'private to player');
                 Assert::same((int) $card->Id, (int) $notifs[0]['args']['card']['id'], 'card id');
-                Assert::same($card->Title, $notifs[0]['args']['card_name'], 'card_name');
+                Assert::same($card->getInjectCode(), $notifs[0]['args']['card_inject_code'], 'card_inject_code');
             },
 
             'debug_AddCardToHand throws when card code unknown' => function () {

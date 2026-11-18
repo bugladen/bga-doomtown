@@ -89,6 +89,7 @@ export class Setup extends Notifications {
             this.showPlayerPileIcons();
         }
         this.setupNotifications();
+        this.setupLogCardInjection();
 
         // Refresh after setup draw (or mid-game): reuse the same HandStock UI.
         const hand = this.asCardList(gamedatas.hand);

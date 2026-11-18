@@ -16,7 +16,8 @@ All player-facing translatable strings must be wrapped for BGA extraction and ru
   - Button labels, status text, dialog copy, client-side messages
 - **Notifications** (`notifyAllPlayers` / `notify->all` / `notifyPlayer`): follow the 7s5s / Studio pattern
   - Wrap the log message in `clienttranslate(...)`
-  - Any **substitution arg that is itself a translated string** (card title, gang name, role label, location name, etc.) must be listed in `'i18n' => [...]` so the client runs `_()` on it
+  - Any **substitution arg that is itself a translated string** (gang name, role label, location name, side, etc.) must be listed in `'i18n' => [...]` so the client runs `_()` on it
+  - **Card names in the log** use `$card->getInjectCode()` / `${…_inject_code}` badges — see `game-log-card-inject.mdc`. Do **not** put card Titles or `*_inject_code` in `i18n`
   - Prefer `${arg}` placeholders for reusable game terms rather than baking English into the sentence
   - Do **not** put `player_name` / `player_id` in `i18n` — BGA handles player names
 

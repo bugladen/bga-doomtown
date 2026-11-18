@@ -99,6 +99,17 @@ abstract class Card
         return $this->hasKeyword('Unique');
     }
 
+    /**
+     * Bracket token for BGA game-log badges (7s5s getInjectCode pattern).
+     * Client logInject turns `[id:type:Title(image)]` into a hoverable badge.
+     */
+    public function getInjectCode(): string
+    {
+        $type = $this->TypeCode !== '' ? $this->TypeCode : 'card';
+
+        return sprintf('[%d:%s:%s(%s)]', $this->Id, $type, $this->Title, $this->Image);
+    }
+
     /** Reset runtime modifiers back to printed values; clear boot. */
     public function resetCard(): void
     {

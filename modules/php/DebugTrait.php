@@ -60,10 +60,9 @@ trait DebugTrait
         $this->notifyPlayer(
             $playerId,
             'drawCard',
-            clienttranslate('DEBUG: ${card_name} added to hand'),
+            clienttranslate('DEBUG: ${card_inject_code} added to hand'),
             [
-                'i18n' => ['card_name'],
-                'card_name' => $card->Title,
+                'card_inject_code' => $card->getInjectCode(),
                 'card' => $card->getPropertyArray($this),
             ]
         );

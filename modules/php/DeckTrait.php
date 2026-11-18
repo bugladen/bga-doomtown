@@ -434,17 +434,17 @@ trait DeckTrait
 
             $this->notifyAllPlayers(
                 'playOutfit',
-                clienttranslate('${player_name} is playing <strong>${gang}</strong> with ${outfit_inject}.'),
+                clienttranslate('${player_name} is playing <strong>${gang}</strong> with ${outfit_inject_code}.'),
                 [
                     'player_name' => $player['player_name'],
                     'gang' => $deck->gang,
-                    'outfit_inject' => $outfit->Title,
+                    'outfit_inject_code' => $outfit->getInjectCode(),
                     'player_id' => $playerId,
                     'player_color' => $player['player_color'],
                     'outfit' => $outfit->getPropertyArray($this),
                     'stash' => $stash,
                     'deckCount' => $deckCount,
-                    'i18n' => ['gang', 'outfit_inject'],
+                    'i18n' => ['gang'],
                 ]
             );
 

@@ -68,13 +68,12 @@ trait EventHub
 
         $this->game->notifyAllPlayers(
             'cardDiscardedFromPlay',
-            clienttranslate('${player_name} discards ${card_name} from play'),
+            clienttranslate('${player_name} discards ${card_inject_code} from play'),
             [
-                'i18n' => ['card_name'],
                 'player_id' => $ownerId,
                 'player_name' => $playerName,
                 'card_id' => $event->cardId,
-                'card_name' => $card->Title,
+                'card_inject_code' => $card->getInjectCode(),
                 'from_location' => $fromLocation,
                 'card' => $card->getPropertyArray($this->game),
                 'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
@@ -94,13 +93,12 @@ trait EventHub
 
         $this->game->notifyAllPlayers(
             'cardBooted',
-            clienttranslate('${player_name} boots ${card_name}'),
+            clienttranslate('${player_name} boots ${card_inject_code}'),
             [
-                'i18n' => ['card_name'],
                 'player_id' => $event->playerId,
                 'player_name' => $this->game->getPlayerNameById($event->playerId),
                 'card_id' => $card->Id,
-                'card_name' => $card->Title,
+                'card_inject_code' => $card->getInjectCode(),
             ]
         );
     }
@@ -117,13 +115,12 @@ trait EventHub
 
         $this->game->notifyAllPlayers(
             'cardUnbooted',
-            clienttranslate('${player_name} unboots ${card_name}'),
+            clienttranslate('${player_name} unboots ${card_inject_code}'),
             [
-                'i18n' => ['card_name'],
                 'player_id' => $event->playerId,
                 'player_name' => $this->game->getPlayerNameById($event->playerId),
                 'card_id' => $card->Id,
-                'card_name' => $card->Title,
+                'card_inject_code' => $card->getInjectCode(),
             ]
         );
     }

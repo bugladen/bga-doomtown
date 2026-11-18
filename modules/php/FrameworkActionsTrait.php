@@ -334,12 +334,12 @@ trait FrameworkActionsTrait
 
         $this->notifyAllPlayers(
             'playDeed',
-            clienttranslate('${player_name} plays ${deed_name} to the ${side} of their Outfit (+${control_gained} Control, Control: ${control})'),
+            clienttranslate('${player_name} plays ${deed_inject_code} to the ${side} of their Outfit (+${control_gained} Control, Control: ${control})'),
             [
-                'i18n' => ['deed_name', 'side'],
+                'i18n' => ['side'],
                 'player_id' => $playerId,
                 'player_name' => $this->getCurrentPlayerName(),
-                'deed_name' => $deed->Title,
+                'deed_inject_code' => $deed->getInjectCode(),
                 'side' => $side === 'left' ? clienttranslate('left') : clienttranslate('right'),
                 'deed' => $props,
                 'control_gained' => $controlGained,
@@ -475,13 +475,12 @@ trait FrameworkActionsTrait
             $this->updateCardObjectInDb($dude);
             $this->notifyAllPlayers(
                 'cardBooted',
-                clienttranslate('${player_name} boots ${card_name}'),
+                clienttranslate('${player_name} boots ${card_inject_code}'),
                 [
-                    'i18n' => ['card_name'],
                     'player_id' => $playerId,
                     'player_name' => $playerName,
                     'card_id' => $dude->Id,
-                    'card_name' => $dude->Title,
+                    'card_inject_code' => $dude->getInjectCode(),
                 ]
             );
         }
@@ -495,22 +494,34 @@ trait FrameworkActionsTrait
             $props['deedId'] = $deedId;
         }
 
-        $destLabel = $this->getPlayLocationLabel($location, $playerId);
+        // Deed destinations use inject badges; Town Square / home stay translated labels.
+        $destination = $this->getPlayLocationLabel($location, $playerId);
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => $playerName,
+            'card_id' => $dude->Id,
+            'card_inject_code' => $dude->getInjectCode(),
+            'destination' => $destination,
+            'from_location' => $from,
+            'to_location' => $location,
+            'booted' => $dude->Booted,
+            'dude' => $props,
+        ];
+        if ($deedId !== null) {
+            $destDeed = $this->getCardObjectFromDb($deedId);
+            if ($destDeed instanceof Deed) {
+                $args['destination'] = $destDeed->getInjectCode();
+            } else {
+                $args['i18n'] = ['destination'];
+            }
+        } else {
+            $args['i18n'] = ['destination'];
+        }
+
         $this->notifyAllPlayers(
             'moveDude',
-            clienttranslate('${player_name} moves ${card_name} to ${destination}'),
-            [
-                'i18n' => ['card_name', 'destination'],
-                'player_id' => $playerId,
-                'player_name' => $playerName,
-                'card_id' => $dude->Id,
-                'card_name' => $dude->Title,
-                'destination' => $destLabel,
-                'from_location' => $from,
-                'to_location' => $location,
-                'booted' => $dude->Booted,
-                'dude' => $props,
-            ]
+            clienttranslate('${player_name} moves ${card_inject_code} to ${destination}'),
+            $args
         );
 
         // WHY: DT2e — after dudes move to or from deeds, recheck deed control.
@@ -593,10 +604,10 @@ trait FrameworkActionsTrait
         $control = $this->getTotalControlForPlayer($playerId);
 
         if ($side === 'outOfTown') {
-            $message = clienttranslate('${player_name} builds ${deed_name} Out of Town (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
+            $message = clienttranslate('${player_name} builds ${deed_inject_code} Out of Town (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
             $sideLabel = clienttranslate('Out of Town');
         } else {
-            $message = clienttranslate('${player_name} builds ${deed_name} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
+            $message = clienttranslate('${player_name} builds ${deed_inject_code} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
             $sideLabel = $side === 'left' ? clienttranslate('left') : clienttranslate('right');
         }
 
@@ -605,10 +616,10 @@ trait FrameworkActionsTrait
             'playDeed',
             $message,
             [
-                'i18n' => ['deed_name', 'side'],
+                'i18n' => ['side'],
                 'player_id' => $playerId,
                 'player_name' => $playerName,
-                'deed_name' => $deed->Title,
+                'deed_inject_code' => $deed->getInjectCode(),
                 'side' => $sideLabel,
                 'deed' => $props,
                 'stash' => $remaining,

@@ -1115,6 +1115,143 @@ export class Utilities {
     }
 
     /**
+     * Hook BGA log formatting so card inject tokens become hoverable badges
+     * (7s5s format_string_recursive_with_injection pattern).
+     */
+    setupLogCardInjection() {
+        const gameui = this.bga?.gameui;
+        if (!gameui || typeof gameui.format_string_recursive !== 'function') {
+            return;
+        }
+
+        if (!this._format_string_recursive_original) {
+            this._format_string_recursive_original =
+                gameui.format_string_recursive.bind(gameui);
+            gameui.format_string_recursive = (log, args) =>
+                this.format_string_recursive_with_injection(log, args);
+        }
+
+        const queue = this.notifqueue || gameui.notifqueue;
+        if (queue && !this._logTooltipHooked) {
+            this._logTooltipHooked = true;
+            dojo.connect(queue, 'addToLog', () => {
+                this.addTooltipsToLog();
+            });
+        }
+    }
+
+    /**
+     * @param {string} log
+     * @param {object} args
+     * @returns {string}
+     */
+    format_string_recursive_with_injection(log, args) {
+        if (args) {
+            // WHY also scan arrays: multi-card notifies pass cards[] for hover hydration.
+            const cacheCard = (item) => {
+                if (
+                    item &&
+                    typeof item === 'object' &&
+                    !Array.isArray(item) &&
+                    item.id &&
+                    item.type &&
+                    !this.logCardCache[item.id]
+                ) {
+                    this.logCardCache[item.id] = item;
+                }
+            };
+            for (const key in args) {
+                const val = args[key];
+                if (Array.isArray(val)) {
+                    for (const item of val) {
+                        cacheCard(item);
+                    }
+                } else {
+                    cacheCard(val);
+                }
+            }
+        }
+
+        const result = this._format_string_recursive_original(log, args);
+        return this.logInject(result);
+    }
+
+    /**
+     * Replace `[id:type:Title(image)]` tokens with log badge spans.
+     *
+     * @param {string} log_entry
+     * @returns {string}
+     */
+    logInject(log_entry) {
+        if (!log_entry || typeof log_entry !== 'string') {
+            return log_entry;
+        }
+
+        // Image is the last `(…)` group ending in a filename; titles may contain (Exp.1).
+        const typed_regex =
+            /\[(\d+):([^:\[\]]+):([^\[\]]+)\(([^()]+\.(?:jpe?g|png|webp|gif))\)\]/gi;
+        return log_entry.replace(
+            typed_regex,
+            (_match, cardId, cardType, cardName, cardImage) =>
+                this.getHTMLForLog(cardId, cardName, cardImage, cardType)
+        );
+    }
+
+    /**
+     * @param {string|null} cardId
+     * @param {string} cardName
+     * @param {string} cardImage
+     * @param {string} [cardType]
+     * @returns {string}
+     */
+    getHTMLForLog(cardId, cardName, cardImage, cardType) {
+        this.log_span_num = (this.log_span_num || 0) + 1;
+        const spanId = `${this.log_span_num}_dt-card_tt`;
+        let dataAttrs = `image="${this.escapeAttr(cardImage)}"`;
+        if (cardId) {
+            dataAttrs += ` data-card-id="${this.escapeAttr(String(cardId))}"`;
+            const cardData = this.cardProperties?.[cardId];
+            if (cardData && !this.logCardCache[cardId]) {
+                this.logCardCache[cardId] = Object.assign({}, cardData);
+            }
+        }
+        if (cardType) {
+            dataAttrs += ` data-card-type="${this.escapeAttr(cardType)}"`;
+        }
+        const label = _(cardName);
+        return `<span id="${spanId}" ${dataAttrs} class="dt-card_tt dt-log-tooltip"><strong>${this.escapeHtml(label)}</strong></span>`;
+    }
+
+    /**
+     * Attach Tippy hovers to newly added log card badges.
+     */
+    addTooltipsToLog() {
+        document.querySelectorAll('.dt-log-tooltip:not(.tt_processed)').forEach((ele) => {
+            ele.classList.add('tt_processed');
+            const cardId = ele.getAttribute('data-card-id');
+            const cardImage = ele.getAttribute('image');
+            const card = cardId
+                ? (this.cardProperties?.[cardId] ?? this.logCardCache?.[cardId])
+                : null;
+
+            if (card) {
+                this.createTooltipForCard(card, ele.id, Utilities.CARD_TOOLTIP_DELAY);
+                return;
+            }
+
+            const imageUrl = this.getCardImageUrl(cardImage);
+            if (!imageUrl) {
+                return;
+            }
+            this.tippy.addTooltip(
+                ele.id,
+                `<img class="dt-card-tooltip-img" src="${this.escapeAttr(imageUrl)}" alt="" />`,
+                Utilities.CARD_TOOLTIP_DELAY
+            );
+        });
+    }
+
+    /**
      * @param {string} text
      * @returns {string}
      */

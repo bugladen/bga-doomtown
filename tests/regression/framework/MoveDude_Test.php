@@ -299,6 +299,11 @@ class MoveDude_Test extends TestCase
                 Assert::same(2, (int) $notifs[0]['args']['previous_controller_id'], 'old controller');
                 Assert::contains('takes control', $notifs[0]['message'], 'log');
                 Assert::same(
+                    $controlled->getInjectCode(),
+                    $notifs[0]['args']['deed_inject_code'],
+                    'deed_inject_code'
+                );
+                Assert::same(
                     $deed->Control,
                     (int) ($notifs[0]['args']['control_by_player']['1'] ?? -1),
                     'Alice panel control'

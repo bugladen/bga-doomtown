@@ -169,12 +169,12 @@ trait ZombieTrait
                         $props['streetSide'] = 'left';
                         $this->notifyAllPlayers(
                             'playDeed',
-                            clienttranslate('${player_name} plays ${deed_name} to the ${side} of their Outfit'),
+                            clienttranslate('${player_name} plays ${deed_inject_code} to the ${side} of their Outfit'),
                             [
-                                'i18n' => ['deed_name', 'side'],
+                                'i18n' => ['side'],
                                 'player_id' => $playerId,
                                 'player_name' => $this->getPlayerNameById($playerId),
-                                'deed_name' => $deed->Title,
+                                'deed_inject_code' => $deed->getInjectCode(),
                                 'side' => clienttranslate('left'),
                                 'deed' => $props,
                             ]

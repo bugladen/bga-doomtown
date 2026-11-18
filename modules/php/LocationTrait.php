@@ -433,13 +433,12 @@ trait LocationTrait
 
         $this->notifyAllPlayers(
             'deedControlChanged',
-            clienttranslate('${player_name} takes control of ${deed_name}'),
+            clienttranslate('${player_name} takes control of ${deed_inject_code}'),
             [
-                'i18n' => ['deed_name'],
                 'player_id' => $newControllerId,
                 'player_name' => $playerName,
                 'deed_id' => $deed->Id,
-                'deed_name' => $deed->Title,
+                'deed_inject_code' => $deed->getInjectCode(),
                 'previous_controller_id' => $previousControllerId,
                 'controller_id' => $newControllerId,
                 'deed' => $props,
