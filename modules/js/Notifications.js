@@ -490,6 +490,19 @@ export class Notifications extends Utilities {
             this.updateStash(args.player_id, args.stash, args.bank_debt);
         }
 
+        if (args.influence !== undefined) {
+            const player = this.gamedatas.players?.[args.player_id] || {};
+            const control =
+                args.control !== undefined
+                    ? Number(args.control)
+                    : Number(player.control ?? 0);
+            this.updateControlInfluence(
+                args.player_id,
+                control,
+                Number(args.influence)
+            );
+        }
+
         const currentId = this.bga.players.getCurrentPlayerId();
         if (
             Number(args.player_id) === Number(currentId) &&

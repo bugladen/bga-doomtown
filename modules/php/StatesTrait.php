@@ -239,6 +239,8 @@ trait StatesTrait
             $stash = (int) $this->getUniqueValueFromDB(
                 "SELECT player_stash FROM player WHERE player_id = {$playerId}"
             );
+            // DT2e: player influence total = sum of in-play dudes' ModifiedInfluence.
+            $influence = $this->getTotalInfluenceForPlayer($playerId);
 
             $this->notifyAllPlayers(
                 'startingGang',
@@ -248,6 +250,7 @@ trait StatesTrait
                     'player_name' => $player['player_name'],
                     'cost' => $totalCost,
                     'stash' => $stash,
+                    'influence' => $influence,
                     'dudes' => $dudeProps,
                     'pending_deed' => $pendingDeed,
                 ]
@@ -657,6 +660,20 @@ trait StatesTrait
         $total = 0;
         foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
             $total += $this->getPayableUpkeepForDude($dude, $playerId);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Player influence total for the panel / Sundown checks: sum of ModifiedInfluence
+     * on Dudes they control in play.
+     */
+    protected function getTotalInfluenceForPlayer(int $playerId): int
+    {
+        $total = 0;
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            $total += $dude->ModifiedInfluence;
         }
 
         return $total;
