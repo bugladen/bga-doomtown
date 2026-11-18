@@ -258,9 +258,27 @@ export class Utilities {
     refreshLocationStackMetrics(stack) {
         const occupants = [...stack.querySelectorAll('.dt-location-occupant')];
         stack.style.setProperty('--occupant-count', String(occupants.length));
+
+        const styles = getComputedStyle(stack);
+        const uprightW = parseFloat(styles.getPropertyValue('--dt-card-width')) || 100;
+        const bootedW = parseFloat(styles.getPropertyValue('--dt-card-height')) || 140;
+        const gap = 8;
+
+        // Booted cards are rotated 90° — visual width is card height.
+        const widths = occupants.map((el) =>
+            el.classList.contains('dt-booted') ? bootedW : uprightW
+        );
+        const total =
+            widths.reduce((sum, w) => sum + w, 0) + Math.max(0, occupants.length - 1) * gap;
+
+        let cursor = -total / 2;
         occupants.forEach((el, i) => {
             el.style.setProperty('--stack-index', String(i));
+            const center = cursor + widths[i] / 2;
+            el.style.setProperty('--splay-x', `${center}px`);
+            cursor += widths[i] + gap;
         });
+
         stack.classList.toggle('dt-location-stack-has-occupants', occupants.length > 0);
     }
 
@@ -338,6 +356,7 @@ export class Utilities {
         const imageUrl = this.getCardImageUrl(card.image);
         const faceStyle = imageUrl ? ` style="background-image:url('${imageUrl}')"` : '';
         const gangClass = card.gangCode ? ' dt-card-gang-' + card.gangCode : '';
+        const bootedClass = card.booted ? ' dt-booted' : '';
         let badges = '';
         if (card.type === 'dude') {
             badges =
@@ -351,8 +370,10 @@ export class Utilities {
             badges = this.createOutfitProductionBadgeHtml(card);
         }
 
-        return `<div id="card-${card.id}" class="dt-card dt-card-${card.type || 'unknown'}${gangClass}" data-card-id="${card.id}" data-code="${card.code || ''}">
-            <div class="dt-card-face"${faceStyle}>
+        // id / data-card-id = DB card_id (Studio debug_BootCard etc.). Face also
+        // carries data-card-id so DevTools "inspect" on the art shows it immediately.
+        return `<div id="card-${card.id}" class="dt-card dt-card-${card.type || 'unknown'}${gangClass}${bootedClass}" data-card-id="${card.id}" data-code="${card.code || ''}">
+            <div class="dt-card-face" data-card-id="${card.id}"${faceStyle}>
                 <div class="dt-card-fallback">
                     <span class="dt-card-fallback-gang">${this.escapeHtml(gang)}</span>
                     <span class="dt-card-fallback-title">${this.escapeHtml(title)}</span>

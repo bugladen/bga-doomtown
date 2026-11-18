@@ -20,7 +20,9 @@ namespace Bga\Games\doomtown;
 
 use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
+use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -210,6 +212,40 @@ class EventFactory
             $event->fromLocation = $fromLocation;
             $event->sourceId = $sourceId;
             $event->asEffect = $asEffect;
+        }
+
+        return $event;
+    }
+
+    public static function createCardBootedEvent(
+        int $playerId,
+        int $cardId,
+        int $sourceId = 0,
+        string $abilityId = ''
+    ): EventCardBooted {
+        $event = self::createEvent(Events::CardBooted);
+        if ($event instanceof EventCardBooted) {
+            $event->playerId = $playerId;
+            $event->cardId = $cardId;
+            $event->sourceId = $sourceId;
+            $event->abilityId = $abilityId;
+        }
+
+        return $event;
+    }
+
+    public static function createCardUnbootedEvent(
+        int $playerId,
+        int $cardId,
+        int $sourceId = 0,
+        string $abilityId = ''
+    ): EventCardUnbooted {
+        $event = self::createEvent(Events::CardUnbooted);
+        if ($event instanceof EventCardUnbooted) {
+            $event->playerId = $playerId;
+            $event->cardId = $cardId;
+            $event->sourceId = $sourceId;
+            $event->abilityId = $abilityId;
         }
 
         return $event;

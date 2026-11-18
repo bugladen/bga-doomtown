@@ -2,6 +2,7 @@
 
 namespace Bga\Games\doomtown\Tests\Harness;
 
+use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\DebugTrait;
 use Bga\Games\doomtown\Game;
 
@@ -10,6 +11,7 @@ use Bga\Games\doomtown\Game;
  */
 class DebugTraitHost extends Game
 {
+    use DeckTrait;
     use DebugTrait;
 
     public function __construct()

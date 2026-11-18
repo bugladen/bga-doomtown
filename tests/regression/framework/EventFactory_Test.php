@@ -19,7 +19,9 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
+use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
+use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
@@ -146,6 +148,24 @@ class EventFactory_Test extends TestCase
                 Assert::same(7, $event->ownerId, 'owner');
                 Assert::same(42, $event->cardId, 'card');
                 Assert::same('Home-7', $event->fromLocation, 'from');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
+            'createCardBootedEvent' => function () {
+                $event = EventFactory::createCardBootedEvent(3, 88, 9, 'ability');
+                Assert::instanceOf(EventCardBooted::class, $event, 'type');
+                Assert::same(3, $event->playerId, 'player');
+                Assert::same(88, $event->cardId, 'card');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::same('ability', $event->abilityId, 'ability');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
+            'createCardUnbootedEvent' => function () {
+                $event = EventFactory::createCardUnbootedEvent(2, 55);
+                Assert::instanceOf(EventCardUnbooted::class, $event, 'type');
+                Assert::same(2, $event->playerId, 'player');
+                Assert::same(55, $event->cardId, 'card');
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
         ];

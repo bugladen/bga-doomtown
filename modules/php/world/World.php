@@ -63,6 +63,13 @@ class World
             return $this->cards[$cardId];
         }
 
+        $row = $this->game->getObjectFromDB(
+            "SELECT card_serialized FROM card WHERE card_id = {$cardId}"
+        );
+        if ($row === null || !isset($row['card_serialized']) || $row['card_serialized'] === '') {
+            return null;
+        }
+
         $card = $this->game->getCardObjectFromDb($cardId);
         $this->cards[$cardId] = $card;
 

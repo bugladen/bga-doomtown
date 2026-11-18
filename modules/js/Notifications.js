@@ -39,6 +39,8 @@ export class Notifications extends Utilities {
             ['production', null],
             ['upkeep', null],
             ['cardDiscardedFromPlay', 600],
+            ['cardBooted', 600],
+            ['cardUnbooted', 600],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -321,6 +323,58 @@ export class Notifications extends Utilities {
 
         if (args.player_id !== undefined) {
             this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+        }
+    }
+
+    /**
+     * Card boots (sideways). CSS transition on .dt-card handles the rotate.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardBooted(notif) {
+        debug('notif_cardBooted');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = args.card_id;
+        const card = this.cardProperties?.[cardId];
+        if (card) {
+            card.booted = true;
+        }
+
+        const cardElement = document.getElementById('card-' + cardId);
+        if (cardElement) {
+            cardElement.classList.add('dt-booted');
+            const stack = cardElement.closest?.('.dt-location-stack');
+            if (stack && typeof this.refreshLocationStackMetrics === 'function') {
+                this.refreshLocationStackMetrics(stack);
+            }
+        }
+    }
+
+    /**
+     * Card unboots (upright). CSS transition on .dt-card handles the rotate.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardUnbooted(notif) {
+        debug('notif_cardUnbooted');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = args.card_id;
+        const card = this.cardProperties?.[cardId];
+        if (card) {
+            card.booted = false;
+        }
+
+        const cardElement = document.getElementById('card-' + cardId);
+        if (cardElement) {
+            cardElement.classList.remove('dt-booted');
+            const stack = cardElement.closest?.('.dt-location-stack');
+            if (stack && typeof this.refreshLocationStackMetrics === 'function') {
+                this.refreshLocationStackMetrics(stack);
+            }
         }
     }
 

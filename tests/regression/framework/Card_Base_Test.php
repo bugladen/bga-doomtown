@@ -73,10 +73,19 @@ class Card_Base_Test extends TestCase
                         $props['upkeep'],
                         $props['modifiedUpkeep'],
                         $props['shooter'],
-                        $props['cost']
+                        $props['cost'],
+                        $props['booted']
                     ),
                     'dude props'
                 );
+                Assert::same(false, $props['booted'], 'unbooted by default');
+            },
+
+            'Card resetCard clears Booted' => function () {
+                $dude = new _24095();
+                $dude->Booted = true;
+                $dude->resetCard();
+                Assert::false($dude->Booted, 'cleared');
             },
 
             'Deed resetCard syncs ModifiedProduction from Production' => function () {

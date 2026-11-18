@@ -17,7 +17,9 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\world;
 
 use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
+use Bga\Games\doomtown\world\events\EventCardUnbooted;
 
 trait EventHub
 {
@@ -30,6 +32,14 @@ trait EventHub
         switch (true) {
             case $event instanceof EventCardDiscardedFromPlay:
                 $this->handleCardDiscardedFromPlay($event);
+                break;
+
+            case $event instanceof EventCardBooted:
+                $this->handleCardBooted($event);
+                break;
+
+            case $event instanceof EventCardUnbooted:
+                $this->handleCardUnbooted($event);
                 break;
 
             default:
@@ -68,6 +78,52 @@ trait EventHub
                 'from_location' => $fromLocation,
                 'card' => $card->getPropertyArray($this->game),
                 'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
+            ]
+        );
+    }
+
+    private function handleCardBooted(EventCardBooted $event): void
+    {
+        $card = $this->getCardById($event->cardId);
+        if ($card === null) {
+            return;
+        }
+
+        $card->Booted = true;
+        $card->IsUpdated = true;
+
+        $this->game->notifyAllPlayers(
+            'cardBooted',
+            clienttranslate('${player_name} boots ${card_name}'),
+            [
+                'i18n' => ['card_name'],
+                'player_id' => $event->playerId,
+                'player_name' => $this->game->getPlayerNameById($event->playerId),
+                'card_id' => $card->Id,
+                'card_name' => $card->Title,
+            ]
+        );
+    }
+
+    private function handleCardUnbooted(EventCardUnbooted $event): void
+    {
+        $card = $this->getCardById($event->cardId);
+        if ($card === null) {
+            return;
+        }
+
+        $card->Booted = false;
+        $card->IsUpdated = true;
+
+        $this->game->notifyAllPlayers(
+            'cardUnbooted',
+            clienttranslate('${player_name} unboots ${card_name}'),
+            [
+                'i18n' => ['card_name'],
+                'player_id' => $event->playerId,
+                'player_name' => $this->game->getPlayerNameById($event->playerId),
+                'card_id' => $card->Id,
+                'card_name' => $card->Title,
             ]
         );
     }

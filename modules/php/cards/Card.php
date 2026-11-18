@@ -28,6 +28,8 @@ abstract class Card
     public int $OwnerId = 0;
     public int $ControllerId = 0;
     public bool $IsUpdated = false;
+    /** Exhausted (sideways). Same persistence pattern as 7s5s Engaged. */
+    public bool $Booted = false;
 
     // --- Identity ---
     public string $Code = '';
@@ -97,9 +99,10 @@ abstract class Card
         return $this->hasKeyword('Unique');
     }
 
-    /** Reset runtime modifiers back to printed values; default is a no-op. */
+    /** Reset runtime modifiers back to printed values; clear boot. */
     public function resetCard(): void
     {
+        $this->Booted = false;
     }
 
     /** Veto illegal events by throwing; default allows everything. */
@@ -129,6 +132,7 @@ abstract class Card
             'location' => $this->Location,
             'ownerId' => $this->OwnerId,
             'controllerId' => $this->ControllerId,
+            'booted' => $this->Booted,
             'image' => $this->Image,
             'text' => $this->Text,
             'keywords' => $this->Keywords,

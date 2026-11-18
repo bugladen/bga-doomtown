@@ -154,6 +154,65 @@ class World_Test extends TestCase
                 Assert::same(['endOfEvents'], $host->gamestate->transitions, 'drained');
             },
 
+            'EventCardBooted sets Booted and notifies' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $dude = null;
+                foreach ($host->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $host->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                        $host->moveCard($card->Id, 'Home-1', 1, $card);
+                        $dude = $card;
+                        break;
+                    }
+                }
+                Assert::true($dude !== null, 'dude seated');
+                $host->notify->messages = [];
+                $host->eventRows = [];
+                $host->gamestate->transitions = [];
+
+                $host->world->queueEvent(EventFactory::createCardBootedEvent(1, $dude->Id));
+                $host->world->runEvents();
+
+                $after = $host->getCardObjectFromDb($dude->Id);
+                Assert::true($after->Booted, 'booted');
+                $notifs = $host->notifsOfType('cardBooted');
+                Assert::count(1, $notifs, 'boot notif');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['card_id'], 'card id');
+            },
+
+            'EventCardUnbooted clears Booted and notifies' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $dude = null;
+                foreach ($host->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $host->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                        $host->moveCard($card->Id, 'Home-1', 1, $card);
+                        $dude = $card;
+                        break;
+                    }
+                }
+                Assert::true($dude !== null, 'dude seated');
+                $dude->Booted = true;
+                $host->updateCardObjectInDb($dude);
+                $host->notify->messages = [];
+                $host->eventRows = [];
+                $host->gamestate->transitions = [];
+
+                $host->world->queueEvent(EventFactory::createCardUnbootedEvent(1, $dude->Id));
+                $host->world->runEvents();
+
+                $after = $host->getCardObjectFromDb($dude->Id);
+                Assert::false($after->Booted, 'unbooted');
+                $notifs = $host->notifsOfType('cardUnbooted');
+                Assert::count(1, $notifs, 'unboot notif');
+            },
+
             'createEvent instantiates by short name' => function () {
                 $game = new Game();
                 Assert::instanceOf(
@@ -161,6 +220,13 @@ class World_Test extends TestCase
                     $game->world->createEvent('EventTableSetup'),
                     'create'
                 );
+            },
+
+            'getCardById returns null for missing card' => function () {
+                $game = new Game();
+                $game->world->getAllCards();
+                Assert::same(null, $game->world->getCardById(999999), 'missing');
+                Assert::same(null, $game->world->getCardById(0), 'zero');
             },
 
             'queueEvent swallows veto exceptions as message notif' => function () {

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\Actions\Debug;
+use Bga\GameFramework\UserException;
 
 trait DebugTrait
 {
@@ -40,5 +41,37 @@ trait DebugTrait
                 'stash' => $stash,
             ]
         );
+    }
+
+    /**
+     * Boot a card in play (same mechanism as 7s5s engage).
+     */
+    #[Debug]
+    public function debug_BootCard(int $cardId, int $playerId): void
+    {
+        $this->world->buildWorld();
+        $card = $this->world->getCardById($cardId);
+        if ($card === null) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+
+        $this->world->queueEvent(EventFactory::createCardBootedEvent($playerId, $cardId));
+        $this->world->runEvents(true);
+    }
+
+    /**
+     * Unboot a card in play (same mechanism as 7s5s en garde).
+     */
+    #[Debug]
+    public function debug_UnbootCard(int $cardId, int $playerId): void
+    {
+        $this->world->buildWorld();
+        $card = $this->world->getCardById($cardId);
+        if ($card === null) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+
+        $this->world->queueEvent(EventFactory::createCardUnbootedEvent($playerId, $cardId));
+        $this->world->runEvents(true);
     }
 }

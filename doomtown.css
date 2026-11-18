@@ -611,8 +611,6 @@
  */
 .dt-location-stack {
     --occupant-peek: 14px;
-    /* Center-to-center ≥ card width so splayed dudes show in full. */
-    --occupant-splay-gap: calc(var(--dt-card-width, 100px) + 8px);
     position: relative;
     display: inline-block;
     vertical-align: bottom;
@@ -644,23 +642,21 @@
     transition:
         left 0.25s ease,
         top 0.25s ease,
-        transform 0.25s ease,
+        transform 0.5s ease,
         z-index 0s linear 0.12s;
     pointer-events: none;
 }
 
 .dt-location-stack.dt-location-stack-splayed > .dt-location-occupant {
-    left: calc(
-        50% + (var(--stack-index, 0) - (var(--occupant-count, 1) - 1) / 2) *
-            var(--occupant-splay-gap)
-    );
+    /* --splay-x from refreshLocationStackMetrics (accounts for booted visual width). */
+    left: calc(50% + var(--splay-x, 0px));
     top: 28px;
     z-index: calc(21 + var(--stack-index, 0));
     pointer-events: auto;
     transition:
         left 0.25s ease,
         top 0.25s ease,
-        transform 0.25s ease,
+        transform 0.5s ease,
         z-index 0s;
 }
 
@@ -697,6 +693,16 @@
     width: var(--dt-card-width, 100px);
     height: var(--dt-card-height, 140px);
     flex-shrink: 0;
+    transition: transform 0.5s ease;
+}
+
+/* Boot = sideways (same visual idea as 7s5s engage). Occupants keep translateX. */
+.dt-card.dt-booted:not(.dt-location-occupant) {
+    transform: rotate(90deg);
+}
+
+.dt-location-stack > .dt-location-occupant.dt-booted {
+    transform: translateX(-50%) rotate(90deg);
 }
 
 .dt-card-face {
