@@ -121,5 +121,24 @@ class States
     /** Upkeep: pay ModifiedUpkeep for each in-play Dude. */
     const UPKEEP_PHASE = 180;
 
+    /** Upkeep phase end: queue EventUpkeepPhaseEnd. */
+    const UPKEEP_PHASE_END = 190;
+    /** Drain World event queue from Upkeep phase end. */
+    const UPKEEP_PHASE_END_EVENTS = 1900;
+    const UPKEEP_PHASE_END_REACTIONS = 1901;
+    const UPKEEP_PHASE_END_PAY_FOR_REACTION = 1902;
+    const UPKEEP_PHASE_END_CHOOSE_NEXT_ABILITY = 1903;
+
+    /** High Noon begin: set Phase, queue EventHighNoonBegin, Dealer becomes active. */
+    const HIGH_NOON_BEGIN = 200;
+    /** Drain World event queue from High Noon begin. */
+    const HIGH_NOON_BEGIN_EVENTS = 2000;
+    const HIGH_NOON_BEGIN_REACTIONS = 2001;
+    const HIGH_NOON_BEGIN_PAY_FOR_REACTION = 2002;
+    const HIGH_NOON_BEGIN_CHOOSE_NEXT_ABILITY = 2003;
+
+    /** High Noon: active player takes Noon actions (Dealer first). */
+    const HIGH_NOON = 210;
+
     const END_GAME = 99;
 }

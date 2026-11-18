@@ -25,6 +25,7 @@ class Game
     final const PHASE_GAMBLIN = "Gamblin'";
     final const PHASE_PRODUCTION = 'Production';
     final const PHASE_UPKEEP = 'Upkeep';
+    final const PHASE_HIGH_NOON = 'High Noon';
     final const ANTE = 'ante';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';

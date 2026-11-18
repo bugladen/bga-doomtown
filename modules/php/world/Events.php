@@ -33,6 +33,8 @@ class Events
     public const ProductionPhaseBegin = 'EventProductionPhaseBegin';
     public const ProductionPhaseEnd = 'EventProductionPhaseEnd';
     public const UpkeepPhaseBegin = 'EventUpkeepPhaseBegin';
+    public const UpkeepPhaseEnd = 'EventUpkeepPhaseEnd';
+    public const HighNoonBegin = 'EventHighNoonBegin';
 
     // Card movement
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';

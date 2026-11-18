@@ -615,6 +615,41 @@ trait StatesTrait
     }
 
     /**
+     * UPKEEP_PHASE_END — queue EventUpkeepPhaseEnd after paying Dude upkeep.
+     */
+    public function stUpkeepPhaseEnd(): void
+    {
+        $this->world->queueEvent(EventFactory::createUpkeepPhaseEndEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * HIGH_NOON_BEGIN — set Phase, make Dealer active, queue EventHighNoonBegin.
+     */
+    public function stHighNoonBegin(): void
+    {
+        $this->globals->set(Game::PHASE, Game::PHASE_HIGH_NOON);
+
+        $this->notifyAllPlayers(
+            'phaseChange',
+            clienttranslate('It is ${phase}'),
+            [
+                'i18n' => ['phase'],
+                'phase' => clienttranslate('High Noon'),
+            ]
+        );
+
+        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+        if ($dealerId <= 0) {
+            throw new SystemException('No Dealer set at High Noon begin');
+        }
+        $this->gamestate->changeActivePlayer($dealerId);
+
+        $this->world->queueEvent(EventFactory::createHighNoonBeginEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
      * Sum of payable upkeep for in-play Dudes (includes other-faction influence).
      */
     protected function getTotalModifiedUpkeepForPlayer(int $playerId): int

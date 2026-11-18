@@ -20,7 +20,9 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
+use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
+use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
 class EventFactory_Test extends TestCase
 {
@@ -118,6 +120,22 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(
                     EventUpkeepPhaseBegin::class,
                     EventFactory::createUpkeepPhaseBeginEvent(),
+                    'type'
+                );
+            },
+
+            'createUpkeepPhaseEndEvent' => function () {
+                Assert::instanceOf(
+                    EventUpkeepPhaseEnd::class,
+                    EventFactory::createUpkeepPhaseEndEvent(),
+                    'type'
+                );
+            },
+
+            'createHighNoonBeginEvent' => function () {
+                Assert::instanceOf(
+                    EventHighNoonBegin::class,
+                    EventFactory::createHighNoonBeginEvent(),
                     'type'
                 );
             },

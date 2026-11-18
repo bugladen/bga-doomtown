@@ -523,9 +523,72 @@ $machinestates = [
         "action" => "stUpkeepPhase",
         "updateGameProgression" => true,
         "transitions" => [
-            // Placeholder until High Noon lands.
-            "" => States::END_GAME,
+            "" => States::UPKEEP_PHASE_END,
         ],
+    ],
+
+    // End of Upkeep: queue EventUpkeepPhaseEnd before High Noon.
+    States::UPKEEP_PHASE_END => [
+        "name" => "upkeepPhaseEnd",
+        "description" => clienttranslate('Ending Upkeep...'),
+        "type" => "game",
+        "action" => "stUpkeepPhaseEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::UPKEEP_PHASE_END_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Upkeep phase end.
+    States::UPKEEP_PHASE_END_EVENTS => [
+        "name" => "upkeepPhaseEndEvents",
+        "description" => clienttranslate('Resolving Upkeep end events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::UPKEEP_PHASE_END_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::UPKEEP_PHASE_END_REACTIONS,
+            "pay" => States::UPKEEP_PHASE_END_PAY_FOR_REACTION,
+            "endOfEvents" => States::HIGH_NOON_BEGIN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Start of High Noon: set Phase, Dealer active, queue EventHighNoonBegin.
+    States::HIGH_NOON_BEGIN => [
+        "name" => "highNoonBegin",
+        "description" => clienttranslate('Beginning High Noon...'),
+        "type" => "game",
+        "action" => "stHighNoonBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::HIGH_NOON_BEGIN_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from High Noon begin.
+    States::HIGH_NOON_BEGIN_EVENTS => [
+        "name" => "highNoonBeginEvents",
+        "description" => clienttranslate('Resolving High Noon events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::HIGH_NOON_BEGIN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::HIGH_NOON_BEGIN_REACTIONS,
+            "pay" => States::HIGH_NOON_BEGIN_PAY_FOR_REACTION,
+            "endOfEvents" => States::HIGH_NOON,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // DT2e High Noon: Dealer acts first; Noon plays until mutual pass (actions later).
+    States::HIGH_NOON => [
+        "name" => "highNoon",
+        "description" => clienttranslate('${actplayer} must take a High Noon action'),
+        "descriptionmyturn" => clienttranslate('${you} must take a High Noon action'),
+        "type" => "activeplayer",
+        "possibleactions" => [],
+        "transitions" => [],
     ],
 
     // Final state. Please do not modify (and do not overload action/args methods).
@@ -593,4 +656,16 @@ $machinestates += $doomtownReactionSuite(
     States::UPKEEP_DISCARD_DUDES_REACTIONS,
     States::UPKEEP_DISCARD_DUDES_PAY_FOR_REACTION,
     States::UPKEEP_DISCARD_DUDES_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::UPKEEP_PHASE_END_EVENTS,
+    States::UPKEEP_PHASE_END_REACTIONS,
+    States::UPKEEP_PHASE_END_PAY_FOR_REACTION,
+    States::UPKEEP_PHASE_END_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::HIGH_NOON_BEGIN_EVENTS,
+    States::HIGH_NOON_BEGIN_REACTIONS,
+    States::HIGH_NOON_BEGIN_PAY_FOR_REACTION,
+    States::HIGH_NOON_BEGIN_CHOOSE_NEXT_ABILITY
 );

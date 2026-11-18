@@ -31,7 +31,9 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
+use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
+use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
 class EventFactory
 {
@@ -171,6 +173,24 @@ class EventFactory
     {
         $event = self::createEvent(Events::UpkeepPhaseBegin);
         if ($event instanceof EventUpkeepPhaseBegin) {
+        }
+
+        return $event;
+    }
+
+    public static function createUpkeepPhaseEndEvent(): EventUpkeepPhaseEnd
+    {
+        $event = self::createEvent(Events::UpkeepPhaseEnd);
+        if ($event instanceof EventUpkeepPhaseEnd) {
+        }
+
+        return $event;
+    }
+
+    public static function createHighNoonBeginEvent(): EventHighNoonBegin
+    {
+        $event = self::createEvent(Events::HighNoonBegin);
+        if ($event instanceof EventHighNoonBegin) {
         }
 
         return $event;

@@ -18,7 +18,9 @@ use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
+use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
+use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
 class StatesTrait_Test extends TestCase
 {
@@ -482,6 +484,54 @@ class StatesTrait_Test extends TestCase
                 Assert::same(2, (int) $notif['args']['faction_surcharge'], 'surcharge');
                 Assert::contains('other faction', $notif['message'], 'log explains surcharge');
                 Assert::contains('influence', $notif['message'], 'log mentions influence');
+            },
+
+            'stUpkeepPhaseEnd queues EventUpkeepPhaseEnd' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stUpkeepPhaseEnd();
+
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventUpkeepPhaseEnd::class, $event, 'upkeep end');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stHighNoonBegin sets phase, Dealer active, and queues EventHighNoonBegin' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+                $game->gamestate->activePlayerChanges = [];
+                $game->notify->messages = [];
+                $game->globals->set(Game::PHASE, Game::PHASE_UPKEEP);
+                $game->globals->set(Game::DEALER, 2);
+
+                $game->stHighNoonBegin();
+
+                Assert::same(Game::PHASE_HIGH_NOON, $game->globals->get(Game::PHASE), 'phase');
+                $notifs = $game->notifsOfType('phaseChange');
+                Assert::count(1, $notifs, 'phaseChange notif');
+                Assert::same('High Noon', $notifs[0]['args']['phase'], 'notif phase');
+                Assert::same([2], $game->gamestate->activePlayerChanges, 'dealer active');
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventHighNoonBegin::class, $event, 'high noon begin');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stHighNoonBegin rejects missing Dealer' => function () {
+                $game = new StatesTraitGame();
+                $game->globals->set(Game::DEALER, 0);
+                $threw = false;
+                try {
+                    $game->stHighNoonBegin();
+                } catch (\Throwable $e) {
+                    $threw = true;
+                    Assert::contains('Dealer', $e->getMessage(), 'mentions dealer');
+                }
+                Assert::true($threw, 'threw');
             },
 
             'stUpkeepCheck requires discard when other-faction surcharge exceeds Stash' => function () {

@@ -45,6 +45,7 @@ class Game extends \Table
     final const PHASE_GAMBLIN = "Gamblin'";
     final const PHASE_PRODUCTION = 'Production';
     final const PHASE_UPKEEP = 'Upkeep';
+    final const PHASE_HIGH_NOON = 'High Noon';
     /** @var string Ghost Rock currently in the Gamblin' pot (Town Square ante). */
     final const ANTE = 'ante';
     /** @var string JSON map playerId => pending core deed card id */
