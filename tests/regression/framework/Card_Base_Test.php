@@ -79,11 +79,23 @@ class Card_Base_Test extends TestCase
                 );
             },
 
+            'Deed resetCard syncs ModifiedProduction from Production' => function () {
+                $deed = new _24113();
+                Assert::same($deed->Production, $deed->ModifiedProduction, 'ctor reset');
+                $deed->ModifiedProduction = 99;
+                $deed->resetCard();
+                Assert::same($deed->Production, $deed->ModifiedProduction, 'reset');
+            },
+
             'Deed getPropertyArray exposes control and production' => function () {
                 $deed = new _24113();
                 $props = $deed->getPropertyArray(new Game());
                 Assert::same('deed', $props['type'], 'type');
-                Assert::true(isset($props['control'], $props['production'], $props['cost']), 'deed props');
+                Assert::true(
+                    isset($props['control'], $props['production'], $props['modifiedProduction'], $props['cost']),
+                    'deed props'
+                );
+                Assert::same($deed->Production, $props['modifiedProduction'], 'modifiedProduction');
             },
 
             'Goods getPropertyArray exposes bullets influence shooter' => function () {

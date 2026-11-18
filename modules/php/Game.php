@@ -47,6 +47,7 @@ class Game extends \Table
     final const PHASE_PRODUCTION = 'Production';
     final const PHASE_UPKEEP = 'Upkeep';
     final const PHASE_HIGH_NOON = 'High Noon';
+    final const PHASE_SUNDOWN = 'Sundown';
     /** @var string Ghost Rock currently in the Gamblin' pot (Town Square ante). */
     final const ANTE = 'ante';
     /** @var string JSON map playerId => pending core deed card id */
@@ -58,6 +59,11 @@ class Game extends \Table
      * Stays set while that player is in UPKEEP_DISCARD_DUDES so the pass re-checks them.
      */
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
+    /**
+     * Consecutive High Noon passes. Resets when anyone takes a Noon play.
+     * When it reaches the player count, High Noon ends.
+     */
+    final const PASS_COUNT = 'passCount';
 
     public World $world;
 
@@ -152,6 +158,7 @@ class Game extends \Table
         );
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
+        $result['outOfTownCards'] = $this->getCardPropertiesOutOfTown();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
@@ -198,6 +205,7 @@ class Game extends \Table
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->globals->set(self::ANTE, 0);
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
+        $this->globals->set(self::PASS_COUNT, 0);
 
         $this->activeNextPlayer();
     }
@@ -277,6 +285,29 @@ class Game extends \Table
                     $props['streetSide'] = str_starts_with($location, 'StreetLeft-') ? 'left' : 'right';
                     $cards[] = $props;
                 }
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Out-of-Town deeds (not adjacent to the street).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesOutOfTown(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $location = $this->getPlayerOutOfTownName($playerId);
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                $props = $card->getPropertyArray($this);
+                $props['streetSide'] = 'outOfTown';
+                $cards[] = $props;
             }
         }
 

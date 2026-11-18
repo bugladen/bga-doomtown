@@ -96,6 +96,7 @@ class World
             $locations[] = $this->game->getPlayerHomeName($playerId);
             $locations[] = $this->game->getPlayerStreetLeftName($playerId);
             $locations[] = $this->game->getPlayerStreetRightName($playerId);
+            $locations[] = $this->game->getPlayerOutOfTownName($playerId);
             $locations[] = $this->game->getPlayerHandName($playerId);
             $locations[] = $this->game->getPlayerGamblingHandName($playerId);
             $locations[] = $this->game->getPlayerDiscardName($playerId);

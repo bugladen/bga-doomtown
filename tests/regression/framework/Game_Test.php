@@ -81,6 +81,8 @@ class Game_Test extends TestCase
                 Assert::true(isset($data['players'][1]['stash']), 'stash field');
                 Assert::count(2, $data['starterDecks'], 'starters');
                 Assert::count(1, $data['homeCards'], 'home cards');
+                Assert::true(isset($data['outOfTownCards']), 'outOfTownCards');
+                Assert::same([], $data['outOfTownCards'], 'no OoT yet');
             },
 
             'getCardPropertiesAtHomes returns outfit props' => function () {

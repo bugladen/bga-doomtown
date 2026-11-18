@@ -581,14 +581,52 @@ $machinestates = [
         ],
     ],
 
-    // DT2e High Noon: Dealer acts first; Noon plays until mutual pass (actions later).
+    // DT2e High Noon: Dealer acts first; Noon plays until sequential pass.
     States::HIGH_NOON => [
         "name" => "highNoon",
         "description" => clienttranslate('${actplayer} must take a High Noon action'),
         "descriptionmyturn" => clienttranslate('${you} must take a High Noon action'),
         "type" => "activeplayer",
-        "possibleactions" => [],
-        "transitions" => [],
+        "args" => "argHighNoon",
+        "possibleactions" => [
+            "actPlayDeed",
+            "actHighNoonPass",
+        ],
+        "transitions" => [
+            "buildDeed" => States::HIGH_NOON_BUILD_DEED,
+            "next" => States::HIGH_NOON,
+            "done" => States::SUNDOWN_BEGIN,
+        ],
+    ],
+
+    // DT2e 4.5: choose a buildable deed from the play hand.
+    States::HIGH_NOON_BUILD_DEED => [
+        "name" => "highNoonBuildDeed",
+        "description" => clienttranslate('${actplayer} must choose a deed to play'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a deed to play'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonBuildDeed",
+        "possibleactions" => [
+            "actBuildDeed",
+            "actBack",
+        ],
+        "transitions" => [
+            "next" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON,
+            "done" => States::SUNDOWN_BEGIN,
+        ],
+    ],
+
+    // Sundown stub: reached after sequential High Noon passes (victory later).
+    States::SUNDOWN_BEGIN => [
+        "name" => "sundownBegin",
+        "description" => clienttranslate('Sundown...'),
+        "type" => "game",
+        "action" => "stSundownBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::END_GAME,
+        ],
     ],
 
     // Final state. Please do not modify (and do not overload action/args methods).

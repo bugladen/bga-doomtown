@@ -86,6 +86,12 @@ trait DeckTrait
         return 'StreetRight-' . $playerId;
     }
 
+    /** Out-of-Town deeds for one player (not adjacent to street locations). */
+    public function getPlayerOutOfTownName(int $playerId): string
+    {
+        return 'OutOfTown-' . $playerId;
+    }
+
     /**
      * Eligible starting-gang cards from this player's chosen draw deck:
      * Dudes that may join a starting gang (own faction or drifter, and

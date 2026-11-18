@@ -67,6 +67,33 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'upkeepDiscardDudes':
                 this.showUpkeepDiscardPanel(args || {});
                 break;
+            case 'highNoon': {
+                const noonArgs = args || {};
+                this._highNoonArgs = noonArgs;
+                const resolved = this.resolveHighNoonArgs(noonArgs);
+                this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+                this._highNoonCanPlayDeed = resolved.canPlayDeed;
+                this.refreshHighNoonActionButtons();
+                void this.showHighNoonHand(noonArgs).then(() => {
+                    this.refreshHighNoonActionButtons();
+                });
+                break;
+            }
+            case 'highNoonBuildDeed': {
+                // onUpdateActionButtons already gated to current active player.
+                const buildArgs = args || {};
+                this._highNoonArgs = buildArgs;
+                const resolved = this.resolveHighNoonArgs(buildArgs);
+                this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+                this._highNoonCanPlayDeed = resolved.canPlayDeed;
+                this.refreshHighNoonBuildDeedButtons();
+                void this.showHighNoonBuildDeedHand(buildArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        this.refreshHighNoonBuildDeedButtons();
+                    }
+                });
+                break;
+            }
         }
     }
 }

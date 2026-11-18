@@ -63,4 +63,42 @@ export class PlayerActions extends OnUpdateActionButtons {
             card_ids: cardIds,
         });
     }
+
+    /** Enter High Noon Build a Deed sub-state. */
+    onPlayDeed() {
+        this.bga.actions.performAction('actPlayDeed', {});
+    }
+
+    /**
+     * Confirm build: server checks affordability, pays, moves deed from hand
+     * onto the chosen street end / Out of Town.
+     *
+     * @param {'left'|'right'|'outOfTown'} side
+     */
+    onBuildDeed(side) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        const card = selected[0];
+        if (card?.type !== 'deed') {
+            return;
+        }
+        // Server re-checks cost / Unique / Gadget before moving the card.
+        this.bga.actions.performAction('actBuildDeed', {
+            card_id: Number(card.id),
+            side: side || 'outOfTown',
+        });
+    }
+
+    onHighNoonPass() {
+        this.bga.actions.performAction('actHighNoonPass', {});
+    }
+
+    onCancelBuildDeed() {
+        this.bga.actions.performAction('actBack', {});
+    }
 }

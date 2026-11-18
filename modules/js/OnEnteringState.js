@@ -47,6 +47,13 @@ export class OnEnteringState extends Setup {
             case 'upkeepDiscardDudes':
                 this.showUpkeepDiscardPanel(args?.args ?? args ?? {});
                 break;
+            case 'highNoon':
+                void this.showHighNoonHand(args?.args ?? args ?? {});
+                break;
+            case 'highNoonBuildDeed':
+                // 7s5s: hand selection/highlight only when isCurrentPlayerActive().
+                void this.showHighNoonBuildDeedHand(args?.args ?? args ?? {});
+                break;
         }
     }
 }

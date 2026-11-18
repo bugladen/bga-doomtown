@@ -51,6 +51,24 @@ trait ZombieTrait
                     $this->gamestate->nextState('');
                     break;
 
+                case 'highNoon':
+                    // Prefer pass — zombie should not invent Noon plays.
+                    $this->notifyAllPlayers(
+                        'message',
+                        clienttranslate('${player_name} passes'),
+                        [
+                            'player_id' => $playerId,
+                            'player_name' => $this->getPlayerNameById($playerId),
+                        ]
+                    );
+                    $this->advanceHighNoonAfterPass();
+                    break;
+
+                case 'highNoonBuildDeed':
+                    // Abort deed choice rather than inventing a build.
+                    $this->gamestate->nextState('back');
+                    break;
+
                 case 'upkeepDiscardDudes':
                     // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(

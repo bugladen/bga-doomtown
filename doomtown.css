@@ -814,7 +814,7 @@
     background-image: url('img/icons/ghostrock.png');
 }
 
-/* Controller color chip — bottom-left of Dude (7s5s character marker pattern). */
+/* Controller color chip — bottom-left of Dude / Deed (control marker). */
 .dt-card-player-color {
     position: absolute;
     z-index: 2;
@@ -943,6 +943,21 @@
     /* Match 7s5s ._7sfs-floating-hand-container */
     padding: 5px 10px 10px;
     transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+/* High Noon Build a Deed: only affordable deeds are choosable. */
+.starting-hand-container .bga-cards_card.dt-hand-buildable {
+    outline: 2px solid #c4a35a;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 1px rgba(196, 163, 90, 0.55);
+    cursor: pointer;
+}
+
+.starting-hand-container .bga-cards_card.dt-hand-disabled {
+    filter: grayscale(0.55) brightness(0.72);
+    opacity: 0.55;
+    pointer-events: none !important;
+    cursor: default;
 }
 
 /* Gamblin': play hand is backdrop — Lowball row above stays interactive. */

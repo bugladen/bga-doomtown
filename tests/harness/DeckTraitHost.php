@@ -20,6 +20,13 @@ class DeckTraitHost extends Game
         $this->cards = new MemoryDeck($this);
     }
 
+    /** Stub for FakeGame::getAllDatas (real impl lives on StatesTrait). */
+    public function getTotalInfluenceForPlayer(int $playerId): int
+    {
+        unset($playerId);
+        return 0;
+    }
+
     /**
      * Seed a card into DB + deck row (Location already set on the object).
      */

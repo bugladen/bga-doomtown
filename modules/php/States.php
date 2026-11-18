@@ -139,6 +139,14 @@ class States
 
     /** High Noon: active player takes Noon actions (Dealer first). */
     const HIGH_NOON = 210;
+    /** High Noon: choose a deed from hand to build (DT2e 4.5). */
+    const HIGH_NOON_BUILD_DEED = 211;
+
+    /**
+     * Sundown begin (stub until victory / Nightfall). Reached when everyone
+     * passes sequentially during High Noon.
+     */
+    const SUNDOWN_BEGIN = 220;
 
     const END_GAME = 99;
 }

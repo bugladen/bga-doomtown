@@ -26,10 +26,12 @@ class Game
     final const PHASE_PRODUCTION = 'Production';
     final const PHASE_UPKEEP = 'Upkeep';
     final const PHASE_HIGH_NOON = 'High Noon';
+    final const PHASE_SUNDOWN = 'Sundown';
     final const ANTE = 'ante';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
+    final const PASS_COUNT = 'passCount';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -76,6 +78,7 @@ class Game
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->globals->set(self::ANTE, 0);
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
+        $this->globals->set(self::PASS_COUNT, 0);
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],
@@ -144,6 +147,18 @@ class Game
     public function getActivePlayerId(): int
     {
         return $this->activePlayerId;
+    }
+
+    public function getActivePlayerName(): string
+    {
+        return $this->getPlayerNameById($this->activePlayerId);
+    }
+
+    public function activeNextPlayer(): void
+    {
+        $this->activePlayerId = $this->getPlayerAfter($this->activePlayerId);
+        $this->currentPlayerId = $this->activePlayerId;
+        $this->gamestate->changeActivePlayer($this->activePlayerId);
     }
 
     public function checkAction(string $actionName): bool
@@ -562,6 +577,7 @@ class Game
         );
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
+        $result['outOfTownCards'] = $this->getCardPropertiesOutOfTown();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
@@ -635,6 +651,24 @@ class Game
                     $props['streetSide'] = str_starts_with($location, 'StreetLeft-') ? 'left' : 'right';
                     $cards[] = $props;
                 }
+            }
+        }
+
+        return $cards;
+    }
+
+    public function getCardPropertiesOutOfTown(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $location = $this->getPlayerOutOfTownName($playerId);
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                $props = $card->getPropertyArray($this);
+                $props['streetSide'] = 'outOfTown';
+                $cards[] = $props;
             }
         }
 
@@ -754,6 +788,11 @@ class Game
     public function getPlayerStreetRightName(int $playerId): string
     {
         return 'StreetRight-' . $playerId;
+    }
+
+    public function getPlayerOutOfTownName(int $playerId): string
+    {
+        return 'OutOfTown-' . $playerId;
     }
 
     public function getCardClassName(string $cardCode): string

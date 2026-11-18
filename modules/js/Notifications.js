@@ -575,6 +575,12 @@ export class Notifications extends Utilities {
     /**
      * @param {{ args: object }} notif
      */
+    /**
+     * Public: every client places the deed on the builder's street / Out of Town.
+     * Private hand removal only runs for the player who actually holds that card.
+     *
+     * @param {{ args: object }} notif
+     */
     notif_playDeed(notif) {
         debug('notif_playDeed');
         debug(notif);
@@ -583,10 +589,64 @@ export class Notifications extends Utilities {
         if (!args.deed) {
             return;
         }
-        if (!this.gamedatas.streetCards) {
-            this.gamedatas.streetCards = [];
+
+        const playerId = Number(args.player_id ?? args.deed.ownerId ?? args.deed.controllerId);
+        // Streets are public — stamp owner so every client can target the right row.
+        const deed = {
+            ...args.deed,
+            ownerId: Number(args.deed.ownerId || playerId),
+            controllerId: Number(args.deed.controllerId || playerId),
+        };
+        const side = deed.streetSide || 'left';
+        const deedId = Number(deed.id);
+
+        if (args.player_id !== undefined && args.stash !== undefined) {
+            this.updateStash(args.player_id, args.stash);
         }
-        this.gamedatas.streetCards.push(args.deed);
-        this.placeDeedOnStreet(args.deed, args.deed.streetSide || 'left');
+
+        // Board update for ALL players (streets are not private).
+        if (side === 'outOfTown') {
+            if (!this.gamedatas.outOfTownCards) {
+                this.gamedatas.outOfTownCards = [];
+            }
+            if (!this.gamedatas.outOfTownCards.some((c) => Number(c.id) === deedId)) {
+                this.gamedatas.outOfTownCards.push(deed);
+            }
+            this.placeDeedOutOfTown(deed);
+        } else {
+            if (!this.gamedatas.streetCards) {
+                this.gamedatas.streetCards = [];
+            }
+            if (!this.gamedatas.streetCards.some((c) => Number(c.id) === deedId)) {
+                this.gamedatas.streetCards.push(deed);
+            }
+            this.placeDeedOnStreet(deed, side);
+        }
+
+        // Hand is private — only the builder has this card in HandStock.
+        if (Array.isArray(this.gamedatas.hand)) {
+            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== deedId);
+        }
+        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+            const inHand = (this.startingHand.getCards() || []).find(
+                (c) => Number(c.id) === deedId
+            );
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                const remove = async () => {
+                    if (typeof this.queueStartingHandMutation === 'function') {
+                        await this.queueStartingHandMutation(async () => {
+                            await this.startingHand.removeCards([inHand]);
+                        });
+                    } else {
+                        await this.startingHand.removeCards([inHand]);
+                    }
+                };
+                void remove();
+            }
+        }
+
+        if (typeof this.clearHandBuildDeedHighlights === 'function') {
+            this.clearHandBuildDeedHighlights();
+        }
     }
 }

@@ -375,8 +375,8 @@ trait StatesTrait
     }
 
     /**
-     * PRODUCTION_PHASE — collect Ghost Rock from outfits (deeds / other producers later).
-     * DT2e: starting with the Dealer, clockwise; add ModifiedProduction to stash.
+     * PRODUCTION_PHASE — collect Ghost Rock from outfit + controlled deeds in play.
+     * DT2e: Dealer order; outfit production plus deeds you own and control.
      */
     public function stProductionPhase(): void
     {
@@ -395,7 +395,15 @@ trait StatesTrait
                 throw new SystemException("Player {$playerId} outfit_card_id is not an Outfit");
             }
 
-            $amount = $outfit->ModifiedProduction;
+            $outfitAmount = $outfit->ModifiedProduction;
+            $deedAmount = 0;
+            $deedIds = [];
+            foreach ($this->getInPlayDeedsControlledByPlayer($playerId) as $deed) {
+                $deedAmount += $deed->ModifiedProduction;
+                $deedIds[] = $deed->Id;
+            }
+            $amount = $outfitAmount + $deedAmount;
+
             $row = $this->getObjectFromDB(
                 "SELECT player_stash, player_bank_debt " .
                 "FROM player WHERE player_id = {$playerId}"
@@ -409,12 +417,15 @@ trait StatesTrait
             $this->notifyAllPlayers(
                 'production',
                 $bankDebt > 0
-                    ? clienttranslate('${player_name} produces ${amount} Ghost Rock from their outfit (Stash: ${stash}, debt: ${bank_debt})')
-                    : clienttranslate('${player_name} produces ${amount} Ghost Rock from their outfit (Stash: ${stash})'),
+                    ? clienttranslate('${player_name} produces ${amount} Ghost Rock (Stash: ${stash}, debt: ${bank_debt})')
+                    : clienttranslate('${player_name} produces ${amount} Ghost Rock (Stash: ${stash})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => $players[$playerId]['player_name'],
                     'amount' => $amount,
+                    'outfit_amount' => $outfitAmount,
+                    'deed_amount' => $deedAmount,
+                    'deed_ids' => $deedIds,
                     'outfit_id' => $outfit->Id,
                     'stash' => $stash,
                     'bank_debt' => $bankDebt,
@@ -632,6 +643,7 @@ trait StatesTrait
     public function stHighNoonBegin(): void
     {
         $this->globals->set(Game::PHASE, Game::PHASE_HIGH_NOON);
+        $this->globals->set(Game::PASS_COUNT, 0);
 
         $this->notifyAllPlayers(
             'phaseChange',
@@ -649,6 +661,28 @@ trait StatesTrait
         $this->gamestate->changeActivePlayer($dealerId);
 
         $this->world->queueEvent(EventFactory::createHighNoonBeginEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * SUNDOWN_BEGIN — stub until Sundown victory / Nightfall are implemented.
+     * High Noon ends here after sequential passes.
+     */
+    public function stSundownBegin(): void
+    {
+        $this->globals->set(Game::PHASE, Game::PHASE_SUNDOWN);
+        $this->globals->set(Game::PASS_COUNT, 0);
+
+        $this->notifyAllPlayers(
+            'phaseChange',
+            clienttranslate('It is ${phase}'),
+            [
+                'i18n' => ['phase'],
+                'phase' => clienttranslate('Sundown'),
+            ]
+        );
+
+        // WHY: Victory check + Nightfall are not wired yet; end the table cleanly.
         $this->gamestate->nextState('');
     }
 
@@ -708,6 +742,43 @@ trait StatesTrait
         }
 
         return $dudes;
+    }
+
+    /**
+     * In-play Deeds controlled by a player (any street / Out of Town).
+     * DT2e Production: deeds you own and control.
+     *
+     * @return list<Deed>
+     */
+    protected function getInPlayDeedsControlledByPlayer(int $playerId): array
+    {
+        $locations = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $pid) {
+            $pid = (int) $pid;
+            $locations[] = $this->getPlayerStreetLeftName($pid);
+            $locations[] = $this->getPlayerStreetRightName($pid);
+            $locations[] = $this->getPlayerOutOfTownName($pid);
+        }
+
+        $deeds = [];
+        foreach ($locations as $location) {
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if (!$card instanceof Deed) {
+                    continue;
+                }
+                if ((int) $card->ControllerId !== $playerId) {
+                    continue;
+                }
+                // WHY: DT2e — production from deeds you own and control.
+                if ((int) $card->OwnerId !== $playerId) {
+                    continue;
+                }
+                $deeds[] = $card;
+            }
+        }
+
+        return $deeds;
     }
 
     /**

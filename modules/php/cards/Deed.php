@@ -22,6 +22,7 @@ abstract class Deed extends Card
 {
     public int $Control = 0;
     public int $Production = 0;
+    public int $ModifiedProduction = 0;
 
     public function __construct()
     {
@@ -31,11 +32,18 @@ abstract class Deed extends Card
         $this->TypeCode = 'deed';
     }
 
+    public function resetCard(): void
+    {
+        parent::resetCard();
+        $this->ModifiedProduction = $this->Production;
+    }
+
     public function getPropertyArray(Game $game): array
     {
         $properties = parent::getPropertyArray($game);
         $properties['control'] = $this->Control;
         $properties['production'] = $this->Production;
+        $properties['modifiedProduction'] = $this->ModifiedProduction;
 
         return $properties;
     }

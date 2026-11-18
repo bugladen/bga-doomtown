@@ -77,6 +77,7 @@ export class Setup extends Notifications {
         this.setupStreets(gamedatas);
         this.setupOutfitCards(gamedatas);
         this.setupStreetCards(gamedatas);
+        this.setupOutOfTownCards(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.updateDayPhaseDisplay(gamedatas.day, gamedatas.phase);
         this.updateAnteDisplay(gamedatas.ante);
@@ -474,6 +475,15 @@ export class Setup extends Notifications {
     }
 
     /**
+     * @param {object} gamedatas
+     */
+    setupOutOfTownCards(gamedatas) {
+        (gamedatas.outOfTownCards || []).forEach((card) => {
+            this.placeDeedOutOfTown(card);
+        });
+    }
+
+    /**
      * Fill each BGA player-panel game-specific-content slot (7s5s / Studio pattern).
      *
      * @param {object} gamedatas
@@ -779,6 +789,346 @@ export class Setup extends Notifications {
             selectionMode: 'none',
             updateStartingDudesTitle: false,
         });
+    }
+
+    /**
+     * Resolve High Noon private/public args (hand, stash, buildable deeds).
+     * Play Deed is offered only when at least one hand deed is affordable.
+     *
+     * @param {object} args
+     * @returns {{
+     *   hand: object[],
+     *   stash: number,
+     *   buildableDeedIds: number[],
+     *   canPlayDeed: boolean
+     * }}
+     */
+    resolveHighNoonArgs(args) {
+        const playerId = this.bga.players.getCurrentPlayerId();
+        const buckets = [
+            args,
+            args?._private?.[playerId],
+            args?._private?.[String(playerId)],
+            args?._private,
+            this.gamedatas,
+        ];
+
+        let hand = [];
+        let stash;
+        let buildableDeedIds;
+        for (const bucket of buckets) {
+            if (!bucket || typeof bucket !== 'object') {
+                continue;
+            }
+            if (hand.length === 0) {
+                const list = this.asCardList(bucket.hand);
+                if (list.length > 0) {
+                    hand = list;
+                }
+            }
+            if (stash === undefined && bucket.stash !== undefined && bucket.stash !== null) {
+                stash = Number(bucket.stash);
+            }
+            if (
+                buildableDeedIds === undefined &&
+                Array.isArray(bucket.buildableDeedIds)
+            ) {
+                buildableDeedIds = bucket.buildableDeedIds.map((id) => Number(id));
+            }
+        }
+
+        if (stash === undefined) {
+            const panelStash = this.gamedatas?.players?.[playerId]?.stash;
+            stash = panelStash !== undefined ? Number(panelStash) : 0;
+        }
+        if (hand.length === 0) {
+            hand = this.asCardList(this.gamedatas?.hand);
+        }
+
+        // Server list preferred; fall back to deeds in hand the stash can cover.
+        if (!Array.isArray(buildableDeedIds)) {
+            buildableDeedIds = hand
+                .filter(
+                    (card) =>
+                        card?.type === 'deed' &&
+                        Number(card.cost ?? 0) <= stash
+                )
+                .map((card) => Number(card.id));
+        }
+
+        const canPlayDeed =
+            args?.canPlayDeed === true ||
+            args?.canPlayDeed === 1 ||
+            buildableDeedIds.length > 0;
+
+        return { hand, stash, buildableDeedIds, canPlayDeed };
+    }
+
+    /**
+     * High Noon main action: play hand with no selection until Play Deed.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showHighNoonHand(args) {
+        const resolved = this.resolveHighNoonArgs(args || {});
+        this._highNoonArgs = args || {};
+        this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+        this._highNoonCanPlayDeed = resolved.canPlayDeed;
+        await this.showPlayHand(resolved.hand);
+        if (!this.startingHand) {
+            return;
+        }
+        this.clearHandBuildDeedHighlights();
+        this.startingHand.setSelectionMode('none');
+        this.startingHand.onSelectionChange = () => {
+            this.updateStartingDudesTitle();
+        };
+    }
+
+    clearHighNoonHandSelection() {
+        this._highNoonArgs = null;
+        this._highNoonCanPlayDeed = false;
+        this.clearHandBuildDeedHighlights();
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        this._highNoonBuildableIds = null;
+    }
+
+    /**
+     * highNoonBuildDeed: active player only — highlight buildable deeds and
+     * disable the rest (7s5s: wrap factionHand selection in isCurrentPlayerActive).
+     * Opponents just see their normal play hand.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showHighNoonBuildDeedHand(args) {
+        const resolved = this.resolveHighNoonArgs(args || {});
+        await this.showPlayHand(resolved.hand);
+        if (!this.startingHand) {
+            return;
+        }
+
+        // WHY: Every client enters this state; only the active builder may select.
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHandBuildDeedHighlights();
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            this._highNoonArgs = null;
+            this._highNoonBuildableIds = null;
+            this._highNoonCanPlayDeed = false;
+            return;
+        }
+
+        this._highNoonArgs = args || {};
+        this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+        this._highNoonCanPlayDeed = resolved.canPlayDeed;
+        this.startingHand.setSelectionMode('single');
+        this.applyHandBuildDeedHighlights();
+        this.startingHand.onSelectionChange = () => {
+            // Reject non-buildable selections (non-deeds are disabled visually too).
+            const selected = this.startingHand.getSelection?.() || [];
+            if (
+                selected.length === 1 &&
+                this._highNoonBuildableIds &&
+                !this._highNoonBuildableIds.has(Number(selected[0].id))
+            ) {
+                if (typeof this.startingHand.unselectCard === 'function') {
+                    this.startingHand.unselectCard(selected[0]);
+                } else if (typeof this.startingHand.unselectAll === 'function') {
+                    this.startingHand.unselectAll();
+                }
+                return;
+            }
+            this.refreshHighNoonBuildDeedButtons();
+        };
+    }
+
+    clearHighNoonBuildDeedHand() {
+        this.clearHandBuildDeedHighlights();
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        this._highNoonArgs = null;
+        this._highNoonBuildableIds = null;
+        this._highNoonCanPlayDeed = false;
+    }
+
+    /**
+     * Mark buildable deeds; dim and block non-deeds / unaffordable cards.
+     * Active player only — never touch an opponent's private hand chrome.
+     */
+    applyHandBuildDeedHighlights() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const buildable = this._highNoonBuildableIds || new Set();
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            const ok = buildable.has(Number(card.id));
+            el.classList.toggle('dt-hand-buildable', ok);
+            el.classList.toggle('dt-hand-disabled', !ok);
+            if (ok) {
+                el.removeAttribute('aria-disabled');
+            } else {
+                el.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    clearHandBuildDeedHighlights() {
+        if (!this.startingHand) {
+            return;
+        }
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            el.classList.remove('dt-hand-buildable', 'dt-hand-disabled');
+            el.removeAttribute('aria-disabled');
+        });
+    }
+
+    /**
+     * @param {object} card
+     * @returns {HTMLElement|null}
+     */
+    getHandCardElement(card) {
+        if (!card) {
+            return null;
+        }
+        if (this.startingHand?.getCardElement) {
+            const el = this.startingHand.getCardElement(card);
+            if (el) {
+                return el;
+            }
+        }
+        if (this.cardsManager?.getCardElement) {
+            const el = this.cardsManager.getCardElement(card);
+            if (el) {
+                return el;
+            }
+        }
+        return (
+            document.getElementById('bga-cards_card_' + card.id) ||
+            document.querySelector(`[data-card-id="${card.id}"]`) ||
+            null
+        );
+    }
+
+    /**
+     * Play Deed (if affordable deed in hand) + Pass.
+     */
+    refreshHighNoonActionButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        ['actPlayDeed-btn', 'actHighNoonPass-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+
+        if (this._highNoonArgs) {
+            const resolved = this.resolveHighNoonArgs(this._highNoonArgs);
+            this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+            this._highNoonCanPlayDeed = resolved.canPlayDeed;
+        }
+
+        const canPlayDeed =
+            this._highNoonCanPlayDeed === true ||
+            (this._highNoonBuildableIds?.size ?? 0) > 0;
+
+        // WHY: No deed in hand, or none affordable → no Play Deed button.
+        if (canPlayDeed) {
+            this.bga.statusBar.addActionButton(_('Play Deed'), () => this.onPlayDeed(), {
+                id: 'actPlayDeed-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Pass'), () => this.onHighNoonPass(), {
+            id: 'actHighNoonPass-btn',
+        });
+    }
+
+    /**
+     * Cancel + Left/Right or Confirm once a buildable deed is selected.
+     */
+    refreshHighNoonBuildDeedButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        [
+            'actBuildDeed-btn',
+            'actBuildDeed-left-btn',
+            'actBuildDeed-right-btn',
+            'actCancelBuildDeed-btn',
+        ].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelBuildDeed(), {
+            id: 'actCancelBuildDeed-btn',
+            color: 'alert',
+        });
+
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        const card = selected[0];
+        if (card.type !== 'deed') {
+            return;
+        }
+        if (this._highNoonBuildableIds && !this._highNoonBuildableIds.has(Number(card.id))) {
+            return;
+        }
+
+        if (this.isOutOfTownDeed(card)) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onBuildDeed('outOfTown'), {
+                id: 'actBuildDeed-btn',
+            });
+            return;
+        }
+
+        this.bga.statusBar.addActionButton(_('Left of Outfit'), () => this.onBuildDeed('left'), {
+            id: 'actBuildDeed-left-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Right of Outfit'), () => this.onBuildDeed('right'), {
+            id: 'actBuildDeed-right-btn',
+        });
+    }
+
+    /**
+     * @param {object} card
+     * @returns {boolean}
+     */
+    isOutOfTownDeed(card) {
+        const keywords = card?.keywords || [];
+        return keywords.some(
+            (kw) => kw === 'Out of Town' || String(kw).startsWith('Out of Town ')
+        );
     }
 
     /**

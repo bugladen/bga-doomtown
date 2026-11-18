@@ -341,6 +341,250 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Enter DT2e 4.5 Build a Deed — only if an affordable deed is in hand.
+     */
+    public function actPlayDeed(): void
+    {
+        $this->checkAction('actPlayDeed');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $hasBuildable = false;
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Deed && $this->canBuildDeed($card, $playerId, $stash)) {
+                $hasBuildable = true;
+                break;
+            }
+        }
+        if (!$hasBuildable) {
+            throw new UserException(clienttranslate('You have no deed you can afford to build'));
+        }
+
+        $this->gamestate->nextState('buildDeed');
+    }
+
+    /**
+     * DT2e 4.5 — after the player picks a deed and a board side (or Confirm for
+     * Out of Town): verify they can afford it, debit Stash, move the deed from
+     * the play hand into the chosen street / Out-of-Town area, then notify.
+     *
+     * @param string $side left|right|outOfTown (Out of Town may also send '')
+     */
+    public function actBuildDeed(int $card_id, string $side = ''): void
+    {
+        $this->checkAction('actBuildDeed');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($card_id <= 0) {
+            throw new UserException(clienttranslate('Choose a deed from your hand'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $deed = $this->getCardObjectFromDb($card_id);
+        if (!$deed instanceof Deed || $deed->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That deed is not in your hand'));
+        }
+
+        $side = strtolower(trim($side));
+        // WHY: OoT deeds are never adjacent to the street — force Out-of-Town area.
+        if ($deed->hasKeyword('Out of Town')) {
+            $side = 'outOfTown';
+        } elseif ($side !== 'left' && $side !== 'right') {
+            throw new UserException(clienttranslate('Choose left or right of your Outfit'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        // Affordability (+ Unique / Gadget) check before any board mutation.
+        if (!$this->canBuildDeed($deed, $playerId, $stash)) {
+            if ($deed->hasKeyword('Gadget')) {
+                throw new UserException(clienttranslate('Gadgets must be invented, not built as a Noon play'));
+            }
+            $cost = (int) ($deed->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($deed->isUnique() && $this->isUniqueTitleAlreadyInPlay($deed->Title, $deed->Id)) {
+                throw new UserException(clienttranslate('That Unique deed is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot build that deed'));
+        }
+
+        $cost = (int) ($deed->Cost ?? 0);
+        $remaining = $stash - $cost;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        // Leave Hand-{id} and enter StreetLeft / StreetRight / OutOfTown.
+        $this->placeBuiltDeed($deed, $playerId, $side);
+
+        $props = $deed->getPropertyArray($this);
+        $props['streetSide'] = $side;
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        if ($side === 'outOfTown') {
+            $message = clienttranslate('${player_name} builds ${deed_name} Out of Town (pays ${cost} Ghost Rock)');
+            $sideLabel = clienttranslate('Out of Town');
+        } else {
+            $message = clienttranslate('${player_name} builds ${deed_name} to the ${side} of their Outfit (pays ${cost} Ghost Rock)');
+            $sideLabel = $side === 'left' ? clienttranslate('left') : clienttranslate('right');
+        }
+
+        // Public log + board sync — streets are visible to every player.
+        $this->notifyAllPlayers(
+            'playDeed',
+            $message,
+            [
+                'i18n' => ['deed_name', 'side'],
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'deed_name' => $deed->Title,
+                'side' => $sideLabel,
+                'deed' => $props,
+                'stash' => $remaining,
+                'cost' => $cost,
+            ]
+        );
+
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * Pass on High Noon. Sequential passes from every player end the phase.
+     */
+    public function actHighNoonPass(): void
+    {
+        $this->checkAction('actHighNoonPass');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} passes'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getActivePlayerName(),
+            ]
+        );
+
+        $this->advanceHighNoonAfterPass();
+    }
+
+    /**
+     * Whether $deed in hand can be built by $playerId with the given stash.
+     */
+    public function canBuildDeed(Deed $deed, int $playerId, int $stash): bool
+    {
+        unset($playerId);
+        if ($deed->hasKeyword('Gadget')) {
+            return false;
+        }
+        $cost = (int) ($deed->Cost ?? 0);
+        if ($cost > $stash) {
+            return false;
+        }
+        if ($deed->isUnique() && $this->isUniqueTitleAlreadyInPlay($deed->Title, $deed->Id)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * DT2e Unique: another copy of the same title already in play.
+     */
+    public function isUniqueTitleAlreadyInPlay(string $title, int $excludeCardId = 0): bool
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $locations = [Game::LOCATION_TOWN_SQUARE];
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $locations[] = $this->getPlayerHomeName($playerId);
+            $locations[] = $this->getPlayerStreetLeftName($playerId);
+            $locations[] = $this->getPlayerStreetRightName($playerId);
+            $locations[] = $this->getPlayerOutOfTownName($playerId);
+        }
+
+        foreach ($locations as $location) {
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $cardId = (int) $row['id'];
+                if ($cardId === $excludeCardId) {
+                    continue;
+                }
+                $card = $this->getCardObjectFromDb($cardId);
+                if ($card->Title === $title && $card->isUnique()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Move a paid-for deed into play on the chosen street end / Out of Town.
+     */
+    protected function placeBuiltDeed(Deed $deed, int $playerId, string $side): void
+    {
+        if ($side === 'outOfTown') {
+            $location = $this->getPlayerOutOfTownName($playerId);
+        } elseif ($side === 'left') {
+            $location = $this->getPlayerStreetLeftName($playerId);
+        } else {
+            $location = $this->getPlayerStreetRightName($playerId);
+        }
+
+        $order = (int) $this->cards->countCardsInLocation($location) + 1;
+        $deed->OwnerId = $playerId;
+        $deed->ControllerId = $playerId;
+        $this->moveCard($deed->Id, $location, $order, $deed);
+        $this->updateCardObjectInDb($deed);
+    }
+
+    /** After a successful Noon play: clear pass streak and advance. */
+    protected function advanceHighNoonAfterPlay(): void
+    {
+        $this->globals->set(Game::PASS_COUNT, 0);
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /** After a High Noon pass: end phase or advance to the next player. */
+    protected function advanceHighNoonAfterPass(): void
+    {
+        $passCount = (int) $this->globals->get(Game::PASS_COUNT, 0) + 1;
+        $this->globals->set(Game::PASS_COUNT, $passCount);
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($passCount >= $playerCount) {
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /**
      * Shared by every event-loop playerReaction state (7s5s pattern).
      * Card React handlers fill this in; scaffold returns to the events hub.
      */

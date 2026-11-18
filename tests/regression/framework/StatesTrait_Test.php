@@ -14,6 +14,7 @@ use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseEnd;
 use Bga\Games\doomtown\world\events\EventGamblinResolution;
 use Bga\Games\doomtown\world\events\EventNewDay;
+use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
@@ -309,6 +310,63 @@ class StatesTrait_Test extends TestCase
                 );
             },
 
+            'stProductionPhase adds ModifiedProduction from controlled deeds in play' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->players[1]['player_stash'] = 5;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $outfit = $game->getCardObjectFromDb((int) $game->players[1]['outfit_card_id']);
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+                Assert::true($deed->ModifiedProduction > 0, 'deed produces');
+
+                $game->stProductionPhase();
+
+                $expected = $outfit->ModifiedProduction + $deed->ModifiedProduction;
+                Assert::same(5 + $expected, (int) $game->players[1]['player_stash'], 'outfit+deed');
+                $alice = $game->notifsOfType('production')[0];
+                Assert::same($expected, (int) $alice['args']['amount'], 'total amount');
+                Assert::same($outfit->ModifiedProduction, (int) $alice['args']['outfit_amount'], 'outfit');
+                Assert::same($deed->ModifiedProduction, (int) $alice['args']['deed_amount'], 'deeds');
+                Assert::same([$deed->Id], $alice['args']['deed_ids'], 'deed ids');
+            },
+
+            'stProductionPhase skips deeds controlled by another player' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->players[1]['player_stash'] = 5;
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $outfit = $game->getCardObjectFromDb((int) $game->players[1]['outfit_card_id']);
+                // Alice owns the deed but Bob controls it — no production for Alice.
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    2
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+
+                $game->stProductionPhase();
+
+                Assert::same(
+                    5 + $outfit->ModifiedProduction,
+                    (int) $game->players[1]['player_stash'],
+                    'outfit only'
+                );
+                $alice = $game->notifsOfType('production')[0];
+                Assert::same(0, (int) $alice['args']['deed_amount'], 'no deed GR');
+                Assert::same([], $alice['args']['deed_ids'], 'no deed ids');
+            },
+
             'stProductionPhaseEnd queues EventProductionPhaseEnd' => function () {
                 $game = new StatesTraitGame();
                 $game->eventRows = [];
@@ -511,6 +569,7 @@ class StatesTrait_Test extends TestCase
                 $game->stHighNoonBegin();
 
                 Assert::same(Game::PHASE_HIGH_NOON, $game->globals->get(Game::PHASE), 'phase');
+                Assert::same(0, (int) $game->globals->get(Game::PASS_COUNT, -1), 'pass streak cleared');
                 $notifs = $game->notifsOfType('phaseChange');
                 Assert::count(1, $notifs, 'phaseChange notif');
                 Assert::same('High Noon', $notifs[0]['args']['phase'], 'notif phase');
@@ -519,6 +578,21 @@ class StatesTrait_Test extends TestCase
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventHighNoonBegin::class, $event, 'high noon begin');
                 Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stSundownBegin sets phase and ends (stub)' => function () {
+                $game = new StatesTraitGame();
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+                $game->globals->set(Game::PHASE, Game::PHASE_HIGH_NOON);
+                $game->globals->set(Game::PASS_COUNT, 2);
+
+                $game->stSundownBegin();
+
+                Assert::same(Game::PHASE_SUNDOWN, $game->globals->get(Game::PHASE), 'phase');
+                Assert::same(0, (int) $game->globals->get(Game::PASS_COUNT, -1), 'pass cleared');
+                Assert::same('Sundown', $game->notifsOfType('phaseChange')[0]['args']['phase'], 'notif');
+                Assert::same([''], $game->gamestate->transitions, 'end game');
             },
 
             'stHighNoonBegin rejects missing Dealer' => function () {

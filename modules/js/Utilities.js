@@ -118,9 +118,33 @@ export class Utilities {
             return;
         }
 
+        if (side === 'outOfTown') {
+            this.placeDeedOutOfTown(card);
+            return;
+        }
+
         const container = document.getElementById(
             side === 'right' ? 'street-right-' + playerId : 'street-left-' + playerId
         );
+        if (!container) {
+            return;
+        }
+
+        this.ensureLocationStack(container, card);
+    }
+
+    /**
+     * Out-of-Town deed — off the street, not adjacent to anything.
+     *
+     * @param {object} card
+     */
+    placeDeedOutOfTown(card) {
+        const playerId = card.ownerId || card.controllerId;
+        if (!playerId) {
+            return;
+        }
+
+        const container = document.getElementById('street-out-of-town-' + playerId);
         if (!container) {
             return;
         }
@@ -320,7 +344,9 @@ export class Utilities {
                 this.createDudeBulletsBadgeHtml(card) +
                 this.createDudeInfluenceBadgeHtml(card) +
                 this.createDudeUpkeepBadgeHtml(card) +
-                this.createDudePlayerColorBadgeHtml(card);
+                this.createControlMarkerHtml(card);
+        } else if (card.type === 'deed') {
+            badges = this.createControlMarkerHtml(card);
         } else if (card.type === 'outfit') {
             badges = this.createOutfitProductionBadgeHtml(card);
         }
@@ -381,12 +407,13 @@ export class Utilities {
     }
 
     /**
-     * Colored controller chip in the bottom-left of an in-play Dude (7s5s character marker).
+     * Colored controller chip in the bottom-left of an in-play Dude or Deed
+     * (7s5s character marker pattern / Doomtown control marker).
      *
      * @param {object} card
      * @returns {string}
      */
-    createDudePlayerColorBadgeHtml(card) {
+    createControlMarkerHtml(card) {
         const playerId = card.controllerId || card.ownerId;
         if (!playerId) {
             return '';

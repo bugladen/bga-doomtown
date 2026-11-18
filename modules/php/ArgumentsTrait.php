@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 
 trait ArgumentsTrait
@@ -175,6 +176,75 @@ trait ArgumentsTrait
             'totalUpkeep' => $totalUpkeep,
             'dudes' => $dudes,
         ];
+    }
+
+    /**
+     * High Noon: private play hand + stash, plus deed ids that can be built now.
+     * Public canPlayDeed is true only when the active player has at least one
+     * deed in hand they can afford (and otherwise legally build).
+     *
+     * @return array{
+     *   passCount: int,
+     *   canPlayDeed: bool,
+     *   _private: array<int, array{
+     *     stash: int,
+     *     hand: list<array<string, mixed>>,
+     *     buildableDeedIds: list<int>
+     *   }>
+     * }
+     */
+    public function argHighNoon(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $private = [];
+        $activeBuildable = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $playerId = (int) $playerId;
+            $stash = (int) $this->getUniqueValueFromDB(
+                "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+            );
+            $hand = $this->getCardPropertiesInPlayerHand($playerId);
+            $buildable = [];
+            foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if ($card instanceof Deed && $this->canBuildDeed($card, $playerId, $stash)) {
+                    $buildable[] = $card->Id;
+                }
+            }
+            if ($playerId === $activeId) {
+                $activeBuildable = $buildable;
+            }
+            $private[$playerId] = [
+                'stash' => $stash,
+                'hand' => $hand,
+                'buildableDeedIds' => $buildable,
+            ];
+        }
+
+        return [
+            'passCount' => (int) $this->globals->get(Game::PASS_COUNT, 0),
+            // WHY: Button visibility — deed in hand AND enough Stash for at least one.
+            'canPlayDeed' => $activeBuildable !== [],
+            '_private' => $private,
+        ];
+    }
+
+    /**
+     * Same private hand / buildable list as High Noon while choosing a deed.
+     *
+     * @return array{
+     *   passCount: int,
+     *   canPlayDeed: bool,
+     *   _private: array<int, array{
+     *     stash: int,
+     *     hand: list<array<string, mixed>>,
+     *     buildableDeedIds: list<int>
+     *   }>
+     * }
+     */
+    public function argHighNoonBuildDeed(): array
+    {
+        return $this->argHighNoon();
     }
 
     /**
