@@ -1,0 +1,1942 @@
+                             1
+
+                    TABLE OF CONTENTS
+
+                         Basics of the Game ........................................ 2
+
+                         Setting Up the Game .................................... 15
+
+                         The Turn: A Day in Doomtown ..................... 17
+
+                         The Rest o' the Rules .................................... 22
+
+                         Automaton Variant ....................................... 34
+
+                         Boss Battle! Variant ...................................... 40
+
+                         Multiplayer Variant ..................................... 43
+
+                         Decklists ..................................................... 44
+
+             CREDITS & ACKNOWLEDGEMENTS
+
+Original Game Design: David Williams, Mark Wootton
+Project Leads: Robert Campbell, Richard Carter, David Lapp
+Set Design: Richard Carter
+Art Direction: Tamsyn Goodnow, David Hogg, David Lapp, David Orange
+Graphic Design and Layout: Tamsyn Goodnow
+Rulebook: Tamsyn Goodnow, David Lapp, David Orange. Charles Penn, Daniel Lundsby, Steve Wallace,
+
+          Justin Wynn
+Original Graphic Design: Blake Beasley
+Rules: Jacob Hampton, David Lapp, Daniel Lundsby, Steve Wallace
+Background, Story, and Flavor: Jeff Bailey, Robert Campbell, Tamsyn Goodnow, David Hogg, David
+
+          Lapp, Owen Lean, David Orange, Jason Pere
+Proofreading and Editing: Filip Burakowski, Piotr Burakowski, Robert Campbell, Mark Geisler, Tamsyn
+
+          Goodnow, David Hogg, Daniel Lundsby, David Orange, Steve Wallace, Przemek Wawer
+Cover Art: Charles Urbach
+Rulebook Cover Art: David Hueso
+Playtesting: Daniel Agnew, David Avery, Jonathan Borras, Robert Campbell, Caitlin Collins, Richard Car-
+ter, Lee Patrick Fair, Jacob Hampton, Will Herrmann, David Hogg, Stephen Hood, Daniel Lundsby, James `Joe'
+Meredith, Derek McConnell, Charles Penn, Indigo Penn, Tom Ravenhall, Laura Scott, Steve Wallace, Justin
+Wynn, Mark Yellowlees
+Boss Battle: Charles Penn
+Automaton: Daniel Lundsby
+Town Square Scenarios: David Lapp, Daniel Lundsby
+Doomtown Online: Milan Jánosík, Milan Melisík, Aaron Schnabel, Stefan Topfstedt, Justin Wynn
+Deadlands Created by Shane Lacy Hensley
+                  2
+
+BASICS OF THE GAME
+
+   In Doomtown, you're the leader of a gang strug-            USING THIS RULEBOOK
+gling to seize control of a town in the Weird West.
+                                                            Doomtown can be a complex game, so the rule-
+   You win the game if you have more control points      book is a little unusual. These first few parts will tell
+(blue poker chips) than the other player has influence   you how to play in general terms. The later parts con-
+(red poker chips) at Sundown.                            tain more complex rules, as well as play variants.
+
+   By playing deeds and building the town you'll                    THE CARDS
+get control points and money (in the form of ghost
+rock). You'll want to use that to recruit dudes to pro-     Doomtown is a card game, and each card rep-
+tect your property!                                      resents something: a person, a place, a thing, or an
+                                                         event. Fortunately, each card type is designed to work
+   Hiring dudes will help you protect your deeds, and    around the same basic layout.
+they'll usually increase your influence, too. If they
+aren't tough enough to deal with opposing dudes you         You'll build your deck (or use one of the starter
+can give them goods and spells to even things out.       decks you can build from this box, which can be found
+                                                         beginning on page 44), find another player, and then
+   Playing action cards can give you advantages and      fight it out for control of the town.
+maybe even get you control points.
+                                                            First though, you'll want to know what the cards
+   Throughout the game, players will alternate plays     mean, and how you read them. There are seven main
+during various phases each turn. Whenever plays are      card types in this set that you'll be dealing with:
+made back and forth like this, it continues until all
+players pass consecutively. Eventually you reach Sun-       Outfits: A specific group within your faction that
+down, when you check to see if anyone controls the       provides a theme for you to build your deck around.
+town and wins the game!                                  In addition to providing at least one ability, your outfit
+                                                         provides your starting ghost rock and daily produc-
+   If nobody wins, all of the dudes and deeds in play    tion.
+will get ready for the next day. Players will draw more
+cards, and the struggle will begin again, until someone     Dudes: Members of your gang. Dudes are import-
+can seize control of the town!                           ant because they can do a lot for you. They can add
+                                                         to your total influence, preventing other players from
+   For a breakdown of the punchboard tokens that
+came in this box, please go to page 47.
+                            3                            OUTFIT
+
+controlling the town. They take control of deeds, giv-   DUDE
+ing you control points. Most dudes have an ability or
+skill. They can join shootouts, which puts them at risk
+of being aced or discarded, but your opponents' dudes
+in the shootout will be at risk, too!
+
+   Deeds: Important places in town are represented
+by deeds. They provide you with income to pay for
+more deeds, your dudes, and other cards. They also
+provide control points, which you need to win at Sun-
+down. Most deeds also have an ability that can be used
+by the player who controls them (which can switch
+between players throughout the game!).
+
+   Goods: Notable pieces of equipment, these will
+enhance your dudes' influence and bullets, provide
+new abilities, and more!
+
+   Spells: Some dudes have special skills that give
+them access to these, which provide new abilities, but
+aren't guaranteed to work. Hucksters gamble with evil
+spirits to perform Hexes; Blessed are divinely inspired
+to perform Miracles; and Shamans seek favours from
+the Spirits.
+
+   Actions: These represent events or occurrences,
+from the mundane to the extraordinary. You'll play
+them for a one-off benefit, and then discard them.
+
+   Jokers: These cards can't be brought into play, but
+count as any suit and value when building a poker
+hand!
+
+         CARD ANATOMY
+
+   On the following three pages, you'll find an exam-
+ple image for each card type outlined above. At the
+end of them, you'll find a list explaining the parts of
+each card (corresponding to the bulletpoints you'll see
+overlaid each card image).
+   SPELL  ACTION
+
+4
+
+   DEED   GOODS
+       5
+
+JOKER                                                       dude or outfit belongs to. Some dudes don't have a
+                                                            faction symbol; they're known as drifters.
+   A. Card Name
+                                                               F. Starting Ghost Rock: This is how much ghost
+   B. Poker value: Every card in your deck will have        rock your outfit provides at the start of the game.
+both a suit and value for poker hands throughout the
+game. Various in-game effects will refer to a card's val-      G. Ghost Rock Cost: The cost to play a card.
+ue as well.
+                                                               H. Upkeep or Production: Upkeep (as seen on
+   C. Bullet Type, Rating, and Bonus: The num-              dudes) is how much ghost rock you have to pay to
+ber and color of a bullet on a dude determines how          keep a card in play each turn. If it's preceded by a
+well they can shoot (brass is a draw; silver is a stud).    plus-sign (as seen on deeds and outfits), it's produc-
+The number is the dude's bullet rating. On other card       tion instead, which is how much ghost rock that card
+types, like goods, the number is preceded by a plus-        generates for you each turn.
+sign, indicating a bullet bonus it gives to a dude. A sil-
+ver bullet bonus denotes that it makes the dude a stud.        I. Text Box: The area containing a card's keywords,
+                                                            traits, abilities, and/or flavor text.
+   D. Influence or Control: Influence (a red chip) is
+how you take control of deeds; control (a blue chip) is        J. Keywords: These are in bold, found at the top
+how much a card counts towards winning. On oth-             of a text box, and are separated by bullets. Some have
+er card types, these will be indicating an influence or     their own special rules, while others are referred to by
+control bonus (+) or penalty (-).                           various cards.
+
+   E. Faction Symbol: This shows which faction a               K. Traits: Paragraphs that don't begin with a term
+                                                            or phrase in bold. They typically provide a function
+                                                            when a certain condition is met.
+
+                                                               L. Abilities: Paragraphs that begin with a term or
+                                                            phrase in bold, followed by a colon, denoting a timing
+                                                            window when the ability can be used.
+
+                                                               M. Flavor Text: Italicized text at the bottom of
+                                                            a text box. It provides no in-game functionality, but
+                                                            provides snippets of the world and story of the game.
+
+                                                                  CARD TERMINOLOGY
+
+                                                                         KEYWORDS
+
+                                                               A keyword is a bold text descriptor that appears at
+                                                            the top of the text box on some cards.
+
+                                                               Some keywords have their own built-in rules-- we
+                                                            call these loaded keywords (see page 32), while others
+                                                            are used to provide additional effects when referenced
+                                                            by other cards.
+
+                                                               Some in-game effects can give keywords to cards.
+6
+
+There is no limit to the number of keywords that a            are still only allowed to use that ability once per turn.
+card can have, but if a card somehow gains the same
+keyword multiple times, it is only considered to have            Unboot means to turn a card upright again. Cards
+that keyword once.                                            unboot on their own at Nightfall (the last phase of a
+                                                              turn). Sometimes, a card can unboot another through
+               TRAITS                                         the turn. If you boot a card to use its ability, unbooting
+                                                              the card will not automatically allow you to use that
+   A trait is the plain text that appears below the key-      ability an additional time that turn.
+words on some cards.
+                                                                    CONTROLLER & OWNER
+   Traits produce an effect while the card is in play
+(or being played, if it's a cost reduction trait). You can't     Cards in play always have a controller and owner.
+choose to ignore a trait, even if you want to! Some           The owner is always the player whose deck the card
+traits provide a constant effect, while others are cir-       belongs to. By default, cards are automatically con-
+cumstantial or triggered by an event in the game.             trolled by the player who brought it into play.
+
+              ABILITIES                                          Most card types require a card effect to change
+                                                              controller. The exception is deeds. Whoever has the
+   An ability is prefaced by a phrase including Noon,         highest total influence on their dudes at a deed con-
+Shootout, Resolution, or React. These indicate when           trols it. In case of a tie, or if there is zero influence at a
+in the game you can activate the ability. You can use         deed, the owner controls it.
+Noon abilities during High Noon; Shootout abilities
+during a shootout; and Resolution abilities during a             The controller of a deed can use its abilities, and
+Resolution phase. React abilities are a little different:     counts its control points toward their own victory at
+each one will tell you when you can use it.                   Sundown, regardless of who owns it. If you don't con-
+                                                              trol a deed, you can't use its abilities!
+   Each ability on a card can only be used once per
+turn. They'll refresh at the end of the turn, ready to be           UNIQUE & NON-UNIQUE
+used again next turn. However, if an ability includes
+the word "Repeat"after its timing indicator (e.g. Noon           Some cards are unique in Doomtown, meaning
+Repeat), it can be used more than once per turn. You          each player can only have one copy of that card in play,
+can only boot cards to pay an ability cost requiring you      and only if they have no copies of it in their Boot Hill.
+to, or if an effect instructs you to.                         By default, all dudes and deeds are unique. Each other
+                                                              card type can be unique as well, which will be denoted
+          BOOT & UNBOOT                                       by the keyword Unique on the card.
+
+   Boot means to turn a card sideways to use it (you             Since each player can have their own copy, this
+might also know it as tap, exhaust, rotate, etc. from         does mean there can be more than one of the same
+other games). If you can't boot a card for any reason         unique card in play at a time. This just means one must
+(most commonly, because it's already booted), you             be an impostor, forgery, or something more nefarious,
+can't use its boot ability.                                   but no one can tell which it is!
+
+   If an ability doesn't require a card to boot, you can         Similar to how some card types will have the
+use that ability while the card it's on is booted, but you    Unique keyword, some dudes and deeds will instead
+                                                              have the Non-Unique keyword. This means you can
+7
+
+have multiple copies in play, just like you would with a                  HOME
+goods or spell that's non-unique by default.
+                                                             Your home is the place where dudes you recruit
+       PUBLIC VS. PRIVATE                                 come into play, and where members of your gang are
+                                                          (usually) safe from the other players' machinations.
+   All locations are either Public or Private.            Your outfit is used to mark the location of your gang's
+   If your dude gets into a shootout at a Private lo-     home.
+cation that you don't own, they'll gain 1 bounty (be-
+coming wanted if they weren't already). Getting into a       If a card or rule refers to a player's home, it means
+shootout in Public is fine (as long as you win, anyway).  the location, not your outfit card itself. If a card or
+                                                          rule refers to your outfit, it means the card.
+        BOUNTY & WANTED
+                                                                    THE 6 FACTIONS
+   While a dude has bounty, they are wanted. When
+your dude gains bounty, take that much ghost rock            There are six different factions in Doomtown, each
+from the bank and put it on the dude. There's no upper    with its own icon. This icon is used on outfits and
+limit to the amount of bounty a dude may have!            dudes to indicate which faction they belong to, and
+                                                          some cards will have them in their rule text to refer
+   Bounty remains on a dude until they leave play or      to a faction.
+a card effect removes it. If your opponent discards or
+aces your wanted dude, they get to claim that bounty
+and adds it to their stash.
+
+  ATTIRE, HORSES, & WEAPONS
+
+   Some goods have keywords that restrict how many
+of them you can attach to a dude. A dude can only
+have one card with the Attire keyword attached, only
+one Weapon attached, and only one Horse attached.
+
+   These keywords don't prevent a dude from having
+one of each of these keywords. A dude usually wants
+to wear some clothes and carry a gun while they ride
+their horse, after all.
+
+              HEADLINE                                            WHERE CARDS GO
+
+   Some action cards have the Headline keyword, and          When cards aren't in play, they'll be in one of five-
+only one Headline can be played in a given shootout!      different areas: your deck, discard pile, boot hill, play
+If an opponent plays theirs first in a shootout, that     hand, or poker hand.
+means you're out of luck with yours.
+
+   Most Headlines will be found on Shootout actions,
+but they can appear on any type of action that can be
+played in a shootout (such as a React).
+8
+
+                 DECK                                                   BOOT HILL
+
+   Each player has their own face-down deck that              Each player has their own boot hill. Cards in your
+they draw cards from during the game. If something         boot hill won't be shuffled back into your deck.
+in the game tells you to draw one or more cards, take
+that many cards from the top of your deck and add             Usually, boot hill is made up of dudes who have
+them to your play hand.                                    been aced (that is, killed) during a shootout. Other
+                                                           types of cards can also be aced during play, which
+   If something in the game tells you to reveal one        sends them to boot hill as well.
+or more cards from your deck, take the appropriate
+number of cards from the top of your deck and turn            Aced cards always go to their owner's boot hill, but
+them face up, without changing the order.                  you can look through any player's Boot Hill at any
+                                                           time.
+   If you need to draw, look at, or reveal a card and
+your deck is empty, turn your discard pile face-down                    PLAY HAND
+and shuffle it to make a new deck, then draw.
+                                                              Each player has a play hand of cards (usually re-
+   Shuffle your deck before the game begins, and after     ferred to as `your hand') they can use during each turn:
+each time a card searches your deck during play. Offer     a mixture of dudes, deeds, goods, spells, and actions
+the other player a chance to shuffle or cut your deck in   for use throughout.
+these situations, too!
+                                                              If something in the game tells you to discard one
+          DECK BUILDING                                    or more cards, they're discarded from your play hand
+                                                           unless specified otherwise, and they go directly to your
+    A Doomtown deck consists of an outfit card             discard pile.
+(you must include one, and it starts in play), 52 cards
+with a suit and value, and up to two Jokers.                  At the end of each turn you refill your play hand, so
+                                                           don't be shy about playing cards.
+    You cannot have more than four cards that
+share the same combination of suit and value in your                   DRAW HAND
+deck.
+                                                              Throughout a turn, players will sometimes form
+           DISCARD PILE                                    another type of hand of cards: a draw hand, (a hand of
+                                                           cards for poker). When you need to form one, you'll
+   Each player has a face-up discard pile that their       set aside the cards in your play hand, and draw new
+cards discarded from play or their hand go to. Dis-        cards from your deck to form each poker hand.
+carded cards always go to their owner's discard pile!
+                                                              Once players have resolved a hand of poker, those
+   If a card in play is aced or discarded, any cards that  cards are discarded immediately.
+were attached to it go to their owner's discard pile.
+                                                                 THE CARDS RULE ALL
+   You can look through any player's discard pile at
+any time, but you can't rearrange the cards there. It         Whenever a card instructs you to do something
+help you see what your opponent is up to!                  (like move a dude, play another card, or trade goods),
+                                                           this is described as doing something "via card effect."
+9
+
+   When you do something via card effect, you do just    street by your outfit card.
+what the card says. If the card doesn't follow the nor-
+mal rules of the game, that means you disregard the                 TOWN SQUARE
+normal rules and restrictions!
+                                                            The town square is the no-man's-land between ri-
+   Also, any card that says you cannot do something      val gangs, and it's not safe. Nobody can control the
+takes precedence over a card that says you can.          town square and it's always Public, so nobody will
+                                                         gain bounty if they get into a shootout there.
+            THE TOWN
+                                                            The town square is not a deed. It is adjacent to all
+   The town you're fighting over starts small. At the    homes and all deeds that are not Out-of-Town.
+start of each game, you'll place your home (represent-
+ed by your outfit card) in front of you, starting your                   DEEDS
+street: the row of locations you own.
+                                                            Deeds are put into play by the players, building up
+   As you build deeds, you place them at either end of   the town, and are generally safer than the town square.
+your street, growing the town into something worth       Each deed will have a keyword telling you if it is Pri-
+fighting for. Opposite your street will be your op-      vate or Public.
+ponent's. The space between the streets is the town
+square.                                                     The player with the most Influence at a deed con-
+                                                         trols that deed. If there's a tie for the most Influence
+             LOCATIONS                                   at a deed (even a tie of zero influence, with or without
+                                                         dudes there), the owner controls the deed. A deed's
+   Places in Doomtown are called locations:              controller can change any number of times in a turn.
+                                                         Changing control doesn't move the deed, boot it, or
+  · Each player's home is a location.                    otherwise affect it.
+  · Each deed in play is a location.
+  · The area in the middle of the table, the town           You can't leave a gap on your street between deeds,
+                                                         and you can't move or rearrange deeds once built.
+     square, is a location.
+                                                                    YOUR STREET
+   Dudes in play are always at a location, and can nev-
+er be at more than one location at a time.                  When you build a deed, you can put it at either end
+                                                         of your street. As you build deeds, you build up a map
+             YOUR HOME                                   of the town. As dudes are always at a specific location,
+                                                         they have to move to get around this map.
+   Your home is the base for your gang, and it's usu-
+ally safe. You always control your home, and you col-       If a dude gets into a shootout, only the members
+lect its production each turn. When you recruit dudes,   of their gang who are close to them will be able to
+they normally come into play at your home.               join them.
+
+   Your dudes cannot be called out at your home             On the following page, you'll see two examples of
+without a card effect. Your home is Private, so if an-   the streets and town square during a game. One is at
+other player's dudes do manage to get into a shootout    the start of the game, the other a couple turns into it.
+at your home, they'll gain bounty.
+
+   Your home is not a deed, and is represented on your
+                           10
+
+                                                               At the start of the game,
+                                                               the town streets will look
+
+                                                                        like this...
+
+...and after a turn or two,
+the town will look more
+
+          like this!
+11
+
+             ADJACENT                                      end up being settled in shootouts, which also use pok-
+                                                           er hands.
+   When two locations are next to each other, they are
+adjacent. This means that:                                    You'll resolve each of these events by drawing cards
+                                                           from your deck to make a 5-card poker hand, then re-
+  · Any outfit or deed on a street is adjacent to the      vealing and comparing it to your opponent's to figure
+     locations immediately to its left and right (note     out who wins. In these draw hands, the only things
+     that empty lots are not locations).                   that matter are the suits and values of the cards.
+
+  · All locations on a street are adjacent to the town        Just make sure you never mix up your play hand
+     square.                                               with a draw hand!
+
+  · Out of town deeds are not adjacent to anything.                   ACES & FACES
+
+               NEARBY                                              In Doomtown, aces are always low. That
+                                                                is, they count as ones. Jacks, queens, and
+   Some rules and cards will refer to something near-           kings count as eleven, twelve, and thirteen,
+by, which means at this or an adjacent location.                respectively.
+
+   For example, The Cheyenne Club has the ability:                POKER HAND RANKS
+"Controller Noon, Boot: Give a nearby dude +1 to
+each of their skill ratings." This means you could use        If you're not familiar with poker hands (or need
+that ability (if you controlled the Cheyenne Club) on      a refresher), on the following page you'll see a chart
+dudes at the Cheyenne Club, at the town square (since      explaining how to build each of them, and their hand
+it's adjacent to all in-town deeds and outfits), or at an  ranks in Doomtown.
+adjacent deed or outfit.
+                                                              While it can be difficult to make a high hand rank
+           OUT OF TOWN                                     such as four of a kind with a regular 52 card deck, it's
+                                                           generally easier in Doomtown, since you can run up to
+   Some deeds have the keyword "Out of Town."              4 cards of each suit and value combination.
+They're regular deeds in most regards, but they aren't
+placed onto your street. Instead, they are placed off to      If you put four King-value cards from each suit
+one side. They're isolated places, and are not adjacent    into your deck, that's sixteen King-value cards. Add
+to anything (including other Out of Town deeds).           four 8-value cards from each suit, too, and that means
+                                                           32 out of your 52 cards are on just two card values!
+   Dudes can still move to Out of Town deeds and           Getting a Full House or Four of a Kind looks a lot
+take control of them, it's just more awkward than          more likely, doesn't it?
+moving around in town.
+                                                                   TIED HAND RANKS
+              POKER
+                                                              Sometimes, your hand ranks will be tied. Both
+   Before moving on to the finer details of how a turn     players might reveal two pair, for example. When this
+works, you're going to need to learn some things about     happens, the first thing to do is compare the ranking
+poker and poker hands. In Doomtown, you'll have to         cards (continued below the table on the next page).
+play a hand of poker at the start of each turn (during
+the Gamblin' phase). Plus, a lot of issues in the town
+12
+
+   This is why announcing your specific hand (such as            COMPARISON EXAMPLE 1
+"a pair of eights" instead of just "a pair") is preferable.
+This can make it a lot quicker to check tiebreakers!            Player A reveals 666910 for "three of a
+                                                             kind, sixes."
+   On the following page, you'll find a table outlining
+the tiebreakers for each hand rank.                             Player B reveals 66648 for "three of a
+                                                             kind, sixes."
+   Occasionally, draw hands will be identical. If that's
+the case, neither player wins. However, in the Gam-             The ranking cards are the three of a kinds. They're
+blin' phase, you'll discard the tied hands and draw a        tied at six, so A and B compare the next highest cards
+new hand if you reveal identical hands-- that's the          in their hands. Player A's 10 beats Player B's 8, so play-
+only time you do that for a tie, though!                     er A wins.
+13
+
+    COMPARISON EXAMPLE 2                                         COMPARISON EXAMPLE 3
+
+   Player A reveals 77799 for a "full house,                    Player A reveals 24710J for a "flush."
+sevens on nines."                                               Player B reveals 6810JK for a "flush."
+
+   Player B reveals 77788 for a "full house,                    The ranking cards are the highest value cards in
+sevens on eights."                                           each hand. Player A's J is lower than player B's K, so
+                                                             Player B wins.
+   The ranking cards are the three of a kinds. They're
+tied at seven, so players A and B compare their pairs.
+Player A's pair of 9s beats player B's pair of 8s, so Play-
+er A wins.
+14
+
+              CHEATIN'                                                  SKILL TESTS
+
+   Draw hands are considered either legal or illegal.         Some dudes have skills: Mad Scientists, Shamans,
+Illegal hands are known as cheatin' hands in Doom-         Blessed, and Hucksters. The name of the skill will be
+town. If you could make your draw hand with a reg-         followed by a number; this is the dude's skill rating
+ular 52 card deck, it's legal. If you'd need to add cards  (for example, Mad Scientist 2). Mad Scientists invent
+from another deck or two, your hand's cheatin'.            Gadgets (usually a goods, but sometimes other card
+                                                           types). Shamans, Blessed, and Hucksters each cast a
+   For example, 6666Q is a legal Four                      type of spell: Spirits, Miracles, and Hexes, respectively.
+of a Kind (hand rank 8). On the other hand,
+6666Q is a cheatin' Four of a Kind, as it                     Whenever one of your dudes wants to use their
+contains multiple copies of the 6.                         skill, they have to make a skill test. To do this, make a
+                                                           pull and add the dude's skill rating, checking it against
+   CHANGING SUITS & VALUES                                 the difficulty of the spell or Gadget. If you meet or
+                                                           beat the difficulty, you succeed! This is gone over in
+   Sometimes a card effect can change the suit and/or      more detail on page 28.
+value of a card in a draw hand. This can make a hand
+legal (by changing a duplicate suit and value card), in                 JOKERS
+which case it's now a legal hand.
+                                                              You may include up to two jokers in your deck (and
+   Similarly, this can also make a hand illegal by cre-    you probably should!). They don't count against the
+ating a duplicate suit and value of another card in the    deck size limit, so your deck should be made up of 52
+hand, in which case it's now a cheatin' hand.              cards, your outfit card, and up to two jokers.
+
+    MODIFYING HAND RANKS                                      While most decks will include jokers, some may
+                                                           leave them out. While you're learning the game,
+   Sometimes a card effect can modify your hand            though, we generally recommend including them.
+rank, either raising or lowering it.
+                                                              Jokers are only useful for draw hands and pulls, but
+   A modified hand rank is considered to be the worst      they are wild cards that can give you a significant ad-
+hand of that rank, losing to any unmodified hand of        vantage!
+that rank. If both hands have been modified to the
+same hand rank, they tie.                                     If a joker is revealed in your draw hand, you choose
+                                                           both the suit and value for the joker. A joker in your
+              PULLS                                        draw hand won't make it cheatin'; for example, if your
+                                                           draw hand consists of a legal Four-of-a-Kind and a
+   Some cards will ask you to make a pull. You do this     joker, you can use the joker to make it a legal Five-
+by revealing the top card of your deck and checking        of-a-Kind. However, if the Four-of-a-Kind would
+its suit and value (remember: A=1, J=11, Q=12, and         have been cheatin' without the joker, it's still a cheatin'
+K=13). Usually, you compare the pull's suit or value       hand with the joker.
+to a number or suit indicated in the pull instructions.
+                                                              If a joker is revealed from your deck (except as a
+   Once you've resolved the effect of the pull, discard    pull), is discarded from your play hand, or is in your
+the card.                                                  discard pile, it has neither a suit nor a value.
+                  15
+
+SETTING UP THE GAME
+
+   You've learned about cards and poker. Time to          you spend will be taken from your stash. If you can't
+learn how to play!                                        afford the ghost rock cost of a card, you can't play it!
+
+       1. SET OUT TOKENS                                     Your ghost rock stash persists from turn to turn.
+                                                          You can save it up to pay for expensive cards.
+
+   Create a central pool of ghost rock tokens, which        4. CHOOSE STARTING DUDES
+is known as the bank. Then, create a central pool of
+influence and control point tokens.                          Now that outfits have been revealed, each player
+                                                          secretly searches their deck for up to five dudes who
+         2. TOSS A COIN                                   are either members of their faction or drifters.
+
+   Toss a coin (or use some other convenient method)         Grifters: Dudes with the Grifter keyword usu-
+to decide who's the Dealer heading into the first turn    ally have an ability that you can use at the start of
+of the game. Don't worry if you lose the toss, this only  the game. Most of them manipulate your play hand
+matters through the first phase (the Gamblin' Phase)      in some way, to ensure a smoother start to the game.
+of the first turn!                                        You can only include one Grifter when selecting your
+                                                          starting dudes. During the game, Grifters can be re-
+       3. REVEAL OUTFITS                                  cruited like any other dude.
+
+   Starting with the Dealer and proceeding clockwise,        Core Deeds: Some deeds have the Core keyword.
+each player puts their outfit card face up in front of    One core deed can be played (and paid for) alongside
+them, marking their home. Leave a gap in the middle       your starting gang. Some Core deeds can only be cho-
+of the play area, between each player's home, to repre-   sen if your outfit belongs to a specific faction. During
+sent the town square.                                     the game, Core deeds can be built like any other deed.
+
+   Take the amount of starting ghost rock shown              Gadget Dudes: Some dudes have the Gadget key-
+on your outfit from the bank, and put it somewhere        word, and like all Gadgets, need a Mad Scientist to
+close to hand. This is your stash. Ghost rock you gain    invent them. You can only select a Gadget dude for
+throughout the game will add to your stash; ghost rock    your starting gang if that dude explicitly says you can.
+                                                          It will also explain how to invent in such a situation.
+16
+
+   Once everyone has chosen their starting dudes, put       the next player. They now get their chance to make
+them into play simultaneously at home (these dudes          a play.
+are known as your starting gang). Pay their costs from
+your stash when you do this. Some dudes have an ef-            These opportunities to make plays continue until
+fect when they enter play, but you ignore those abili-      all players sequentially choose to pass. You can choose
+ties when they're part of your starting gang.               to pass and wait and see what your opponent is up to
+                                                            before you act, but they might not have any secrets
+     5. DRAW PLAY HANDS                                     and also immediately pass, robbing you of any subse-
+                                                            quent opportunities!
+
+   Shuffle and cut your deck (offer your opponent a                 STARTING DECKS
+chance to shuffle and cut it, too!) and then draw a five
+card play hand. If you chose to hire a Grifter as one          If your this is your first time playing the game, we
+of your starting dudes, you can use their React abili-      recommend first playing with the starting decks avail-
+ty now. If there is more than one Grifter in play, the      able at the webpage for Weird West Edition resources
+Dealer gets to use their Grifter's ability first, proceed-  (see page 47 for the URL). There's one for each fac-
+ing clockwise to let each other player use theirs.          tion, and they can be built using just the cards in this
+                                                            box!
+     "I GO, THEN YOU GO..."
+
+   Before we get into the breakdown of how each turn           Now that you've learned the basic concepts of the
+of Doomtown plays out, we should explain one last           game and your play area is set up, it's time to walk
+core concept now that your game is all set up: at every     through the phases of a turn!
+step in a game of Doomtown, players alternate mak-
+ing plays.
+
+   Exactly which plays you can take will depend on
+what's happening in the game, but what always mat-
+ters is that the Dealer has the first opportunity to
+make a play at every opportunity for the entire turn.
+
+   For example, the Dealer has the first opportunity to:
+
+  · play a Cheatin' Resolution during the Gamblin'
+     Phase.
+
+  · produce ghost rock during the Production Phase.
+  · to pay upkeep during the Upkeep Phase.
+  · make a play during High Noon.
+  · make a play during Shootouts.
+  · play a Resolution during a Shootout.
+  · apply the effects of their traits.
+   After a player makes a play, proceed clockwise to
+             17
+
+    THE TURN
+
+A DAY IN DOOMTOWN
+
+   Each turn represents a day in the town, and com-         5. Sundown
+prises six phases:
+                                                            Victory is checked: does anyone control enough of
+   1. Gamblin'                                           the town to win the game? You need more control
+                                                         points than anyone else has total influence to win!
+   All players ante up 1 ghost rock, and play a hand of
+lowball poker that determines the Dealer: the player        6. Nightfall
+who gets the first opportunity to act at each step for
+the whole day.                                              The end of turn clean up: players refill their hands,
+                                                         cards unboot, Noon effects end, and abilities refresh.
+   2. Production                                         After that, go back to the Gamblin' phase and start a
+                                                         new day!
+   Outfits, deeds, and any other cards with a produc-
+tion value add ghost rock to your stash.                        1. GAMBLIN' PHASE
+
+   3. Upkeep                                                The Gamblin' phase determines the player who is
+                                                         the Dealer for the turn-- and it can make you some
+   Pay the upkeep on your cards in play (usually         ghost rock, too!
+dudes) or, if you can't or won't pay, discard them.
+                                                            First, each player antes up by taking 1 ghost rock
+   4. High Noon                                          and putting into the town square. This is the pot the
+                                                         players are competing for during the Gamblin' phase.
+   This is where the meat of the game takes place.       If you can't afford to ante, borrow it from the bank;
+You'll play cards from your hand to hire dudes,          you'll need to pay it back in the Upkeep phase, though!
+build deeds, shop for goods or spells, and play action
+cards. You can move your dudes around town, start           Each player then puts their play hand aside and
+shootouts, and use the Noon abilities on your cards      draws a five card hand from their deck (a draw hand).
+in play.
+                                                            Reveal your draw hands and compare hand ranks.
+   Players alternate making plays (or passing) until     Whoever has the lowest hand rank collects all the
+all players pass sequentially. This means that you can   ghost rock in the pot and becomes the Dealer for the
+choose to pass while your opponent keeps playing out     turn.
+their strategy, but then make a play once your oppo-
+nent has committed to their decisions! Passing can be
+a powerful strategic tool.
+18
+
+   Wait, aren't high hand ranks good?                       you can't use a Cheatin' Resolution during the Gam-
+                                                            blin' phase that requires you to be in a shootout).
+   Yes, they are, most of the time. Just not during the
+Gamblin' phase.                                                  2. PRODUCTION PHASE
+
+   The Gamblin' phase uses lowball poker as some-              Starting with the Dealer and proceeding clock-
+thing of a balancing mechanic. Your heavily stacked,        wise, each player totals their production and adds that
+high hand rank deck will be great in shootouts, but         much ghost rock from the bank to their stash.
+you'll have to give up the initiative (and a little bit of
+ghost rock) for that effectiveness. A weaker shootout          You get production from your outfit; deeds that
+structure will do the opposite during lowball!              you own and control; and any other cards that have
+                                                            production indicated (normally in the lower-right
+    CHEATIN' WHILE GAMBLIN'                                 corner.)
+
+   If a player reveals a cheatin' hand in the Gamblin'              3. UPKEEP PHASE
+phase (that is, a hand you couldn't make with a regular
+deck of cards including jokers), other players get an          Now that you've made your ghost rock, it's time to
+opportunity to punish them.                                 pay your gang.
+
+   First, players check the traits of their cards in play.     Starting with the Dealer and proceeding clockwise,
+Do any of them mention players revealing a cheatin'         each player pays their upkeep. First, pay back the bank
+hand? If they do, the trait will activate as long as the    if you borrowed in the Gamblin' phase. Then, pay the
+trait doesn't require you to be in a shootout (if it says   upkeep on any cards you control and wish to keep in
+"during a shootout", "in a posse", or to target "a shoot-   play (usually dudes). Finally, discard any cards with
+er," for example). Some traits will give you the option     upkeep that you did not pay.
+of resolving their effects. If a trait doesn't give the
+player an option, they are required to resolve it.             Debt: If you somehow find yourself in a situation
+                                                            where you can't repay the bank in the Upkeep phase
+   If more than one player has traits that activate,        after borrowing ghost rock during the Gamblin' phase,
+start with the previous turn's Dealer and work your         the debt persists into subsequent turns. You'll have
+way around clockwise. If it's the first turn, start with    to pay the bank back before you can pay any other
+whoever wins the coin flip and work your way around         upkeep!
+clockwise. Each player resolves all their traits before
+moving to the next player in this manner.                      Cards with Zero Upkeep: If you don't pay up-
+                                                            keep on a card, you have to discard it, but you can't
+   Once any traits have been used, you have the             discard cards with zero upkeep in this way.
+chance to use Cheatin' Resolution abilities, but only
+one Cheatin' Resolution can be used against a play-            Dudes from Other Factions: When paying a
+er during a given hand (also, you can't use a Cheatin'      dude's upkeep, remember that if they have a faction
+Resolution against yourself ). As with traits, start with   symbol which is different to your outfit card's faction
+the Dealer and work your way around clockwise. Each         symbol, you increase their upkeep by their influence!
+player can either play a Cheatin' Resolution or pass.
+
+    You can use a Cheatin' Resolution on a card you
+control in play, or on an action card in your hand (but
+19
+
+      4. HIGH NOON PHASE                                       If you attach an Attire, Horse, or Weapon to a dude
+                                                            who already has one of that type, first resolve all rele-
+   This is it, the biggest part of the game! Starting       vant abilities around attaching that goods, then decide
+with the Dealer, players take turns performing Noon         which of Attire, Horse, or Weapon the dude keeps,
+plays until everyone passes sequentially. There are         and discard the other.
+several possible Noon plays, five of which are playing
+the card types you just learned about: dudes, deeds,                 4.3 TRADE GOODS
+goods, spells, and actions. The other Noon plays cover
+moving your dudes around town and interacting with             As a Noon play you can move goods between two
+other dudes (usually by trying to shoot them). All of       or more of your dudes in the same location that you
+them are described below.                                   control. As long as the dudes are all at the same lo-
+                                                            cation, you can move any number of attached goods
+       4.1 RECRUIT A DUDE                                   between any number of your dudes.
+
+   As a Noon play you can recruit a dude from your             Trading goods has the same restrictions as buying
+play hand, putting them into play at your home. Use         goods, specifically that only unbooted dudes can at-
+ghost rock from your stash to pay the dude's cost, and      tach goods, and only at locations you control. Note
+put them into play at your home, unbooted. The dude's       that booted dudes can give goods away (but can't be
+abilities and traits (if they have any) are available for   given goods), and booted goods can be given away.
+use this turn, but you'll need to wait till after your op-  There is one additional restriction when you trade
+ponent makes their next Noon play (or passes) before        goods between dudes: a goods can't be moved between
+using a Noon ability on any of your dudes, of course.       dudes by this Noon play more than once in a turn.
+
+         4.2 BUY A GOODS                                            4.4 LEARN A SPELL
+
+   As a Noon play you can buy a goods in your play             As a Noon play you can have your dude learn a spell
+hand, attaching it to your dude. Use ghost rock from        in your play hand, attaching it to your dude who is the
+your stash to pay the goods' cost, and attach the goods     appropriate type of spellcaster. Remember: Blessed
+to a dude, unbooted. Just like dudes, the goods' abili-     can attach Miracles, Hucksters can attach Hexes, and
+ties and traits are available for use this turn, once you   Shamans can attach Spirits. Use ghost rock from your
+have a chance to use that kind of play.                     stash to pay the spell's cost, and attach the goods to an
+                                                            appropriate unbooted dude. Just like with goods, the
+   There are two restrictions on attaching goods.           spell's abilities and traits are available for use this turn.
+Firstly, only unbooted dudes can attach goods. If your
+dude is booted, you can't buy them goods. Secondly,            There are two additional restrictions on attaching
+your dude must be at a location you control to attach       spells. Just like with goods, the dude must be unboot-
+goods. If your dude is at a location you don't control,     ed, and it must be at a location you control. Unlike
+you can't buy them any goods. As you always control         goods, spells cannot be traded once they're attached.
+your home, you can always buy goods for your un-
+booted dudes at home. You can't buy goods for your                  4.5 BUILD A DEED
+dudes in town square or at your opponent's home,
+though; you can never control those locations!                 As a Noon play you can build a deed in your play
+                                                            hand, adding it to your street. Use ghost rock from
+                                                            your stash to pay the deed's cost, and put the deed
+20
+
+into play unbooted. Place the deed at one end of your      to move without booting, they do not allow a dude
+street (you're free to choose which end). If it's an Out-  who is already booted to move. Note that you can-
+of-Town deed, place it off to one side of the play area,   not choose to boot your dudes when they make these
+as a reminder that it is not adjacent to anything.         moves, they will move without booting. After dudes
+                                                           move to or from deeds, remember to check for chang-
+   Just like dudes, goods, and spells, the deed's abili-   es in control!
+ties and traits are available for use this turn, although
+you'll still need to control the deed when the oppor-          4.7 USE A NOON ABILITY
+tunity arises!
+                                                                  ON A CARD IN PLAY
+      4.6 MOVE YOUR DUDE
+                                                              Dudes, deeds, goods, and spells can all have Noon
+   As a Noon play you can move one of your un-             abilities. To use a Noon ability on a card in play, an-
+booted dudes to any other location in play (a deed,        nounce which ability you want to use, and then resolve
+a home, or the town square). By default, moving as a       it (see Resolving Abilities on page 22). All Noon abil-
+Noon play boots that dude (there are two exceptions        ities stay in effect until the end of the day.
+detailed below).
+                                                               4.8 USE A NOON ABILITY
+   Booting your dude is considered a cost of moving,
+which means your dude boots, and then moves to the            ON A CARD IN YOUR HAND
+new location while booted. Your dudes can move from
+any location to any location, adjacency doesn't matter        Many action cards have Noon abilities. They work
+here (though isolated dudes may be vulnerable to be-       just like abilities on cards in play, but your opponent
+ing called out!).                                          won't see them coming! To use an ability on an ac-
+                                                           tion card, announce which ability you want to use, and
+   Two locations offer special benefits when it comes      then resolve it (see Resolving Abilities on page 22).
+to moving your dudes: your home and the town square
+Firstly, your dude can move from their home to an ad-         Using action cards is almost identical to using an
+jacent location without booting. This means that your      ability on a card in play. The only difference is that you
+dudes can move from your home to the town square           play the card from your hand when you announce it,
+without booting, or from your home to the deeds on         and then discard the card once it's resolved.
+either side of it without booting.
+                                                                    VIA CARD EFFECT
+   Secondly, a dude can move from the town square
+to an adjacent location without booting, unless they              Some cards have a Noon ability (or anoth-
+are moving to their home. This means that dudes can           er ability timing, such as Shootout) that allows
+move from the town square to any deed on any play-            you to do something like move a dude, trade
+er's street without booting, and from the town square         goods, or play a card from your hand.
+to your opponent's home without booting.
+                                                                  When you use one of these abilities, we say
+   As noted above, there is one special case when             you're doing something "via card effect." When
+moving from the town square: a dude who moves from            you do something via card effect, you do what
+the town square to their own home boots normally.             the card says, so disregard the normal rules and
+                                                              restrictions! (cont'd on next page)
+   Although these two special locations allow dudes
+21
+
+      Example 1: A deed has the ability "Noon,                   5. SUNDOWN PHASE
+   Boot: Move your dude." This means you can
+   choose to move your dude even if they're boot-            Sundown is when victory is checked each turn.
+   ed, and, if the dude was unbooted, they do not         Starting with the Dealer, any traits that are active
+   boot when moving.                                      "during sundown" are triggered.
+
+      Example 2: A deed has the ability "Noon,               Now check for victory and see if a player has won
+   Boot: Attach a goods to your dude."This means          the game. If you have more control points than your
+   you can attach the goods to your dude even if          opponent has total influence, you control the town
+   they're booted, and even if they are at a location     and win!
+   you do not control.
+                                                             Sundown then comes to an end. Any traits that are
+      4.9 CALL OUT A DUDE                                 triggered "during sundown" end, and then any traits or
+                                                          abilities that are triggered "after sundown" do so.
+   We've mentioned dudes fighting-- well, this is how
+you start a fight! If you want another player's dude out          TIES AND VICTORY
+of the way (there are any number of reasons for this:
+an annoying ability or trait, influence preventing you       If both players have more control points than their
+from winning, you just don't like the way they look,      opponent has total influence, the player with the most
+etc.) you can challenge them with a callout.              control points wins.
+
+   To issue a callout, you need an unbooted dude in          If both players have more control points than their
+the same location as the mark (that's the term we use     opponent has total influence, and both players have
+for the dude you're calling out). However, you can't      the same number of control points, nobody wins and
+call out a dude at their own home, and you can't call     the game continues into another day.
+out your own dudes!
+                                                                6. NIGHTFALL PHASE
+   The mark must either accept or refuse the callout.
+If they're booted, they can't refuse the callout. If the     As nobody controls the town, the gangs rest up and
+callout is accepted, you'll get into a shootout. If the   get ready for a new day! Starting with the Dealer, each
+callout is refused, the mark has to boot and run home.    player does the following in the order below:
+
+   To reiterate, a booted dude cannot issue a callout,     · may discard one card from their play hand.
+and a booted dude cannot refuse a callout. A dude can      · draws (or discards, if necessary) until they are at
+issue as many callouts as they like during a turn (as
+long as they stay unbooted).                                   their maximum hand size (usually this is 5 cards).
+                                                           · unboots all of their cards in play.
+      Callouts & Card Effects: If a callout is             · ends the effects of any ability or trait that lasts un-
+   issued via card effect, then you can ignore rules
+   restrictions. A card effect can let your booted             til the end of the turn (including Noon abilities).
+   dude call out a dude, even at the mark's home!          · refreshes the abilities on their cards in play, allow-
+
+       A callout via card effect can still be refused,         ing them to be used again.
+   provided the mark is unbooted. If a dude in
+   their home is called out via card effect, they can        Finally, the day ends, and a new turn begins!
+   still refuse the callout by booting!
+                   22
+
+THE REST O' THE RULES
+
+      RESOLVING ABILITIES                                 you cannot skip the following parts unless they are de-
+                                                          scribed as optional (if these effects can't be performed,
+   You can find abilities on every card type except jok-  you can't use that ability):
+ers. Each ability will begin its first paragraph with a
+bolded text ending in a colon. This text describes the    1. Choosing, moving, booting, discarding, or acing
+timing of when the ability can be used, and will be            your cards
+Noon, Shootout, Resolution, Cheatin' Resolution or
+React. Abilities on cards in play might also include      2. Paying ghost rock
+any or all of the following in their bolded text:         3. Adding or removing bounty
+                                                          4. Having your dudes perform call-outs, leave or
+1. Boot (requires you to boot the card it is printed
+     on)                                                       join posses, or get sent home
+
+2. A ghost rock cost to be paid                              Also, if an effect is written as "do A to do B," you
+3. A spell type and target number (see Skills, Gad-       must be able to do both A and B to perform that part
+                                                          of the effect.If no part of an ability changes the game
+     gets, & Spells)                                      state, the ability cannot be used. For spells and other
+4. Pull (meaning you need to make a pull to deter-        abilities requiring pulls, they must be able to affect the
+                                                          game state if successful, or for some results of the pull,
+     mine how the effect works)                           if there is no success or failure involved. If you find out
+5. Repeat (meaning the ability can be used more           that you can't resolve an ability that you've announced
+                                                          for some reason, reset the game to the point where
+     than once in a turn)                                 you announced the ability and make another play (or
+                                                          try and use the same ability again, with legal targets).
+   The text after the bolded text is the effect of the
+ability. This will most likely tell you to choose one or             SHOOTOUTS
+more cards or players. Be aware of any restrictions that
+might apply when making this choice.                         So, you've called out a dude, and they've accepted
+                                                          (either voluntarily, or by being caught booted and un-
+   When resolving an ability, first choose any targets    able to flee). Now a shootout begins!
+mentioned in the effect, then fulfill the bolded text.
+After that, perform the effect sentence by sentence.         High Noon is paused until the shootout ends (but
+You must do as much as you can, though any part of        it's still considered High Noon). Once the shootout
+the effect that cannot be applied is skipped. However,
+23
+
+is over, High Noon plays resume where they left off.       shootout are too far away to help!
+
+   First of all, some terminology: the dude who issued        After the leader has finished, the mark forms their
+the call out is the leader, and the dude who was the       posse. Just like the leader, the mark automatically joins
+target of the call out is the mark. These terms also       the posse (they are the one who was called out, so they
+refer to the player controlling each respective dude.      have to fight!). One at a time, the mark's other dudes
+                                                           can then join the posse as long as they are nearby.
+   The shootout takes place at the mark's location. The
+location matters because the leader and the mark don't        Dudes at the location of the shootout can join the
+have to fight alone; they can each form a posse.           posse without booting, and can join the posse while
+                                                           booted. They're right there, after all! Dudes adjacent
+   Once dudes have joined the posses, players take         to the location of the shootout can join the posse, but
+turns performing Shootout actions or passing, until        they have to boot to do so. Booted dudes cannot join
+everyone passes sequentially, just like they did during    the posse if they are adjacent to the location of the
+High Noon!                                                 shootout!
+
+   With Shootout actions finished, each side chooses          Remember, if your dude joins a posse in a Private
+who will be their shooter, and then draws cards from       location that you do not own, they gain 1 bounty.
+their deck, which they use to each form a draw hand.       Crashing into someone's office and starting a shootout
+The draw hands are then compared, and the loser (the       is generally frowned upon.
+player with the worst hand) takes casualties.
+                                                              Once both posses are assembled, move on to the
+   After suffering casualties, the loser chooses wheth-    next step: making Shootout plays!
+er to flee or to stand and fight. Once the loser has de-
+cided, the winner makes the same decision (to flee or             2. SHOOTOUT PLAYS
+to keep fighting). If both sides stay, they'll go back to
+the beginning of a new shootout round. Keep playing           Starting with the Dealer, players alternate making
+rounds until only one side is left (the winning side), or  Shootout plays until everyone passes sequentially (just
+no sides are left.                                         like High Noon). Unlike High Noon, there aren't any
+                                                           Shootout abilities provided by the rules you can use
+   The section below will break down the sequence of       by default. Instead, you have to use Shootout abilities
+a shootout step by step.                                   on your outfit, dudes, deeds, goods, and action cards.
+                                                           Like all abilities, Shootout abilities on cards in play
+       SHOOTOUT SEQUENCE                                   can only be used once per turn.
+
+          1. FORM POSSES                                      While Noon abilities last until the end of the
+                                                           turn, Shootout abilities only last until the end of the
+   When somebody starts a shootout, other dudes            shootout. The bad news is that a Shootout ability
+nearby can help out.                                       helping your dudes is only temporary. The good news
+                                                           is that an opponent's Shootout ability that sabotages
+   The leader forms their posse first, and they au-        your dudes is only temporary, too!
+tomatically join their own posse (they started the
+shootout, after all). One at a time, the leader's other       There are a couple of restrictions on which
+dudes can join the posse, as long as they are nearby.      Shootout abilities you can use. A dude, goods, or spell
+Dudes who aren't at or adjacent to the location of the     must be present in the shootout to use its Shootout
+24
+
+ability. In addition, a dude or goods must be present        that matters for them is their bullet type.
+in the shootout to be targeted by a Shootout ability.
+                                                                Neither the leader nor the mark has to be chosen
+   There are two important exceptions to the presence        as a shooter in their posse. It can be prudent to hide
+requirements for dude, goods, and spell abilities and        behind your scarier friends when hot lead is flying!
+targets in a shootout. First, a dude, goods, or spell abil-
+ity not present in the shootout can be used if it would         Read on to the next step of a shootout (4. Draw!)
+move a dude into the shootout.                               to see what all being the shooter entails.
+
+   Secondly, a dude, goods, or spell outside the                           4. DRAW!
+shootout can be the target of a Shootout ability if
+it brings the dude into the shootout, or attaches the           You're now going to set your play hands aside and
+goods or spell to a dude in the shootout. If an ability      draw cards from your decks to make poker hands. The
+or trait moves a dude into the shootout, the dude will       highest hand rank wins in a shootout round.
+join the posse, and will gain bounty as normal if the
+shootout is at a deed owned by another player.                  First, you calculate your stud and draw bonuses.
+                                                             Your stud bonus is equal to the bullet rating of your
+   Deeds and outfits can use their Shootout abilities        shooter if they are a stud, plus the number of backup
+regardless of where the shootout is taking place, un-        studs in your posse. Your draw bonus is equal to the
+less that card restricts it otherwise (a deed might only     bullet rating of your shooter if they are a draw, plus the
+allow use of its Shootout ability if the shootout is at      number of backup draws in your posse.
+that deed, for example).
+                                                                Put another way, your shooter adds their full bullet
+   Some abilities will remove dudes from a shootout.         value to your draw or stud bonus, depending on which
+If an ability or trait moves a dude in a posse from the      they are. This does mean that if you choose a dude
+location of a shootout, that dude will leave the posse.      with zero bullets as your shooter, you get no bonus
+                                                             from them.
+   Some abilities or traits will specifically `send a dude
+home' or `send a dude home booted.' If a dude is sent           Then, every backup dude contributes a single bul-
+home, they're also removed from their posse. Thus,           let when calculating your stud and draw bonuses.
+you can send a dude home who is already at home,             Whether they're 4-stud or 0-stud, if they're not your
+and they're still removed from their posse (but don't        shooter only their bullet type matters, and they always
+move otherwise). Likewise, you can send a booted             add one!
+dude home booted.
+                                                                   Example 1: You have the following dudes
+   3. CHOOSE YOUR SHOOTERS                                      in your posse: Baker Andrews (2 stud), Allie
+                                                                Hensman (2 draw), and Ike Clanton (0 draw).
+   Once every player has passed in a row on using               You choose Baker as your shooter, leaving Allie
+Shootout abilities, it's time for the leader and mark to        and Ike as backup.
+choose shooters for their posse. Naturally, the Dealer
+chooses first.                                                     Your stud bonus will be 2 (Baker's stud bul-
+                                                                let rating of 2 + 0 backup studs). Your draw
+   The shooter is the dude in your posse who contrib-           bonus will be 2 (Allie's backup draw + Ike's
+utes their full bullet rating and bullet type. Every oth-       backup draw).
+er dude in your posse is a backup, and the only thing
+25
+
+      Example 2: You have Miranda Clarke (0                   Next, some React abilities might be able to trigger
+   stud), Andreas Andregg (0 stud), and Allie              on revealing draw hands. Again, start with the Deal-
+   Hensman (2 draw) in your posse.                         er and proceed clockwise, just like with Noon and
+                                                           Shootout abilities, until everyone passes. Reacts are
+       If Miranda or Andreas is your shooter, you          something of a special case: they can be played from
+   will have 1 stud bonus (Miranda or Andreas's            any card you control in play, they don't require being
+   0 stud + 1 backup stud) and 1 draw bonus (1             in the shootout or bringing someone into it!
+   backup draw from Allie).
+                                                                      6. RESOLUTION
+       On the other hand, if Allie is your shooter,
+   you will have 2 stud bonus (2 backup studs) and            Starting with the Dealer and proceeding clockwise,
+   2 draw (from Allie's 2 draw as shooter).                players have a chance to use Resolution abilities until
+                                                           everyone passes sequentially. Just like Shootout abili-
+   Next, set your play hand aside. Don't get your play     ties, Resolutions can only effect dudes in the shootout
+hand confused with your draw hand! Each player             unless bringing a dude into your posse.
+draws 5 cards, plus their stud bonus. You always get
+at least 5 cards!                                             One of the most important things that can happen
+                                                           when using Resolution abilities is a Cheatin' Resolu-
+   After looking at their cards, each player has the       tion. They're a special type of Resolution ability that
+chance to use their draw bonus. You can discard a          you can only use if your opponent currently has a
+number of cards from your draw hand up to your draw        cheatin' hand. Usually, a Cheatin' Resolution will deal
+bonus, and then draw that many cards from your deck.       out some harsh punishment.
+You only get one opportunity to use your draw bonus.
+You can't discard and draw multiple times!                    A couple of things about Cheatin' Resolutions.
+                                                           Firstly, only one can be used against a player who has a
+   Lastly, use the cards you have to form a five card      cheatin' hand in a given round. It doesn't matter if they
+poker hand, and discard the rest. Remember, higher is      have to discard their cheatin' hand and draw a new
+better in a shootout! But if you cheat, your opponent      one (yes, that can happen when you cheat), and their
+could punish you once hands are revealed.                  new hand is also cheatin'. They've had one Cheatin'
+                                                           Resolution used against them this hand, so you can't
+     5. REVEAL DRAW HANDS                                  use another one.
+
+   Reveal your final draw hands and announce them.            Secondly, you can't use a Cheatin' Resolution on
+Make sure to mention if you're cheatin', too! If your      yourself. When you cheat, you can't just use a `gentle'
+draw hand contains one or more Jokers, announce            Cheatin' Resolution on yourself to avoid more severe
+what suit and value you'll be treating them as in your     repercussions!
+draw hand.
+                                                               7. COMPARE HAND RANKS
+   Some cards might have traits that are triggered
+when draw hands are revealed (especially if cheatin'          At this point, your draw hand is finalized, so check
+hands are revealed!). These happen before anything         what hand rank you've ended up with, and announce
+else after the reveal, starting with the Dealer's traits.  it. If you are tied with your opponent's hand rank,
+Once the Dealer has resolved all of their traits, pro-     check the relevant tiebreakers (on page 13). Whoev-
+ceed clockwise.
+26
+
+er has the highest hand rank wins this round of the       which in this case means acing both dudes (to cover
+shootout, and the other loses the round.                  4 casualties).
+
+   If you have identical draw hands, there is a tie and      If you manage to discard or ace an opposing want-
+neither player wins this round of the shootout.           ed dude with a card ability, or if that dude is taken as
+                                                          a casualty in a shootout, you gain that dude's bounty.
+   8. DETERMINE CASUALTIES
+                                                                 10. FLIGHT OR FIGHT
+   Time to find out how badly it hurts. If both players
+have the same hand rank (even when one of you was            After the bodies hit the floor, there's a chance for
+still determined to be the winner), each player suffers   both sides to run home. Starting with the loser of the
+1 casualty.                                               round, players decide whether they've had enough and
+                                                          want to flee, or to continue and fight another round.
+   If you have different hand ranks, the loser suffers 1
+casualty for each rank they lost by. The more you lose       If you decide to flee, choose any number of dudes
+by, the more it hurts.                                    in your posse and send them home booted. They can
+                                                          flee even if they're already booted, already at home, or
+       9. TAKE YOUR LUMPS                                 both! Not all of your dudes need to flee! You can send
+                                                          weaker dudes home to safety, and leave your tough-
+   Now that you know how badly it hurts, it's time        er dudes to slug it out. Once the loser of the round
+to deal with the pain. Starting with the loser of the     has decided, the winner of the round makes the same
+round (or the leader if there is no loser), players must  choice: flee or fight on. Just like the loser, the winner
+discard or ace dudes and/or Sidekicks in their posse to   can flee with all, some, or none of their dudes.
+satisfy their casualties. On the rare chance the round
+was an absolute tie with identical draw hands, apply       11. CHAMBER ANOTHER ROUND
+casualties simultaneously.
+                                                             If there are still dudes in both posses, the shootout
+   Choose and apply your casualties one at a time.        continues (otherwise, it ends, as explained below). Go
+Remember that cards attached to an aced or discarded      back to step 2, where you get another opportunity to
+dude are sent to their owner's discard pile. Discarding   make Shootout plays, and proceed through the rest of
+a dude in your posse covers 1 casualty, while acing a     the shootout round. Note you can choose a different
+dude in your posse covers 2. Discarding a card in your    shooter each round (and you might have to...)!
+posse with the Sidekick keyword covers 1 casualty.
+                                                                 ENDING A SHOOTOUT
+   Harrowed dudes have slightly different rules for
+casualties. Sending a Harrowed dude in your posse            There's only one way to end a shootout: empty at
+home booted covers 1 casualty, discarding them covers     least one of the posses! This can happen through suf-
+2 casualties, and acing them covers 3 casualties.         fering casualties, by sending dudes home using abili-
+                                                          ties, or by choosing to flee. But as soon as at least one
+   You are required to do all that you can to suffer      posse is empty, the shootout ends. The surviving posse
+all of your casualties, and you cannot choose to suffer   wins the shootout.
+excess casualties! If you suffer 4 casualties and have 2
+dudes in your posse, you can't discard them (to cover        You can't use abilities to move dudes into the
+2 casualties) and then stop suffering casualties. You     shootout and try to continue it- once a posse is empty,
+must do all that you can to suffer your 4 casualties,
+27
+
+it's over. If a shootout ends because a posse is emp-       attached to a dude, that dude must be the leader. If the
+tied through casualties, the surviving posse still gets     job ability is on a deed, outfit, or action card, any of
+the opportunity to flee (send any of their dudes in the     your dudes can be the leader. No matter what, though,
+posse home booted). But if a shootout ends because          the leader must be unbooted to start a job!
+a posse is emptied through any other means, such as
+Shootout or Resolution abilities, the surviving posse          Jobs also have a mark: a person, place, or thing that
+does not have that opportunity!                             they target. The first sentence of a job tells you what
+                                                            it marks, and the leader doesn't have to be anywhere
+   When a shootout ends, any remaining posses dis-          near the mark!
+solve (with dudes who didn't flee staying in that loca-
+tion) and the effects of any Shootout abilities come           2. CHECK COSTS & TARGETS
+to an end (those are momentary advantages, and the
+moment has passed!).                                           Make sure that you can pay any costs to start the
+                                                            job. For example, can you pay the ghost rock for the
+                 JOBS                                       action card? Some Jobs have additional costs in the
+                                                            form of posse requirements. Make sure you also satisfy
+   Some cards will let your dudes attempt to carry out      those!
+a job. Think of a callout as an opportunistic encounter,
+and a job as something your gang planned in advance.           If a job requires booting as a part of the cost (e.g.
+You form a posse to try and achieve a specific goal,        the card says, "Noon Job, Boot:"), the leader is the
+rather than just starting up a brawl.                       dude who boots to pay that cost. This is regardless of
+                                                            what card the ability was on. If a goods, outfit, spell, or
+   Most jobs come from action cards, although any           any other card type requires booting for the job, it is
+card type can have job abilities.                           the dude leading the job who boots to pay that.
+
+           JOB SEQUENCE                                        Finally, double-check that the mark is a valid target
+                                                            for the job, and no one has any effects preventing it.
+   Jobs are Noon abilities, and mostly follow the usual
+sequence outlined below, although each job offers a            If you pay all necessary costs and the mark is valid,
+different benefit, explained after the clause "If this job  pay the ghost rock cost for the job (if any). Otherwise,
+is successful."                                             you cannot start the job as your current Noon play.
+
+   The catch is that other players can interfere with        3. FORM THE LEADER'S POSSE
+your carefully laid plans! Here's how to perform a job.
+                                                               Now the player running the job forms their pos-
+      1. ANNOUNCE THE JOB                                   se, meeting any requirements imposed by it. First,
+                                                            the leader joins their posse (this is not optional). If
+   Announce the job ability you want to use. This can       the leader did not boot to start the job, they remain
+be from an action card in your hand, or from a card         unbooted while joining the posse, regardless of the
+in play.                                                    mark's location.
+
+   Each job requires a leader, the dude you're trusting        The leader's other dudes have the chance to join
+to carry it out. If the job ability is on a dude, that      the posse, but unlike forming a posse for a shootout,
+dude must be the leader. If the job ability is on a card    jobs have a fixed sequence for this.
+
+                                                               First, dudes at the leader's location may boot to
+28
+
+join the posse. Second, dudes adjacent to the leader's         5. CHECK FOR OPPOSITION
+location may boot to join the posse. Each member of
+the posse is then moved to the location of the mark            If a posse was not formed to oppose the job, it is
+(unless they are already at the mark's location), one       automatically successful (skip ahead to "Resolve the
+dude at a time.                                             Job"). If both the leader and the mark have a posse, a
+                                                            shootout begins.
+   Once the current posse is at the location of the
+mark, the leader has the opportunity to add more                 6. A SHOOTOUT BEGINS
+dudes to their posse! First, dudes adjacent to the
+mark's location may boot to join the posse, and move           If the posses are at a Private location, give every
+to the mark's location. Then, dudes at the mark's loca-     dude not controlled by the location's owner 1 bounty,
+tion may join the posse (without booting, and even if       as normal. Then move directly to the Shootout Plays
+booted).                                                    step (page 23), since posses have already been formed!
+
+   Note that if the leader and mark are at the same lo-        If the leader wins the shootout, the job is success-
+cation when you begin forming the leader's posse, this      ful; move on to "Resolve the Job." If the mark wins the
+means all your dudes at that location should join in        shootout, the job fails and the ability ends (move onto
+the final and fourth step, since they won't boot when       the next player's opportunity to make a High Noon
+joining at the mark's location!                             play).
+
+   Also, if a movement restriction would prevent a                 7. RESOLVE THE JOB
+dude from moving to the location of the mark, they
+cannot join the posse.                                         If the mark, or any other player, didn't oppose the
+                                                            job, couldn't oppose it, or tried and failed to oppose it,
+   The leader's posse is now fully assembled!               the job is considered successful. Send all dudes in the
+                                                            leader's posse home booted (this isn't optional).
+   4. FORM THE MARK'S POSSE
+                                                               Now resolve the "If this job is successful..." part of
+   The mark's controller may now assemble a posse to        the job ability. Depending on the job, this might do
+oppose the job (but is not required to). If no one con-     something to the mark (if still in play), or do some-
+trols the mark, or the mark doesn't oppose it, a player     thing for your leader (or the card with the job ability,
+may still opt to try and prevent the job (proceeding        to a card in your discard pile, etc.). A job's resolution is
+clockwise from the leader's controller).                    a card effect, so simply do as it says.
+
+   The mark's controller is more restricted as to who          Once you've resolved your job's effect, your posse
+can join their posse. In fact, it's identical to forming a  dissolves (all of the dudes leave your posse).
+posse for a shootout, except for one key difference: the
+mark does not have to join the posse (but it's often a         SKILLS, GADGETS, & SPELLS
+good idea).
+                                                               Some dudes put the `weird' in `weird west'. Huck-
+   Dudes at the location of the mark can join the           sters gamble with evil spirits. Blessed call forth divine
+posse without booting, and can join the posse while         interventions. Shamans call on the spirits of the land.
+booted. They're right there, after all! Dudes adjacent      Mad Scientists are inspired by unearthly whispers.
+to the location of the mark can also join the posse, but
+they have to boot to do so.
+29
+
+   Dudes with any of those four loaded keywords are         However, the inventor can be at any location (allowed
+known as skilled dudes and have access to specific          by the card), and does not need to control that loca-
+cards and actions.                                          tion! In addition, if the Gadget is a goods, it does not
+                                                            need to attach to the inventor.
+       INVENTING GADGETS
+                                                                 SPELLCASTERS & SPELLS
+   Gadgets can't be brought in as a normal Noon play,
+they have to be invented. Your Mad Scientist can boot          Once a dude attaches a spell, they can use its abili-
+to invent a Gadget in your play hand as a Noon play.        ties. Remember, Hucksters can attach Hexes; Blessed
+                                                            can attach Miracles; and Shamans can attach Spirits.
+   First, announce what Gadget you're planning to
+invent, and the Mad Scientist who'll be doing the in-          To cast a spell, declare the use of the ability like
+venting. Just like when buying goods, the dude needs        normal, but the dude must make a skill test to resolve
+to be unbooted and at a location that you control.          the effects of the spell's ability (except, of course, for
+                                                            any part of the ability that impacts whether the spell
+   Then, pay for the Gadget using ghost rock from           is successful). When casting a spell, the skill test is
+your stash and boot the chosen Mad Scientist. If a          considered a cost (see page 22).
+Gadget has an additional cost, pay that now.
+                                                               To resolve the skill test, pull the top card of your
+   Next, make a Mad Scientist skill test (pull the top      deck, then add the spellcasting dude's appropriate skill
+card of your deck, then add the inventing dude's Mad        rating to the value of that card. Compare the total of
+Scientist skill rating to the value of that card). Com-     the skill test to the difficulty of the spell. If the skill
+pare the total of the skill test to the difficulty of the   test equals or exceeds the difficulty, the spell is suc-
+Gadget (the number noted on the Gadget keyword,             cessfully cast. If it's less than the difficulty the spell
+such as `Gadget 4'). If the skill test equals or exceeds    fails. Usually, nothing will happen upon failure, but
+the difficulty, the Gadget is successfully invented. If     the ability is still considered used for the turn.
+it's less than the difficulty, it fails!
+                                                                           TOTEMS
+   If the invention attempt fails, put the Gadget into
+your discard pile. If it succeeds and the card is a goods,     Some Spirits have the Totem keyword. Totems at-
+attach it to the inventor; if the card is a dude, put it    tach to locations, not to dudes, and can be used by any
+into play at the same location as the inventor; or if the   dude with the Shaman skill at that location (as if it
+card is a deed, put it into play at either end of your      was a Spirit attached to them), even if they don't own
+street.                                                     or control the Totem or location! Totem Shootout
+                                                            abilities still must affect dudes in the shooutout, or
+   Once invented, Gadgets are identical to normal           bring dudes in.
+cards of their type.
+                                                               As a Noon play you can plant a Totem from your
+  INVENTING VIA CARD EFFECT                                 play hand, attaching it to your Shaman's location. Pay
+                                                            the Totem's ghost rock cost, and attach it to the loca-
+   If a card effect allows you to play a goods, dude, or    tion of that Shaman. Your Shaman must be unbooted
+deed, you can use them to play Gadgets of the appro-        to plant a Totem, and you must control the location.
+priate type, but you still need to invent them!
+
+   This means you'll have to boot a Mad Scientist and
+make a skill pull to successfully invent the Gadget.
+30
+
+     KUNG FU & TECHNIQUES                                 non-Tao Technique, except the Technique will attach
+                                                          to the performing dude after resolution. If successful,
+   Kung Fu is a keyword found on dudes that rep-          attach the Technique unbooted to the dude; other-
+resents their training in the martial arts. A dude with   wise, attach it booted.
+Kung Fu will have a rating (typically between 0 and 4)
+associated with it, which is added to that dude's value      At the start of each of your shootout plays, if you
+while they are in play.                                   have an unbooted Tao Technique attached to a dude,
+                                                          you must boot it, and then decide whether to attempt
+   Having a Kung Fu rating also allows a dude to          a Combo with it (if able). To Combo, your dude can-
+perform Kung Fu Techniques as described below.            not have more Tao Techniques attached than their
+Although Kung Fu may at first seem similar to skills      Kung Fu rating, and the Technique must have the
+such as Huckster and Blessed, it is not considered a      conditions of its Combo currently fulfilled.
+skill and is not affected by cards referring to skills.
+                                                             When Comboing, choose a Technique with a dif-
+            TECHNIQUES                                    ferent name of the same Tao from your hand or dis-
+                                                          card pile, and the Comboing dude performs it as your
+   Any dude with the Kung Fu keyword may perform          shootout play (making a Kung Fu test again to see if it
+Techniques, which are special action cards that repre-    succeeds). Before making draw hands, discard all Tao
+sent a dude harnessing their chi. Playing a Technique     Techniques attached to your dudes.
+requires you to choose a dude with Kung Fu you con-
+trol and have them succeed at a Kung Fu test.                You may still play Tao Techniques from your hand
+                                                          with a dude that has reached the maximum attach-
+   To perform a Kung Fu test, make a pull and com-        ment limit for Comboing (they just can't Combo at
+pare its value to the value of the chosen dude (includ-   that point). Attached Techniques are considered at-
+ing all bonuses such as their Kung Fu rating). If the     tachments for all purposes, which means opponents
+pull is less than or equal to the performing dude's val-  can boot your Technique first, causing you to miss out
+ue, the Technique succeeds and you resolve its ability.   on your Combo opportunity.
+
+   Otherwise, the Technique fails and nothing hap-            KUNG FU COMBO EXAMPLE
+pens (the ability has been used to no effect, and it's
+the next player's turn to make a play). Any reference to     Emre, The Turkish Bear (Exp. 1) is in a shootout
+`your dude' or `this dude' on a Technique refers to the   against Alan Campbell in town square. It's Emre's
+dude performing the Kung Fu test.                         player's opportunity for a shootout play, and they
+                                                          choose to have Emre attempt Raking Dragons.
+   TAO TECHNIQUES & COMBOS
+                                                             They play Raking Dragons on the table, and pull
+   Tao Techniques are part of a specific school or dis-   a 6 of spades. Emre's value is 7 (6 base value, +1 for
+cipline and can be played in combination with other       his Kung Fu 1), so he succeeds at the pull! Emre uses
+Techniques from the same Tao. These Techniques will       Raking Dragons to boot Alan Campbell and lower his
+state their Tao as a keyword (e.g. Tao of the Jade Rab-   value by 2 (making Alan Campbell a value 6 for the
+bit), and many also include a Combo requirement.          shootout). Raking Dragons then attaches to Emre,
+                                                          unbooted, because it belongs to Tao of Zhu Bajie.
+   To play a Tao Technique, follow the same steps as a
+                                                             Alan's controller has no plays, so they pass back
+31
+
+to Emre's controller. They boot Raking Dragons and          1. Traits with `instead'
+checks if they can Combo. Emre has Kung Fu 1, and           2. Reacts with `instead'
+only 1 Technique attached, so he is allowed to Combo        3. Other traits
+if he meets the Combo clause.                               4. Other Reacts
+
+   The Combo clause on Raking Dragons says, `Com-           The inclusion of the terms `before,' `after,' and
+bo if that dude has lower value than this dude.' So      `when' in a trait or react are specific and should be ad-
+Emre can Combo against Alan (since Alan's value is       hered to. `Before' means the event is about to occur,
+now 6 to Emre's 7). Emre's controller finds Zhu's Fe-    and `after' means the event has completed. The win-
+rocity in their discard pile. Since it's from the same   dow for `when' an event occurs is that the event is in
+Tao, they can now play it from there!                    the process of being resolved. Thus, the `before' event
+                                                         window occurs first, then the `when' window, and last-
+        REACT PRIORITIES                                 ly the `after' window.
+
+   Some cards have React abilities, which are played                      GRIT
+in response to various events in the game (as specified
+on each React ability). When an event occurs, a react       Dudes have a statistic called `grit' that is referenced
+window opens for all players to make React plays.        by some cards. A dude's grit is the sum of their current
+                                                         value, current bullet rating (i.e. number of bullets), and
+   Within each window, players proceed clockwise         current influence. Make sure to note the minimums
+from the Dealer playing Reacts. Each is resolved be-     and maximums described below when calculating grit!
+fore the next player gets a chance to play one. The re-
+act window closes once all players have consecutively         MAXIMUMS & MINIMUMS
+passed, and regular play resumes.
+                                                            The default minimum for number values in Doom-
+   Should a new event occur within a react window,       town is zero. If a modifier would drop a number below
+pause the first react window and resolve any Reacts      its minimum, treat it as its minimum for gameplay
+to that new event in the same way. Then go back to       purposes. Value and hand rank both have a minimum
+complete the original react window.                      of 1 instead of zero.
+
+   Many events will occur that could potentially trig-      Most numbers have no maximum in Doomtown.
+ger Reacts, but players should not pause the game un-    By default, value has a maximum of 13, and hand
+less a player declares they have a React to play.        rank has a maximum of 11. If a modifier would raise
+                                                         a number above its maximum, treat it as its maximum
+   Some Reacts replace the original event with a new     instead for gameplay purposes.
+event. These can be identified by the use of the word
+`instead' within their text. When a React of this type          CANCELLED EFFECTS
+resolves, the original react window is closed and the
+replacement event occurs. Additional Reacts can then        Whenever an ability, trait, payment or other game
+be played in response to that new event.                 effect is cancelled, none of its effects occur. It is possi-
+                                                         ble for only part of an ability, trait, or other effect to be
+   Sometimes traits also trigger when an event occurs.
+Traits always have priority over Reacts with the same
+event window. Thus, resolve them in this order:
+32
+
+cancelled. This does not automatically cancel the rest         Condition: An action that attaches to another card.
+of the ability or trait (except for effects that required
+what was cancelled to occur).                                  Core: A deed that can begin the game in play along-
+                                                               side your starting gang (maximum 1 per player).
+   When the payment of a cost is cancelled with-
+out affecting the ability, the cost of the ability is still    Experienced: A version of a unique dude. Versions
+considered to have been paid, so you still resolve the         of the same dude can be switched into play for each
+ability.                                                       other at zero ghost rock cost.
+
+   If an ability is cancelled, none of its effects resolve,    Feat: A card with an effect when revealed as a pull.
+but it is still considered to have been used that turn.
+                                                               Gadget: A card a Mad Scientist has to invent.
+           EXPERIENCED
+                                                               Grifter: Only one Grifter can be included in each
+   As a Noon play, you can replace your dude in play           starting gang. They usually have an ability to modify
+with a different Experienced version of that dude              your starting hand.
+from your hand at no ghost rock cost. The new card
+replaces the old, keeping all goods, spells, tokens, and       Harrowed: A dude that can satisfy additional ca-
+markers, and remains under any game effects the pre-           sualties. They can be sent home booted to cover 1
+vious version was under (such as remaining booted).            casualty, discarded to cover 2, or aced to cover 3. A
+The card that was replaced goes to your discard pile.          Harrowed Dude that would be aced other than as a
+                                                               casualty is discarded instead.
+   You can only replace a dude with another version if
+the Experience difference between the versions is no           Headline: Only one Headline action can be played
+more than one (non-experienced dudes are treated as            per shootout (among all players, not per player).
+Experienced 0). Thus, you can replace a non-experi-
+enced dude with the Experienced 1 version, and vice            Hex: A spell that can be attached & cast by a Huck-
+versa, but not with the Experienced 2 version.                 ster.
+
+   You can replace a given dude no more than once              Horse: A dude can only attach one Horse at a time.
+per turn. Replacing a dude does not trigger `enters
+play,' `leaves play,' or `discard' effects. If you don't have  Huckster: A skilled dude who can attach and cast
+any version of a given dude in play, you can recruit an        Hexes.
+Experienced dude like normal.
+                                                               Improvement: Goods that attach to deeds.
+        LOADED KEYWORDS
+                                                               Kung Fu: A dude that can perform Techniques. Kung
+   The following is a glossary of keywords that are            Fu rating is added to a dude's value while in play.
+`loaded.' That is, they carry their own rules by default.
+                                                               Mad Scientist: A dude that can invent Gadgets.
+Attire: A dude can only attach one Attire at a time.
+                                                               Miracle: A spell that can be attached to a Blessed.
+Blessed: A skilled dude who can attach and cast
+Miracles.                                                      Non-Unique: A card each player can put into play
+                                                               any number of.
+
+                                                               Out of Town: A deed not placed on your street. It is
+                                                               not adjacent to any location.
+
+                                                               Private: Dudes joining a posse at a Private location
+                                                               owned by another player gain 1 bounty each.
+
+                                                               Public: Dudes do not gain bounty for joining a posse
+33
+
+at a Public location owned by another player.                   A. Card Name
+
+Rowdy: Control of a Rowdy deed is determined by                 B. Starting Ghost Rock Modifier: The amount by
+total bullets rather than influence.                         which your starting ghost rock is modified.
+
+Shaman: A skilled dude that can attach and cast                 C. Upkeep or Production: If the number is pre-
+Spirits.                                                     ceded by a plus sign (+), your legend provides addi-
+                                                             tional production. Otherwise, it's an upkeep cost.
+Sidekick: A goods that can be discarded to cover
+1 casualty.                                                     D. Keywords: Each legend will typically have a
+                                                             keyword, reflecting a key aspect of their character.
+Spirit: A spell that can be cast by a Shaman. Unless
+it's a Totem, it can also be attached to a Shaman.              E. Text Box: The area containing the card's key-
+                                                             words, traits, abilities, and/or flavor text.
+Tao: A Technique belonging to a discipline (e.g. Tao
+of Zhu Bajie), that usually provides a Combo oppor-
+tunity (to allow you to Combo within that Tao).
+
+Technique: An action card that has to be performed
+by a dude with Kung Fu.
+
+Token: A card that cannot be included in your deck.
+These can be brought into play by various other cards.
+
+Totem: A Spirit that a Shaman can plant at a loca-
+tion. Any Shaman at its location can then cast it.
+
+Unique: A card each player can only own one of
+while in play.
+
+Weapon: A dude can only attach one Weapon at a
+time.
+
+              LEGENDS
+
+   There is one additional card type you can find in
+Doomtown: legends (pictured in the next column).
+These represent towering figures in the world of
+Deadlands. A legend card serves as a guiding force
+for your outfit. They often grant powerful abilities at a
+cost (typically, a reduction in your starting ghost rock).
+
+   You can choose up to one legend to use with your
+deck, and they start the game in play. They do not
+count toward the 52 cards in your deck. Legend cards
+cannot be affected by card effects unless a card specifi-
+cally states that it can affect a legend card. To the right
+is a breakdown of their card elements.
+         34
+
+AUTOMATON
+
+   VARIANT
+
+   The purpose of this section is to provide rules for   Target Priorities: If the Automaton triggers the
+play variants allowing Doomtown to be played solo or     use of an ability, but does not determine its target, re-
+cooperatively. This is accomplished by pitting one or    fer to these.
+more human players against an Automaton player. The
+Automaton uses a standard Doomtown deck, both to                         SETUP
+play the game and as a randomizer when called upon
+to make decisions.                                          Create a deck for the Automaton (or use one found
+                                                         at the Weird West Edition resources page; URL on
+   Unless there are changes made in this section, fol-   page 47) and choose an Automaton Archetype to
+low the normal rules for the game otherwise.             complement that deck.The player(s) sets up as normal,
+                                                         including selecting and paying for a starting gang for
+            DEFINITIONS                                  the Automaton. Place the Automaton opposite the
+                                                         player(s), as shown on the next page.
+Archetype: A set of rules for the Automaton's play
+style. Each Archetype works best with certain types            AUTOMATON CONTROL
+of decks. Each consists of Automaton Pulls, Pro-
+grammed Reflexes, Effect Priorities, and Target Pri-        When controlling the Automaton, follow the rules
+orities.                                                 outlined in the appropriate Archetype.
+
+Automaton: The simulated opponent used in a solo                    MAKING PLAYS
+or co-op game.
+                                                            When it is the Automaton's turn to make a play,
+Automaton Pulls: A pull made from the Automa-            make an Automaton pull. This pull, combined with
+ton deck. Each Archetype has its own rules for inter-    the Archetype and the following rules, determines
+preting the result of a pull.                            what the Automaton will do, and to whom. Normally,
+                                                         the pull will allow the Automaton to do one or more
+Effect Priorities: If an ability can cause several dif-  of these: Move or Call Out (only during Noon plays),
+ferent effects, this describes which should be priori-   Play a card, or Use an Ability.
+tized. Each priority is offset by {curly brackets}.
+
+Programmed Reflexes: Certain decisions an Au-
+tomaton Archetype will always make, if possible.
+35
+
+              LOWBALL                                       applying all criteria, choose {the card with the highest
+                                                            value}, then {the card that comes first alphabetically}.
+   During the Gamblin' phase, the Automaton's play
+will be to make a pull against a cheatin' opponent who         Influence: When priorities refer to influence,
+hasn't had a Cheatin' Resolution played against them        always look at the influence a card will have during
+yet, and who it hasn't pulled against yet. If there are     Sundown.
+several such opponents, pull against the one closest to
+the Automaton in clockwise order. If there are none,           Targets: When a target is needed for a play, refer
+it passes.                                                  to the Archetype.
+
+     AUTOMATON DECISIONS                                       Movin': The Automaton will not perform a move
+                                                            that would put it in check (i.e. losing the game).
+   When a decision needs to be made on the Autom-
+aton's behalf, there will often be a list of priorities to     Choosing Effects: If an ability cannot be used in
+base it on. In those cases, apply them going from first     a way that would alter the game state, it will not be
+to last. If there are still several options eligible after  used. If several effects can be applied by the same abil-
+                                                            ity, refer to Effect Priorities.
+
+                                                               Playing Cards Not in Hand: If there are several
+                                                            playable cards in the pile, select the one with the few-
+                                                            est cards of that suit and value in play, then, if there are
+                                                            still multiple options, the one closest to the top.
+36
+
+        NON-UNIQUE CARDS                                    (found at the Weird West Edition resources webpage;
+                                                            URL on page 47).
+   If there are multiple copies of the same card in play
+that are eligible targets, choose based on the following       However, once you start to experiment with your
+criteria. If there is no difference, just choose one (e.g.  own decks for the Automaton, there is a list of cards
+multiple unbooted Pagliaccios in a shootout).               on that webpage that require extra conditions to use
+                                                            in solo mode. There will be suggested rules for how an
+   Deeds: Choose{one with no dudes present}, then           Automaton uses these cards. Or, if you prefer facing
+{the one closest to the home on its street}, then {the      an enemy that is easier to run, you can just avoid those
+leftmost one}.                                              cards in solo play.
+
+   Dudes: Choose {the one with the most attach-                            TWISTS
+ments}, then {an unbooted dude}.
+                                                               The aim of these rules is to create an Automaton
+   Goods/Spells: Choose {one attached to the dude/          opponent that is tough, but not unbeatable. If you
+location with the most attached cards}, then {make          find that the experience is not challenging enough, it
+the choice as if choosing a dude/spell for the relevant     is recommended that you try one or more of the fol-
+play}.                                                      lowing twists, to increase the difficulty.
+
+         SHOOTOUT HANDS                                        High-stakes Gambling: During Gamblin', if a
+                                                            human player has a higher hand rank, the Automaton
+   For the shooter, pick a dude based on the following      gains ghost rock equal to the difference in hand ranks.
+priorities: {more than one stud}, then {highest bul-
+lets}, then {unbooted dude}, then {lowest influence}.          Hired Help: Each time the Automaton is part of
+                                                            a posse, a Gunslinger token joins the posse controlled
+   After creating your own shootout hand, create one        by the Automaton.
+for the Automaton in the following way. Determine
+stud and draw totals as usual. Draw a number of cards          Quick Reactions: At the start of each phase in
+equal to five plus the stud value. Reveal a number of       which plays can be made, make an Automaton pull
+cards from the AI deck equal to the draw value.             before other plays are made.
+
+   Make the hand with the highest possible rank by             Double Plays: When an Automaton pull is made,
+combining the cards drawn for stud value and up to          the Automaton both plays a card and uses an ability,
+one of the cards revealed due to the draw value. If         gaining ghost rock in recompense for each option it
+there are several ways to make a hand of the highest        can't do.
+rank, choose one that isn't cheating, if possible. If the
+same hand can be made with and without jokers, use             Shooty Dudes: Automaton dudes get a permanent
+the one without jokers.                                     +1 Bullets upon entering play.
+
+      CARD SPECIFIC RULES                                      Influential Dudes: Automaton dudes get a per-
+                                                            manent +1 Influence upon entering play.
+   Certain cards are difficult for the Automaton to
+use effectively without extra rules. None of these cards       Endless Dudes: At the start of each High Noon,
+are in any of the decks suggested for solo/co-op play       the Automaton gets a permanent Gunslinger token
+                                                            at their home.
+
+                                                               Posse Teamwork: Automaton posses get an extra
+                  37
+
++1 Stud bonus.                                              compare games using the same setup.
+
+COOPERATIVE PLAY                                            ARCHETYPE: GUNFIGHTER
+
+   For cooperative play of Doomtown, you can let               Although the Gunfighter is the only Archetype
+the Automaton play the Villain in a Boss Battle (page       contained in this rulebook, you can find more at the
+40). Due to the number of factors that can affect the       Weird West Edition webpage (URL on page 47).
+difficulty when playing this variant, it is highly rec-
+ommended that, in addition to modifying decks, you               PROGRAMMED REFLEXES
+experiment with using one or more Twists to find a
+challenge that suits you. It can also be helpful to ad-        Assigning Casualties: Except for Harrowed
+just the Archetype to take into account the scenario        dudes, always assign as many casualties to a dude as
+played.                                                     possible. Assign them in the following order: Har-
+                                                            rowed dudes (as 1 casualty), then Token dudes, then
+   For the Ghost Miners scenario, you can use the           Sidekicks, then dudes. Use Target Priorities (below) if
+Gunfighter Archetype, with the following modifica-          there are several options in a category
+tion: When choosing an opposing dude to move to-
+wards, call out, or mark for a job, first priority goes to     Bonuses and Penalties: If these can be applied
+any dudes who can help fulfill the conditions of the        to any dude, apply bonuses to Automaton dudes and
+current event (based on keywords, attachments, or           penalties to player dudes first.
+location). Other suggested combinations of Scenarios
+and Archetypes can be found at the Weird West Edi-             Building Deeds: Alternate between building on
+tion webpage (URL on page 47).                              the left and right side of their street, starting on the
+                                                            left.
+         BRAGGING RIGHTS
+                                                               Call-Outs: Always accept them.
+   In order to compare how well you did in a solo or           Discards: Always discard cards starting from the
+co-op game, this system lets you determine a score af-      right when discarding. It always discards as many
+ter completing a game. Add up the following numbers         cards as possible during Nightfall.
+to determine your score:                                       Fleeing: Never flees from shootouts.
+                                                               Jobs: Always oppose them if possible.
+  · The total cost of all your cards in play.                  Paying: Always pays ghost rock required by abili-
+  · ½ of the remaining ghost rock in your stash             ties if possible.
+                                                               Posse Formation: Always attempt to bring two
+      (round down)                                          extra dudes to a shootout or a job that can be opposed,
+  · +5 per CP above your opponent's Influence               besides the leader, mark, or the dude opposing a job.
+  · +2 per Influence above your opponent's CP                  Reacts: Always use them when possible.
+  · +2 per dude in your opponents Boot Hill                    Upkeep: If unable to pay upkeep for all dudes, start
+  · -4 per dude in your Boot Hill                           by paying for the dude with the highest combined
+  · -5 per full day played                                  cost of dude and attachments.
+
+   Since Automaton decks and scenarios have a large                 EFFECT PRIORITIES
+effect on game difficulty, this system is best used to
+                                                               If an ability can change the condition of other
+38
+
+cards in several ways, prioritize effects as follows:         Penalties (affecting opposing dudes; reverse each
+                                                           priority citeria for own dudes): {prevent use of abil-
+   1. Penalties to opposing cards over bonuses to          ities}, then {stud dude}, then {dude with influence},
+         own cards.                                        then {highest bullet rating}.
+
+   2. Cards leaving play or entering play.                    Pulls (making): {dude that gets a special effect
+   3. Booting or unbooting cards (choosing the op-         related to the pull}, then {highest skill (or value for
+                                                           Kung Fu)}.
+         tion that affects the most cards if applicable).
+   4. Altering stud or draw status.                           Posses (as leader and to join posses): {dudes with-
+   5. Increasing or decreasing bullets.                    out abilities that let them join later}, then {dudes that
+   6. Other effects.                                       can join without booting}, then {stud}, then {highest
+                                                           bullet rating}, then {dudes with Shootout or Resolu-
+        TARGET PRIORITIES                                  tion abilities (printed or attached) that can be used
+                                                           after joining}, then {lowest influence}.
+   (After applying the Effect Priorities above, when
+applicable.)                                                       AUTOMATON PULLS
+
+   Bonuses (affecting own dudes; reverse each pri-            When an Automaton pull is made, add the card
+ority criteria for opposing dudes): {greatest increase     to the Automaton hand, in the leftmost position. If
+in stud bullets}, then {dude with highest bullets}.        this card has lower value than the card to the right
+                                                           of it, the Automaton passes. Otherwise, follow the
+   Bounty (placing on opposing dudes): {dude with          procedure in the chart on the next page based on the
+lowest bounty}, then {dude with highest influence}.        suit of the pull. Priorities are listed in {italicized curly
+                                                           brackets}. If a shootout starts during this process, do
+   Dude Leaving Play/Control (own): {lowest in-            not proceed further after it ends.
+fluence}, then {draw dude (after shootout ends)}, then
+{lowest cost of dude and attachments combined}.               If a Joker is pulled, do the effects for pulling a , ,
+                                                           , and  in that order, then ace the joker.
+   Dude Leaving Play/Control (opposing): {highest
+control points}, then {highest influence}, then {stud},       If the Automaton has more cards in hand than its
+then {the highest combined cost of dude and attach-        maximum hand size after an Automaton pull is re-
+ments}.                                                    solved, discard down to hand size.
+
+   Goods and Spells (receiving): {card without an
+attachment of that type}, then {card that gets a special
+bonus from that type of card}, then {greatest increase
+in overall stud bullets}, then {influence gain on a dude
+that has none}.
+
+   Attachments, Booted/Discarded as a Cost or by
+Effect (affecting own cards; reverse each priority ci-
+teria for opposing): {lowest cost}, then {non-Gadget
+goods}, then {spells}, then {Gadgets}
+
+   Opposing Mark: {highest control points}, then
+{highest influence}, then {most attachments}, then
+{highest cost}.
+39
+          40
+
+BOSS BATTLE!
+
+     VARIANT
+
+   Boss Battle is a Doomtown variant that allows 1      and 2 Villain cards per Villain player.
+or more players (working as a team) to take down an
+opponent playing the role of one of the major villains     Note: If you wish to make the scenario easier for
+in Doomtown. At the end of this section you'll find an  the Heroes, make sure to include the event Stand To-
+example of the event cards used in Boss Battle.         gether, and put it on top of the event deck after it is
+                                                        shuffled (so it is the first turn's event card).
+       CHOOSE A SCENARIO
+                                                           Place the event deck within easy reach where all
+                                                        players can read it.
+
+   This base set includes two scenarios to choose                   DEFINITIONS
+from. Ghost Miners follows these rules closely and
+is more of a beginner scenario. The Showstopper is a       Villain: The player who is playing the Boss's fac-
+more advanced scenario with more involved for both      tion in the scenario.
+the Heroes and Villains.
+                                                           Heroes: The player(s) playing against the Villain.
+   After you choose your scenario:
+1. Take out all cards needed for the scenario and do              PLAY CHANGES
+
+   any special setup.                                   1. When the Villain uses an ability, they may pay 1
+2. Take note of required or banned factions and cards.      ghost rock (in addition to any other costs) in order
+3. Take out any special scenario events.                    to let the ability apply once per opposing Hero. If
+                                                            the ability targets an opposing dude, it may only
+       PREPARE THE DECKS                                    affect a given dude once.
+
+   Build decks for each of the factions. You can also   2. The Villain's outfit card gets an additional +1 pro-
+find decklists at the Weird West Edition webpage            duction for each Hero after the first.
+(URL on page 47). Note that each faction can only
+be picked once.                                         3. The Villain's hand limit and starting hand are in-
+                                                            creased by 1 for each Hero after the first.
+   Assemble and shuffle the event deck. By default,
+this deck should have 2 Hero cards per Hero player,     4. After the Gamblin' phase each turn, an event card
+                                                            is flipped and becomes active, and any previous
+41
+
+    events are removed from the game.                                      SETUP
+5. When victory is checked, if either side would have
+                                                              The Villain's starting gang is Ivor Hawley (exp. 1)
+    won under the normal rules, they get a +1 stud         in town square, along with any four drifter or Fear-
+    bullet bonus to their posses during the next day.      monger Abominations. Ivor has any two Hexes at-
+                                                           tached, but they cannot be the same Hex. These cards
+        WINNING THE GAME                                   are part of the Villain's normal deck.
+
+   When Victory is checked, if the Heroes have 3              These are all paid for out of the Villain's starting
+victory points, they win (unless the scenario has any      ghost rock. Treat Ivor as having come into play from
+additional conditions). Otherwise, if it is Sundown        your hand after the 4 Abominations, reducing his cost
+on the 5th turn, the Villain has succeeded at their        and the cost of the two Hexes as appropriate.
+schemes and overrun the town!
+                                                              The Villain also starts with a copy of "Open
+    SCENARIO: GHOST MINERS                                 Wound" next to each player's home (including theirs).
+                                                           Each player chooses which side of their outfit the
+   The Miner's Alliance is ready to take over the          Open Wound is on. These are treated as owned by the
+town, but the other factions in town won't just take       Villain, but do not count for deck construction, and
+that lying down! It is recommended the Villain use         may exceed four (if playing with more than 4 players).
+the Deadwood Miner's Alliance outfit.
+                                                              Note that for this scenario, the event deck is op-
+                SETUP                                      tional. If you want to play with it, then the each Hero
+                                                           gains the following abilities:
+   There is no special setup for this scenario, just pick
+faction event cards as appropriate.                          · Noon: Remove 2 victory points and ace an Open
+                                                                 Wound that has at least one dude you control
+          WIN CONDITIONS                                         present.
+
+   Use the standard Boss Battle win conditions.              · Noon: Remove 1 victory point and draw a card.
+
+     OUT OF THE WOODWORK                                             WIN CONDITIONS
+
+   The Villain player gains the following ability: `Re-       The Villain wins if Ivor ever has 4 victory points on
+peat Shootout: A 2 stud Gunslinger Token joins your        him when victory is checked.
+posse and one dude in your posse gains 1 bounty. You
+may use this ability only once per shootout.'                 The Heroes win if Ivor is in Boot Hill there and are
+                                                           no Open Wounds in play.
+ SCENARIO: THE SHOWSTOPPER
+                                                                     A SPECIAL JOB
+   The Circus is finally putting its plan into place!
+Can the heroes prevent Ivor's grand plan? The Villain         Each Hero gains the following ability: `Noon,
+should play as the Fearmongers faction.                    Boot: Mark an Open Wound you control. The Vil-
+                                                           lain automatically opposes, with a 2-stud Gunslinger
+                                                           Token joining the mark's posse. If successful, ace the
+                                                           mark.'
+42
+
+      NOT TAKING CHANCES                                              EVENT CARDS
+
+   If an Open Wound in play would be put anywhere             Below is a breakdown of the elements on each
+except Boot Hill, put it in the appropriate Boot Hill      event card.
+instead.
+                                                              A. Card Name
+           SHOWBOATING
+                                                              B. Affiliation: If a card has the `Villain' affiliation,
+   If Ivor is unbooted in town square at Sundown,          the card counts toward the events put in the event
+before victory is checked, Ivor gains a victory point.     deck per Villain. Otherwise, the event counts toward
+                                                           the events per Hero. If specific factions are listed, the
+   THE TOWN IS MY BIG TOP!                                 cards aren't restricted to those factions among the
+                                                           Heroes, but are suggestions as to which factions they
+   The Villain controls town square if they have more      typically work best with.
+influence there than any other player. Otherwise, no
+one controls town square as normal.                           C. Card Text: The effects of the event for the turn
+                                                           it is in play. If the event has any abilities itself, the ap-
+  EVERYTHING UP HIS SLEEVES                                propriate team (i.e. Villains or Heroes) is able to use
+                                                           those abilities.
+   The Villain may discard a number of cards at
+Nightfall equal to the number of Heroes.
+
+     THE SHOW MUST GO ON
+
+   If Ivor is targeted by an opposing effect, the Villain
+player may choose to instead have it target any of his
+other dudes (if this is a shootout, that dude must be
+in the posse).
+
+         MINOR SERVITOR
+
+   Ivor may not be discarded from play. If he must be
+selected as a casualty and would be discarded, he is
+aced instead.
+
+   If Ivor is not in play during the Upkeep phase, the
+Villain searches their deck, discard pile, boot hill, and
+hand for Ivor and plays them to Town Square (at no
+ghost rock cost), booted. The Villain shuffles their
+deck if it was searched.
+
+      LOYAL TO THE CIRCUS
+
+   The Villain's drifter and Fearmonger dudes all have
+their upkeep costs reduced by 1.
+          43
+
+MULTIPLAYER
+
+    VARIANT
+
+    When playing with three or more players, the rules that     se's controller can ace third-party dudes to cover casualties,
+change are as follows:                                          although that player cannot do so if it would cover more
+                                                                casualties than required (e.g. a player cannot ace a third-par-
+    Turn order begins with the Dealer and proceeds clock-       ty dude to cover one casualty). At the Flight or Fight step,
+wise around the table. In the case of a shootout that doesn't   players with third-party dudes get to decide whether their
+involve the Dealer, it starts with the leader and proceeds      dudes (only) will flee the shootout or stay and fight before
+clockwise.                                                      their respective posse owners; the loser's allies decide first,
+                                                                then the winner's allies. After those decisions have been
+    In the Gamblin' Phase, all players ante 1 ghost rock as     made, the loser is next to choose whether or not to flee.
+usual. The player with the lowest hand rank wins 2 ghost
+rock and becomes the Dealer. The player with the 2nd low-           Bounty obtained from casualties is split evenly amongst
+est hand rank gets 1 ghost rock, and any remaining ghost        the participating players. If the bounty cannot be split even-
+rock in the pot is removed from play.                           ly, the player who controls their posse's shooter chooses how
+                                                                it is distributed (e.g. if there were 3 players with dudes in the
+    When forming posses for a job or shootout, the leader       posse and only 2 bounty). Any bounty gained due to a dude
+and then the mark can invite other players not already par-     being aced or discarded by a card effect goes to the owner of
+ticipating to send dudes to join their posse. Those players     the card that caused that dude to leave play.
+can join under the same restrictions as the player whose side
+they are joining. Any dudes that join this way are referred         Victory in multiplayer games is determined by gaining
+to as third-party dudes. When making shootout plays, a          Victory Points. You win the game if you accrue Victory
+third-party dude's controller can use Shootout abilities        Points equal to or greater than the number of opponents
+when it is that player's turn to use an ability. A third-party  in the game (e.g. in a 3-player game, 2 Victory Points are
+dude's bullet ratng contributes to the bullet rating of the     needed to win). Victory Points are gained during Sundown.
+posse's shooter, and the dude can even be selected as the       When you check for victory, if you have more Control
+shooter if the leader or mark (whichever is controlling that    Points than an opponent has influence, you score 1 Victory
+posse) desires. If a third-party dude is selected as a posse's  Point. This check is carried out against each opponent, so in
+shooter, the leader or mark still uses their own deck for       a 3-player game, a player can score up to 2 Victory Points in
+making their draw hand.                                         one turn. Victory Points are permanent and cannot be lost
+                                                                or traded.
+    If a shootout occurs at a Private location, and the lo-
+cation owner's dudes are in the leader's posse, that posse          If two or more players would meet the victory condition
+does not gain bounty for breakin' and enterin'. If a shootout   during Sundown (e.g. in a 3-player game multiple players
+occurs at a Private location owned by a player who has no       have 2 or more Victory Points), then the following tie break
+dudes in either posse, then all posse members gain bounty       procedure is followed to determine the overall winner: 1. If
+for breakin' and enterin'.                                      one player has more total Victory Points than the others,
+                                                                they are the winner. 2. If one player scored more Victory
+    After fulfilling any targeted casualty assignments during   Points in this turn than the others, they are the winner. 3. If
+a shootout round (such as from cards like Pinned Down),         there is no winner, then follow the standard tie-break pro-
+the leader must assign the first of any remaining casualties    cedures for players with equal Victory Points.
+to a dude they own (if possible). After that, they may assign
+the remaining casualties as they like. This means that a pos-
+                                        44
+
+                                 DECKLISTS
+
+  ANARCHISTS                     GOODS                      Diego Linares
+                                 2x Baijiu Jar              Maggie Harris
+OUTFIT                           2x Pair of Six-Shooters
+                                 2x Bluetick                DUDES
+108 Gracious Gifts               2x Peacemaker
+                                 1x Faithful Hound          2x Seamus O'Toole
+STARTING GANG                                               2x Jon Longstride
+                                 ACTIONS                    2x Lane Healey
+Randall                          2x Make `Em Sweat          1x Jarrett Blake
+Asakichi Cooke                   2x Polite Inquiries        2x Buckin' Billy Ballard
+Emre, the Turkish Bear (exp. 1)  2x Bottom Dealin'          1x Clint Ramsey
+Yunxu Jiang                      2x Zhu's Ferocity          1x E.B. Farnum
+Stevie Lyndon                    2x Raking Dragons
+                                 2x ...It's Who You Know    DEEDS
+DUDES                            2x Ambush
+                                 2x Rabbit's Lunar Leap     1x Killer Bunnies Casino
+1x Allie Hensman                 2x Rabbit's Deception      1x Mount Moriah Cemetery
+2x Daomei Wang                   2x Crushing Inevitability  1x Nickel Night Inn
+1x Pagliaccio                                               1x Cattle Market
+1x Natalya                       JOKERS                     1x Sherman Mortgage
+1x Xui Yin Chen                  1x Joker (black)           1x Circle M Ranch
+1x "Mahogany" Jackson            1x Joker (red)             1x Pat's Perch
+1x Hao-T'e Zui, the Mad Monk                                1x California Tax Office
+                                 ENTREPRENEURS              2x Hellstromme Plant #9
+DEEDS                                                       1x Huntsmen's Society
+                                 OUTFIT                     1x Cliff 's #4 Saloon
+2x Pony Express                  Morgan Regulators
+1x The Joker's Smile                                        GOODS
+1x The Mayor's Office            STARTING GANG
+2x New Town Hall                 Irving Patterson           2x Roan
+1x Pettigrew's Pawnshop          Arnold Stewart             2x See-Through Spectacles
+1x 2nd Bank of Gomorra           Chuan "Jen" Qi             2x Flame-Thrower
+1x Hustings                                                 2x Ragged Mule
+1x Dead Dog Tavern                                          1x Buffalo Rifle
+                                                            1x Rapier
+                                                            2x Yagn's Mechanical Skeleton
+                              45
+
+2x Guide Horse                GOODS                            1x Old Marge's Manor
+                              1x Wendy's Teethkickers          1x Surveyor's Office
+ACTIONS                       1x Jael's Guile                  1x Baird's Build & Loan
+2x Calling the Cavalry        1x Scoop Hound                   1x Carter's Bounties
+2x Technological Exhibition   2x Soul Cage                     1x California Tax Office
+2x Ridden Down                                                 1x Huntsmen's Society
+1x Flight of the Lepus        SPELLS                           2x "Open Wound"
+2x Outgunned                  2x Paralysis Mark                1x Railroad Station
+1x It's Not What You Know...  2x Phantasm                      1x The Whateley Estate
+                              2x Shadow Walk
+JOKERS                        2x Blood Curse                   GOODS
+1x Joker (black)              2x Sight Beyond Sight            1x Jael's Guile
+1x Joker (red)                                                 1x Scoop Hound
+                              ACTIONS                          1x Buffalo Rifle
+  FEARMONGERS                 2x Calling the Cavalry           1x Rapier
+                              2x Technological Exhibition      2x Silver-Weaved Staff
+OUTFIT                        2x Ridden Down
+Serpentine Syndicate          1x Flight of the Lepus           SPELLS
+                              2x Outgunned                     2x Spirit Dance
+STARTING GANG                 1x It's Not What You Know...     2x Red Horse's Tail
+Landon Grimes                                                  2x Spirit Trail
+Pagliaccio                    JOKERS                           2x Many Speak as One
+The Brute                     1x Joker (black)                 2x Fire of Nanahbozho
+Valeria Batten                1x Joker (red)
+Alfred Byrne                                                   ACTIONS
+                               FIRST PEOPLES                   2x Ricochet
+DUDES                                                          1x Trick Shooting
+1x Bobo                       OUTFIT                           1x Recruitment Drive
+1x Alan Campbell              The Spiritual Society            1x Too Much Attention
+2x Sylvester Heath                                             1x Unprepared
+1x Angela Payne               STARTING GANG                    2x Meet the New Boss
+2x Avie Cline                 Alexander Sequoia                2x Election Day Slaughter
+2x Jia Mein                   Rob Wilby                        2x Nightmare at Noon
+1x Nicodemus Whateley         Mazatl
+                              Enapay                           JOKERS
+DEEDS                         Zachary Deloria                  1x Joker (black)
+2x Epidemic Laboratory                                         1x Joker (red)
+1x Old Marge's Manor          DUDES
+1x Surveyor's Office          1x Angela Payne                      LAW DOGS
+1x Baird's Build & Loan       2x Bloody Teeth
+1x Carter's Bounties          1x Clint Ramsey                  OUTFIT
+2x Walters Creek Distillery   2x Smiling Frog
+1x Cliff 's #4 Saloon         2x Eagle Woman That All Look At  Law Dogs
+2x General Store              1x Jacqueline Isham
+1x Silent Sigil                                                STARTING GANG
+                              DEEDS
+                                                               Philip Swinford
+                                  46
+
+Rob Wilby                         2x Point Blank              2x Tusk
+Tommy Harden                                                  1x Mustang
+"Thunder Boy" Nabbe               JOKERS                      2x Pearl-Handled Revolver
+Hattie DeLorre                    1x Joker (black)            2x LeMat Revolver
+                                  1x Joker (red)              2x Pinto
+DUDES
+                                       OUTLAWS                ACTIONS
+1x Asakichi Cooke
+1x Lawrence Blackwood             OUTFIT                      2x Mugging
+1x Ramiro Mendoza                 The Sloane Gang             2x Belligerence
+1x Bobo                                                       2x Coachwhip!
+2x Erik Samson                    STARTING GANG               2x Hiding in the Shadows
+2x El Anonimo                     Allie Hensman               2x Pistol Whip
+2x Judge Harry Somerset (exp. 1)  Ike Clanton                 2x Kidnappin'
+1x Bass Reeves                    Lawrence Blackwood          2x Pinned Down
+                                  Miranda Clarke
+DEEDS                             Jacqueline Isham            JOKERS
+
+1x Hustings                       DUDES                       1x Joker (black)
+1x The Orphanage                  1x Rattler Young `Un        1x Joker (red)
+2x Yan Li's Tailoring             1x The Brute
+1x Clanton Ranch                  1x "Mahogany" Jackson
+1x Shane & Graves Security        2x Pancho Castillo
+1x Killer Bunnies Casino          2x Baker Andrews
+1x Mount Moriah Cemetery          1x Dave "Slim" Gorman
+1x Nickel Night Inn               1x Jessica Patchett
+1x Circle M Ranch
+1x Pat's Perch                    DEEDS
+2x The Gomorra Gazette            1x The Mayor's Office
+1x Railroad Station               2x B & B Attorneys
+                                  1x Clanton Ranch
+GOODS                             1x Dead Dog Tavern
+                                  2x Charlie's Place
+2x Bowie Knife                    1x Long Strides Ranch
+2x Shotgun                        1x Shane & Graves Security
+2x Winchester Model 1873          1x Cattle Market
+2x Quickdraw Handgun              2x Hunter Protections
+2x Fancy New Hat                  1x Sherman Mortgage
+
+ACTIONS                           GOODS
+                                  1x La Quema
+2x Sun in Yer Eyes                1x Faithful Hound
+2x The Stakes Just Rose
+2x Faster on the Draw
+2x Bounty Hunter
+2x This'll Hurt in the Mornin'
+                           47
+
+ Value    Faction  Dealer Stud / draw Bullet                       Control Influence                Ghost
+modifier   icon                                                                                     rock
+                   marker                                modifier
+
+Bonus or  Ability  Shooter Temporary Permanent Noon                             Shootout            Mark
+ penalty   used
+                   effect                                effect    duration duration
+
+DEADLANDS WATERMARK                                                ONLINE RESOURCES
+
+                                                         Weird West Edition Decklists & Supplements:
+                                                            pineboxentertainment.com/wwe-resources
+
+                                                         Learn to Play:
+                                                            pineboxentertainment.com/learn-to-play
+
+                                                         Rules Documents:
+                                                            pineboxentertainment.com/wwe-resources
+
+                                                         Fiction:
+                                                            pineboxentertainment.com/gomorradispatch
+
+                                                         Doomtown Online:
+                                                            doomtown.online
+
+   Some cards in this set feature a watermark on the     Doomtown Database:
+text box, as seen on the card above. This watermark         dtdb.co
+has no impact on gameplay, and is instead a visual aid
+indicating these cards have been functionally updated    Discord:
+since their previous printings. That way, it should be      discord.gg/egUUWKH
+quicker for existing players to identify which of their
+cards they should prioritize switching out for the new
+versions!
+

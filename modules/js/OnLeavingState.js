@@ -49,6 +49,12 @@ export class OnLeavingState extends OnEnteringState {
             case 'highNoonBuildDeed':
                 this.clearHighNoonBuildDeedHand();
                 break;
+            case 'highNoonMoveSelectDude':
+                this.clearHighNoonMoveSelectDude();
+                break;
+            case 'highNoonMoveSelectDestination':
+                this.clearHighNoonMoveSelectDestination();
+                break;
         }
     }
 }

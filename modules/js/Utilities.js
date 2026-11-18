@@ -106,6 +106,248 @@ export class Utilities {
     }
 
     /**
+     * Place a Dude in the Town Square row (no tuck/splay stack — open line).
+     *
+     * @param {object} card
+     * @param {number} [index] unused; kept for call-site parity with other place helpers
+     */
+    placeDudeAtTownSquare(card, _index) {
+        const slot = document.getElementById('town-square-cards');
+        if (!slot) {
+            return;
+        }
+        this.flattenTownSquareStacks(slot);
+        this.removeCardNode(card.id);
+        slot.insertAdjacentHTML('beforeend', this.createCardHtml(card));
+        const el = document.getElementById('card-' + card.id);
+        if (el) {
+            el.classList.add('dt-town-square-dude');
+        }
+        this.cardProperties[card.id] = card;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * Unwrap any legacy location stacks inside Town Square into a flat row.
+     *
+     * @param {HTMLElement} slot
+     */
+    flattenTownSquareStacks(slot) {
+        if (!slot) {
+            return;
+        }
+        slot.querySelectorAll(':scope > .dt-location-stack').forEach((stack) => {
+            [...stack.children].forEach((child) => {
+                if (!(child instanceof HTMLElement)) {
+                    return;
+                }
+                child.classList.remove('dt-location-occupant', 'dt-location-anchor');
+                child.style.removeProperty('--stack-index');
+                child.style.removeProperty('--splay-x');
+                if (child.classList.contains('dt-card')) {
+                    child.classList.add('dt-town-square-dude');
+                }
+                slot.appendChild(child);
+            });
+            stack.remove();
+        });
+    }
+
+    /**
+     * Place a Dude under a deed's location stack.
+     *
+     * @param {object} card
+     * @param {number} deedId
+     * @param {number} [index]
+     */
+    placeDudeAtDeed(card, deedId, index) {
+        const stack = document.querySelector(
+            `.dt-location-stack[data-anchor-id="${deedId}"]`
+        );
+        if (!stack) {
+            return;
+        }
+        this.placeOccupantInLocationStack(card, stack, index);
+    }
+
+    /**
+     * Route a Dude card to home / Town Square / deed seat from its location string.
+     *
+     * @param {object} card
+     * @param {number} [index]
+     */
+    placeDudeAtLocation(card, index) {
+        const location = card?.location || '';
+        if (location === 'Town Square') {
+            this.placeDudeAtTownSquare(card, index);
+            return;
+        }
+        const deedMatch = /^Deed-(\d+)$/.exec(location);
+        if (deedMatch) {
+            this.placeDudeAtDeed(card, Number(deedMatch[1]), index);
+            return;
+        }
+        if (/^Home-\d+$/.test(location)) {
+            this.placeDudeOnOutfit(card, index);
+        }
+    }
+
+    /**
+     * Board slot / stack for a play location key (home / Town Square / Deed-{id}).
+     *
+     * @param {string} location
+     * @returns {HTMLElement|null}
+     */
+    getPlayLocationElement(location) {
+        if (location === 'Town Square') {
+            // WHY: Prefer the location frame — not the occupant stack (card-sized
+            // when a Dude is already there), so the move highlight covers TS.
+            return (
+                document.getElementById('town-square') ||
+                document.getElementById('town-square-cards')
+            );
+        }
+        const homeMatch = /^Home-(\d+)$/.exec(location || '');
+        if (homeMatch) {
+            return document.getElementById('street-outfit-' + homeMatch[1]);
+        }
+        const deedMatch = /^Deed-(\d+)$/.exec(location || '');
+        if (deedMatch) {
+            return (
+                document.querySelector(`.dt-location-stack[data-anchor-id="${deedMatch[1]}"]`) ||
+                document.getElementById('card-' + deedMatch[1])
+            );
+        }
+        return null;
+    }
+
+    /**
+     * After an occupant leaves a location stack, re-index peeks / clear empty splay.
+     *
+     * @param {HTMLElement|null} stack
+     */
+    refreshOriginLocationStack(stack) {
+        if (!stack || !stack.isConnected) {
+            return;
+        }
+        this.refreshLocationStackMetrics(stack);
+        if (!stack.querySelector('.dt-location-occupant')) {
+            stack.classList.remove('dt-location-stack-splayed');
+            stack.classList.remove('dt-location-stack-has-occupants');
+        }
+    }
+
+    /**
+     * Place a Dude at its new location and fly a clone from the old card rect.
+     * Refreshes the origin stack when the Dude left a tucked/splayed pile.
+     *
+     * @param {object} dude
+     * @param {string} [fromLocation]
+     * @returns {Promise<void>}
+     */
+    async animateDudeMove(dude, fromLocation) {
+        const cardId = Number(dude?.id);
+        if (!cardId) {
+            return;
+        }
+
+        const existing = document.getElementById('card-' + cardId);
+        let fromStack = existing?.closest?.('.dt-location-stack') || null;
+        if (!fromStack && fromLocation) {
+            const originEl = this.getPlayLocationElement(fromLocation);
+            fromStack =
+                originEl?.classList?.contains('dt-location-stack')
+                    ? originEl
+                    : originEl?.querySelector?.('.dt-location-stack') || null;
+        }
+        const fromRect = existing ? existing.getBoundingClientRect() : null;
+        const wasBooted = !!(dude.booted || existing?.classList.contains('dt-booted'));
+
+        this.placeDudeAtLocation(dude);
+        this.refreshOriginLocationStack(fromStack);
+
+        const toEl = document.getElementById('card-' + cardId);
+        if (!toEl) {
+            return;
+        }
+
+        const toStack = toEl.closest('.dt-location-stack');
+        if (toStack) {
+            this.refreshLocationStackMetrics(toStack);
+        }
+
+        if (!fromRect || fromRect.width <= 0 || !this.areAnimationsActive()) {
+            return;
+        }
+
+        const toRect = toEl.getBoundingClientRect();
+        if (toRect.width <= 0) {
+            return;
+        }
+
+        toEl.style.visibility = 'hidden';
+
+        const cardW =
+            parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-width')) ||
+            toEl.offsetWidth ||
+            100;
+        const cardH =
+            parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-height')) ||
+            toEl.offsetHeight ||
+            140;
+
+        const flyer = document.createElement('div');
+        flyer.className = 'dt-card-move-flyer' + (wasBooted ? ' dt-booted' : '');
+        flyer.setAttribute('aria-hidden', 'true');
+        flyer.style.width = cardW + 'px';
+        flyer.style.height = cardH + 'px';
+        // Position by visual center so booted AABB and upright layout both land cleanly.
+        const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
+        const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
+        const endX = toRect.left + toRect.width / 2 - cardW / 2;
+        const endY = toRect.top + toRect.height / 2 - cardH / 2;
+        flyer.style.left = startX + 'px';
+        flyer.style.top = startY + 'px';
+
+        const flyerCard = { ...dude, id: 'flyer-' + cardId };
+        flyer.insertAdjacentHTML('afterbegin', this.createCardHtml(flyerCard));
+        const inner = flyer.firstElementChild;
+        if (inner) {
+            inner.style.width = '100%';
+            inner.style.height = '100%';
+            inner.style.transform = 'none';
+            inner.classList.remove('dt-location-occupant', 'dt-booted');
+        }
+        document.body.appendChild(flyer);
+
+        try {
+            await flyer.animate(
+                [
+                    {
+                        transform: wasBooted ? 'rotate(90deg)' : 'rotate(0deg)',
+                        offset: 0,
+                    },
+                    {
+                        transform:
+                            `translate(${endX - startX}px, ${endY - startY}px) ` +
+                            (wasBooted ? 'rotate(90deg)' : 'rotate(0deg)'),
+                    },
+                ],
+                {
+                    duration: 550,
+                    easing: 'ease-in-out',
+                    fill: 'forwards',
+                }
+            ).finished;
+        } catch (e) {
+            // Aborted on leave / replay — still settle the board card.
+        }
+
+        flyer.remove();
+        toEl.style.visibility = '';
+    }
+
+    /**
      * Deed on the street — wrapped in a location stack so dudes can tuck under
      * it later with the same click-to-splay pattern as the Outfit.
      *
@@ -448,6 +690,36 @@ export class Utilities {
             return '';
         }
         return `<div id="card-${card.id}-player-color" class="dt-card-player-color" style="--player-color:#${color}" aria-hidden="true"></div>`;
+    }
+
+    /**
+     * Repaint a deed's controller color chip after control changes.
+     *
+     * @param {object} card
+     */
+    updateDeedControlMarker(card) {
+        if (!card?.id) {
+            return;
+        }
+        const playerId = card.controllerId || card.ownerId;
+        const player =
+            this.getGamedatasPlayer(playerId) ||
+            this.bga?.players?.getPlayerById?.(Number(playerId)) ||
+            null;
+        const color = player?.color || player?.player_color || '';
+        if (!color) {
+            return;
+        }
+
+        let marker = document.getElementById('card-' + card.id + '-player-color');
+        const host = document.getElementById('card-' + card.id);
+        if (!marker && host) {
+            host.insertAdjacentHTML('beforeend', this.createControlMarkerHtml(card));
+            marker = document.getElementById('card-' + card.id + '-player-color');
+        }
+        if (marker) {
+            marker.style.setProperty('--player-color', '#' + color);
+        }
     }
 
     /**

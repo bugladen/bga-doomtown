@@ -590,10 +590,12 @@ $machinestates = [
         "args" => "argHighNoon",
         "possibleactions" => [
             "actPlayDeed",
+            "actMoveDude",
             "actHighNoonPass",
         ],
         "transitions" => [
             "buildDeed" => States::HIGH_NOON_BUILD_DEED,
+            "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "next" => States::HIGH_NOON,
             "done" => States::SUNDOWN_BEGIN,
         ],
@@ -613,6 +615,41 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON,
+            "done" => States::SUNDOWN_BEGIN,
+        ],
+    ],
+
+    // DT2e 4.6: choose an unbooted Dude to move.
+    States::HIGH_NOON_MOVE_SELECT_DUDE => [
+        "name" => "highNoonMoveSelectDude",
+        "description" => clienttranslate('${actplayer} must choose a Dude to move'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to move'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonMoveSelectDude",
+        "possibleactions" => [
+            "actSelectMoveDude",
+            "actBack",
+        ],
+        "transitions" => [
+            "destination" => States::HIGH_NOON_MOVE_SELECT_DESTINATION,
+            "back" => States::HIGH_NOON,
+        ],
+    ],
+
+    // DT2e 4.6: choose destination (deed / home / Town Square).
+    States::HIGH_NOON_MOVE_SELECT_DESTINATION => [
+        "name" => "highNoonMoveSelectDestination",
+        "description" => clienttranslate('${actplayer} must choose where to move'),
+        "descriptionmyturn" => clienttranslate('${you} must choose where to move'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonMoveSelectDestination",
+        "possibleactions" => [
+            "actSelectMoveDestination",
+            "actBack",
+        ],
+        "transitions" => [
+            "next" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "done" => States::SUNDOWN_BEGIN,
         ],
     ],

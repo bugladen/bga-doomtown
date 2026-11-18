@@ -186,6 +186,8 @@ trait ArgumentsTrait
      * @return array{
      *   passCount: int,
      *   canPlayDeed: bool,
+     *   canMoveDude: bool,
+     *   movableDudeIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
@@ -221,10 +223,18 @@ trait ArgumentsTrait
             ];
         }
 
+        $movableIds = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getMovableDudesForPlayer($activeId)
+        );
+
         return [
             'passCount' => (int) $this->globals->get(Game::PASS_COUNT, 0),
             // WHY: Button visibility — deed in hand AND enough Stash for at least one.
             'canPlayDeed' => $activeBuildable !== [],
+            // WHY: DT2e 4.6 — Noon Move requires an unbooted controlled Dude.
+            'canMoveDude' => $movableIds !== [],
+            'movableDudeIds' => $movableIds,
             '_private' => $private,
         ];
     }
@@ -235,6 +245,8 @@ trait ArgumentsTrait
      * @return array{
      *   passCount: int,
      *   canPlayDeed: bool,
+     *   canMoveDude: bool,
+     *   movableDudeIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
@@ -245,6 +257,54 @@ trait ArgumentsTrait
     public function argHighNoonBuildDeed(): array
     {
         return $this->argHighNoon();
+    }
+
+    /**
+     * DT2e 4.6 — list unbooted Dudes the active player may move.
+     *
+     * @return array{movableDudeIds: list<int>}
+     */
+    public function argHighNoonMoveSelectDude(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $movableIds = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getMovableDudesForPlayer($activeId)
+        );
+
+        return [
+            'movableDudeIds' => $movableIds,
+        ];
+    }
+
+    /**
+     * DT2e 4.6 — staged Dude plus legal destinations (with willBoot flags).
+     *
+     * @return array{
+     *   dudeId: int,
+     *   dude: array<string, mixed>|null,
+     *   destinations: list<array{location: string, willBoot: bool, deedId: int|null, label: string}>
+     * }
+     */
+    public function argHighNoonMoveSelectDestination(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $dudeId = (int) $this->globals->get(Game::MOVE_DUDE_CARD_ID, 0);
+        $dude = null;
+        $destinations = [];
+        if ($dudeId > 0) {
+            $card = $this->getCardObjectFromDb($dudeId);
+            if ($card instanceof Dude && (int) $card->ControllerId === $activeId) {
+                $dude = $card->getPropertyArray($this);
+                $destinations = $this->getNoonMoveDestinations($card, $activeId);
+            }
+        }
+
+        return [
+            'dudeId' => $dudeId,
+            'dude' => $dude,
+            'destinations' => $destinations,
+        ];
     }
 
     /**

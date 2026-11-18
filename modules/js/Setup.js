@@ -78,6 +78,9 @@ export class Setup extends Notifications {
         this.setupOutfitCards(gamedatas);
         this.setupStreetCards(gamedatas);
         this.setupOutOfTownCards(gamedatas);
+        // Occupants after deed / outfit anchors exist.
+        this.setupTownSquareCards(gamedatas);
+        this.setupDeedOccupants(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.updateDayPhaseDisplay(gamedatas.day, gamedatas.phase);
         this.updateAnteDisplay(gamedatas.ante);
@@ -484,6 +487,42 @@ export class Setup extends Notifications {
     }
 
     /**
+     * Dudes already at the Town Square (page refresh) — flat row, no stack.
+     *
+     * @param {object} gamedatas
+     */
+    setupTownSquareCards(gamedatas) {
+        const slot = document.getElementById('town-square-cards');
+        if (slot && typeof this.flattenTownSquareStacks === 'function') {
+            this.flattenTownSquareStacks(slot);
+        }
+        (gamedatas.townSquareCards || []).forEach((card) => {
+            if (card?.type === 'dude') {
+                this.placeDudeAtTownSquare(card);
+            }
+        });
+    }
+
+    /**
+     * Dudes seated at deeds (page refresh — after deed anchors exist).
+     *
+     * @param {object} gamedatas
+     */
+    setupDeedOccupants(gamedatas) {
+        (gamedatas.deedOccupants || []).forEach((card, index) => {
+            if (card?.type !== 'dude') {
+                return;
+            }
+            const deedId = Number(card.deedId || 0);
+            if (deedId > 0) {
+                this.placeDudeAtDeed(card, deedId, index);
+            } else {
+                this.placeDudeAtLocation(card, index);
+            }
+        });
+    }
+
+    /**
      * Fill each BGA player-panel game-specific-content slot (7s5s / Studio pattern).
      *
      * @param {object} gamedatas
@@ -792,7 +831,7 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Resolve High Noon private/public args (hand, stash, buildable deeds).
+     * Resolve High Noon private/public args (hand, stash, buildable deeds, movable dudes).
      * Play Deed is offered only when at least one hand deed is affordable.
      *
      * @param {object} args
@@ -800,7 +839,9 @@ export class Setup extends Notifications {
      *   hand: object[],
      *   stash: number,
      *   buildableDeedIds: number[],
-     *   canPlayDeed: boolean
+     *   canPlayDeed: boolean,
+     *   canMoveDude: boolean,
+     *   movableDudeIds: number[]
      * }}
      */
     resolveHighNoonArgs(args) {
@@ -816,6 +857,7 @@ export class Setup extends Notifications {
         let hand = [];
         let stash;
         let buildableDeedIds;
+        let movableDudeIds;
         for (const bucket of buckets) {
             if (!bucket || typeof bucket !== 'object') {
                 continue;
@@ -834,6 +876,12 @@ export class Setup extends Notifications {
                 Array.isArray(bucket.buildableDeedIds)
             ) {
                 buildableDeedIds = bucket.buildableDeedIds.map((id) => Number(id));
+            }
+            if (
+                movableDudeIds === undefined &&
+                Array.isArray(bucket.movableDudeIds)
+            ) {
+                movableDudeIds = bucket.movableDudeIds.map((id) => Number(id));
             }
         }
 
@@ -855,13 +903,22 @@ export class Setup extends Notifications {
                 )
                 .map((card) => Number(card.id));
         }
+        if (!Array.isArray(movableDudeIds)) {
+            movableDudeIds = Array.isArray(args?.movableDudeIds)
+                ? args.movableDudeIds.map((id) => Number(id))
+                : [];
+        }
 
         const canPlayDeed =
             args?.canPlayDeed === true ||
             args?.canPlayDeed === 1 ||
             buildableDeedIds.length > 0;
+        const canMoveDude =
+            args?.canMoveDude === true ||
+            args?.canMoveDude === 1 ||
+            movableDudeIds.length > 0;
 
-        return { hand, stash, buildableDeedIds, canPlayDeed };
+        return { hand, stash, buildableDeedIds, canPlayDeed, canMoveDude, movableDudeIds };
     }
 
     /**
@@ -1039,14 +1096,14 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Play Deed (if affordable deed in hand) + Pass.
+     * Play Deed / Move Dude (when legal) + Pass.
      */
     refreshHighNoonActionButtons() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
 
-        ['actPlayDeed-btn', 'actHighNoonPass-btn'].forEach((id) => {
+        ['actPlayDeed-btn', 'actMoveDude-btn', 'actHighNoonPass-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
 
@@ -1054,11 +1111,16 @@ export class Setup extends Notifications {
             const resolved = this.resolveHighNoonArgs(this._highNoonArgs);
             this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
             this._highNoonCanPlayDeed = resolved.canPlayDeed;
+            this._highNoonCanMoveDude = resolved.canMoveDude;
+            this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         }
 
         const canPlayDeed =
             this._highNoonCanPlayDeed === true ||
             (this._highNoonBuildableIds?.size ?? 0) > 0;
+        const canMoveDude =
+            this._highNoonCanMoveDude === true ||
+            (this._highNoonMovableDudeIds?.size ?? 0) > 0;
 
         // WHY: No deed in hand, or none affordable → no Play Deed button.
         if (canPlayDeed) {
@@ -1066,8 +1128,170 @@ export class Setup extends Notifications {
                 id: 'actPlayDeed-btn',
             });
         }
+        if (canMoveDude) {
+            this.bga.statusBar.addActionButton(_('Move Dude'), () => this.onMoveDude(), {
+                id: 'actMoveDude-btn',
+            });
+        }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.onHighNoonPass(), {
             id: 'actHighNoonPass-btn',
+        });
+    }
+
+    /**
+     * Highlight movable Dudes; Confirm once one is selected.
+     *
+     * @param {object} args
+     */
+    showHighNoonMoveSelectDude(args) {
+        this.clearMoveDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.movableDudeIds)
+            ? args.movableDudeIds.map((id) => Number(id))
+            : [];
+        this._moveDudeSelectableIds = new Set(ids);
+        this._moveDudeSelectedId = null;
+        this.applyMoveDudeHighlights();
+        this.refreshHighNoonMoveSelectDudeButtons();
+    }
+
+    clearHighNoonMoveSelectDude() {
+        this.clearMoveDudeUi();
+    }
+
+    /**
+     * Highlight legal destinations for the staged Dude.
+     *
+     * @param {object} args
+     */
+    showHighNoonMoveSelectDestination(args) {
+        this.clearMoveDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const destinations = Array.isArray(args?.destinations) ? args.destinations : [];
+        this._moveDudeDestinations = destinations;
+        this._moveDudeSelectedDestination = null;
+        this._moveDudeSelectedId = Number(args?.dudeId || 0) || null;
+        this.applyMoveDestinationHighlights();
+        this.refreshHighNoonMoveSelectDestinationButtons();
+    }
+
+    clearHighNoonMoveSelectDestination() {
+        this.clearMoveDudeUi();
+    }
+
+    clearMoveDudeUi() {
+        document.querySelectorAll('.dt-move-selectable, .dt-move-selected').forEach((el) => {
+            el.classList.remove('dt-move-selectable', 'dt-move-selected');
+            el.removeAttribute('data-move-location');
+            if (el._dtMoveClick) {
+                el.removeEventListener('click', el._dtMoveClick);
+                delete el._dtMoveClick;
+            }
+        });
+        this._moveDudeSelectableIds = null;
+        this._moveDudeSelectedId = null;
+        this._moveDudeDestinations = null;
+        this._moveDudeSelectedDestination = null;
+    }
+
+    applyMoveDudeHighlights() {
+        const selectable = this._moveDudeSelectableIds || new Set();
+        selectable.forEach((id) => {
+            const el = document.getElementById('card-' + id);
+            if (!el) {
+                return;
+            }
+            el.classList.add('dt-move-selectable');
+            if (this._moveDudeSelectedId === id) {
+                el.classList.add('dt-move-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._moveDudeSelectedId = id;
+                document.querySelectorAll('.dt-move-selected').forEach((node) => {
+                    node.classList.remove('dt-move-selected');
+                });
+                el.classList.add('dt-move-selected');
+                this.refreshHighNoonMoveSelectDudeButtons();
+            };
+            el._dtMoveClick = handler;
+            el.addEventListener('click', handler);
+        });
+    }
+
+    applyMoveDestinationHighlights() {
+        const destinations = this._moveDudeDestinations || [];
+        destinations.forEach((dest) => {
+            const target = this.getMoveDestinationElement(dest.location);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-move-selectable');
+            target.dataset.moveLocation = dest.location;
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._moveDudeSelectedDestination = dest;
+                document.querySelectorAll('.dt-move-selected').forEach((node) => {
+                    node.classList.remove('dt-move-selected');
+                });
+                target.classList.add('dt-move-selected');
+                this.refreshHighNoonMoveSelectDestinationButtons();
+            };
+            target._dtMoveClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    /**
+     * @param {string} location
+     * @returns {HTMLElement|null}
+     */
+    getMoveDestinationElement(location) {
+        return this.getPlayLocationElement(location);
+    }
+
+    refreshHighNoonMoveSelectDudeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actSelectMoveDude-btn', 'actCancelMoveDude-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelMoveDude(), {
+            id: 'actCancelMoveDude-btn',
+            color: 'alert',
+        });
+        if (this._moveDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectMoveDude(), {
+                id: 'actSelectMoveDude-btn',
+            });
+        }
+    }
+
+    refreshHighNoonMoveSelectDestinationButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actSelectMoveDestination-btn', 'actCancelMoveDestination-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelMoveDude(), {
+            id: 'actCancelMoveDestination-btn',
+            color: 'alert',
+        });
+        const dest = this._moveDudeSelectedDestination;
+        if (!dest) {
+            return;
+        }
+        const label = dest.willBoot ? _('Move (boots)') : _('Move (no boot)');
+        this.bga.statusBar.addActionButton(label, () => this.onSelectMoveDestination(), {
+            id: 'actSelectMoveDestination-btn',
         });
     }
 

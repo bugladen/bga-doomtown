@@ -381,6 +381,146 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Enter DT2e 4.6 Move Your Dude — only if an unbooted controlled Dude is in play.
+     */
+    public function actMoveDude(): void
+    {
+        $this->checkAction('actMoveDude');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($this->getMovableDudesForPlayer($playerId) === []) {
+            throw new UserException(clienttranslate('You have no unbooted Dude to move'));
+        }
+
+        $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
+        $this->gamestate->nextState('moveDude');
+    }
+
+    /**
+     * DT2e 4.6 — lock in which unbooted Dude will move, then pick a destination.
+     */
+    public function actSelectMoveDude(int $card_id): void
+    {
+        $this->checkAction('actSelectMoveDude');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($card_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to move'));
+        }
+
+        $dude = $this->getCardObjectFromDb($card_id);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours to move'));
+        }
+        if ($dude->Booted) {
+            throw new UserException(clienttranslate('That Dude is booted and cannot move'));
+        }
+        if (!$this->isValidPlayLocation($dude->Location)) {
+            throw new UserException(clienttranslate('That Dude is not in play'));
+        }
+
+        $this->globals->set(Game::MOVE_DUDE_CARD_ID, $card_id);
+        $this->gamestate->nextState('destination');
+    }
+
+    /**
+     * DT2e 4.6 — boot if required, then move the selected Dude to the destination.
+     * Boot is a cost: the Dude boots first, then arrives booted. Home→adjacent and
+     * Town Square→adjacent (except own home) move without booting.
+     */
+    public function actSelectMoveDestination(string $location): void
+    {
+        $this->checkAction('actSelectMoveDestination');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $location = trim($location);
+        $dudeId = (int) $this->globals->get(Game::MOVE_DUDE_CARD_ID, 0);
+        if ($dudeId <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to move'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dudeId);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours to move'));
+        }
+        if ($dude->Booted) {
+            throw new UserException(clienttranslate('That Dude is booted and cannot move'));
+        }
+
+        $from = $dude->Location;
+        if ($location === '' || $location === $from || !$this->isValidPlayLocation($location)) {
+            throw new UserException(clienttranslate('Choose a valid destination'));
+        }
+
+        $willBoot = $this->doesNoonMoveBoot($from, $location, $playerId);
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        // WHY: Boot is the cost of the Noon move — apply before leaving the origin.
+        if ($willBoot) {
+            $dude->Booted = true;
+            $dude->IsUpdated = true;
+            $this->updateCardObjectInDb($dude);
+            $this->notifyAllPlayers(
+                'cardBooted',
+                clienttranslate('${player_name} boots ${card_name}'),
+                [
+                    'i18n' => ['card_name'],
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $dude->Id,
+                    'card_name' => $dude->Title,
+                ]
+            );
+        }
+
+        $locationArg = $this->parseDeedIdFromLocation($location) ?? $playerId;
+        $this->moveCard($dude->Id, $location, $locationArg, $dude);
+
+        $props = $dude->getPropertyArray($this);
+        $deedId = $this->parseDeedIdFromLocation($location);
+        if ($deedId !== null) {
+            $props['deedId'] = $deedId;
+        }
+
+        $destLabel = $this->getPlayLocationLabel($location, $playerId);
+        $this->notifyAllPlayers(
+            'moveDude',
+            clienttranslate('${player_name} moves ${card_name} to ${destination}'),
+            [
+                'i18n' => ['card_name', 'destination'],
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_name' => $dude->Title,
+                'destination' => $destLabel,
+                'from_location' => $from,
+                'to_location' => $location,
+                'booted' => $dude->Booted,
+                'dude' => $props,
+            ]
+        );
+
+        // WHY: DT2e — after dudes move to or from deeds, recheck deed control.
+        $this->refreshDeedControlAfterMove($from, $location);
+
+        $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
      * DT2e 4.5 — after the player picks a deed and a board side (or Confirm for
      * Out of Town): verify they can afford it, debit Stash, move the deed from
      * the play hand into the chosen street / Out-of-Town area, then notify.
@@ -619,11 +759,13 @@ trait FrameworkActionsTrait
     }
 
     /**
-     * Return from pay-for-React UI to the reaction picker.
+     * Return from pay-for-React UI / High Noon sub-states to the previous step.
      */
     public function actBack(): void
     {
         $this->checkAction('actBack');
+        // WHY: Leaving the move flow clears the staged Dude so a later play starts clean.
+        $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
         $this->gamestate->nextState('back');
     }
 

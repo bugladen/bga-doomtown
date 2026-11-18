@@ -69,6 +69,37 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actPlayDeed', {});
     }
 
+    /** Enter High Noon Move Your Dude — select Dude. */
+    onMoveDude() {
+        this.bga.actions.performAction('actMoveDude', {});
+    }
+
+    onSelectMoveDude() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._moveDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectMoveDude', {
+            card_id: Number(this._moveDudeSelectedId),
+        });
+    }
+
+    onSelectMoveDestination() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const dest = this._moveDudeSelectedDestination;
+        if (!dest?.location) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectMoveDestination', {
+            location: String(dest.location),
+        });
+    }
+
+    onCancelMoveDude() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
     /**
      * Confirm build: server checks affordability, pays, moves deed from hand
      * onto the chosen street end / Out of Town.

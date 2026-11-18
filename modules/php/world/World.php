@@ -117,6 +117,18 @@ class World
             }
         }
 
+        // Dudes seated at Deed-{id} after a Noon move (or card effect).
+        foreach ($this->cards as $card) {
+            if (!$card instanceof \Bga\Games\doomtown\cards\Deed) {
+                continue;
+            }
+            $deedSeat = $this->game->getDeedLocationName($card->Id);
+            foreach ($this->game->cards->getCardsInLocation($deedSeat) as $row) {
+                $occupant = $this->game->getCardObjectFromDb((int) $row['id']);
+                $this->cards[$occupant->Id] = $occupant;
+            }
+        }
+
         $this->worldBuilt = true;
     }
 

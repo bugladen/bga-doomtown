@@ -94,6 +94,12 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 });
                 break;
             }
+            case 'highNoonMoveSelectDude':
+                this.showHighNoonMoveSelectDude(args || {});
+                break;
+            case 'highNoonMoveSelectDestination':
+                this.showHighNoonMoveSelectDestination(args || {});
+                break;
         }
     }
 }

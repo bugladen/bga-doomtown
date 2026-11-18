@@ -717,7 +717,7 @@ trait StatesTrait
      * Player control total for the panel / Sundown checks: sum of Control on Deeds
      * they control in play (ownership not required).
      */
-    protected function getTotalControlForPlayer(int $playerId): int
+    public function getTotalControlForPlayer(int $playerId): int
     {
         $total = 0;
         foreach ($this->getInPlayDeedsForPlayer($playerId) as $deed) {
@@ -728,31 +728,18 @@ trait StatesTrait
     }
 
     /**
-     * In-play Dudes controlled by a player (home, streets, town square).
+     * In-play Dudes controlled by a player (any home, deed seat, or Town Square).
      *
      * @return list<Dude>
      */
     protected function getInPlayDudesForPlayer(int $playerId): array
     {
-        $locations = [
-            $this->getPlayerHomeName($playerId),
-            $this->getPlayerStreetLeftName($playerId),
-            $this->getPlayerStreetRightName($playerId),
-            Game::LOCATION_TOWN_SQUARE,
-        ];
-
         $dudes = [];
-        foreach ($locations as $location) {
-            foreach ($this->cards->getCardsInLocation($location) as $row) {
-                $card = $this->getCardObjectFromDb((int) $row['id']);
-                if (!$card instanceof Dude) {
-                    continue;
-                }
-                if ((int) $card->ControllerId !== $playerId) {
-                    continue;
-                }
-                $dudes[] = $card;
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
             }
+            $dudes[] = $dude;
         }
 
         return $dudes;

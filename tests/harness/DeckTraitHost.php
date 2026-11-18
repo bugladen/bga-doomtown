@@ -4,6 +4,7 @@ namespace Bga\Games\doomtown\Tests\Harness;
 
 use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\LocationTrait;
 use Bga\Games\doomtown\cards\Card;
 
 /**
@@ -12,6 +13,7 @@ use Bga\Games\doomtown\cards\Card;
 class DeckTraitHost extends Game
 {
     use DeckTrait;
+    use LocationTrait;
 
     public function __construct()
     {

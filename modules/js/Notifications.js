@@ -45,6 +45,9 @@ export class Notifications extends Utilities {
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
             ['playDeed', 500],
+            // moveDude: dynamic duration (flight animation)
+            ['moveDude', null],
+            ['deedControlChanged', 500],
             ['playHand', 500],
             ['gamblingHand', 500],
             ['lowballHandReveal', 800],
@@ -711,5 +714,145 @@ export class Notifications extends Utilities {
         if (typeof this.clearHandBuildDeedHighlights === 'function') {
             this.clearHandBuildDeedHighlights();
         }
+    }
+
+    /**
+     * Dude moved to a new play location (home / Town Square / deed seat).
+     * Flies the card, then refreshes the origin location stack if it was piled.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_moveDude(notif) {
+        debug('notif_moveDude');
+        debug(notif);
+
+        const args = notif.args || {};
+        const dude = args.dude;
+        if (!dude?.id) {
+            this.releaseNotifQueue(1);
+            return;
+        }
+
+        const cardId = Number(dude.id);
+        const fromLocation = args.from_location || '';
+        const toLocation = args.to_location || dude.location || '';
+
+        // Drop from previous gamedatas buckets.
+        if (Array.isArray(this.gamedatas.homeCards)) {
+            this.gamedatas.homeCards = this.gamedatas.homeCards.filter(
+                (c) => Number(c.id) !== cardId
+            );
+        }
+        if (Array.isArray(this.gamedatas.townSquareCards)) {
+            this.gamedatas.townSquareCards = this.gamedatas.townSquareCards.filter(
+                (c) => Number(c.id) !== cardId
+            );
+        }
+        if (Array.isArray(this.gamedatas.deedOccupants)) {
+            this.gamedatas.deedOccupants = this.gamedatas.deedOccupants.filter(
+                (c) => Number(c.id) !== cardId
+            );
+        }
+
+        dude.location = toLocation;
+        if (args.booted !== undefined) {
+            dude.booted = !!args.booted;
+        }
+
+        if (toLocation === 'Town Square') {
+            if (!this.gamedatas.townSquareCards) {
+                this.gamedatas.townSquareCards = [];
+            }
+            this.gamedatas.townSquareCards.push(dude);
+        } else if (/^Home-\d+$/.test(toLocation)) {
+            if (!this.gamedatas.homeCards) {
+                this.gamedatas.homeCards = [];
+            }
+            this.gamedatas.homeCards.push(dude);
+        } else if (/^Deed-\d+$/.test(toLocation)) {
+            if (!this.gamedatas.deedOccupants) {
+                this.gamedatas.deedOccupants = [];
+            }
+            this.gamedatas.deedOccupants.push(dude);
+        }
+
+        try {
+            if (typeof this.animateDudeMove === 'function') {
+                await this.animateDudeMove(dude, fromLocation);
+            } else if (typeof this.placeDudeAtLocation === 'function') {
+                const existing = document.getElementById('card-' + cardId);
+                const fromStack = existing?.closest?.('.dt-location-stack') || null;
+                this.placeDudeAtLocation(dude);
+                if (typeof this.refreshOriginLocationStack === 'function') {
+                    this.refreshOriginLocationStack(fromStack);
+                }
+            }
+        } finally {
+            this.releaseNotifQueue(150);
+        }
+    }
+
+    /**
+     * Deed controller changed after influence at the location shifted.
+     * Updates the deed's color chip and panel Control totals.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_deedControlChanged(notif) {
+        debug('notif_deedControlChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        const deedId = Number(args.deed_id || args.deed?.id || 0);
+        const controllerId = Number(args.controller_id || 0);
+        if (!deedId || !controllerId) {
+            return;
+        }
+
+        const deed = args.deed || { id: deedId, controllerId };
+        deed.controllerId = controllerId;
+
+        if (this.cardProperties?.[deedId]) {
+            this.cardProperties[deedId].controllerId = controllerId;
+        }
+
+        const syncList = (list) => {
+            if (!Array.isArray(list)) {
+                return;
+            }
+            list.forEach((card) => {
+                if (Number(card.id) === deedId) {
+                    card.controllerId = controllerId;
+                }
+            });
+        };
+        syncList(this.gamedatas.streetCards);
+        syncList(this.gamedatas.outOfTownCards);
+
+        if (typeof this.updateDeedControlMarker === 'function') {
+            this.updateDeedControlMarker(deed);
+        } else {
+            const marker = document.getElementById('card-' + deedId + '-player-color');
+            const player =
+                this.getGamedatasPlayer?.(controllerId) ||
+                this.bga?.players?.getPlayerById?.(controllerId) ||
+                null;
+            const color = player?.color || player?.player_color || '';
+            if (marker && color) {
+                marker.style.setProperty('--player-color', '#' + color);
+            }
+        }
+
+        const controls = args.control_by_player || {};
+        Object.keys(controls).forEach((pid) => {
+            const playerId = Number(pid);
+            const control = Number(controls[pid]);
+            const influence =
+                this.gamedatas?.players?.[playerId]?.influence ??
+                Number(document.getElementById('influence-' + playerId)?.textContent || 0);
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(playerId, control, influence);
+            }
+        });
     }
 }

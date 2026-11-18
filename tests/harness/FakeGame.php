@@ -32,6 +32,7 @@ class Game
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
     final const PASS_COUNT = 'passCount';
+    final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -79,6 +80,7 @@ class Game
         $this->globals->set(self::ANTE, 0);
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
         $this->globals->set(self::PASS_COUNT, 0);
+        $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],
@@ -579,6 +581,8 @@ class Game
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
         $result['outOfTownCards'] = $this->getCardPropertiesOutOfTown();
+        $result['townSquareCards'] = $this->getCardPropertiesAtTownSquare();
+        $result['deedOccupants'] = $this->getCardPropertiesAtDeeds();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
@@ -676,6 +680,46 @@ class Game
         return $cards;
     }
 
+    public function getCardPropertiesAtTownSquare(): array
+    {
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation(self::LOCATION_TOWN_SQUARE) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            $cards[] = $card->getPropertyArray($this);
+        }
+
+        return $cards;
+    }
+
+    public function getCardPropertiesAtDeeds(): array
+    {
+        $cards = [];
+        $players = $this->loadPlayersBasicInfos();
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            foreach (
+                [
+                    $this->getPlayerStreetLeftName($playerId),
+                    $this->getPlayerStreetRightName($playerId),
+                    $this->getPlayerOutOfTownName($playerId),
+                ] as $streetLocation
+            ) {
+                foreach ($this->cards->getCardsInLocation($streetLocation) as $row) {
+                    $deedId = (int) $row['id'];
+                    $deedSeat = $this->getDeedLocationName($deedId);
+                    foreach ($this->cards->getCardsInLocation($deedSeat) as $occupantRow) {
+                        $card = $this->getCardObjectFromDb((int) $occupantRow['id']);
+                        $props = $card->getPropertyArray($this);
+                        $props['deedId'] = $deedId;
+                        $cards[] = $props;
+                    }
+                }
+            }
+        }
+
+        return $cards;
+    }
+
     public function getCardPropertiesInPlayerHand(int $playerId): array
     {
         return $this->getCardPropertiesInNamedLocation($this->getPlayerHandName($playerId), $playerId);
@@ -751,6 +795,11 @@ class Game
     }
 
     // Deck naming stubs — DeckTraitHost overrides with real DeckTrait.
+    public function getDeedLocationName(int $deedId): string
+    {
+        return 'Deed-' . $deedId;
+    }
+
     public function getPlayerHomeName(int $playerId): string
     {
         return 'Home-' . $playerId;

@@ -141,6 +141,10 @@ class States
     const HIGH_NOON = 210;
     /** High Noon: choose a deed from hand to build (DT2e 4.5). */
     const HIGH_NOON_BUILD_DEED = 211;
+    /** High Noon: choose an unbooted Dude to move (DT2e 4.6). */
+    const HIGH_NOON_MOVE_SELECT_DUDE = 212;
+    /** High Noon: choose destination for the selected Dude (DT2e 4.6). */
+    const HIGH_NOON_MOVE_SELECT_DESTINATION = 213;
 
     /**
      * Sundown begin (stub until victory / Nightfall). Reached when everyone

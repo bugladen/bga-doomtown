@@ -6,6 +6,7 @@ use Bga\Games\doomtown\ArgumentsTrait;
 use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\FrameworkActionsTrait;
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\LocationTrait;
 use Bga\Games\doomtown\StatesTrait;
 
 /**
@@ -15,6 +16,7 @@ use Bga\Games\doomtown\StatesTrait;
 class FrameworkActionsGame extends Game
 {
     use DeckTrait;
+    use LocationTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
     use StatesTrait;

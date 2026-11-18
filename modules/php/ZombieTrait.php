@@ -69,6 +69,13 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonMoveSelectDude':
+                case 'highNoonMoveSelectDestination':
+                    // Abort move rather than inventing a destination.
+                    $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
+                    $this->gamestate->nextState('back');
+                    break;
+
                 case 'upkeepDiscardDudes':
                     // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(

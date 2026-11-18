@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\Components\Deck;
+use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\world\World;
 
 require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
@@ -26,6 +27,7 @@ require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
 class Game extends \Table
 {
     use DeckTrait;
+    use LocationTrait;
     use StatesTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
@@ -64,6 +66,10 @@ class Game extends \Table
      * When it reaches the player count, High Noon ends.
      */
     final const PASS_COUNT = 'passCount';
+    /**
+     * Dude card id chosen during HIGH_NOON_MOVE_SELECT_DUDE (0 = none).
+     */
+    final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
 
     public World $world;
 
@@ -160,6 +166,8 @@ class Game extends \Table
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
         $result['outOfTownCards'] = $this->getCardPropertiesOutOfTown();
+        $result['townSquareCards'] = $this->getCardPropertiesAtTownSquare();
+        $result['deedOccupants'] = $this->getCardPropertiesAtDeeds();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
@@ -207,6 +215,7 @@ class Game extends \Table
         $this->globals->set(self::ANTE, 0);
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
         $this->globals->set(self::PASS_COUNT, 0);
+        $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
 
         $this->activeNextPlayer();
     }
@@ -282,6 +291,9 @@ class Game extends \Table
             ) {
                 foreach ($this->cards->getCardsInLocation($location) as $row) {
                     $card = $this->getCardObjectFromDb((int) $row['id']);
+                    if (!$card instanceof Deed) {
+                        continue;
+                    }
                     $props = $card->getPropertyArray($this);
                     $props['streetSide'] = str_starts_with($location, 'StreetLeft-') ? 'left' : 'right';
                     $cards[] = $props;
@@ -306,8 +318,48 @@ class Game extends \Table
             $location = $this->getPlayerOutOfTownName($playerId);
             foreach ($this->cards->getCardsInLocation($location) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
+                if (!$card instanceof Deed) {
+                    continue;
+                }
                 $props = $card->getPropertyArray($this);
                 $props['streetSide'] = 'outOfTown';
+                $cards[] = $props;
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Dudes (and any future occupants) at the Town Square.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesAtTownSquare(): array
+    {
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation(self::LOCATION_TOWN_SQUARE) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            $cards[] = $card->getPropertyArray($this);
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Dudes seated at deed locations (Deed-{id}).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesAtDeeds(): array
+    {
+        $cards = [];
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            $location = $this->getDeedLocationName($deed->Id);
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                $props = $card->getPropertyArray($this);
+                $props['deedId'] = $deed->Id;
                 $cards[] = $props;
             }
         }
