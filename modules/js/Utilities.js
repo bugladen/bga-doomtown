@@ -319,7 +319,8 @@ export class Utilities {
             badges =
                 this.createDudeBulletsBadgeHtml(card) +
                 this.createDudeInfluenceBadgeHtml(card) +
-                this.createDudeUpkeepBadgeHtml(card);
+                this.createDudeUpkeepBadgeHtml(card) +
+                this.createDudePlayerColorBadgeHtml(card);
         } else if (card.type === 'outfit') {
             badges = this.createOutfitProductionBadgeHtml(card);
         }
@@ -377,6 +378,28 @@ export class Utilities {
         const upkeep = Number(card.modifiedUpkeep ?? card.upkeep ?? 0);
         const label = _('Upkeep');
         return `<div class="dt-card-upkeep" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${upkeep}`)}">${upkeep}</div>`;
+    }
+
+    /**
+     * Colored controller chip in the bottom-left of an in-play Dude (7s5s character marker).
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudePlayerColorBadgeHtml(card) {
+        const playerId = card.controllerId || card.ownerId;
+        if (!playerId) {
+            return '';
+        }
+        const player =
+            this.getGamedatasPlayer(playerId) ||
+            this.bga?.players?.getPlayerById?.(Number(playerId)) ||
+            null;
+        const color = player?.color || player?.player_color || '';
+        if (!color) {
+            return '';
+        }
+        return `<div id="card-${card.id}-player-color" class="dt-card-player-color" style="--player-color:#${color}" aria-hidden="true"></div>`;
     }
 
     /**

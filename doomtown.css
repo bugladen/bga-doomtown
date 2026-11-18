@@ -748,7 +748,7 @@
     border-color: var(--badge-brass);
 }
 
-/* In-play card badges: dude bullets/influence/upkeep; outfit production. */
+/* In-play card badges: dude bullets/influence/upkeep/player color; outfit production. */
 .dt-card-bullets,
 .dt-card-influence,
 .dt-card-upkeep,
@@ -812,6 +812,20 @@
     line-height: 28px;
     font-size: 13px;
     background-image: url('img/icons/ghostrock.png');
+}
+
+/* Controller color chip — bottom-left of Dude (7s5s character marker pattern). */
+.dt-card-player-color {
+    position: absolute;
+    z-index: 2;
+    left: 0px;
+    bottom: -2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--player-color);
+    border: 2px solid #000;
+    pointer-events: none;
 }
 
 /********* Tippy card hover (theme: dt) *********/
