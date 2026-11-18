@@ -1142,8 +1142,9 @@ export class Setup extends Notifications {
                 id: 'actMoveDude-btn',
             });
         }
-        this.bga.statusBar.addActionButton(_('Pass'), () => this.onHighNoonPass(), {
+        this.bga.statusBar.addActionButton(_('Pass'), () => this.onConfirmHighNoonPass(), {
             id: 'actHighNoonPass-btn',
+            color: 'alert',
         });
     }
 

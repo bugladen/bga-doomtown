@@ -125,6 +125,39 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    /**
+     * High Noon Pass — confirm first (7s5s onConfirmPass pattern).
+     */
+    onConfirmHighNoonPass() {
+        const overlay = document.createElement('div');
+        overlay.className = 'dt-confirm-overlay';
+
+        const dialog = document.createElement('div');
+        dialog.className = 'dt-confirm-dialog';
+        dialog.innerHTML =
+            `<div class="dt-confirm-text">${_('Are you sure you want to pass?')}</div>` +
+            `<div class="dt-confirm-buttons">` +
+            `<button type="button" class="dt-confirm-btn dt-confirm-yes bgabutton bgabutton_blue">${_('Yes')}</button>` +
+            `<button type="button" class="dt-confirm-btn dt-confirm-no bgabutton bgabutton_red">${_('No')}</button>` +
+            `</div>`;
+
+        overlay.appendChild(dialog);
+        document.body.appendChild(overlay);
+
+        const close = () => overlay.remove();
+
+        dialog.querySelector('.dt-confirm-yes')?.addEventListener('click', () => {
+            close();
+            this.onHighNoonPass();
+        });
+        dialog.querySelector('.dt-confirm-no')?.addEventListener('click', close);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                close();
+            }
+        });
+    }
+
     onHighNoonPass() {
         this.bga.actions.performAction('actHighNoonPass', {});
     }
