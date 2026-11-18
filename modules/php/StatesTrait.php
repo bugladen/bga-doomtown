@@ -714,6 +714,20 @@ trait StatesTrait
     }
 
     /**
+     * Player control total for the panel / Sundown checks: sum of Control on Deeds
+     * they control in play (ownership not required).
+     */
+    protected function getTotalControlForPlayer(int $playerId): int
+    {
+        $total = 0;
+        foreach ($this->getInPlayDeedsForPlayer($playerId) as $deed) {
+            $total += $deed->Control;
+        }
+
+        return $total;
+    }
+
+    /**
      * In-play Dudes controlled by a player (home, streets, town square).
      *
      * @return list<Dude>
@@ -746,11 +760,11 @@ trait StatesTrait
 
     /**
      * In-play Deeds controlled by a player (any street / Out of Town).
-     * DT2e Production: deeds you own and control.
+     * Control points use controller only — ownership is not required.
      *
      * @return list<Deed>
      */
-    protected function getInPlayDeedsControlledByPlayer(int $playerId): array
+    protected function getInPlayDeedsForPlayer(int $playerId): array
     {
         $locations = [];
         foreach (array_keys($this->loadPlayersBasicInfos()) as $pid) {
@@ -770,12 +784,28 @@ trait StatesTrait
                 if ((int) $card->ControllerId !== $playerId) {
                     continue;
                 }
-                // WHY: DT2e — production from deeds you own and control.
-                if ((int) $card->OwnerId !== $playerId) {
-                    continue;
-                }
                 $deeds[] = $card;
             }
+        }
+
+        return $deeds;
+    }
+
+    /**
+     * In-play Deeds a player owns and controls (any street / Out of Town).
+     * DT2e Production: deeds you own and control.
+     *
+     * @return list<Deed>
+     */
+    protected function getInPlayDeedsControlledByPlayer(int $playerId): array
+    {
+        $deeds = [];
+        foreach ($this->getInPlayDeedsForPlayer($playerId) as $deed) {
+            // WHY: DT2e — production from deeds you own and control.
+            if ((int) $deed->OwnerId !== $playerId) {
+                continue;
+            }
+            $deeds[] = $deed;
         }
 
         return $deeds;

@@ -658,6 +658,15 @@ export class Notifications extends Utilities {
             this.updateStash(args.player_id, args.stash);
         }
 
+        if (args.control !== undefined) {
+            const player = this.gamedatas.players?.[playerId] || {};
+            this.updateControlInfluence(
+                playerId,
+                Number(args.control),
+                Number(player.influence ?? 0)
+            );
+        }
+
         // Board update for ALL players (streets are not private).
         if (side === 'outOfTown') {
             if (!this.gamedatas.outOfTownCards) {

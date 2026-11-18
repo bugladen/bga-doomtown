@@ -367,6 +367,27 @@ class StatesTrait_Test extends TestCase
                 Assert::same([], $alice['args']['deed_ids'], 'no deed ids');
             },
 
+            'getAllDatas control sums Control of deeds the player controls' => function () {
+                $game = $this->gameWithBuiltDecks();
+                // Circle M Ranch — Control 1; Alice owns, Bob controls → Bob's CP.
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    2
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+                Assert::true($deed->Control > 0, 'printed control');
+
+                $data = $game->getAllDatas();
+                Assert::same(0, (int) $data['players'][1]['control'], 'owner without control');
+                Assert::same(
+                    $deed->Control,
+                    (int) $data['players'][2]['control'],
+                    'controller gets control'
+                );
+            },
+
             'stProductionPhaseEnd queues EventProductionPhaseEnd' => function () {
                 $game = new StatesTraitGame();
                 $game->eventRows = [];

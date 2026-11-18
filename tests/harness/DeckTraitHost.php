@@ -27,6 +27,13 @@ class DeckTraitHost extends Game
         return 0;
     }
 
+    /** Stub for FakeGame::getAllDatas (real impl lives on StatesTrait). */
+    public function getTotalControlForPlayer(int $playerId): int
+    {
+        unset($playerId);
+        return 0;
+    }
+
     /**
      * Seed a card into DB + deck row (Location already set on the object).
      */

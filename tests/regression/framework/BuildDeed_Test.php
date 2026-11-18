@@ -105,7 +105,11 @@ class BuildDeed_Test extends TestCase
                 Assert::same('left', $notifs[0]['args']['deed']['streetSide'], 'streetSide');
                 Assert::same(1, (int) $notifs[0]['args']['player_id'], 'builder id');
                 Assert::same(1, (int) $notifs[0]['args']['deed']['ownerId'], 'deed owner public');
+                Assert::same($deed->Control, (int) $notifs[0]['args']['control'], 'control total');
+                Assert::same($deed->Control, (int) $notifs[0]['args']['control_gained'], 'control gained');
                 Assert::contains('builds', $notifs[0]['message'], 'log visible');
+                Assert::contains('Control', $notifs[0]['message'], 'log announces control');
+                Assert::contains('control_gained', $notifs[0]['message'], 'log has control gain placeholder');
                 // Card no longer listed in the play hand location.
                 $stillInHand = false;
                 foreach ($game->cards->getCardsInLocation($handBefore) as $row) {
@@ -249,6 +253,29 @@ class BuildDeed_Test extends TestCase
                 $args = $game->argHighNoon();
                 Assert::same([], $args['_private'][1]['buildableDeedIds'], 'empty');
                 Assert::false($args['canPlayDeed'] === true, 'no Play Deed');
+            },
+
+            'actBuildDeed control totals sum of in-play deeds for the controller' => function () {
+                $game = $this->highNoonGame();
+                // 24125 Circle M Ranch — Control 1
+                $first = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($first instanceof Deed, 'seeded deed');
+                $second = $this->putDeedInHand($game, 1, '24124');
+                Assert::same(1, $second->Control, 'Sherman Mortgage control');
+                $game->players[1]['player_stash'] = 99;
+
+                $game->actBuildDeed($second->Id, 'right');
+
+                $expected = $first->Control + $second->Control;
+                $notif = $game->notifsOfType('playDeed')[0];
+                Assert::same($expected, (int) $notif['args']['control'], 'summed control');
+                Assert::same($second->Control, (int) $notif['args']['control_gained'], 'gain from built deed');
+                Assert::contains('Control', $notif['message'], 'log announces control');
             },
         ];
     }

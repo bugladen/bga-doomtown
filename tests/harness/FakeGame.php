@@ -557,6 +557,7 @@ class Game
             $result['players'][$playerId]['stash'] = (int) ($player['stash'] ?? 0);
             $result['players'][$playerId]['bank_debt'] = (int) ($player['bank_debt'] ?? 0);
             $result['players'][$playerId]['influence'] = $this->getTotalInfluenceForPlayer($playerId);
+            $result['players'][$playerId]['control'] = $this->getTotalControlForPlayer($playerId);
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );

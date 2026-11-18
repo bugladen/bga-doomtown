@@ -349,6 +349,8 @@ class ChooseStartingDudes_Test extends TestCase
                     }
                 }
                 Assert::true($core instanceof Deed, 'seeded Core deed from deck');
+                $core->Control = 2;
+                $game->updateCardObjectInDb($core);
 
                 $game->players[1]['player_stash'] = 99;
                 $game->actChooseStartingDudes((string) $core->Id);
@@ -367,7 +369,19 @@ class ChooseStartingDudes_Test extends TestCase
                     'left of outfit'
                 );
                 Assert::same([], $game->getPendingCoreDeeds(), 'cleared');
-                Assert::count(1, $game->notifsOfType('playDeed'), 'deed notif');
+                $playDeed = $game->notifsOfType('playDeed');
+                Assert::count(1, $playDeed, 'deed notif');
+                Assert::same(
+                    $core->Control,
+                    (int) $playDeed[0]['args']['control'],
+                    'control after Core deed enters play'
+                );
+                Assert::same(
+                    $core->Control,
+                    (int) $playDeed[0]['args']['control_gained'],
+                    'control gained from Core deed'
+                );
+                Assert::contains('Control', $playDeed[0]['message'], 'log announces control');
             },
 
             'stAfterStartingDudes reveals gangs then routes to side choice when pending' => function () {

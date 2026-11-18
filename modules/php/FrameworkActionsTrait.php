@@ -318,15 +318,23 @@ trait FrameworkActionsTrait
             ? $this->getPlayerStreetLeftName($playerId)
             : $this->getPlayerStreetRightName($playerId);
 
+        $deed->OwnerId = $playerId;
+        $deed->ControllerId = $playerId;
         $this->moveCard($deed->Id, $location, $playerId, $deed);
+        $this->updateCardObjectInDb($deed);
         $this->setPendingCoreDeed($playerId, 0);
 
         $props = $deed->getPropertyArray($this);
         $props['streetSide'] = $side;
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $controlGained = $deed->Control;
+        $control = $this->getTotalControlForPlayer($playerId);
 
         $this->notifyAllPlayers(
             'playDeed',
-            clienttranslate('${player_name} plays ${deed_name} to the ${side} of their Outfit'),
+            clienttranslate('${player_name} plays ${deed_name} to the ${side} of their Outfit (+${control_gained} Control, Control: ${control})'),
             [
                 'i18n' => ['deed_name', 'side'],
                 'player_id' => $playerId,
@@ -334,6 +342,8 @@ trait FrameworkActionsTrait
                 'deed_name' => $deed->Title,
                 'side' => $side === 'left' ? clienttranslate('left') : clienttranslate('right'),
                 'deed' => $props,
+                'control_gained' => $controlGained,
+                'control' => $control,
             ]
         );
 
@@ -439,11 +449,14 @@ trait FrameworkActionsTrait
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
 
+        $controlGained = $deed->Control;
+        $control = $this->getTotalControlForPlayer($playerId);
+
         if ($side === 'outOfTown') {
-            $message = clienttranslate('${player_name} builds ${deed_name} Out of Town (pays ${cost} Ghost Rock)');
+            $message = clienttranslate('${player_name} builds ${deed_name} Out of Town (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
             $sideLabel = clienttranslate('Out of Town');
         } else {
-            $message = clienttranslate('${player_name} builds ${deed_name} to the ${side} of their Outfit (pays ${cost} Ghost Rock)');
+            $message = clienttranslate('${player_name} builds ${deed_name} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
             $sideLabel = $side === 'left' ? clienttranslate('left') : clienttranslate('right');
         }
 
@@ -460,6 +473,8 @@ trait FrameworkActionsTrait
                 'deed' => $props,
                 'stash' => $remaining,
                 'cost' => $cost,
+                'control_gained' => $controlGained,
+                'control' => $control,
             ]
         );
 
