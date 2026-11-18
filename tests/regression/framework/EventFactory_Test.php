@@ -23,6 +23,8 @@ use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
+use Bga\Games\doomtown\world\events\EventHighNoonEnd;
+use Bga\Games\doomtown\world\events\EventSundownBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
@@ -138,6 +140,22 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(
                     EventHighNoonBegin::class,
                     EventFactory::createHighNoonBeginEvent(),
+                    'type'
+                );
+            },
+
+            'createHighNoonEndEvent' => function () {
+                Assert::instanceOf(
+                    EventHighNoonEnd::class,
+                    EventFactory::createHighNoonEndEvent(),
+                    'type'
+                );
+            },
+
+            'createSundownBeginEvent' => function () {
+                Assert::instanceOf(
+                    EventSundownBegin::class,
+                    EventFactory::createSundownBeginEvent(),
                     'type'
                 );
             },

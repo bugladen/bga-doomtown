@@ -20,6 +20,8 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
+use Bga\Games\doomtown\world\events\EventHighNoonEnd;
+use Bga\Games\doomtown\world\events\EventSundownBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
@@ -601,8 +603,22 @@ class StatesTrait_Test extends TestCase
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 
-            'stSundownBegin sets phase and ends (stub)' => function () {
+            'stHighNoonEnd queues EventHighNoonEnd' => function () {
                 $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stHighNoonEnd();
+
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventHighNoonEnd::class, $event, 'high noon end');
+                Assert::same([''], $game->gamestate->transitions, 'next');
+            },
+
+            'stSundownBegin sets phase and queues EventSundownBegin' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
                 $game->gamestate->transitions = [];
                 $game->notify->messages = [];
                 $game->globals->set(Game::PHASE, Game::PHASE_HIGH_NOON);
@@ -613,7 +629,10 @@ class StatesTrait_Test extends TestCase
                 Assert::same(Game::PHASE_SUNDOWN, $game->globals->get(Game::PHASE), 'phase');
                 Assert::same(0, (int) $game->globals->get(Game::PASS_COUNT, -1), 'pass cleared');
                 Assert::same('Sundown', $game->notifsOfType('phaseChange')[0]['args']['phase'], 'notif');
-                Assert::same([''], $game->gamestate->transitions, 'end game');
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventSundownBegin::class, $event, 'sundown begin');
+                Assert::same([''], $game->gamestate->transitions, 'events hub');
             },
 
             'stHighNoonBegin rejects missing Dealer' => function () {

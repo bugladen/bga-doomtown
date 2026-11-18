@@ -35,6 +35,8 @@ class Events
     public const UpkeepPhaseBegin = 'EventUpkeepPhaseBegin';
     public const UpkeepPhaseEnd = 'EventUpkeepPhaseEnd';
     public const HighNoonBegin = 'EventHighNoonBegin';
+    public const HighNoonEnd = 'EventHighNoonEnd';
+    public const SundownBegin = 'EventSundownBegin';
 
     // Card movement / state
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';

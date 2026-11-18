@@ -222,7 +222,7 @@ class BuildDeed_Test extends TestCase
 
                 $game->gamestate->transitions = [];
                 $game->actHighNoonPass();
-                Assert::same(['done'], $game->gamestate->transitions, 'sundown');
+                Assert::same(['done'], $game->gamestate->transitions, 'high noon end');
             },
 
             'argHighNoon lists buildable deeds for the active stash' => function () {

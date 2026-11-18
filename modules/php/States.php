@@ -146,11 +146,24 @@ class States
     /** High Noon: choose destination for the selected Dude (DT2e 4.6). */
     const HIGH_NOON_MOVE_SELECT_DESTINATION = 213;
 
+    /** High Noon end: queue EventHighNoonEnd after sequential passes. */
+    const HIGH_NOON_END = 214;
+    /** Drain World event queue from High Noon end. */
+    const HIGH_NOON_END_EVENTS = 2140;
+    const HIGH_NOON_END_REACTIONS = 2141;
+    const HIGH_NOON_END_PAY_FOR_REACTION = 2142;
+    const HIGH_NOON_END_CHOOSE_NEXT_ABILITY = 2143;
+
     /**
-     * Sundown begin (stub until victory / Nightfall). Reached when everyone
-     * passes sequentially during High Noon.
+     * Sundown begin (stub until victory / Nightfall). Reached after High Noon
+     * end events drain.
      */
     const SUNDOWN_BEGIN = 220;
+    /** Drain World event queue from Sundown begin. */
+    const SUNDOWN_BEGIN_EVENTS = 2200;
+    const SUNDOWN_BEGIN_REACTIONS = 2201;
+    const SUNDOWN_BEGIN_PAY_FOR_REACTION = 2202;
+    const SUNDOWN_BEGIN_CHOOSE_NEXT_ABILITY = 2203;
 
     const END_GAME = 99;
 }

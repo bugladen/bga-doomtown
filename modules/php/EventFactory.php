@@ -34,6 +34,8 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
+use Bga\Games\doomtown\world\events\EventHighNoonEnd;
+use Bga\Games\doomtown\world\events\EventSundownBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
@@ -193,6 +195,24 @@ class EventFactory
     {
         $event = self::createEvent(Events::HighNoonBegin);
         if ($event instanceof EventHighNoonBegin) {
+        }
+
+        return $event;
+    }
+
+    public static function createHighNoonEndEvent(): EventHighNoonEnd
+    {
+        $event = self::createEvent(Events::HighNoonEnd);
+        if ($event instanceof EventHighNoonEnd) {
+        }
+
+        return $event;
+    }
+
+    public static function createSundownBeginEvent(): EventSundownBegin
+    {
+        $event = self::createEvent(Events::SundownBegin);
+        if ($event instanceof EventSundownBegin) {
         }
 
         return $event;

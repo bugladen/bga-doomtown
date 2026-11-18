@@ -597,7 +597,7 @@ $machinestates = [
             "buildDeed" => States::HIGH_NOON_BUILD_DEED,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "next" => States::HIGH_NOON,
-            "done" => States::SUNDOWN_BEGIN,
+            "done" => States::HIGH_NOON_END,
         ],
     ],
 
@@ -615,7 +615,7 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON,
-            "done" => States::SUNDOWN_BEGIN,
+            "done" => States::HIGH_NOON_END,
         ],
     ],
 
@@ -650,19 +650,62 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON_MOVE_SELECT_DUDE,
-            "done" => States::SUNDOWN_BEGIN,
+            "done" => States::HIGH_NOON_END,
         ],
     ],
 
-    // Sundown stub: reached after sequential High Noon passes (victory later).
+    // End of High Noon: queue EventHighNoonEnd before Sundown.
+    States::HIGH_NOON_END => [
+        "name" => "highNoonEnd",
+        "description" => clienttranslate('Ending High Noon...'),
+        "type" => "game",
+        "action" => "stHighNoonEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::HIGH_NOON_END_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from High Noon end.
+    States::HIGH_NOON_END_EVENTS => [
+        "name" => "highNoonEndEvents",
+        "description" => clienttranslate('Resolving High Noon end events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::HIGH_NOON_END_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::HIGH_NOON_END_REACTIONS,
+            "pay" => States::HIGH_NOON_END_PAY_FOR_REACTION,
+            "endOfEvents" => States::SUNDOWN_BEGIN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Start of Sundown: set Phase, queue EventSundownBegin (victory later).
     States::SUNDOWN_BEGIN => [
         "name" => "sundownBegin",
-        "description" => clienttranslate('Sundown...'),
+        "description" => clienttranslate('Beginning Sundown...'),
         "type" => "game",
         "action" => "stSundownBegin",
         "updateGameProgression" => true,
         "transitions" => [
-            "" => States::END_GAME,
+            "" => States::SUNDOWN_BEGIN_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Sundown begin.
+    States::SUNDOWN_BEGIN_EVENTS => [
+        "name" => "sundownBeginEvents",
+        "description" => clienttranslate('Resolving Sundown events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::SUNDOWN_BEGIN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::SUNDOWN_BEGIN_REACTIONS,
+            "pay" => States::SUNDOWN_BEGIN_PAY_FOR_REACTION,
+            // WHY: Victory / Nightfall not wired yet; end the table after reacts.
+            "endOfEvents" => States::END_GAME,
+            "endOfGame" => States::END_GAME,
         ],
     ],
 
@@ -743,4 +786,16 @@ $machinestates += $doomtownReactionSuite(
     States::HIGH_NOON_BEGIN_REACTIONS,
     States::HIGH_NOON_BEGIN_PAY_FOR_REACTION,
     States::HIGH_NOON_BEGIN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::HIGH_NOON_END_EVENTS,
+    States::HIGH_NOON_END_REACTIONS,
+    States::HIGH_NOON_END_PAY_FOR_REACTION,
+    States::HIGH_NOON_END_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::SUNDOWN_BEGIN_EVENTS,
+    States::SUNDOWN_BEGIN_REACTIONS,
+    States::SUNDOWN_BEGIN_PAY_FOR_REACTION,
+    States::SUNDOWN_BEGIN_CHOOSE_NEXT_ABILITY
 );

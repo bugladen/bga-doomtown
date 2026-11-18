@@ -665,8 +665,17 @@ trait StatesTrait
     }
 
     /**
-     * SUNDOWN_BEGIN — stub until Sundown victory / Nightfall are implemented.
-     * High Noon ends here after sequential passes.
+     * HIGH_NOON_END — queue EventHighNoonEnd after sequential passes, before Sundown.
+     */
+    public function stHighNoonEnd(): void
+    {
+        $this->world->queueEvent(EventFactory::createHighNoonEndEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * SUNDOWN_BEGIN — set Phase, queue EventSundownBegin.
+     * Victory / Nightfall are not wired yet; events drain then end the table.
      */
     public function stSundownBegin(): void
     {
@@ -682,7 +691,7 @@ trait StatesTrait
             ]
         );
 
-        // WHY: Victory check + Nightfall are not wired yet; end the table cleanly.
+        $this->world->queueEvent(EventFactory::createSundownBeginEvent());
         $this->gamestate->nextState('');
     }
 
