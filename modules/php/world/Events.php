@@ -37,6 +37,7 @@ class Events
     public const HighNoonBegin = 'EventHighNoonBegin';
     public const HighNoonEnd = 'EventHighNoonEnd';
     public const SundownBegin = 'EventSundownBegin';
+    public const SundownEnd = 'EventSundownEnd';
 
     // Card movement / state
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';

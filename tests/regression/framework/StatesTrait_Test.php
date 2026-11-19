@@ -22,6 +22,7 @@ use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventHighNoonEnd;
 use Bga\Games\doomtown\world\events\EventSundownBegin;
+use Bga\Games\doomtown\world\events\EventSundownEnd;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseEnd;
 
@@ -677,6 +678,166 @@ class StatesTrait_Test extends TestCase
                 $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
                 Assert::instanceOf(EventSundownBegin::class, $event, 'sundown begin');
                 Assert::same([''], $game->gamestate->transitions, 'events hub');
+            },
+
+            'stSundown continues when nobody beats influence' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $game->stSundown();
+
+                Assert::same(['continue'], $game->gamestate->transitions, 'no winner');
+                Assert::count(1, $game->notifsOfType('sundownCheck'), 'check notif');
+                Assert::contains(
+                    'Nobody controls the town',
+                    $game->notifsOfType('message')[0]['message'],
+                    'continue log'
+                );
+            },
+
+            'stSundown ends game when control beats opponent influence' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+                $deed->ModifiedControl = 5;
+                $game->updateCardObjectInDb($deed);
+
+                $opponentDude = $game->createCardInLocation('24070', 'Home-2', 2, 2);
+                Assert::true($opponentDude instanceof Dude, 'dude');
+                $opponentDude->ModifiedInfluence = 1;
+                $game->updateCardObjectInDb($opponentDude);
+
+                $game->stSundown();
+
+                Assert::same(['endOfGame'], $game->gamestate->transitions, 'winner');
+                Assert::same(1, (int) $game->players[1]['player_score'], 'alice score');
+                Assert::same(0, (int) $game->players[2]['player_score'], 'bob score');
+                Assert::count(1, $game->notifsOfType('victory'), 'victory notif');
+            },
+
+            'stSundown mutual beat with equal control continues' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $deedA = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deedA instanceof Deed, 'deed A');
+                $deedA->ModifiedControl = 3;
+                $game->updateCardObjectInDb($deedA);
+
+                $deedB = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(2),
+                    2,
+                    2
+                );
+                Assert::true($deedB instanceof Deed, 'deed B');
+                $deedB->ModifiedControl = 3;
+                $game->updateCardObjectInDb($deedB);
+
+                // Influence 0 for both → each CP 3 beats the other's influence.
+                $game->stSundown();
+
+                Assert::same(['continue'], $game->gamestate->transitions, 'tied control');
+            },
+
+            'stSundown mutual beat awards most control' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $deedA = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deedA instanceof Deed, 'deed A');
+                $deedA->ModifiedControl = 4;
+                $game->updateCardObjectInDb($deedA);
+
+                $deedB = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(2),
+                    2,
+                    2
+                );
+                Assert::true($deedB instanceof Deed, 'deed B');
+                $deedB->ModifiedControl = 2;
+                $game->updateCardObjectInDb($deedB);
+
+                $game->stSundown();
+
+                Assert::same(['endOfGame'], $game->gamestate->transitions, 'alice more CP');
+                Assert::same(1, (int) $game->players[1]['player_score'], 'alice wins');
+            },
+
+            'stSundownEnd queues EventSundownEnd' => function () {
+                $game = new StatesTraitGame();
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stSundownEnd();
+
+                Assert::count(1, $game->eventRows, 'queued event');
+                $event = unserialize(array_values($game->eventRows)[0]['event_serialized']);
+                Assert::instanceOf(EventSundownEnd::class, $event, 'sundown end');
+                Assert::same([''], $game->gamestate->transitions, 'events hub');
+            },
+
+            'stSundown multiplayer awards VP and ends when threshold met' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                    3 => ['player_name' => 'Carol', 'player_color' => '00aa00'],
+                ]);
+                $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
+                $game->setPlayerDeckSource(2, $game->findStarterDeckById('SDLawDogs'));
+                $game->setPlayerDeckSource(3, $game->findStarterDeckById('SDSloaneGang'));
+                $game->buildDecks();
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+                $deed->ModifiedControl = 5;
+                $game->updateCardObjectInDb($deed);
+
+                foreach ([2, 3] as $pid) {
+                    $dude = $game->createCardInLocation('24070', 'Home-' . $pid, $pid, $pid);
+                    Assert::true($dude instanceof Dude, 'dude ' . $pid);
+                    $dude->ModifiedInfluence = 1;
+                    $game->updateCardObjectInDb($dude);
+                }
+
+                $game->stSundown();
+
+                // 3 players → need 2 VP; Alice beats both → 2 VP kept as BGA score.
+                Assert::same(['endOfGame'], $game->gamestate->transitions, 'alice wins');
+                Assert::same(2, (int) $game->players[1]['player_score'], 'alice VP score');
+                Assert::same(0, (int) $game->players[2]['player_score'], 'bob VP');
+                Assert::same(0, (int) $game->players[3]['player_score'], 'carol VP');
+                Assert::count(1, $game->notifsOfType('victoryPoints'), 'VP notif');
             },
 
             'stHighNoonBegin rejects missing Dealer' => function () {

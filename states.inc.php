@@ -738,7 +738,7 @@ $machinestates = [
         ],
     ],
 
-    // Start of Sundown: set Phase, queue EventSundownBegin (victory later).
+    // Start of Sundown: set Phase, queue EventSundownBegin ("during sundown").
     States::SUNDOWN_BEGIN => [
         "name" => "sundownBegin",
         "description" => clienttranslate('Beginning Sundown...'),
@@ -753,15 +753,54 @@ $machinestates = [
     // Drain World event queue from Sundown begin.
     States::SUNDOWN_BEGIN_EVENTS => [
         "name" => "sundownBeginEvents",
-        "description" => clienttranslate('Resolving Sundown events...'),
+        "description" => clienttranslate('Resolving Sundown begin events...'),
         "type" => "game",
         "action" => "stRunEvents",
         "transitions" => [
             "chooseNext" => States::SUNDOWN_BEGIN_CHOOSE_NEXT_ABILITY,
             "reaction" => States::SUNDOWN_BEGIN_REACTIONS,
             "pay" => States::SUNDOWN_BEGIN_PAY_FOR_REACTION,
-            // WHY: Victory / Nightfall not wired yet; end the table after reacts.
-            "endOfEvents" => States::END_GAME,
+            "endOfEvents" => States::SUNDOWN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // DT2e §5: check control vs influence; win → END_GAME, else → SUNDOWN_END.
+    States::SUNDOWN => [
+        "name" => "sundown",
+        "description" => clienttranslate('Checking for victory...'),
+        "type" => "game",
+        "action" => "stSundown",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "endOfGame" => States::END_GAME,
+            "continue" => States::SUNDOWN_END,
+        ],
+    ],
+
+    // Sundown ends: queue EventSundownEnd ("after sundown").
+    States::SUNDOWN_END => [
+        "name" => "sundownEnd",
+        "description" => clienttranslate('Ending Sundown...'),
+        "type" => "game",
+        "action" => "stSundownEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::SUNDOWN_END_EVENTS,
+        ],
+    ],
+
+    // Drain World event queue from Sundown end → NEW_DAY (Nightfall not wired yet).
+    States::SUNDOWN_END_EVENTS => [
+        "name" => "sundownEndEvents",
+        "description" => clienttranslate('Resolving Sundown end events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::SUNDOWN_END_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::SUNDOWN_END_REACTIONS,
+            "pay" => States::SUNDOWN_END_PAY_FOR_REACTION,
+            "endOfEvents" => States::NEW_DAY,
             "endOfGame" => States::END_GAME,
         ],
     ],
@@ -855,4 +894,10 @@ $machinestates += $doomtownReactionSuite(
     States::SUNDOWN_BEGIN_REACTIONS,
     States::SUNDOWN_BEGIN_PAY_FOR_REACTION,
     States::SUNDOWN_BEGIN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::SUNDOWN_END_EVENTS,
+    States::SUNDOWN_END_REACTIONS,
+    States::SUNDOWN_END_PAY_FOR_REACTION,
+    States::SUNDOWN_END_CHOOSE_NEXT_ABILITY
 );

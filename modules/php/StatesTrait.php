@@ -675,8 +675,7 @@ trait StatesTrait
     }
 
     /**
-     * SUNDOWN_BEGIN — set Phase, queue EventSundownBegin.
-     * Victory / Nightfall are not wired yet; events drain then end the table.
+     * SUNDOWN_BEGIN — set Phase, queue EventSundownBegin ("during sundown" traits).
      */
     public function stSundownBegin(): void
     {
@@ -694,6 +693,232 @@ trait StatesTrait
 
         $this->world->queueEvent(EventFactory::createSundownBeginEvent());
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * SUNDOWN — DT2e §5 victory check after "during sundown" events drain.
+     * Winner → END_GAME; otherwise → SUNDOWN_END.
+     */
+    public function stSundown(): void
+    {
+        $winnerId = $this->resolveSundownWinner();
+        if ($winnerId !== null) {
+            $this->finishGameWithWinner($winnerId);
+            $this->gamestate->nextState('endOfGame');
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('Nobody controls the town yet. Sundown continues.'),
+            []
+        );
+        $this->gamestate->nextState('continue');
+    }
+
+    /**
+     * SUNDOWN_END — queue EventSundownEnd ("after sundown" traits/abilities).
+     */
+    public function stSundownEnd(): void
+    {
+        $this->world->queueEvent(EventFactory::createSundownEndEvent());
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * DT2e victory at Sundown.
+     *
+     * 2-player: more control than the opponent's influence wins; if both qualify,
+     * most control wins; equal control → no winner.
+     * Multiplayer: score 1 Victory Point per opponent whose influence you beat;
+     * win at VP ≥ opponents. Multi-winner tie-break: most total VP, then most VP
+     * this turn; still tied → no winner (day continues).
+     */
+    protected function resolveSundownWinner(): ?int
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $playerIds = array_map('intval', array_keys($players));
+        $playerCount = count($playerIds);
+        if ($playerCount < 2) {
+            return null;
+        }
+
+        $control = [];
+        $influence = [];
+        foreach ($playerIds as $playerId) {
+            $control[$playerId] = $this->getTotalControlForPlayer($playerId);
+            $influence[$playerId] = $this->getTotalInfluenceForPlayer($playerId);
+        }
+
+        $this->notifyAllPlayers(
+            'sundownCheck',
+            clienttranslate('Victory check: control versus influence'),
+            [
+                'control' => $control,
+                'influence' => $influence,
+            ]
+        );
+
+        if ($playerCount === 2) {
+            return $this->resolveTwoPlayerSundownWinner($playerIds, $control, $influence);
+        }
+
+        return $this->resolveMultiplayerSundownWinner($playerIds, $control, $influence);
+    }
+
+    /**
+     * @param list<int> $playerIds
+     * @param array<int, int> $control
+     * @param array<int, int> $influence
+     */
+    protected function resolveTwoPlayerSundownWinner(
+        array $playerIds,
+        array $control,
+        array $influence
+    ): ?int {
+        [$a, $b] = $playerIds;
+        $aBeatsB = $control[$a] > $influence[$b];
+        $bBeatsA = $control[$b] > $influence[$a];
+
+        if ($aBeatsB && !$bBeatsA) {
+            return $a;
+        }
+        if ($bBeatsA && !$aBeatsB) {
+            return $b;
+        }
+        if ($aBeatsB && $bBeatsA) {
+            if ($control[$a] > $control[$b]) {
+                return $a;
+            }
+            if ($control[$b] > $control[$a]) {
+                return $b;
+            }
+            // WHY: DT2e — equal control when both beat influence → nobody wins.
+            return null;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<int> $playerIds
+     * @param array<int, int> $control
+     * @param array<int, int> $influence
+     */
+    protected function resolveMultiplayerSundownWinner(
+        array $playerIds,
+        array $control,
+        array $influence
+    ): ?int {
+        $opponentsNeeded = count($playerIds) - 1;
+        $gainedThisTurn = [];
+
+        foreach ($playerIds as $playerId) {
+            $gained = 0;
+            foreach ($playerIds as $opponentId) {
+                if ($opponentId === $playerId) {
+                    continue;
+                }
+                if ($control[$playerId] > $influence[$opponentId]) {
+                    ++$gained;
+                }
+            }
+            $gainedThisTurn[$playerId] = $gained;
+            if ($gained > 0) {
+                $total = $this->getPlayerVictoryPoints($playerId) + $gained;
+                $this->setPlayerVictoryPoints($playerId, $total);
+                $this->notifyAllPlayers(
+                    'victoryPoints',
+                    clienttranslate('${player_name} scores ${gained} Victory Point(s) (now ${total})'),
+                    [
+                        'player_id' => $playerId,
+                        'player_name' => $this->getPlayerNameById($playerId),
+                        'gained' => $gained,
+                        'total' => $total,
+                    ]
+                );
+            }
+        }
+
+        $candidates = [];
+        foreach ($playerIds as $playerId) {
+            if ($this->getPlayerVictoryPoints($playerId) >= $opponentsNeeded) {
+                $candidates[] = $playerId;
+            }
+        }
+
+        if ($candidates === []) {
+            return null;
+        }
+        if (count($candidates) === 1) {
+            return $candidates[0];
+        }
+
+        $bestTotal = -1;
+        $byTotal = [];
+        foreach ($candidates as $playerId) {
+            $total = $this->getPlayerVictoryPoints($playerId);
+            if ($total > $bestTotal) {
+                $bestTotal = $total;
+                $byTotal = [$playerId];
+            } elseif ($total === $bestTotal) {
+                $byTotal[] = $playerId;
+            }
+        }
+        if (count($byTotal) === 1) {
+            return $byTotal[0];
+        }
+
+        $bestGained = -1;
+        $byGained = [];
+        foreach ($byTotal as $playerId) {
+            $gained = $gainedThisTurn[$playerId] ?? 0;
+            if ($gained > $bestGained) {
+                $bestGained = $gained;
+                $byGained = [$playerId];
+            } elseif ($gained === $bestGained) {
+                $byGained[] = $playerId;
+            }
+        }
+        if (count($byGained) === 1) {
+            return $byGained[0];
+        }
+
+        // WHY: DT2e multiplayer — unresolved VP ties continue into another day.
+        return null;
+    }
+
+    protected function getPlayerVictoryPoints(int $playerId): int
+    {
+        return (int) $this->bga->playerScore->get($playerId);
+    }
+
+    protected function setPlayerVictoryPoints(int $playerId, int $points): void
+    {
+        $this->bga->playerScore->set($playerId, $points);
+    }
+
+    /**
+     * BGA end ranking: 2p → winner 1 / others 0; multiplayer keeps Victory Point totals.
+     */
+    protected function finishGameWithWinner(int $winnerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        if (count($players) === 2) {
+            foreach (array_keys($players) as $playerId) {
+                $playerId = (int) $playerId;
+                $this->bga->playerScore->set($playerId, $playerId === $winnerId ? 1 : 0);
+            }
+        }
+
+        $this->notifyAllPlayers(
+            'victory',
+            clienttranslate('${player_name} controls the town and wins!'),
+            [
+                'player_id' => $winnerId,
+                'player_name' => $this->getPlayerNameById($winnerId),
+            ]
+        );
     }
 
     /**

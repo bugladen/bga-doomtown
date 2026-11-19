@@ -162,8 +162,8 @@ class States
     const HIGH_NOON_END_CHOOSE_NEXT_ABILITY = 2143;
 
     /**
-     * Sundown begin (stub until victory / Nightfall). Reached after High Noon
-     * end events drain.
+     * Sundown begin: set Phase, queue EventSundownBegin ("during sundown" traits).
+     * Reached after High Noon end events drain.
      */
     const SUNDOWN_BEGIN = 220;
     /** Drain World event queue from Sundown begin. */
@@ -171,6 +171,20 @@ class States
     const SUNDOWN_BEGIN_REACTIONS = 2201;
     const SUNDOWN_BEGIN_PAY_FOR_REACTION = 2202;
     const SUNDOWN_BEGIN_CHOOSE_NEXT_ABILITY = 2203;
+
+    /** Sundown victory check (DT2e §5). Win → END_GAME; else → SUNDOWN_END. */
+    const SUNDOWN = 230;
+
+    /**
+     * Sundown end: queue EventSundownEnd ("after sundown"), then Nightfall later.
+     * For now, drained events transition to NEW_DAY.
+     */
+    const SUNDOWN_END = 240;
+    /** Drain World event queue from Sundown end. */
+    const SUNDOWN_END_EVENTS = 2400;
+    const SUNDOWN_END_REACTIONS = 2401;
+    const SUNDOWN_END_PAY_FOR_REACTION = 2402;
+    const SUNDOWN_END_CHOOSE_NEXT_ABILITY = 2403;
 
     const END_GAME = 99;
 }

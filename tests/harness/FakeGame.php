@@ -40,6 +40,8 @@ class Game
     public FakeGamestate $gamestate;
     public World $world;
     public object $cards;
+    /** @var object{playerScore: object} Minimal BGA counters stub for victory points. */
+    public object $bga;
 
     /** @var array<string, array{id: string, name: string}> */
     public array $outfits = [];
@@ -76,6 +78,7 @@ class Game
         $this->notify = new FakeNotify();
         $this->gamestate = new FakeGamestate();
         $this->cards = new MemoryDeck($this);
+        $this->bga = $this->makeFakeBga();
         $this->globals->set(self::DAY, 0);
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->globals->set(self::ANTE, 0);
@@ -325,6 +328,9 @@ class Game
         }
         if (preg_match('/player_bank_debt\s*=\s*(-?\d+)/i', $sql, $m)) {
             $this->players[$playerId]['player_bank_debt'] = (int) $m[1];
+        }
+        if (preg_match('/player_score\s*=\s*(-?\d+)/i', $sql, $m)) {
+            $this->players[$playerId]['player_score'] = (int) $m[1];
         }
     }
 
@@ -898,5 +904,39 @@ class Game
             $this->notify->messages,
             fn(array $m) => $m['type'] === $type
         ));
+    }
+
+    /**
+     * Minimal `$this->bga->playerScore` stub mirroring player_score in `$this->players`.
+     */
+    private function makeFakeBga(): object
+    {
+        $host = $this;
+
+        return new class($host) {
+            public object $playerScore;
+
+            public function __construct(Game $host)
+            {
+                $this->playerScore = new class($host) {
+                    public function __construct(private Game $host)
+                    {
+                    }
+
+                    public function get(int $playerId): int
+                    {
+                        return (int) ($this->host->players[$playerId]['player_score'] ?? 0);
+                    }
+
+                    public function set(int $playerId, int $score): void
+                    {
+                        if (!isset($this->host->players[$playerId])) {
+                            return;
+                        }
+                        $this->host->players[$playerId]['player_score'] = $score;
+                    }
+                };
+            }
+        };
     }
 }

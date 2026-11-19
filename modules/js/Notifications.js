@@ -50,6 +50,9 @@ export class Notifications extends Utilities {
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
             ['deedControlChanged', 500],
+            ['sundownCheck', 500],
+            ['victoryPoints', 500],
+            ['victory', 500],
             ['playHand', 500],
             ['drawCard', 500],
             ['gamblingHand', 500],
@@ -987,6 +990,44 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
+    notif_sundownCheck(notif) {
+        debug('notif_sundownCheck');
+        const args = notif.args || {};
+        const control = args.control || {};
+        const influence = args.influence || {};
+        const playerIds = new Set([
+            ...Object.keys(control),
+            ...Object.keys(influence),
+        ]);
+        playerIds.forEach((playerId) => {
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(
+                    playerId,
+                    Number(control[playerId] ?? 0),
+                    Number(influence[playerId] ?? 0)
+                );
+            }
+        });
+    }
+
+    notif_victoryPoints(notif) {
+        debug('notif_victoryPoints');
+        const args = notif.args || {};
+        const playerId = args.player_id;
+        const total = Number(args.total ?? 0);
+        if (playerId && this.gamedatas?.players?.[playerId]) {
+            this.gamedatas.players[playerId].score = total;
+        }
+        const scoreEl = document.getElementById('player_score_' + playerId);
+        if (scoreEl) {
+            scoreEl.textContent = String(total);
+        }
+    }
+
+    notif_victory(notif) {
+        debug('notif_victory');
+    }
+
     notif_deedControlChanged(notif) {
         debug('notif_deedControlChanged');
         debug(notif);
