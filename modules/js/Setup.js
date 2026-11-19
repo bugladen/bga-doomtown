@@ -886,7 +886,9 @@ export class Setup extends Notifications {
      *   canBuyGoods: boolean,
      *   canRecruitDude: boolean,
      *   canMoveDude: boolean,
-     *   movableDudeIds: number[]
+     *   canTradeGoods: boolean,
+     *   movableDudeIds: number[],
+     *   tradeDudeIds: number[]
      * }}
      */
     resolveHighNoonArgs(args) {
@@ -905,6 +907,7 @@ export class Setup extends Notifications {
         let buyableGoodsIds;
         let recruitableDudeIds;
         let movableDudeIds;
+        let tradeDudeIds;
         for (const bucket of buckets) {
             if (!bucket || typeof bucket !== 'object') {
                 continue;
@@ -941,6 +944,12 @@ export class Setup extends Notifications {
                 Array.isArray(bucket.movableDudeIds)
             ) {
                 movableDudeIds = bucket.movableDudeIds.map((id) => Number(id));
+            }
+            if (
+                tradeDudeIds === undefined &&
+                Array.isArray(bucket.tradeDudeIds)
+            ) {
+                tradeDudeIds = bucket.tradeDudeIds.map((id) => Number(id));
             }
         }
 
@@ -985,8 +994,14 @@ export class Setup extends Notifications {
                 ? args.movableDudeIds.map((id) => Number(id))
                 : [];
         }
+        if (!Array.isArray(tradeDudeIds)) {
+            tradeDudeIds = Array.isArray(args?.tradeDudeIds)
+                ? args.tradeDudeIds.map((id) => Number(id))
+                : [];
+        }
         // Drop empties / NaN so a stale or malformed list cannot force the button on.
         movableDudeIds = movableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
+        tradeDudeIds = tradeDudeIds.filter((id) => Number.isFinite(id) && id > 0);
         buyableGoodsIds = buyableGoodsIds.filter((id) => Number.isFinite(id) && id > 0);
         recruitableDudeIds = recruitableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
 
@@ -1008,6 +1023,9 @@ export class Setup extends Notifications {
         const canMoveDude =
             (args?.canMoveDude === true || args?.canMoveDude === 1) &&
             movableDudeIds.length > 0;
+        const canTradeGoods =
+            (args?.canTradeGoods === true || args?.canTradeGoods === 1) &&
+            tradeDudeIds.length > 0;
 
         return {
             hand,
@@ -1019,7 +1037,9 @@ export class Setup extends Notifications {
             canBuyGoods,
             canRecruitDude,
             canMoveDude,
+            canTradeGoods,
             movableDudeIds,
+            tradeDudeIds,
         };
     }
 
@@ -1039,7 +1059,9 @@ export class Setup extends Notifications {
         this._highNoonCanBuyGoods = resolved.canBuyGoods;
         this._highNoonCanRecruitDude = resolved.canRecruitDude;
         this._highNoonCanMoveDude = resolved.canMoveDude;
+        this._highNoonCanTradeGoods = resolved.canTradeGoods;
         this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
+        this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
         await this.showPlayHand(resolved.hand);
         if (!this.startingHand) {
             return;
@@ -1059,6 +1081,7 @@ export class Setup extends Notifications {
         this._highNoonCanBuyGoods = false;
         this._highNoonCanRecruitDude = false;
         this._highNoonCanMoveDude = false;
+        this._highNoonCanTradeGoods = false;
         this.clearHandBuildDeedHighlights();
         this.clearHandBuyGoodsHighlights();
         this.clearHandRecruitDudeHighlights();
@@ -1075,6 +1098,7 @@ export class Setup extends Notifications {
         this._highNoonBuyableGoodsIds = null;
         this._highNoonRecruitableDudeIds = null;
         this._highNoonMovableDudeIds = null;
+        this._highNoonTradeDudeIds = null;
     }
 
     /**
@@ -1582,6 +1606,7 @@ export class Setup extends Notifications {
             'actBuyGoods-btn',
             'actRecruitDude-btn',
             'actMoveDude-btn',
+            'actTradeGoods-btn',
             'actHighNoonPass-btn',
         ].forEach((id) => {
             document.getElementById(id)?.remove();
@@ -1596,7 +1621,9 @@ export class Setup extends Notifications {
             this._highNoonCanBuyGoods = resolved.canBuyGoods;
             this._highNoonCanRecruitDude = resolved.canRecruitDude;
             this._highNoonCanMoveDude = resolved.canMoveDude;
+            this._highNoonCanTradeGoods = resolved.canTradeGoods;
             this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
+            this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
         }
 
         const canPlayDeed =
@@ -1614,6 +1641,9 @@ export class Setup extends Notifications {
         const canMoveDude =
             this._highNoonCanMoveDude === true &&
             (this._highNoonMovableDudeIds?.size ?? 0) > 0;
+        const canTradeGoods =
+            this._highNoonCanTradeGoods === true &&
+            (this._highNoonTradeDudeIds?.size ?? 0) > 0;
 
         // WHY: No deed in hand, or none affordable → no Play Deed button.
         if (canPlayDeed) {
@@ -1634,6 +1664,11 @@ export class Setup extends Notifications {
         if (canMoveDude) {
             this.bga.statusBar.addActionButton(_('Move Dude'), () => this.onMoveDude(), {
                 id: 'actMoveDude-btn',
+            });
+        }
+        if (canTradeGoods) {
+            this.bga.statusBar.addActionButton(_('Trade Goods'), () => this.onTradeGoods(), {
+                id: 'actTradeGoods-btn',
             });
         }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.onConfirmHighNoonPass(), {
@@ -1798,6 +1833,221 @@ export class Setup extends Notifications {
         this.bga.statusBar.addActionButton(label, () => this.onSelectMoveDestination(), {
             id: 'actSelectMoveDestination-btn',
         });
+    }
+
+    /**
+     * Highlight Dudes that can start a Trade Goods play.
+     *
+     * @param {object} args
+     */
+    showHighNoonTradeSelectFirstDude(args) {
+        this.clearTradeGoodsUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.tradeDudeIds)
+            ? args.tradeDudeIds.map((id) => Number(id))
+            : [];
+        this._tradeSelectableDudeIds = new Set(ids);
+        this._tradeSelectedDudeId = null;
+        this.applyTradeDudeHighlights();
+        this.refreshHighNoonTradeSelectFirstDudeButtons();
+    }
+
+    clearHighNoonTradeSelectFirstDude() {
+        this.clearTradeGoodsUi();
+    }
+
+    /**
+     * Highlight legal second Dudes at the same controlled location.
+     *
+     * @param {object} args
+     */
+    showHighNoonTradeSelectSecondDude(args) {
+        this.clearTradeGoodsUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.partnerDudeIds)
+            ? args.partnerDudeIds.map((id) => Number(id))
+            : [];
+        this._tradeSelectableDudeIds = new Set(ids);
+        this._tradeSelectedDudeId = null;
+        this._tradeFirstDudeId = Number(args?.dudeId || 0) || null;
+        this.applyTradeDudeHighlights();
+        this.refreshHighNoonTradeSelectSecondDudeButtons();
+    }
+
+    clearHighNoonTradeSelectSecondDude() {
+        this.clearTradeGoodsUi();
+    }
+
+    /**
+     * Highlight movable goods; Confirm moves the selection, Done ends the play.
+     *
+     * @param {object} args
+     */
+    showHighNoonTradeMoveGoods(args) {
+        this.clearTradeGoodsUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this._tradeMoveArgs = args || {};
+        this._tradeMovableGoods = Array.isArray(args?.movableGoods) ? args.movableGoods : [];
+        this._tradeCanConfirm = args?.canConfirm === true || args?.canConfirm === 1;
+        this._tradeSelectedGoods = null;
+        this.applyTradeGoodsHighlights();
+        this.refreshHighNoonTradeMoveGoodsButtons();
+    }
+
+    clearHighNoonTradeMoveGoods() {
+        this.clearTradeGoodsUi();
+    }
+
+    clearTradeGoodsUi() {
+        document.querySelectorAll('.dt-trade-selectable, .dt-trade-selected').forEach((el) => {
+            el.classList.remove('dt-trade-selectable', 'dt-trade-selected');
+            if (el._dtTradeClick) {
+                el.removeEventListener('click', el._dtTradeClick);
+                delete el._dtTradeClick;
+            }
+        });
+        this._tradeSelectableDudeIds = null;
+        this._tradeSelectedDudeId = null;
+        this._tradeFirstDudeId = null;
+        this._tradeMoveArgs = null;
+        this._tradeMovableGoods = null;
+        this._tradeSelectedGoods = null;
+        this._tradeCanConfirm = false;
+    }
+
+    applyTradeDudeHighlights() {
+        const selectable = this._tradeSelectableDudeIds || new Set();
+        selectable.forEach((id) => {
+            const el = document.getElementById('card-' + id);
+            if (!el) {
+                return;
+            }
+            const target = el.closest('.dt-goods-stack') || el;
+            target.classList.add('dt-trade-selectable');
+            if (this._tradeSelectedDudeId === id) {
+                target.classList.add('dt-trade-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._tradeSelectedDudeId = id;
+                document.querySelectorAll('.dt-trade-selected').forEach((node) => {
+                    node.classList.remove('dt-trade-selected');
+                });
+                target.classList.add('dt-trade-selected');
+                if (this._tradeFirstDudeId) {
+                    this.refreshHighNoonTradeSelectSecondDudeButtons();
+                } else {
+                    this.refreshHighNoonTradeSelectFirstDudeButtons();
+                }
+            };
+            target._dtTradeClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    applyTradeGoodsHighlights() {
+        const movable = this._tradeMovableGoods || [];
+        const selectedId = Number(this._tradeSelectedGoods?.goodsId || 0);
+        movable.forEach((entry) => {
+            const goodsId = Number(entry.goodsId);
+            const toDudeId = Number(entry.toDudeId);
+            const el = document.getElementById('card-' + goodsId);
+            if (!el) {
+                return;
+            }
+            el.classList.add('dt-trade-selectable');
+            if (selectedId === goodsId) {
+                el.classList.add('dt-trade-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._tradeSelectedGoods = { goodsId, toDudeId };
+                document.querySelectorAll('.dt-trade-selected').forEach((node) => {
+                    node.classList.remove('dt-trade-selected');
+                });
+                el.classList.add('dt-trade-selected');
+                this.refreshHighNoonTradeMoveGoodsButtons();
+            };
+            el._dtTradeClick = handler;
+            el.addEventListener('click', handler);
+        });
+    }
+
+    refreshHighNoonTradeSelectFirstDudeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actSelectTradeFirstDude-btn', 'actCancelTradeGoods-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelTradeGoods(), {
+            id: 'actCancelTradeGoods-btn',
+            color: 'alert',
+        });
+        if (this._tradeSelectedDudeId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectTradeFirstDude(), {
+                id: 'actSelectTradeFirstDude-btn',
+            });
+        }
+    }
+
+    refreshHighNoonTradeSelectSecondDudeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actSelectTradeSecondDude-btn', 'actCancelTradeSecond-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelTradeGoods(), {
+            id: 'actCancelTradeSecond-btn',
+            color: 'alert',
+        });
+        if (this._tradeSelectedDudeId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectTradeSecondDude(), {
+                id: 'actSelectTradeSecondDude-btn',
+            });
+        }
+    }
+
+    refreshHighNoonTradeMoveGoodsButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        [
+            'actTradeMoveGoods-btn',
+            'actConfirmTradeGoods-btn',
+            'actCancelTradeMove-btn',
+        ].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        const canDone =
+            this._tradeCanConfirm === true ||
+            (Array.isArray(this._tradeMoveArgs?.movedGoodsIds) &&
+                this._tradeMoveArgs.movedGoodsIds.length > 0);
+        if (!canDone) {
+            this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelTradeGoods(), {
+                id: 'actCancelTradeMove-btn',
+                color: 'alert',
+            });
+        }
+        if (this._tradeSelectedGoods?.goodsId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onTradeMoveGoods(), {
+                id: 'actTradeMoveGoods-btn',
+            });
+        }
+        if (canDone) {
+            this.bga.statusBar.addActionButton(_('Done'), () => this.onConfirmTradeGoods(), {
+                id: 'actConfirmTradeGoods-btn',
+            });
+        }
     }
 
     /**

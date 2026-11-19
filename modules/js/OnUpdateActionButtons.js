@@ -77,6 +77,8 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this._highNoonCanPlayDeed = resolved.canPlayDeed;
                 this._highNoonCanBuyGoods = resolved.canBuyGoods;
                 this._highNoonCanRecruitDude = resolved.canRecruitDude;
+                this._highNoonCanTradeGoods = resolved.canTradeGoods;
+                this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
                 this.refreshHighNoonActionButtons();
                 void this.showHighNoonHand(noonArgs).then(() => {
                     this.refreshHighNoonActionButtons();
@@ -138,6 +140,15 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 break;
             case 'highNoonMoveSelectDestination':
                 this.showHighNoonMoveSelectDestination(args || {});
+                break;
+            case 'highNoonTradeSelectFirstDude':
+                this.showHighNoonTradeSelectFirstDude(args || {});
+                break;
+            case 'highNoonTradeSelectSecondDude':
+                this.showHighNoonTradeSelectSecondDude(args || {});
+                break;
+            case 'highNoonTradeMoveGoods':
+                this.showHighNoonTradeMoveGoods(args || {});
                 break;
         }
     }

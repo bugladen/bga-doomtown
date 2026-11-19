@@ -44,6 +44,8 @@ class _24151 extends Goods
         $this->Cost = 3;
         $this->Bullets = 1;
         $this->Influence = null;
+        // WHY: DTDB "Bonus 1" — brass goods bullet adds bullets of the dude's
+        // existing stud/draw type; it does not force Draw (demo script / rulebook).
         $this->Shooter = clienttranslate('Bonus');
 
         $this->resetCard();

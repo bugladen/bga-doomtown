@@ -51,4 +51,9 @@ class _24176 extends Goods
 
         $this->resetCard();
     }
+
+    public function canBeTraded(): bool
+    {
+        return false;
+    }
 }

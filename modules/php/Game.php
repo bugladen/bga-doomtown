@@ -74,6 +74,23 @@ class Game extends \Table
      * Goods card id chosen during HIGH_NOON_BUY_GOODS_SELECT_GOODS (0 = none).
      */
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
+    /**
+     * First Dude id during HIGH_NOON_TRADE_* (0 = none).
+     */
+    final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
+    /**
+     * Second Dude id during HIGH_NOON_TRADE_* (0 = none).
+     */
+    final const TRADE_DUDE_B_ID = 'trade_dude_b_id';
+    /**
+     * JSON list of goods ids moved during the current Trade Goods Noon play.
+     */
+    final const TRADE_MOVED_THIS_PLAY = 'trade_moved_this_play';
+    /**
+     * JSON list of goods ids already moved by Trade Goods Noon plays this turn
+     * (DT2e 4.3: a goods cannot be traded more than once in a turn).
+     */
+    final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
 
     public World $world;
 
@@ -222,6 +239,10 @@ class Game extends \Table
         $this->globals->set(self::PASS_COUNT, 0);
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
+        $this->globals->set(self::TRADE_DUDE_A_ID, 0);
+        $this->globals->set(self::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(self::TRADE_MOVED_THIS_PLAY, '[]');
+        $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
 
         $this->activeNextPlayer();
     }

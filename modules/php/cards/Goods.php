@@ -24,7 +24,12 @@ abstract class Goods extends Card
     public ?int $Influence = null;
     public ?int $Control = null;
 
-    /** Empty, or "Bonus" when the goods grants a shooter bonus. */
+    /**
+     * Empty when no bullet bonus; otherwise:
+     * - Stud — silver goods bullet; makes the dude a stud
+     * - Draw — rare; forces draw type
+     * - Bonus — brass goods bullet; adds bullets of the dude's existing type
+     */
     public string $Shooter = '';
 
     public function __construct()
@@ -33,6 +38,15 @@ abstract class Goods extends Card
 
         $this->Type = clienttranslate('Goods');
         $this->TypeCode = 'goods';
+    }
+
+    /**
+     * DT2e 4.3: whether this goods may be moved by the Trade Goods Noon play.
+     * Card effects that trade via ability text are separate.
+     */
+    public function canBeTraded(): bool
+    {
+        return true;
     }
 
     public function getPropertyArray(Game $game): array

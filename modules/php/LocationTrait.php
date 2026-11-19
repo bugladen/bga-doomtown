@@ -111,6 +111,208 @@ trait LocationTrait
         return $goods;
     }
 
+    /**
+     * @return list<int>
+     */
+    public function getTradedGoodsThisTurn(): array
+    {
+        $raw = $this->globals->get(Game::TRADED_GOODS_THIS_TURN, '[]');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($decoded as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getTradeMovedThisPlay(): array
+    {
+        $raw = $this->globals->get(Game::TRADE_MOVED_THIS_PLAY, '[]');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($decoded as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    public function markGoodsTradedThisTurn(int $goodsId): void
+    {
+        $ids = $this->getTradedGoodsThisTurn();
+        if (!in_array($goodsId, $ids, true)) {
+            $ids[] = $goodsId;
+        }
+        $this->globals->set(Game::TRADED_GOODS_THIS_TURN, json_encode(array_values($ids)));
+
+        $moved = $this->getTradeMovedThisPlay();
+        if (!in_array($goodsId, $moved, true)) {
+            $moved[] = $goodsId;
+        }
+        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, json_encode(array_values($moved)));
+    }
+
+    /**
+     * DT2e 4.3: goods eligible to leave a Dude via Trade Goods Noon play.
+     * Spells are not Goods. Booted goods may be given away. Already-traded
+     * goods this turn and "cannot be traded" cards are excluded.
+     *
+     * @return list<Goods>
+     */
+    public function getTradableGoodsOnDude(int $dudeId): array
+    {
+        $blocked = array_fill_keys($this->getTradedGoodsThisTurn(), true);
+        $eligible = [];
+        foreach ($this->getGoodsAttachedToDude($dudeId) as $goods) {
+            if (isset($blocked[$goods->Id])) {
+                continue;
+            }
+            if (!$goods->canBeTraded()) {
+                continue;
+            }
+            if ($goods->hasKeyword('Improvement')) {
+                continue;
+            }
+            $eligible[] = $goods;
+        }
+
+        return $eligible;
+    }
+
+    /**
+     * Whether $toDude may receive goods via Trade Goods (unbooted, controlled location).
+     */
+    public function canReceiveTradedGoods(Dude $toDude, int $playerId): bool
+    {
+        if ((int) $toDude->ControllerId !== $playerId) {
+            return false;
+        }
+        if ($toDude->Booted) {
+            return false;
+        }
+        if (!$this->isValidPlayLocation($toDude->Location)) {
+            return false;
+        }
+
+        return $this->playerControlsLocation($playerId, $toDude->Location);
+    }
+
+    /**
+     * DT2e 4.3: two of your Dudes at the same location you control, with at
+     * least one legal goods transfer (giver may be booted; receiver must not).
+     */
+    public function canTradeGoodsBetweenDudes(Dude $a, Dude $b, int $playerId): bool
+    {
+        if ($a->Id === $b->Id) {
+            return false;
+        }
+        if ((int) $a->ControllerId !== $playerId || (int) $b->ControllerId !== $playerId) {
+            return false;
+        }
+        if (!$this->isValidPlayLocation($a->Location) || $a->Location !== $b->Location) {
+            return false;
+        }
+        if (!$this->playerControlsLocation($playerId, $a->Location)) {
+            return false;
+        }
+
+        $aCanReceive = $this->canReceiveTradedGoods($a, $playerId);
+        $bCanReceive = $this->canReceiveTradedGoods($b, $playerId);
+        if ($aCanReceive && $this->getTradableGoodsOnDude($b->Id) !== []) {
+            return true;
+        }
+        if ($bCanReceive && $this->getTradableGoodsOnDude($a->Id) !== []) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Dudes that can start a Trade Goods play (have a legal partner at their seat).
+     *
+     * @return list<Dude>
+     */
+    public function getTradeFirstDudesForPlayer(int $playerId): array
+    {
+        $dudes = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            if (!$this->isValidPlayLocation($dude->Location)) {
+                continue;
+            }
+            if (!$this->playerControlsLocation($playerId, $dude->Location)) {
+                continue;
+            }
+            if ($this->getTradePartnerDudes($dude, $playerId) !== []) {
+                $dudes[] = $dude;
+            }
+        }
+
+        return $dudes;
+    }
+
+    /**
+     * Legal second Dudes for Trade Goods after $first is chosen.
+     *
+     * @return list<Dude>
+     */
+    public function getTradePartnerDudes(Dude $first, int $playerId): array
+    {
+        $partners = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($this->canTradeGoodsBetweenDudes($first, $dude, $playerId)) {
+                $partners[] = $dude;
+            }
+        }
+
+        return $partners;
+    }
+
+    public function playerCanTradeGoods(int $playerId): bool
+    {
+        return $this->getTradeFirstDudesForPlayer($playerId) !== [];
+    }
+
+    /**
+     * Reattach goods under another Dude; boot state is preserved (DT2e 4.3).
+     */
+    public function moveAttachedGoodsToDude(Goods $goods, Dude $toDude, int $playerId): void
+    {
+        $location = $this->getDudeAttachmentLocationName($toDude->Id);
+        $order = (int) $this->cards->countCardsInLocation($location) + 1;
+        $goods->OwnerId = $playerId;
+        $goods->ControllerId = $playerId;
+        $this->moveCard($goods->Id, $location, $order, $goods);
+        $this->updateCardObjectInDb($goods);
+    }
+
     public function parseDeedIdFromLocation(string $location): ?int
     {
         if (preg_match('/^Deed-(\d+)$/', $location, $matches) !== 1) {

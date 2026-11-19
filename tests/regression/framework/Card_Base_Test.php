@@ -19,6 +19,7 @@ use Bga\Games\doomtown\cards\dt2\_24012;
 use Bga\Games\doomtown\cards\dt2\_24073;
 use Bga\Games\doomtown\cards\dt2\_24095;
 use Bga\Games\doomtown\cards\dt2\_24113;
+use Bga\Games\doomtown\cards\dt2\_24151;
 use Bga\Games\doomtown\cards\dt2\_24180;
 use Bga\Games\doomtown\cards\dt2\_24196;
 use Bga\Games\doomtown\cards\dt2\_24230;
@@ -177,6 +178,13 @@ class Card_Base_Test extends TestCase
                 Assert::same(1, $props['bullets'], 'bullets');
                 Assert::same(null, $props['influence'], 'influence');
                 Assert::same(null, $props['control'], 'control');
+                Assert::same('Bonus', $props['shooter'], 'shooter');
+            },
+
+            'Shotgun printed brass bullet is Bonus shooter' => function () {
+                $shotgun = new _24151();
+                $props = $shotgun->getPropertyArray(new Game());
+                Assert::same(1, $props['bullets'], 'bullets');
                 Assert::same('Bonus', $props['shooter'], 'shooter');
             },
 

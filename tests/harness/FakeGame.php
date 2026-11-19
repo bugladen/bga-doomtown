@@ -34,6 +34,10 @@ class Game
     final const PASS_COUNT = 'passCount';
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
+    final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
+    final const TRADE_DUDE_B_ID = 'trade_dude_b_id';
+    final const TRADE_MOVED_THIS_PLAY = 'trade_moved_this_play';
+    final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -86,6 +90,10 @@ class Game
         $this->globals->set(self::PASS_COUNT, 0);
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
+        $this->globals->set(self::TRADE_DUDE_A_ID, 0);
+        $this->globals->set(self::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(self::TRADE_MOVED_THIS_PLAY, '[]');
+        $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

@@ -190,7 +190,9 @@ trait ArgumentsTrait
      *   canBuyGoods: bool,
      *   canRecruitDude: bool,
      *   canMoveDude: bool,
+     *   canTradeGoods: bool,
      *   movableDudeIds: list<int>,
+     *   tradeDudeIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
@@ -247,6 +249,10 @@ trait ArgumentsTrait
             static fn($dude) => $dude->Id,
             $this->getMovableDudesForPlayer($activeId)
         );
+        $tradeDudeIds = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getTradeFirstDudesForPlayer($activeId)
+        );
 
         return [
             'passCount' => (int) $this->globals->get(Game::PASS_COUNT, 0),
@@ -258,29 +264,16 @@ trait ArgumentsTrait
             'canRecruitDude' => $activeRecruitable !== [],
             // WHY: DT2e 4.6 — Noon Move requires an unbooted controlled Dude.
             'canMoveDude' => $movableIds !== [],
+            // WHY: DT2e 4.3 — two Dudes at a controlled location with a legal transfer.
+            'canTradeGoods' => $tradeDudeIds !== [],
             'movableDudeIds' => $movableIds,
+            'tradeDudeIds' => $tradeDudeIds,
             '_private' => $private,
         ];
     }
 
     /**
      * Same private hand / buildable list as High Noon while choosing a deed.
-     *
-     * @return array{
-     *   passCount: int,
-     *   canPlayDeed: bool,
-     *   canBuyGoods: bool,
-     *   canRecruitDude: bool,
-     *   canMoveDude: bool,
-     *   movableDudeIds: list<int>,
-     *   _private: array<int, array{
-     *     stash: int,
-     *     hand: list<array<string, mixed>>,
-     *     buildableDeedIds: list<int>,
-     *     buyableGoodsIds: list<int>,
-     *     recruitableDudeIds: list<int>
-     *   }>
-     * }
      */
     public function argHighNoonBuildDeed(): array
     {
@@ -289,22 +282,6 @@ trait ArgumentsTrait
 
     /**
      * Same as High Noon while choosing which goods to buy.
-     *
-     * @return array{
-     *   passCount: int,
-     *   canPlayDeed: bool,
-     *   canBuyGoods: bool,
-     *   canRecruitDude: bool,
-     *   canMoveDude: bool,
-     *   movableDudeIds: list<int>,
-     *   _private: array<int, array{
-     *     stash: int,
-     *     hand: list<array<string, mixed>>,
-     *     buildableDeedIds: list<int>,
-     *     buyableGoodsIds: list<int>,
-     *     recruitableDudeIds: list<int>
-     *   }>
-     * }
      */
     public function argHighNoonBuyGoodsSelectGoods(): array
     {
@@ -313,26 +290,126 @@ trait ArgumentsTrait
 
     /**
      * Same as High Noon while choosing which Dude to recruit.
-     *
-     * @return array{
-     *   passCount: int,
-     *   canPlayDeed: bool,
-     *   canBuyGoods: bool,
-     *   canRecruitDude: bool,
-     *   canMoveDude: bool,
-     *   movableDudeIds: list<int>,
-     *   _private: array<int, array{
-     *     stash: int,
-     *     hand: list<array<string, mixed>>,
-     *     buildableDeedIds: list<int>,
-     *     buyableGoodsIds: list<int>,
-     *     recruitableDudeIds: list<int>
-     *   }>
-     * }
      */
     public function argHighNoonRecruitDude(): array
     {
         return $this->argHighNoon();
+    }
+
+    /**
+     * DT2e 4.3 — Dudes that can start a Trade Goods play.
+     *
+     * @return array{tradeDudeIds: list<int>}
+     */
+    public function argHighNoonTradeSelectFirstDude(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $tradeDudeIds = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getTradeFirstDudesForPlayer($activeId)
+        );
+
+        return [
+            'tradeDudeIds' => $tradeDudeIds,
+        ];
+    }
+
+    /**
+     * DT2e 4.3 — staged first Dude plus legal partners at the same location.
+     *
+     * @return array{
+     *   dudeId: int,
+     *   dude: array<string, mixed>|null,
+     *   partnerDudeIds: list<int>
+     * }
+     */
+    public function argHighNoonTradeSelectSecondDude(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $dudeId = (int) $this->globals->get(Game::TRADE_DUDE_A_ID, 0);
+        $dude = null;
+        $partnerIds = [];
+        if ($dudeId > 0) {
+            $card = $this->getCardObjectFromDb($dudeId);
+            if ($card instanceof Dude && (int) $card->ControllerId === $activeId) {
+                $dude = $card->getPropertyArray($this);
+                $partnerIds = array_map(
+                    static fn($partner) => $partner->Id,
+                    $this->getTradePartnerDudes($card, $activeId)
+                );
+            }
+        }
+
+        return [
+            'dudeId' => $dudeId,
+            'dude' => $dude,
+            'partnerDudeIds' => $partnerIds,
+        ];
+    }
+
+    /**
+     * DT2e 4.3 — both Dudes, movable goods per Dude, and receivers.
+     *
+     * @return array{
+     *   dudeAId: int,
+     *   dudeBId: int,
+     *   dudeA: array<string, mixed>|null,
+     *   dudeB: array<string, mixed>|null,
+     *   movableGoods: list<array{goodsId: int, fromDudeId: int, toDudeId: int}>,
+     *   movedGoodsIds: list<int>,
+     *   canConfirm: bool
+     * }
+     */
+    public function argHighNoonTradeMoveGoods(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $dudeAId = (int) $this->globals->get(Game::TRADE_DUDE_A_ID, 0);
+        $dudeBId = (int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0);
+        $dudeA = null;
+        $dudeB = null;
+        $movable = [];
+
+        $cardA = $dudeAId > 0 ? $this->getCardObjectFromDb($dudeAId) : null;
+        $cardB = $dudeBId > 0 ? $this->getCardObjectFromDb($dudeBId) : null;
+        if ($cardA instanceof Dude) {
+            $dudeA = $cardA->getPropertyArray($this);
+        }
+        if ($cardB instanceof Dude) {
+            $dudeB = $cardB->getPropertyArray($this);
+        }
+
+        if ($cardA instanceof Dude && $cardB instanceof Dude) {
+            if ($this->canReceiveTradedGoods($cardB, $activeId)) {
+                foreach ($this->getTradableGoodsOnDude($cardA->Id) as $goods) {
+                    $movable[] = [
+                        'goodsId' => $goods->Id,
+                        'fromDudeId' => $cardA->Id,
+                        'toDudeId' => $cardB->Id,
+                    ];
+                }
+            }
+            if ($this->canReceiveTradedGoods($cardA, $activeId)) {
+                foreach ($this->getTradableGoodsOnDude($cardB->Id) as $goods) {
+                    $movable[] = [
+                        'goodsId' => $goods->Id,
+                        'fromDudeId' => $cardB->Id,
+                        'toDudeId' => $cardA->Id,
+                    ];
+                }
+            }
+        }
+
+        $moved = $this->getTradeMovedThisPlay();
+
+        return [
+            'dudeAId' => $dudeAId,
+            'dudeBId' => $dudeBId,
+            'dudeA' => $dudeA,
+            'dudeB' => $dudeB,
+            'movableGoods' => $movable,
+            'movedGoodsIds' => $moved,
+            'canConfirm' => $moved !== [],
+        ];
     }
 
     /**

@@ -153,6 +153,47 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    /** Enter High Noon Trade Goods — select first Dude. */
+    onTradeGoods() {
+        this.bga.actions.performAction('actTradeGoods', {});
+    }
+
+    onSelectTradeFirstDude() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedDudeId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectTradeFirstDude', {
+            dude_id: Number(this._tradeSelectedDudeId),
+        });
+    }
+
+    onSelectTradeSecondDude() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedDudeId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectTradeSecondDude', {
+            dude_id: Number(this._tradeSelectedDudeId),
+        });
+    }
+
+    onTradeMoveGoods() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedGoods) {
+            return;
+        }
+        this.bga.actions.performAction('actTradeMoveGoods', {
+            goods_id: Number(this._tradeSelectedGoods.goodsId),
+            to_dude_id: Number(this._tradeSelectedGoods.toDudeId),
+        });
+    }
+
+    onConfirmTradeGoods() {
+        this.bga.actions.performAction('actConfirmTradeGoods', {});
+    }
+
+    onCancelTradeGoods() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
     /**
      * Confirm build: server checks affordability, pays, moves deed from hand
      * onto the chosen street end / Out of Town.

@@ -46,6 +46,7 @@ export class Notifications extends Utilities {
             ['startingGang', 1000],
             ['playDeed', 500],
             ['attachGoods', 500],
+            ['tradeGoods', 500],
             ['recruitDude', 500],
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
@@ -905,6 +906,46 @@ export class Notifications extends Utilities {
 
         if (typeof this.clearHandBuyGoodsHighlights === 'function') {
             this.clearHandBuyGoodsHighlights();
+        }
+    }
+
+    /**
+     * Public: move traded goods from one Dude to another (left tuck stack).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_tradeGoods(notif) {
+        debug('notif_tradeGoods');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (!args.goods || !args.to_dude_id) {
+            return;
+        }
+
+        const goods = {
+            ...args.goods,
+            attachedToDudeId: Number(args.to_dude_id),
+            ownerId: Number(args.goods.ownerId || args.player_id || 0),
+            controllerId: Number(args.goods.controllerId || args.player_id || 0),
+        };
+        const goodsId = Number(goods.id);
+        const dudeId = Number(args.to_dude_id);
+
+        if (!Array.isArray(this.gamedatas.dudeAttachments)) {
+            this.gamedatas.dudeAttachments = [];
+        }
+        const existing = this.gamedatas.dudeAttachments.find((c) => Number(c.id) === goodsId);
+        if (existing) {
+            Object.assign(existing, goods);
+        } else {
+            this.gamedatas.dudeAttachments.push(goods);
+        }
+
+        this.placeGoodsOnDude(goods, dudeId);
+
+        if (typeof this.refreshHighNoonTradeMoveGoodsButtons === 'function') {
+            this.refreshHighNoonTradeMoveGoodsButtons();
         }
     }
 

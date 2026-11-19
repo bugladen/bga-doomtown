@@ -645,6 +645,11 @@ trait StatesTrait
     {
         $this->globals->set(Game::PHASE, Game::PHASE_HIGH_NOON);
         $this->globals->set(Game::PASS_COUNT, 0);
+        // WHY: DT2e 4.3 — "a goods can't be moved ... more than once in a turn."
+        $this->globals->set(Game::TRADED_GOODS_THIS_TURN, '[]');
+        $this->globals->set(Game::TRADE_DUDE_A_ID, 0);
+        $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, '[]');
 
         $this->notifyAllPlayers(
             'phaseChange',

@@ -956,7 +956,8 @@ export class Utilities {
     /**
      * Bullets badge on in-play Goods — same position as Dudes.
      * Shown whenever bullets is non-null (including 0). Icon follows shooter:
-     * Stud / Bonus → stud glyph; Draw → draw glyph. No shooter → no badge.
+     * Stud → silver glyph; Draw / Bonus → brass glyph (Bonus matches owner type).
+     * No shooter → no badge.
      *
      * @param {object} card
      * @returns {string}
@@ -978,8 +979,9 @@ export class Utilities {
         if (!isStud && !isDraw && !isBonus) {
             return '';
         }
-        const kind = isDraw ? 'draw' : 'stud';
-        const shooterLabel = _(isDraw ? 'Draw' : isStud ? 'Stud' : 'Bonus');
+        // WHY: Printed Bonus bullets are brass (same art as Draw); silver = Stud only.
+        const kind = isStud ? 'stud' : 'draw';
+        const shooterLabel = _(isStud ? 'Stud' : isDraw ? 'Draw' : 'Bonus');
         const label = _('Bullets');
         return `<div class="dt-card-bullets dt-card-bullets-${kind}" title="${this.escapeAttr(`${shooterLabel} · ${label}`)}" aria-label="${this.escapeAttr(`${shooterLabel} ${label}: ${bullets}`)}">${bullets}</div>`;
     }
