@@ -22,6 +22,7 @@ abstract class Goods extends Card
 {
     public ?int $Bullets = null;
     public ?int $Influence = null;
+    public ?int $Control = null;
 
     /** Empty, or "Bonus" when the goods grants a shooter bonus. */
     public string $Shooter = '';
@@ -37,10 +38,40 @@ abstract class Goods extends Card
     public function getPropertyArray(Game $game): array
     {
         $properties = parent::getPropertyArray($game);
-        $properties['bullets'] = $this->Bullets;
-        $properties['influence'] = $this->Influence;
-        $properties['shooter'] = $this->Shooter;
+        // WHY: Re-read printed combat stats from the class so card-data fixes
+        // (e.g. Pearl-Handled Stud +0) show on refresh without re-creating rows.
+        $printed = $this->printedCombatStats();
+        $properties['bullets'] = $printed['bullets'];
+        $properties['influence'] = $printed['influence'];
+        $properties['control'] = $printed['control'];
+        $properties['shooter'] = $printed['shooter'];
 
         return $properties;
+    }
+
+    /**
+     * @return array{bullets: ?int, influence: ?int, control: ?int, shooter: string}
+     */
+    private function printedCombatStats(): array
+    {
+        try {
+            $class = static::class;
+            /** @var Goods $fresh */
+            $fresh = new $class();
+
+            return [
+                'bullets' => $fresh->Bullets,
+                'influence' => $fresh->Influence,
+                'control' => $fresh->Control,
+                'shooter' => $fresh->Shooter,
+            ];
+        } catch (\Throwable) {
+            return [
+                'bullets' => $this->Bullets,
+                'influence' => $this->Influence,
+                'control' => $this->Control,
+                'shooter' => $this->Shooter,
+            ];
+        }
     }
 }

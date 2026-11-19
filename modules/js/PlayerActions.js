@@ -69,6 +69,37 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actPlayDeed', {});
     }
 
+    /** Enter High Noon Buy a Goods — select goods from hand. */
+    onBuyGoods() {
+        this.bga.actions.performAction('actBuyGoods', {});
+    }
+
+    onSelectBuyGoods() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1 || selected[0]?.type !== 'goods') {
+            return;
+        }
+        this.bga.actions.performAction('actSelectBuyGoods', {
+            card_id: Number(selected[0].id),
+        });
+    }
+
+    onAttachBuyGoods() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._buyGoodsSelectedDudeId) {
+            return;
+        }
+        this.bga.actions.performAction('actAttachBuyGoods', {
+            dude_id: Number(this._buyGoodsSelectedDudeId),
+        });
+    }
+
+    onCancelBuyGoods() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
     /** Enter High Noon Move Your Dude — select Dude. */
     onMoveDude() {
         this.bga.actions.performAction('actMoveDude', {});

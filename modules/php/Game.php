@@ -70,6 +70,10 @@ class Game extends \Table
      * Dude card id chosen during HIGH_NOON_MOVE_SELECT_DUDE (0 = none).
      */
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
+    /**
+     * Goods card id chosen during HIGH_NOON_BUY_GOODS_SELECT_GOODS (0 = none).
+     */
+    final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
 
     public World $world;
 
@@ -168,6 +172,7 @@ class Game extends \Table
         $result['outOfTownCards'] = $this->getCardPropertiesOutOfTown();
         $result['townSquareCards'] = $this->getCardPropertiesAtTownSquare();
         $result['deedOccupants'] = $this->getCardPropertiesAtDeeds();
+        $result['dudeAttachments'] = $this->getCardPropertiesAttachedToDudes();
         $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
@@ -216,6 +221,7 @@ class Game extends \Table
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
         $this->globals->set(self::PASS_COUNT, 0);
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
+        $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
 
         $this->activeNextPlayer();
     }
@@ -360,6 +366,27 @@ class Game extends \Table
                 $card = $this->getCardObjectFromDb((int) $row['id']);
                 $props = $card->getPropertyArray($this);
                 $props['deedId'] = $deed->Id;
+                $cards[] = $props;
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Goods / spells attached to in-play Dudes (location Dude-{id}).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCardPropertiesAttachedToDudes(): array
+    {
+        $cards = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $location = $this->getDudeAttachmentLocationName($dude->Id);
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                $props = $card->getPropertyArray($this);
+                $props['attachedToDudeId'] = $dude->Id;
                 $cards[] = $props;
             }
         }

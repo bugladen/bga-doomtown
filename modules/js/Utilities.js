@@ -103,6 +103,7 @@ export class Utilities {
 
         const stack = this.getOrCreateLocationStackSlot(outfitSlot);
         this.placeOccupantInLocationStack(card, stack, index);
+        this.ensureDudeGoodsStack(card);
     }
 
     /**
@@ -125,6 +126,7 @@ export class Utilities {
         }
         this.cardProperties[card.id] = card;
         this.createTooltipForCard(card);
+        this.ensureDudeGoodsStack(card);
     }
 
     /**
@@ -168,6 +170,7 @@ export class Utilities {
             return;
         }
         this.placeOccupantInLocationStack(card, stack, index);
+        this.ensureDudeGoodsStack(card);
     }
 
     /**
@@ -264,6 +267,7 @@ export class Utilities {
         const wasBooted = !!(dude.booted || existing?.classList.contains('dt-booted'));
 
         this.placeDudeAtLocation(dude);
+        this.placeAttachmentsForDude(cardId);
         this.refreshOriginLocationStack(fromStack);
 
         const toEl = document.getElementById('card-' + cardId);
@@ -478,6 +482,24 @@ export class Utilities {
      * @param {number} [index]
      */
     placeOccupantInLocationStack(card, stack, index) {
+        // If this Dude already has a goods wrapper, move the wrapper as the occupant.
+        const existingGoodsStack = document.querySelector(
+            `.dt-goods-stack[data-anchor-id="${card.id}"]`
+        );
+        if (existingGoodsStack && card?.type === 'dude') {
+            existingGoodsStack.classList.add('dt-location-occupant');
+            const stackIndex =
+                index !== undefined
+                    ? index
+                    : stack.querySelectorAll('.dt-location-occupant').length;
+            existingGoodsStack.style.setProperty('--stack-index', String(Math.max(0, stackIndex)));
+            stack.appendChild(existingGoodsStack);
+            this.cardProperties[card.id] = card;
+            this.refreshLocationStackMetrics(stack);
+            this.refreshGoodsStackMetrics(existingGoodsStack);
+            return;
+        }
+
         this.removeCardNode(card.id);
         stack.insertAdjacentHTML('beforeend', this.createCardHtml(card));
         const el = document.getElementById('card-' + card.id);
@@ -492,6 +514,194 @@ export class Utilities {
         this.cardProperties[card.id] = card;
         this.createTooltipForCard(card);
         this.refreshLocationStackMetrics(stack);
+    }
+
+    /**
+     * Wrap a Dude card in a goods stack so attachments can tuck left and
+     * click-to-splay like an Outfit. Safe to call repeatedly.
+     *
+     * @param {object} dudeCard
+     * @returns {HTMLElement|null}
+     */
+    ensureDudeGoodsStack(dudeCard) {
+        const dudeId = Number(dudeCard?.id);
+        if (!dudeId) {
+            return null;
+        }
+        const dudeEl = document.getElementById('card-' + dudeId);
+        if (!dudeEl) {
+            return null;
+        }
+
+        let stack = dudeEl.closest('.dt-goods-stack');
+        if (stack) {
+            stack.dataset.anchorId = String(dudeId);
+            dudeEl.classList.add('dt-goods-anchor');
+            this.bindGoodsStackSplay(stack);
+            this.refreshGoodsStackMetrics(stack);
+            return stack;
+        }
+
+        stack = document.createElement('div');
+        stack.className = 'dt-goods-stack';
+        stack.dataset.anchorId = String(dudeId);
+        // Preserve location-occupant / town-square role on the wrapper.
+        if (dudeEl.classList.contains('dt-location-occupant')) {
+            stack.classList.add('dt-location-occupant');
+            const stackIndex = dudeEl.style.getPropertyValue('--stack-index');
+            if (stackIndex) {
+                stack.style.setProperty('--stack-index', stackIndex);
+            }
+            dudeEl.classList.remove('dt-location-occupant');
+        }
+        if (dudeEl.classList.contains('dt-town-square-dude')) {
+            stack.classList.add('dt-town-square-dude');
+            dudeEl.classList.remove('dt-town-square-dude');
+        }
+        dudeEl.classList.add('dt-goods-anchor');
+        dudeEl.replaceWith(stack);
+        stack.prepend(dudeEl);
+        this.bindGoodsStackSplay(stack);
+        this.refreshGoodsStackMetrics(stack);
+
+        const parentStack = stack.closest('.dt-location-stack');
+        if (parentStack) {
+            this.refreshLocationStackMetrics(parentStack);
+        }
+        return stack;
+    }
+
+    /**
+     * Attach a goods card under a Dude, tucked left; click Dude to splay.
+     *
+     * @param {object} goodsCard
+     * @param {number} dudeId
+     * @param {number} [index]
+     */
+    placeGoodsOnDude(goodsCard, dudeId, index) {
+        const dudeProps = this.cardProperties?.[dudeId] || { id: dudeId };
+        const stack = this.ensureDudeGoodsStack(dudeProps);
+        if (!stack) {
+            return;
+        }
+
+        this.removeCardNode(goodsCard.id);
+        stack.insertAdjacentHTML('beforeend', this.createCardHtml(goodsCard));
+        const el = document.getElementById('card-' + goodsCard.id);
+        if (el) {
+            el.classList.add('dt-goods-occupant');
+            const stackIndex =
+                index !== undefined
+                    ? index
+                    : stack.querySelectorAll('.dt-goods-occupant').length - 1;
+            el.style.setProperty('--stack-index', String(Math.max(0, stackIndex)));
+        }
+        this.cardProperties[goodsCard.id] = goodsCard;
+        this.createTooltipForCard(goodsCard);
+        this.refreshGoodsStackMetrics(stack);
+        // WHY: Newly attached goods should be visible without an extra click.
+        this.openGoodsStackSplay(stack);
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    refreshGoodsStackMetrics(stack) {
+        const occupants = [...stack.querySelectorAll(':scope > .dt-goods-occupant')];
+        stack.style.setProperty('--goods-count', String(occupants.length));
+
+        const styles = getComputedStyle(stack);
+        const uprightW = parseFloat(styles.getPropertyValue('--dt-card-width')) || 100;
+        const bootedW = parseFloat(styles.getPropertyValue('--dt-card-height')) || 140;
+        const gap = 8;
+
+        const widths = occupants.map((el) =>
+            el.classList.contains('dt-booted') ? bootedW : uprightW
+        );
+        const total =
+            widths.reduce((sum, w) => sum + w, 0) + Math.max(0, occupants.length - 1) * gap;
+
+        // Same as Outfit location splay: one card centered under the Dude;
+        // multiple cards side-by-side, group centered on the Dude.
+        let cursor = -total / 2;
+        occupants.forEach((el, i) => {
+            el.style.setProperty('--stack-index', String(i));
+            const center = cursor + widths[i] / 2;
+            el.style.setProperty('--splay-x', `${center}px`);
+            cursor += widths[i] + gap;
+        });
+
+        stack.classList.toggle('dt-goods-stack-has-occupants', occupants.length > 0);
+    }
+
+    /**
+     * Click the Dude (goods anchor) to toggle left splay of attached goods.
+     *
+     * @param {HTMLElement} stack
+     */
+    bindGoodsStackSplay(stack) {
+        if (stack.dataset.goodsSplayBound === '1') {
+            return;
+        }
+        stack.dataset.goodsSplayBound = '1';
+        stack.addEventListener('click', (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+            // Selection / move highlights own stopPropagation — skip when selecting.
+            if (stack.classList.contains('dt-move-selectable') || stack.classList.contains('dt-buy-goods-selectable')) {
+                return;
+            }
+            const anchor = stack.querySelector(':scope > .dt-goods-anchor');
+            if (!anchor || !anchor.contains(target)) {
+                return;
+            }
+            if (!stack.classList.contains('dt-goods-stack-has-occupants')) {
+                return;
+            }
+            this.toggleGoodsStackSplay(stack);
+        });
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    toggleGoodsStackSplay(stack) {
+        stack.classList.toggle('dt-goods-stack-splayed');
+    }
+
+    /**
+     * @param {HTMLElement} stack
+     */
+    openGoodsStackSplay(stack) {
+        stack.classList.add('dt-goods-stack-splayed');
+    }
+
+    /**
+     * Re-place all known attachments for a Dude after board moves / refresh.
+     *
+     * @param {number} dudeId
+     */
+    placeAttachmentsForDude(dudeId) {
+        const list = Array.isArray(this.gamedatas?.dudeAttachments)
+            ? this.gamedatas.dudeAttachments
+            : [];
+        const attached = list.filter(
+            (card) => Number(card.attachedToDudeId) === Number(dudeId)
+        );
+        attached.forEach((card, index) => {
+            this.placeGoodsOnDude(card, dudeId, index);
+        });
+        // placeGoodsOnDude opens splay; collapse after batch refresh.
+        if (attached.length > 0) {
+            const stack = document.querySelector(
+                `.dt-goods-stack[data-anchor-id="${dudeId}"]`
+            );
+            if (stack) {
+                stack.classList.remove('dt-goods-stack-splayed');
+            }
+        }
     }
 
     /**
@@ -551,10 +761,35 @@ export class Utilities {
     }
 
     /**
+     * Outfit / deed location splay. Closing collapses nested Goods first, then
+     * the Dudes, in a single click.
+     *
      * @param {HTMLElement} stack
      */
     toggleLocationStackSplay(stack) {
-        stack.classList.toggle('dt-location-stack-splayed');
+        const isOpen = stack.classList.contains('dt-location-stack-splayed');
+        if (isOpen) {
+            this.closeLocationStackSplay(stack);
+            return;
+        }
+        this.openLocationStackSplay(stack);
+    }
+
+    /**
+     * Collapse every open goods stack nested under a location stack.
+     *
+     * @param {HTMLElement} stack
+     * @returns {boolean} true when at least one goods splay was closed
+     */
+    closeSplayedGoodsInLocationStack(stack) {
+        const openGoods = [...stack.querySelectorAll('.dt-goods-stack.dt-goods-stack-splayed')];
+        if (openGoods.length === 0) {
+            return false;
+        }
+        openGoods.forEach((goodsStack) => {
+            goodsStack.classList.remove('dt-goods-stack-splayed');
+        });
+        return true;
     }
 
     /**
@@ -568,6 +803,7 @@ export class Utilities {
      * @param {HTMLElement} stack
      */
     closeLocationStackSplay(stack) {
+        this.closeSplayedGoodsInLocationStack(stack);
         stack.classList.remove('dt-location-stack-splayed');
     }
 
@@ -581,6 +817,16 @@ export class Utilities {
         }
         if (existing._tippy) {
             existing._tippy.destroy();
+        }
+        // WHY: Removing a Dude must lift its goods wrapper so attachments are not orphaned.
+        const goodsStack = existing.closest?.('.dt-goods-stack');
+        if (
+            goodsStack &&
+            existing.classList.contains('dt-goods-anchor') &&
+            String(goodsStack.dataset.anchorId) === String(cardId)
+        ) {
+            goodsStack.remove();
+            return;
         }
         existing.remove();
     }
@@ -607,6 +853,10 @@ export class Utilities {
                 this.createDudeControlBadgeHtml(card) +
                 this.createDudeUpkeepBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
+        } else if (card.type === 'goods') {
+            badges =
+                this.createGoodsBulletsBadgeHtml(card) +
+                this.createGoodsControlBadgeHtml(card);
         } else if (card.type === 'deed') {
             badges =
                 this.createDeedControlBadgeHtml(card) +
@@ -670,6 +920,55 @@ export class Utilities {
     createDudeControlBadgeHtml(card) {
         const control = Number(card.modifiedControl ?? card.control ?? 0);
         if (!(control > 0)) {
+            return '';
+        }
+        const label = _('Control');
+        return `<div class="dt-card-control" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${control}`)}">${control}</div>`;
+    }
+
+    /**
+     * Bullets badge on in-play Goods — same position as Dudes.
+     * Shown whenever bullets is non-null (including 0). Icon follows shooter:
+     * Stud / Bonus → stud glyph; Draw → draw glyph. No shooter → no badge.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createGoodsBulletsBadgeHtml(card) {
+        // WHY: null = no printed bullet rating; 0 still shows (e.g. Pearl-Handled Revolver).
+        if (card.bullets === null || card.bullets === undefined) {
+            return '';
+        }
+        const bullets = Number(card.bullets);
+        if (!Number.isFinite(bullets)) {
+            return '';
+        }
+        const shooterRaw = String(card.shooter || '');
+        const isStud = /stud/i.test(shooterRaw);
+        const isDraw = /draw/i.test(shooterRaw);
+        const isBonus = /bonus/i.test(shooterRaw);
+        // WHY: Horses / attire without a shooter type must not get a bullet badge.
+        if (!isStud && !isDraw && !isBonus) {
+            return '';
+        }
+        const kind = isDraw ? 'draw' : 'stud';
+        const shooterLabel = _(isDraw ? 'Draw' : isStud ? 'Stud' : 'Bonus');
+        const label = _('Bullets');
+        return `<div class="dt-card-bullets dt-card-bullets-${kind}" title="${this.escapeAttr(`${shooterLabel} · ${label}`)}" aria-label="${this.escapeAttr(`${shooterLabel} ${label}: ${bullets}`)}">${bullets}</div>`;
+    }
+
+    /**
+     * Control badge on in-play Goods — same position as Dudes; hidden when 0 / null.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createGoodsControlBadgeHtml(card) {
+        if (card.control === null || card.control === undefined) {
+            return '';
+        }
+        const control = Number(card.control);
+        if (!Number.isFinite(control) || control === 0) {
             return '';
         }
         const label = _('Control');
@@ -985,6 +1284,7 @@ export class Utilities {
             blank,
             row(_('Bullets'), card.bullets ?? ''),
             row(_('Influence'), card.influence ?? ''),
+            row(_('Control'), card.control ?? ''),
             row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
             row(_('Cost'), card.cost ?? ''),
         ];

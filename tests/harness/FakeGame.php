@@ -33,6 +33,7 @@ class Game
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
     final const PASS_COUNT = 'passCount';
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
+    final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -81,6 +82,7 @@ class Game
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
         $this->globals->set(self::PASS_COUNT, 0);
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
+        $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

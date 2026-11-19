@@ -162,19 +162,21 @@ class Card_Base_Test extends TestCase
                 Assert::same($deed->Production, $props['modifiedProduction'], 'modifiedProduction');
             },
 
-            'Goods getPropertyArray exposes bullets influence shooter' => function () {
+            'Goods getPropertyArray exposes bullets influence control shooter' => function () {
                 $goods = new _24180();
                 $props = $goods->getPropertyArray(new Game());
                 Assert::same('goods', $props['type'], 'type');
                 Assert::true(
                     array_key_exists('bullets', $props)
                         && array_key_exists('influence', $props)
+                        && array_key_exists('control', $props)
                         && array_key_exists('shooter', $props)
                         && array_key_exists('cost', $props),
                     'goods props'
                 );
                 Assert::same(1, $props['bullets'], 'bullets');
                 Assert::same(null, $props['influence'], 'influence');
+                Assert::same(null, $props['control'], 'control');
                 Assert::same('Bonus', $props['shooter'], 'shooter');
             },
 

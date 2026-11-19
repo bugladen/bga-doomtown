@@ -17,12 +17,98 @@ namespace Bga\Games\doomtown;
 
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Goods;
 
 trait LocationTrait
 {
     public function getDeedLocationName(int $deedId): string
     {
         return 'Deed-' . $deedId;
+    }
+
+    public function getDudeAttachmentLocationName(int $dudeId): string
+    {
+        return 'Dude-' . $dudeId;
+    }
+
+    public function parseDudeIdFromAttachmentLocation(string $location): ?int
+    {
+        if (preg_match('/^Dude-(\d+)$/', $location, $matches) !== 1) {
+            return null;
+        }
+
+        return (int) $matches[1];
+    }
+
+    /**
+     * DT2e: you always control your home; never Town Square or an opponent's home;
+     * deeds are controlled by their current ControllerId.
+     */
+    public function playerControlsLocation(int $playerId, string $location): bool
+    {
+        if ($this->isTownSquareLocation($location)) {
+            return false;
+        }
+
+        $homeOwner = $this->parseHomePlayerId($location);
+        if ($homeOwner !== null) {
+            return $homeOwner === $playerId;
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($location);
+        if ($deedId !== null) {
+            $deed = $this->getCardObjectFromDb($deedId);
+            return $deed instanceof Deed && (int) $deed->ControllerId === $playerId;
+        }
+
+        return false;
+    }
+
+    /**
+     * Unbooted Dudes this player controls that sit at a location they control
+     * (eligible to attach bought goods / learned spells).
+     *
+     * @return list<Dude>
+     */
+    public function getGoodsAttachableDudesForPlayer(int $playerId): array
+    {
+        $eligible = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            if ($dude->Booted) {
+                continue;
+            }
+            if (!$this->isValidPlayLocation($dude->Location)) {
+                continue;
+            }
+            if (!$this->playerControlsLocation($playerId, $dude->Location)) {
+                continue;
+            }
+            $eligible[] = $dude;
+        }
+
+        return $eligible;
+    }
+
+    /**
+     * Goods currently attached to a Dude (location Dude-{id}).
+     *
+     * @return list<Goods>
+     */
+    public function getGoodsAttachedToDude(int $dudeId): array
+    {
+        $goods = [];
+        $location = $this->getDudeAttachmentLocationName($dudeId);
+        foreach ($this->cards->getCardsInLocation($location) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Goods) {
+                $goods[] = $card;
+            }
+        }
+
+        return $goods;
     }
 
     public function parseDeedIdFromLocation(string $location): ?int

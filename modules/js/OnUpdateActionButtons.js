@@ -72,7 +72,9 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this._highNoonArgs = noonArgs;
                 const resolved = this.resolveHighNoonArgs(noonArgs);
                 this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+                this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
                 this._highNoonCanPlayDeed = resolved.canPlayDeed;
+                this._highNoonCanBuyGoods = resolved.canBuyGoods;
                 this.refreshHighNoonActionButtons();
                 void this.showHighNoonHand(noonArgs).then(() => {
                     this.refreshHighNoonActionButtons();
@@ -94,6 +96,23 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 });
                 break;
             }
+            case 'highNoonBuyGoodsSelectGoods': {
+                const buyArgs = args || {};
+                this._highNoonArgs = buyArgs;
+                const resolved = this.resolveHighNoonArgs(buyArgs);
+                this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+                this._highNoonCanBuyGoods = resolved.canBuyGoods;
+                this.refreshHighNoonBuyGoodsSelectGoodsButtons();
+                void this.showHighNoonBuyGoodsHand(buyArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        this.refreshHighNoonBuyGoodsSelectGoodsButtons();
+                    }
+                });
+                break;
+            }
+            case 'highNoonBuyGoodsSelectDude':
+                this.showHighNoonBuyGoodsSelectDude(args || {});
+                break;
             case 'highNoonMoveSelectDude':
                 this.showHighNoonMoveSelectDude(args || {});
                 break;

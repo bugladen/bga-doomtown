@@ -20,6 +20,7 @@ namespace Bga\Games\doomtown;
 use Bga\GameFramework\UserException;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Goods;
 use Bga\Games\doomtown\EventFactory;
 
 trait FrameworkActionsTrait
@@ -381,6 +382,187 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Enter DT2e 4.2 Buy a Goods — only if an affordable goods is in hand and
+     * an eligible Dude can attach it.
+     */
+    public function actBuyGoods(): void
+    {
+        $this->checkAction('actBuyGoods');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($this->getGoodsAttachableDudesForPlayer($playerId) === []) {
+            throw new UserException(clienttranslate('You have no unbooted Dude at a location you control'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $hasBuyable = false;
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Goods && $this->canBuyGoods($card, $playerId, $stash)) {
+                $hasBuyable = true;
+                break;
+            }
+        }
+        if (!$hasBuyable) {
+            throw new UserException(clienttranslate('You have no goods you can afford to buy'));
+        }
+
+        $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+        $this->gamestate->nextState('buyGoods');
+    }
+
+    /**
+     * DT2e 4.2 — lock in which affordable goods will be bought, then pick a Dude.
+     */
+    public function actSelectBuyGoods(int $card_id): void
+    {
+        $this->checkAction('actSelectBuyGoods');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($card_id <= 0) {
+            throw new UserException(clienttranslate('Choose a goods from your hand'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $goods = $this->getCardObjectFromDb($card_id);
+        if (!$goods instanceof Goods || $goods->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That goods is not in your hand'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canBuyGoods($goods, $playerId, $stash)) {
+            if ($goods->hasKeyword('Gadget')) {
+                throw new UserException(clienttranslate('Gadgets must be invented, not bought as a Noon play'));
+            }
+            if ($goods->hasKeyword('Improvement')) {
+                throw new UserException(clienttranslate('Improvements attach to deeds, not Dudes'));
+            }
+            $cost = (int) ($goods->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id)) {
+                throw new UserException(clienttranslate('That Unique goods is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot buy that goods'));
+        }
+
+        if ($this->getGoodsAttachableDudesForPlayer($playerId) === []) {
+            throw new UserException(clienttranslate('You have no unbooted Dude at a location you control'));
+        }
+
+        $this->globals->set(Game::BUY_GOODS_CARD_ID, $card_id);
+        $this->gamestate->nextState('selectDude');
+    }
+
+    /**
+     * DT2e 4.2 — pay Ghost Rock and attach the staged goods to an eligible Dude.
+     */
+    public function actAttachBuyGoods(int $dude_id): void
+    {
+        $this->checkAction('actAttachBuyGoods');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $goodsId = (int) $this->globals->get(Game::BUY_GOODS_CARD_ID, 0);
+        if ($goodsId <= 0) {
+            throw new UserException(clienttranslate('Choose a goods from your hand'));
+        }
+        if ($dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to attach the goods to'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $goods = $this->getCardObjectFromDb($goodsId);
+        if (!$goods instanceof Goods || $goods->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That goods is not in your hand'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dude_id);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours'));
+        }
+        if ($dude->Booted) {
+            throw new UserException(clienttranslate('That Dude is booted and cannot attach goods'));
+        }
+        if (!$this->isValidPlayLocation($dude->Location)) {
+            throw new UserException(clienttranslate('That Dude is not in play'));
+        }
+        if (!$this->playerControlsLocation($playerId, $dude->Location)) {
+            throw new UserException(clienttranslate('That Dude is not at a location you control'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canBuyGoods($goods, $playerId, $stash)) {
+            if ($goods->hasKeyword('Gadget')) {
+                throw new UserException(clienttranslate('Gadgets must be invented, not bought as a Noon play'));
+            }
+            if ($goods->hasKeyword('Improvement')) {
+                throw new UserException(clienttranslate('Improvements attach to deeds, not Dudes'));
+            }
+            $cost = (int) ($goods->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id)) {
+                throw new UserException(clienttranslate('That Unique goods is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot buy that goods'));
+        }
+
+        $cost = (int) ($goods->Cost ?? 0);
+        $remaining = $stash - $cost;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        $this->attachGoodsToDude($goods, $dude, $playerId);
+
+        $props = $goods->getPropertyArray($this);
+        $props['attachedToDudeId'] = $dude->Id;
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $this->notifyAllPlayers(
+            'attachGoods',
+            clienttranslate('${player_name} buys ${goods_inject_code} for ${dude_inject_code} (pays ${cost} Ghost Rock)'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'goods_inject_code' => $goods->getInjectCode(),
+                'dude_inject_code' => $dude->getInjectCode(),
+                'goods' => $props,
+                'dude_id' => $dude->Id,
+                'stash' => $remaining,
+                'cost' => $cost,
+            ]
+        );
+
+        $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
      * Enter DT2e 4.6 Move Your Dude — only if an unbooted controlled Dude is in play.
      */
     public function actMoveDude(): void
@@ -677,6 +859,44 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Whether $goods in hand can be bought as a Noon play with the given stash.
+     * Gadgets must be invented; Improvements attach to deeds.
+     */
+    public function canBuyGoods(Goods $goods, int $playerId, int $stash): bool
+    {
+        unset($playerId);
+        if ($goods->hasKeyword('Gadget')) {
+            return false;
+        }
+        if ($goods->hasKeyword('Improvement')) {
+            return false;
+        }
+        $cost = (int) ($goods->Cost ?? 0);
+        if ($cost > $stash) {
+            return false;
+        }
+        if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Move a paid-for goods from hand onto a Dude (location Dude-{id}), unbooted.
+     */
+    protected function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId): void
+    {
+        $location = $this->getDudeAttachmentLocationName($dude->Id);
+        $order = (int) $this->cards->countCardsInLocation($location) + 1;
+        $goods->OwnerId = $playerId;
+        $goods->ControllerId = $playerId;
+        $goods->Booted = false;
+        $this->moveCard($goods->Id, $location, $order, $goods);
+        $this->updateCardObjectInDb($goods);
+    }
+
+    /**
      * DT2e Unique: another copy of the same title already in play.
      */
     public function isUniqueTitleAlreadyInPlay(string $title, int $excludeCardId = 0): bool
@@ -689,6 +909,13 @@ trait FrameworkActionsTrait
             $locations[] = $this->getPlayerStreetLeftName($playerId);
             $locations[] = $this->getPlayerStreetRightName($playerId);
             $locations[] = $this->getPlayerOutOfTownName($playerId);
+        }
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            $locations[] = $this->getDeedLocationName($deed->Id);
+        }
+        // WHY: Unique goods/spells live under Dude-{id}, not street/home seats.
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $locations[] = $this->getDudeAttachmentLocationName($dude->Id);
         }
 
         foreach ($locations as $location) {
@@ -775,8 +1002,9 @@ trait FrameworkActionsTrait
     public function actBack(): void
     {
         $this->checkAction('actBack');
-        // WHY: Leaving the move flow clears the staged Dude so a later play starts clean.
+        // WHY: Leaving sub-flows clears staged picks so a later play starts clean.
         $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
+        $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
         $this->gamestate->nextState('back');
     }
 

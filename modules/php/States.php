@@ -146,6 +146,11 @@ class States
     /** High Noon: choose destination for the selected Dude (DT2e 4.6). */
     const HIGH_NOON_MOVE_SELECT_DESTINATION = 213;
 
+    /** High Noon: choose a goods from hand to buy (DT2e 4.2). */
+    const HIGH_NOON_BUY_GOODS_SELECT_GOODS = 215;
+    /** High Noon: choose an unbooted Dude at a controlled location to attach goods (DT2e 4.2). */
+    const HIGH_NOON_BUY_GOODS_SELECT_DUDE = 216;
+
     /** High Noon end: queue EventHighNoonEnd after sequential passes. */
     const HIGH_NOON_END = 214;
     /** Drain World event queue from High Noon end. */

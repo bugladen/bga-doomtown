@@ -54,6 +54,12 @@ export class OnEnteringState extends Setup {
                 // 7s5s: hand selection/highlight only when isCurrentPlayerActive().
                 void this.showHighNoonBuildDeedHand(args?.args ?? args ?? {});
                 break;
+            case 'highNoonBuyGoodsSelectGoods':
+                void this.showHighNoonBuyGoodsHand(args?.args ?? args ?? {});
+                break;
+            case 'highNoonBuyGoodsSelectDude':
+                this.showHighNoonBuyGoodsSelectDude(args?.args ?? args ?? {});
+                break;
             case 'highNoonMoveSelectDude':
                 this.showHighNoonMoveSelectDude(args?.args ?? args ?? {});
                 break;

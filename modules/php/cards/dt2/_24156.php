@@ -42,9 +42,10 @@ class _24156 extends Goods
         $this->Rank = 5;
         $this->Value = 'Hearts5';
         $this->Cost = 1;
-        $this->Bullets = null;
+        // Printed stud +0 — makes the dude a stud with no bullet bonus.
+        $this->Bullets = 0;
         $this->Influence = null;
-        $this->Shooter = '';
+        $this->Shooter = clienttranslate('Stud');
 
         $this->resetCard();
     }

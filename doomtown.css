@@ -693,6 +693,71 @@
         z-index 0s;
 }
 
+/*
+ * Goods stack — Dude is the anchor; attachments tuck left and click-to-splay.
+ */
+.dt-goods-stack {
+    --goods-peek: 19px;
+    position: relative;
+    display: inline-block;
+    vertical-align: bottom;
+    width: var(--dt-card-width, 100px);
+    height: var(--dt-card-height, 140px);
+    overflow: visible;
+}
+
+.dt-goods-stack > .dt-goods-anchor {
+    position: relative;
+    z-index: 20;
+}
+
+.dt-goods-stack.dt-goods-stack-has-occupants > .dt-goods-anchor {
+    cursor: pointer;
+}
+
+.street-deeds:has(.dt-goods-stack-splayed),
+.street-home:has(.dt-goods-stack-splayed),
+.street-outfit:has(.dt-goods-stack-splayed),
+.out-of-town-deeds:has(.dt-goods-stack-splayed),
+#town-square-cards:has(.dt-goods-stack-splayed) {
+    position: relative;
+    z-index: 26;
+}
+
+.dt-goods-stack.dt-goods-stack-splayed {
+    z-index: 31;
+}
+
+/* Collapsed: tuck under the Dude — only a thin left strip peeks out. */
+.dt-goods-stack > .dt-goods-occupant {
+    position: absolute;
+    left: calc(0px - (var(--stack-index, 0) + 1) * var(--goods-peek));
+    top: 0;
+    z-index: calc(10 - var(--stack-index, 0));
+    transform: none;
+    box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
+    transition:
+        left 0.25s ease,
+        top 0.25s ease,
+        transform 0.5s ease,
+        z-index 0s linear 0.12s;
+    pointer-events: none;
+}
+
+.dt-goods-stack.dt-goods-stack-splayed > .dt-goods-occupant {
+    /* Same as Outfit: centered under Dude; multi-goods fan side-by-side. */
+    left: calc(50% + var(--splay-x, 0px));
+    top: 28px;
+    z-index: calc(21 + var(--stack-index, 0));
+    transform: translateX(-50%);
+    pointer-events: auto;
+    transition:
+        left 0.25s ease,
+        top 0.25s ease,
+        transform 0.5s ease,
+        z-index 0s;
+}
+
 .out-of-town {
     margin-top: 12px;
 }
@@ -787,7 +852,7 @@
     border-color: var(--badge-brass);
 }
 
-/* In-play card badges: dude bullets/influence/upkeep/player color; deed control; outfit/deed production. */
+/* In-play card badges: dude bullets/influence/upkeep/player color; goods bullets/control; deed control; outfit/deed production. */
 .dt-card-bullets,
 .dt-card-influence,
 .dt-card-control,
@@ -1036,6 +1101,9 @@ html[data-theme='dark'] .dt-log-tooltip {
 /* High Noon Move Your Dude: glowing selectable / selected targets. */
 .dt-card.dt-move-selectable,
 .dt-location-stack.dt-move-selectable,
+.dt-goods-stack.dt-move-selectable,
+.dt-card.dt-buy-goods-selectable,
+.dt-goods-stack.dt-buy-goods-selectable,
 .street-outfit.dt-move-selectable,
 #town-square-cards.dt-move-selectable,
 #town-square.dt-move-selectable {
@@ -1051,6 +1119,9 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 .dt-card.dt-move-selectable:hover,
 .dt-location-stack.dt-move-selectable:hover,
+.dt-goods-stack.dt-move-selectable:hover,
+.dt-card.dt-buy-goods-selectable:hover,
+.dt-goods-stack.dt-buy-goods-selectable:hover,
 .street-outfit.dt-move-selectable:hover,
 #town-square-cards.dt-move-selectable:hover,
 #town-square.dt-move-selectable:hover {
@@ -1063,6 +1134,9 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 .dt-card.dt-move-selected,
 .dt-location-stack.dt-move-selected,
+.dt-goods-stack.dt-move-selected,
+.dt-card.dt-buy-goods-selected,
+.dt-goods-stack.dt-buy-goods-selected,
 .street-outfit.dt-move-selected,
 #town-square-cards.dt-move-selected,
 #town-square.dt-move-selected {

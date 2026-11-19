@@ -45,6 +45,7 @@ export class Notifications extends Utilities {
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
             ['playDeed', 500],
+            ['attachGoods', 500],
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
             ['deedControlChanged', 500],
@@ -760,6 +761,69 @@ export class Notifications extends Utilities {
 
         if (typeof this.clearHandBuildDeedHighlights === 'function') {
             this.clearHandBuildDeedHighlights();
+        }
+    }
+
+    /**
+     * Public: attach bought goods under the Dude (left tuck / click-to-splay).
+     * Hand removal only for the buyer who holds that card.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_attachGoods(notif) {
+        debug('notif_attachGoods');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (!args.goods || !args.dude_id) {
+            return;
+        }
+
+        const goods = {
+            ...args.goods,
+            attachedToDudeId: Number(args.dude_id),
+            ownerId: Number(args.goods.ownerId || args.player_id || 0),
+            controllerId: Number(args.goods.controllerId || args.player_id || 0),
+        };
+        const goodsId = Number(goods.id);
+        const dudeId = Number(args.dude_id);
+
+        if (args.player_id !== undefined && args.stash !== undefined) {
+            this.updateStash(args.player_id, args.stash);
+        }
+
+        if (!Array.isArray(this.gamedatas.dudeAttachments)) {
+            this.gamedatas.dudeAttachments = [];
+        }
+        if (!this.gamedatas.dudeAttachments.some((c) => Number(c.id) === goodsId)) {
+            this.gamedatas.dudeAttachments.push(goods);
+        }
+
+        this.placeGoodsOnDude(goods, dudeId);
+
+        if (Array.isArray(this.gamedatas.hand)) {
+            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== goodsId);
+        }
+        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+            const inHand = (this.startingHand.getCards() || []).find(
+                (c) => Number(c.id) === goodsId
+            );
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                const remove = async () => {
+                    if (typeof this.queueStartingHandMutation === 'function') {
+                        await this.queueStartingHandMutation(async () => {
+                            await this.startingHand.removeCards([inHand]);
+                        });
+                    } else {
+                        await this.startingHand.removeCards([inHand]);
+                    }
+                };
+                void remove();
+            }
+        }
+
+        if (typeof this.clearHandBuyGoodsHighlights === 'function') {
+            this.clearHandBuyGoodsHighlights();
         }
     }
 

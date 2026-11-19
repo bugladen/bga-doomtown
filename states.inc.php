@@ -590,11 +590,13 @@ $machinestates = [
         "args" => "argHighNoon",
         "possibleactions" => [
             "actPlayDeed",
+            "actBuyGoods",
             "actMoveDude",
             "actHighNoonPass",
         ],
         "transitions" => [
             "buildDeed" => States::HIGH_NOON_BUILD_DEED,
+            "buyGoods" => States::HIGH_NOON_BUY_GOODS_SELECT_GOODS,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
@@ -650,6 +652,41 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON_MOVE_SELECT_DUDE,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e 4.2: choose an affordable goods from the play hand.
+    States::HIGH_NOON_BUY_GOODS_SELECT_GOODS => [
+        "name" => "highNoonBuyGoodsSelectGoods",
+        "description" => clienttranslate('${actplayer} must choose a goods to buy'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a goods to buy'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonBuyGoodsSelectGoods",
+        "possibleactions" => [
+            "actSelectBuyGoods",
+            "actBack",
+        ],
+        "transitions" => [
+            "selectDude" => States::HIGH_NOON_BUY_GOODS_SELECT_DUDE,
+            "back" => States::HIGH_NOON,
+        ],
+    ],
+
+    // DT2e 4.2: choose an unbooted Dude at a controlled location to attach the goods.
+    States::HIGH_NOON_BUY_GOODS_SELECT_DUDE => [
+        "name" => "highNoonBuyGoodsSelectDude",
+        "description" => clienttranslate('${actplayer} must choose a Dude to attach the goods to'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to attach the goods to'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonBuyGoodsSelectDude",
+        "possibleactions" => [
+            "actAttachBuyGoods",
+            "actBack",
+        ],
+        "transitions" => [
+            "next" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON_BUY_GOODS_SELECT_GOODS,
             "done" => States::HIGH_NOON_END,
         ],
     ],

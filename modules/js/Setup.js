@@ -81,6 +81,7 @@ export class Setup extends Notifications {
         // Occupants after deed / outfit anchors exist.
         this.setupTownSquareCards(gamedatas);
         this.setupDeedOccupants(gamedatas);
+        this.setupDudeAttachments(gamedatas);
         this.setupPlayerBoards(gamedatas);
         this.updateDayPhaseDisplay(gamedatas.day, gamedatas.phase);
         this.updateAnteDisplay(gamedatas.ante);
@@ -524,6 +525,37 @@ export class Setup extends Notifications {
     }
 
     /**
+     * Goods attached to Dudes (page refresh — after dudes are on the board).
+     *
+     * @param {object} gamedatas
+     */
+    setupDudeAttachments(gamedatas) {
+        const list = gamedatas.dudeAttachments || [];
+        const byDude = new Map();
+        list.forEach((card) => {
+            const dudeId = Number(card.attachedToDudeId || 0);
+            if (!dudeId) {
+                return;
+            }
+            if (!byDude.has(dudeId)) {
+                byDude.set(dudeId, []);
+            }
+            byDude.get(dudeId).push(card);
+        });
+        byDude.forEach((cards, dudeId) => {
+            cards.forEach((card, index) => {
+                this.placeGoodsOnDude(card, dudeId, index);
+            });
+            const stack = document.querySelector(
+                `.dt-goods-stack[data-anchor-id="${dudeId}"]`
+            );
+            if (stack) {
+                stack.classList.remove('dt-goods-stack-splayed');
+            }
+        });
+    }
+
+    /**
      * Fill each BGA player-panel game-specific-content slot (7s5s / Studio pattern).
      *
      * @param {object} gamedatas
@@ -858,6 +890,7 @@ export class Setup extends Notifications {
         let hand = [];
         let stash;
         let buildableDeedIds;
+        let buyableGoodsIds;
         let movableDudeIds;
         for (const bucket of buckets) {
             if (!bucket || typeof bucket !== 'object') {
@@ -877,6 +910,12 @@ export class Setup extends Notifications {
                 Array.isArray(bucket.buildableDeedIds)
             ) {
                 buildableDeedIds = bucket.buildableDeedIds.map((id) => Number(id));
+            }
+            if (
+                buyableGoodsIds === undefined &&
+                Array.isArray(bucket.buyableGoodsIds)
+            ) {
+                buyableGoodsIds = bucket.buyableGoodsIds.map((id) => Number(id));
             }
             if (
                 movableDudeIds === undefined &&
@@ -904,6 +943,15 @@ export class Setup extends Notifications {
                 )
                 .map((card) => Number(card.id));
         }
+        if (!Array.isArray(buyableGoodsIds)) {
+            buyableGoodsIds = hand
+                .filter(
+                    (card) =>
+                        card?.type === 'goods' &&
+                        Number(card.cost ?? 0) <= stash
+                )
+                .map((card) => Number(card.id));
+        }
         if (!Array.isArray(movableDudeIds)) {
             movableDudeIds = Array.isArray(args?.movableDudeIds)
                 ? args.movableDudeIds.map((id) => Number(id))
@@ -911,18 +959,32 @@ export class Setup extends Notifications {
         }
         // Drop empties / NaN so a stale or malformed list cannot force the button on.
         movableDudeIds = movableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
+        buyableGoodsIds = buyableGoodsIds.filter((id) => Number.isFinite(id) && id > 0);
 
         const canPlayDeed =
             args?.canPlayDeed === true ||
             args?.canPlayDeed === 1 ||
             buildableDeedIds.length > 0;
+        // WHY: Require the server flag — affordability alone is not enough (need a Dude).
+        const canBuyGoods =
+            (args?.canBuyGoods === true || args?.canBuyGoods === 1) &&
+            buyableGoodsIds.length > 0;
         // WHY: Only show Move Dude when the server listed a real movable Dude.
         // Do not OR a loose canMoveDude flag that can linger from a prior active player.
         const canMoveDude =
             (args?.canMoveDude === true || args?.canMoveDude === 1) &&
             movableDudeIds.length > 0;
 
-        return { hand, stash, buildableDeedIds, canPlayDeed, canMoveDude, movableDudeIds };
+        return {
+            hand,
+            stash,
+            buildableDeedIds,
+            buyableGoodsIds,
+            canPlayDeed,
+            canBuyGoods,
+            canMoveDude,
+            movableDudeIds,
+        };
     }
 
     /**
@@ -935,7 +997,9 @@ export class Setup extends Notifications {
         const resolved = this.resolveHighNoonArgs(args || {});
         this._highNoonArgs = args || {};
         this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+        this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
         this._highNoonCanPlayDeed = resolved.canPlayDeed;
+        this._highNoonCanBuyGoods = resolved.canBuyGoods;
         this._highNoonCanMoveDude = resolved.canMoveDude;
         this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         await this.showPlayHand(resolved.hand);
@@ -943,6 +1007,7 @@ export class Setup extends Notifications {
             return;
         }
         this.clearHandBuildDeedHighlights();
+        this.clearHandBuyGoodsHighlights();
         this.startingHand.setSelectionMode('none');
         this.startingHand.onSelectionChange = () => {
             this.updateStartingDudesTitle();
@@ -952,8 +1017,10 @@ export class Setup extends Notifications {
     clearHighNoonHandSelection() {
         this._highNoonArgs = null;
         this._highNoonCanPlayDeed = false;
+        this._highNoonCanBuyGoods = false;
         this._highNoonCanMoveDude = false;
         this.clearHandBuildDeedHighlights();
+        this.clearHandBuyGoodsHighlights();
         if (this.startingHand) {
             this.startingHand.setSelectionMode('none');
             this.startingHand.onSelectionChange = () => {
@@ -964,6 +1031,7 @@ export class Setup extends Notifications {
             }
         }
         this._highNoonBuildableIds = null;
+        this._highNoonBuyableGoodsIds = null;
         this._highNoonMovableDudeIds = null;
     }
 
@@ -1077,6 +1145,224 @@ export class Setup extends Notifications {
     }
 
     /**
+     * highNoonBuyGoodsSelectGoods: highlight buyable goods; disable the rest.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showHighNoonBuyGoodsHand(args) {
+        const resolved = this.resolveHighNoonArgs(args || {});
+        await this.showPlayHand(resolved.hand);
+        if (!this.startingHand) {
+            return;
+        }
+
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHandBuyGoodsHighlights();
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            this._highNoonArgs = null;
+            this._highNoonBuyableGoodsIds = null;
+            this._highNoonCanBuyGoods = false;
+            return;
+        }
+
+        this._highNoonArgs = args || {};
+        this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+        this._highNoonCanBuyGoods = resolved.canBuyGoods;
+        this.startingHand.setSelectionMode('single');
+        this.applyHandBuyGoodsHighlights();
+        this.startingHand.onSelectionChange = () => {
+            const selected = this.startingHand.getSelection?.() || [];
+            if (
+                selected.length === 1 &&
+                this._highNoonBuyableGoodsIds &&
+                !this._highNoonBuyableGoodsIds.has(Number(selected[0].id))
+            ) {
+                if (typeof this.startingHand.unselectCard === 'function') {
+                    this.startingHand.unselectCard(selected[0]);
+                } else if (typeof this.startingHand.unselectAll === 'function') {
+                    this.startingHand.unselectAll();
+                }
+                return;
+            }
+            this.refreshHighNoonBuyGoodsSelectGoodsButtons();
+        };
+    }
+
+    clearHighNoonBuyGoodsHand() {
+        this.clearHandBuyGoodsHighlights();
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        this._highNoonArgs = null;
+        this._highNoonBuyableGoodsIds = null;
+        this._highNoonCanBuyGoods = false;
+    }
+
+    applyHandBuyGoodsHighlights() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const buyable = this._highNoonBuyableGoodsIds || new Set();
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            const ok = buyable.has(Number(card.id));
+            el.classList.toggle('dt-hand-buildable', ok);
+            el.classList.toggle('dt-hand-disabled', !ok);
+            if (ok) {
+                el.removeAttribute('aria-disabled');
+            } else {
+                el.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    clearHandBuyGoodsHighlights() {
+        if (!this.startingHand) {
+            return;
+        }
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            el.classList.remove('dt-hand-buildable', 'dt-hand-disabled');
+            el.removeAttribute('aria-disabled');
+        });
+    }
+
+    /**
+     * Cancel + Confirm once a buyable goods is selected.
+     */
+    refreshHighNoonBuyGoodsSelectGoodsButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        ['actSelectBuyGoods-btn', 'actCancelBuyGoods-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelBuyGoods(), {
+            id: 'actCancelBuyGoods-btn',
+            color: 'alert',
+        });
+
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        const card = selected[0];
+        if (card.type !== 'goods') {
+            return;
+        }
+        if (
+            this._highNoonBuyableGoodsIds &&
+            !this._highNoonBuyableGoodsIds.has(Number(card.id))
+        ) {
+            return;
+        }
+
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectBuyGoods(), {
+            id: 'actSelectBuyGoods-btn',
+        });
+    }
+
+    /**
+     * Highlight attachable Dudes; Confirm once one is selected.
+     *
+     * @param {object} args
+     */
+    showHighNoonBuyGoodsSelectDude(args) {
+        this.clearBuyGoodsDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.attachableDudeIds)
+            ? args.attachableDudeIds.map((id) => Number(id))
+            : [];
+        this._buyGoodsAttachableIds = new Set(ids);
+        this._buyGoodsSelectedDudeId = null;
+        this.applyBuyGoodsDudeHighlights();
+        this.refreshHighNoonBuyGoodsSelectDudeButtons();
+    }
+
+    clearHighNoonBuyGoodsSelectDude() {
+        this.clearBuyGoodsDudeUi();
+    }
+
+    clearBuyGoodsDudeUi() {
+        document.querySelectorAll('.dt-buy-goods-selectable, .dt-buy-goods-selected').forEach((el) => {
+            el.classList.remove('dt-buy-goods-selectable', 'dt-buy-goods-selected');
+            if (el._dtBuyGoodsClick) {
+                el.removeEventListener('click', el._dtBuyGoodsClick);
+                delete el._dtBuyGoodsClick;
+            }
+        });
+        this._buyGoodsAttachableIds = null;
+        this._buyGoodsSelectedDudeId = null;
+    }
+
+    applyBuyGoodsDudeHighlights() {
+        const selectable = this._buyGoodsAttachableIds || new Set();
+        selectable.forEach((id) => {
+            const el = document.getElementById('card-' + id);
+            if (!el) {
+                return;
+            }
+            const target = el.closest('.dt-goods-stack') || el;
+            target.classList.add('dt-buy-goods-selectable');
+            if (this._buyGoodsSelectedDudeId === id) {
+                target.classList.add('dt-buy-goods-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._buyGoodsSelectedDudeId = id;
+                document.querySelectorAll('.dt-buy-goods-selected').forEach((node) => {
+                    node.classList.remove('dt-buy-goods-selected');
+                });
+                target.classList.add('dt-buy-goods-selected');
+                this.refreshHighNoonBuyGoodsSelectDudeButtons();
+            };
+            target._dtBuyGoodsClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    refreshHighNoonBuyGoodsSelectDudeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actAttachBuyGoods-btn', 'actCancelBuyGoodsDude-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelBuyGoods(), {
+            id: 'actCancelBuyGoodsDude-btn',
+            color: 'alert',
+        });
+        if (this._buyGoodsSelectedDudeId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onAttachBuyGoods(), {
+                id: 'actAttachBuyGoods-btn',
+            });
+        }
+    }
+
+    /**
      * @param {object} card
      * @returns {HTMLElement|null}
      */
@@ -1104,21 +1390,28 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Play Deed / Move Dude (when legal) + Pass.
+     * Play Deed / Buy Goods / Move Dude (when legal) + Pass.
      */
     refreshHighNoonActionButtons() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
 
-        ['actPlayDeed-btn', 'actMoveDude-btn', 'actHighNoonPass-btn'].forEach((id) => {
+        [
+            'actPlayDeed-btn',
+            'actBuyGoods-btn',
+            'actMoveDude-btn',
+            'actHighNoonPass-btn',
+        ].forEach((id) => {
             document.getElementById(id)?.remove();
         });
 
         if (this._highNoonArgs) {
             const resolved = this.resolveHighNoonArgs(this._highNoonArgs);
             this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
+            this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
             this._highNoonCanPlayDeed = resolved.canPlayDeed;
+            this._highNoonCanBuyGoods = resolved.canBuyGoods;
             this._highNoonCanMoveDude = resolved.canMoveDude;
             this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         }
@@ -1126,6 +1419,10 @@ export class Setup extends Notifications {
         const canPlayDeed =
             this._highNoonCanPlayDeed === true ||
             (this._highNoonBuildableIds?.size ?? 0) > 0;
+        // WHY: Require both the server flag and a non-empty buyable list.
+        const canBuyGoods =
+            this._highNoonCanBuyGoods === true &&
+            (this._highNoonBuyableGoodsIds?.size ?? 0) > 0;
         // WHY: Require both the server flag and a non-empty id list.
         const canMoveDude =
             this._highNoonCanMoveDude === true &&
@@ -1135,6 +1432,11 @@ export class Setup extends Notifications {
         if (canPlayDeed) {
             this.bga.statusBar.addActionButton(_('Play Deed'), () => this.onPlayDeed(), {
                 id: 'actPlayDeed-btn',
+            });
+        }
+        if (canBuyGoods) {
+            this.bga.statusBar.addActionButton(_('Buy Goods'), () => this.onBuyGoods(), {
+                id: 'actBuyGoods-btn',
             });
         }
         if (canMoveDude) {
@@ -1215,9 +1517,10 @@ export class Setup extends Notifications {
             if (!el) {
                 return;
             }
-            el.classList.add('dt-move-selectable');
+            const target = el.closest('.dt-goods-stack') || el;
+            target.classList.add('dt-move-selectable');
             if (this._moveDudeSelectedId === id) {
-                el.classList.add('dt-move-selected');
+                target.classList.add('dt-move-selected');
             }
             const handler = (event) => {
                 event.preventDefault();
@@ -1226,11 +1529,11 @@ export class Setup extends Notifications {
                 document.querySelectorAll('.dt-move-selected').forEach((node) => {
                     node.classList.remove('dt-move-selected');
                 });
-                el.classList.add('dt-move-selected');
+                target.classList.add('dt-move-selected');
                 this.refreshHighNoonMoveSelectDudeButtons();
             };
-            el._dtMoveClick = handler;
-            el.addEventListener('click', handler);
+            target._dtMoveClick = handler;
+            target.addEventListener('click', handler);
         });
     }
 

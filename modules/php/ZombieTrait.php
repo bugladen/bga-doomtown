@@ -76,6 +76,13 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonBuyGoodsSelectGoods':
+                case 'highNoonBuyGoodsSelectDude':
+                    // Abort buy rather than inventing an attachment.
+                    $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+                    $this->gamestate->nextState('back');
+                    break;
+
                 case 'upkeepDiscardDudes':
                     // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(
