@@ -72,6 +72,16 @@ class ZombieTrait_Test extends TestCase
                 Assert::same(['back'], $game->gamestate->transitions, 'back');
             },
 
+            'highNoonRecruitDude zombie backs out' => function () {
+                $game = new ZombieTraitGame();
+                $game->gamestate->transitions = [];
+                $game->runZombieTurn(
+                    ['type' => 'activeplayer', 'name' => 'highNoonRecruitDude'],
+                    1
+                );
+                Assert::same(['back'], $game->gamestate->transitions, 'back');
+            },
+
             'chooseNextReaction zombie resumes events hub' => function () {
                 $game = new ZombieTraitGame();
                 $game->gamestate->transitions = [];

@@ -73,8 +73,10 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 const resolved = this.resolveHighNoonArgs(noonArgs);
                 this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
                 this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+                this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
                 this._highNoonCanPlayDeed = resolved.canPlayDeed;
                 this._highNoonCanBuyGoods = resolved.canBuyGoods;
+                this._highNoonCanRecruitDude = resolved.canRecruitDude;
                 this.refreshHighNoonActionButtons();
                 void this.showHighNoonHand(noonArgs).then(() => {
                     this.refreshHighNoonActionButtons();
@@ -91,6 +93,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this.refreshHighNoonBuildDeedButtons();
                 void this.showHighNoonBuildDeedHand(buildArgs).then(() => {
                     if (this.bga.players.isCurrentPlayerActive()) {
+                        this.applyHandBuildDeedHighlights();
                         this.refreshHighNoonBuildDeedButtons();
                     }
                 });
@@ -105,6 +108,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this.refreshHighNoonBuyGoodsSelectGoodsButtons();
                 void this.showHighNoonBuyGoodsHand(buyArgs).then(() => {
                     if (this.bga.players.isCurrentPlayerActive()) {
+                        this.applyHandBuyGoodsHighlights();
                         this.refreshHighNoonBuyGoodsSelectGoodsButtons();
                     }
                 });
@@ -113,6 +117,22 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'highNoonBuyGoodsSelectDude':
                 this.showHighNoonBuyGoodsSelectDude(args || {});
                 break;
+            case 'highNoonRecruitDude': {
+                const recruitArgs = args || {};
+                this._highNoonArgs = recruitArgs;
+                const resolved = this.resolveHighNoonArgs(recruitArgs);
+                this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
+                this._highNoonCanRecruitDude = resolved.canRecruitDude;
+                this.refreshHighNoonRecruitDudeButtons();
+                void this.showHighNoonRecruitDudeHand(recruitArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        // Re-apply after hand stock settles (page-refresh race with setup).
+                        this.applyHandRecruitDudeHighlights();
+                        this.refreshHighNoonRecruitDudeButtons();
+                    }
+                });
+                break;
+            }
             case 'highNoonMoveSelectDude':
                 this.showHighNoonMoveSelectDude(args || {});
                 break;

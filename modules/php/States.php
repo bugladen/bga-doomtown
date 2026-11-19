@@ -150,6 +150,8 @@ class States
     const HIGH_NOON_BUY_GOODS_SELECT_GOODS = 215;
     /** High Noon: choose an unbooted Dude at a controlled location to attach goods (DT2e 4.2). */
     const HIGH_NOON_BUY_GOODS_SELECT_DUDE = 216;
+    /** High Noon: choose a Dude from hand to recruit at home (DT2e 4.1). */
+    const HIGH_NOON_RECRUIT_DUDE = 217;
 
     /** High Noon end: queue EventHighNoonEnd after sequential passes. */
     const HIGH_NOON_END = 214;

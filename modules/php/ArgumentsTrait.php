@@ -180,21 +180,23 @@ trait ArgumentsTrait
     }
 
     /**
-     * High Noon: private play hand + stash, plus deed/goods ids that can be played now.
-     * Public canPlayDeed / canBuyGoods require an affordable legal card (and for goods,
-     * an eligible Dude to attach to).
+     * High Noon: private play hand + stash, plus deed/goods/dude ids that can be played now.
+     * Public canPlayDeed / canBuyGoods / canRecruitDude require an affordable legal card
+     * (and for goods, an eligible Dude to attach to).
      *
      * @return array{
      *   passCount: int,
      *   canPlayDeed: bool,
      *   canBuyGoods: bool,
+     *   canRecruitDude: bool,
      *   canMoveDude: bool,
      *   movableDudeIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
      *     buildableDeedIds: list<int>,
-     *     buyableGoodsIds: list<int>
+     *     buyableGoodsIds: list<int>,
+     *     recruitableDudeIds: list<int>
      *   }>
      * }
      */
@@ -204,6 +206,7 @@ trait ArgumentsTrait
         $private = [];
         $activeBuildable = [];
         $activeBuyable = [];
+        $activeRecruitable = [];
         $attachableDudes = $this->getGoodsAttachableDudesForPlayer($activeId);
         foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
             $playerId = (int) $playerId;
@@ -213,6 +216,7 @@ trait ArgumentsTrait
             $hand = $this->getCardPropertiesInPlayerHand($playerId);
             $buildable = [];
             $buyable = [];
+            $recruitable = [];
             foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
                 if ($card instanceof Deed && $this->canBuildDeed($card, $playerId, $stash)) {
@@ -221,16 +225,21 @@ trait ArgumentsTrait
                 if ($card instanceof Goods && $this->canBuyGoods($card, $playerId, $stash)) {
                     $buyable[] = $card->Id;
                 }
+                if ($card instanceof Dude && $this->canRecruitDude($card, $playerId, $stash)) {
+                    $recruitable[] = $card->Id;
+                }
             }
             if ($playerId === $activeId) {
                 $activeBuildable = $buildable;
                 $activeBuyable = $buyable;
+                $activeRecruitable = $recruitable;
             }
             $private[$playerId] = [
                 'stash' => $stash,
                 'hand' => $hand,
                 'buildableDeedIds' => $buildable,
                 'buyableGoodsIds' => $buyable,
+                'recruitableDudeIds' => $recruitable,
             ];
         }
 
@@ -245,6 +254,8 @@ trait ArgumentsTrait
             'canPlayDeed' => $activeBuildable !== [],
             // WHY: DT2e 4.2 — affordable goods in hand AND an eligible Dude to attach to.
             'canBuyGoods' => $activeBuyable !== [] && $attachableDudes !== [],
+            // WHY: DT2e 4.1 — affordable (non-Gadget) Dude in the play hand.
+            'canRecruitDude' => $activeRecruitable !== [],
             // WHY: DT2e 4.6 — Noon Move requires an unbooted controlled Dude.
             'canMoveDude' => $movableIds !== [],
             'movableDudeIds' => $movableIds,
@@ -259,13 +270,15 @@ trait ArgumentsTrait
      *   passCount: int,
      *   canPlayDeed: bool,
      *   canBuyGoods: bool,
+     *   canRecruitDude: bool,
      *   canMoveDude: bool,
      *   movableDudeIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
      *     buildableDeedIds: list<int>,
-     *     buyableGoodsIds: list<int>
+     *     buyableGoodsIds: list<int>,
+     *     recruitableDudeIds: list<int>
      *   }>
      * }
      */
@@ -281,17 +294,43 @@ trait ArgumentsTrait
      *   passCount: int,
      *   canPlayDeed: bool,
      *   canBuyGoods: bool,
+     *   canRecruitDude: bool,
      *   canMoveDude: bool,
      *   movableDudeIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
      *     buildableDeedIds: list<int>,
-     *     buyableGoodsIds: list<int>
+     *     buyableGoodsIds: list<int>,
+     *     recruitableDudeIds: list<int>
      *   }>
      * }
      */
     public function argHighNoonBuyGoodsSelectGoods(): array
+    {
+        return $this->argHighNoon();
+    }
+
+    /**
+     * Same as High Noon while choosing which Dude to recruit.
+     *
+     * @return array{
+     *   passCount: int,
+     *   canPlayDeed: bool,
+     *   canBuyGoods: bool,
+     *   canRecruitDude: bool,
+     *   canMoveDude: bool,
+     *   movableDudeIds: list<int>,
+     *   _private: array<int, array{
+     *     stash: int,
+     *     hand: list<array<string, mixed>>,
+     *     buildableDeedIds: list<int>,
+     *     buyableGoodsIds: list<int>,
+     *     recruitableDudeIds: list<int>
+     *   }>
+     * }
+     */
+    public function argHighNoonRecruitDude(): array
     {
         return $this->argHighNoon();
     }

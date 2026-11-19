@@ -74,6 +74,28 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBuyGoods', {});
     }
 
+    /** Enter High Noon Recruit a Dude — select Dude from hand. */
+    onRecruitDude() {
+        this.bga.actions.performAction('actRecruitDude', {});
+    }
+
+    onSelectRecruitDude() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1 || selected[0]?.type !== 'dude') {
+            return;
+        }
+        this.bga.actions.performAction('actSelectRecruitDude', {
+            card_id: Number(selected[0].id),
+        });
+    }
+
+    onCancelRecruitDude() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
     onSelectBuyGoods() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

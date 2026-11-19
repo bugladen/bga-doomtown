@@ -46,6 +46,7 @@ export class Notifications extends Utilities {
             ['startingGang', 1000],
             ['playDeed', 500],
             ['attachGoods', 500],
+            ['recruitDude', 500],
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
             ['deedControlChanged', 500],
@@ -761,6 +762,83 @@ export class Notifications extends Utilities {
 
         if (typeof this.clearHandBuildDeedHighlights === 'function') {
             this.clearHandBuildDeedHighlights();
+        }
+    }
+
+    /**
+     * Public: put a recruited Dude into play at home (unbooted).
+     * Hand removal only for the recruiter who holds that card.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_recruitDude(notif) {
+        debug('notif_recruitDude');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (!args.dude) {
+            return;
+        }
+
+        const playerId = Number(args.player_id ?? args.dude.ownerId ?? args.dude.controllerId);
+        const dude = {
+            ...args.dude,
+            ownerId: Number(args.dude.ownerId || playerId),
+            controllerId: Number(args.dude.controllerId || playerId),
+            location: args.dude.location || `Home-${playerId}`,
+            booted: false,
+        };
+        const dudeId = Number(dude.id);
+
+        if (args.player_id !== undefined && args.stash !== undefined) {
+            this.updateStash(args.player_id, args.stash);
+        }
+
+        if (args.influence !== undefined || args.control !== undefined) {
+            const player = this.gamedatas.players?.[playerId] || {};
+            this.updateControlInfluence(
+                playerId,
+                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+            );
+        }
+
+        this.cardProperties[dudeId] = dude;
+        if (!this.gamedatas.homeCards) {
+            this.gamedatas.homeCards = [];
+        }
+        if (!this.gamedatas.homeCards.some((c) => Number(c.id) === dudeId)) {
+            this.gamedatas.homeCards.push(dude);
+        }
+        if (typeof this.placeDudeAtLocation === 'function') {
+            this.placeDudeAtLocation(dude);
+        } else if (typeof this.placeDudeOnOutfit === 'function') {
+            this.placeDudeOnOutfit(dude);
+        }
+
+        if (Array.isArray(this.gamedatas.hand)) {
+            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== dudeId);
+        }
+        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+            const inHand = (this.startingHand.getCards() || []).find(
+                (c) => Number(c.id) === dudeId
+            );
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                const remove = async () => {
+                    if (typeof this.queueStartingHandMutation === 'function') {
+                        await this.queueStartingHandMutation(async () => {
+                            await this.startingHand.removeCards([inHand]);
+                        });
+                    } else {
+                        await this.startingHand.removeCards([inHand]);
+                    }
+                };
+                void remove();
+            }
+        }
+
+        if (typeof this.clearHandRecruitDudeHighlights === 'function') {
+            this.clearHandRecruitDudeHighlights();
         }
     }
 

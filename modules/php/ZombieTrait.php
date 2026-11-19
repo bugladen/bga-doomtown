@@ -83,6 +83,11 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonRecruitDude':
+                    // Abort recruit rather than inventing a hire.
+                    $this->gamestate->nextState('back');
+                    break;
+
                 case 'upkeepDiscardDudes':
                     // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(

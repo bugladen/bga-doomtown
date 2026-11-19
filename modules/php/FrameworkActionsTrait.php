@@ -418,6 +418,36 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Enter DT2e 4.1 Recruit a Dude — only if an affordable Dude is in hand.
+     */
+    public function actRecruitDude(): void
+    {
+        $this->checkAction('actRecruitDude');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $hasRecruitable = false;
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Dude && $this->canRecruitDude($card, $playerId, $stash)) {
+                $hasRecruitable = true;
+                break;
+            }
+        }
+        if (!$hasRecruitable) {
+            throw new UserException(clienttranslate('You have no Dude you can afford to recruit'));
+        }
+
+        $this->gamestate->nextState('recruitDude');
+    }
+
+    /**
      * DT2e 4.2 — lock in which affordable goods will be bought, then pick a Dude.
      */
     public function actSelectBuyGoods(int $card_id): void
@@ -559,6 +589,82 @@ trait FrameworkActionsTrait
         );
 
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * DT2e 4.1 — pay Ghost Rock and put the chosen Dude into play at home, unbooted.
+     */
+    public function actSelectRecruitDude(int $card_id): void
+    {
+        $this->checkAction('actSelectRecruitDude');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($card_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude from your hand'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $dude = $this->getCardObjectFromDb($card_id);
+        if (!$dude instanceof Dude || $dude->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That Dude is not in your hand'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canRecruitDude($dude, $playerId, $stash)) {
+            if ($dude->hasKeyword('Gadget')) {
+                throw new UserException(clienttranslate('Gadgets must be invented, not recruited as a Noon play'));
+            }
+            $cost = (int) ($dude->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($dude->isUnique() && $this->isUniqueTitleAlreadyInPlay($dude->Title, $dude->Id)) {
+                throw new UserException(clienttranslate('That Unique Dude is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot recruit that Dude'));
+        }
+
+        $cost = (int) ($dude->Cost ?? 0);
+        $remaining = $stash - $cost;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        // DT2e 4.1 — recruits enter play at home, unbooted.
+        $this->placeRecruitedDude($dude, $playerId);
+
+        $props = $dude->getPropertyArray($this);
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $influence = $this->getTotalInfluenceForPlayer($playerId);
+        $control = $this->getTotalControlForPlayer($playerId);
+
+        $this->notifyAllPlayers(
+            'recruitDude',
+            clienttranslate('${player_name} recruits ${dude_inject_code} at home (pays ${cost} Ghost Rock)'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'dude_inject_code' => $dude->getInjectCode(),
+                'dude' => $props,
+                'stash' => $remaining,
+                'cost' => $cost,
+                'influence' => $influence,
+                'control' => $control,
+            ]
+        );
+
         $this->advanceHighNoonAfterPlay();
     }
 
@@ -883,6 +989,27 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Whether $dude in hand can be recruited as a Noon play with the given stash.
+     * Gadgets must be invented (DT2e inventing rules), not recruited.
+     */
+    public function canRecruitDude(Dude $dude, int $playerId, int $stash): bool
+    {
+        unset($playerId);
+        if ($dude->hasKeyword('Gadget')) {
+            return false;
+        }
+        $cost = (int) ($dude->Cost ?? 0);
+        if ($cost > $stash) {
+            return false;
+        }
+        if ($dude->isUnique() && $this->isUniqueTitleAlreadyInPlay($dude->Title, $dude->Id)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Move a paid-for goods from hand onto a Dude (location Dude-{id}), unbooted.
      */
     protected function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId): void
@@ -894,6 +1021,20 @@ trait FrameworkActionsTrait
         $goods->Booted = false;
         $this->moveCard($goods->Id, $location, $order, $goods);
         $this->updateCardObjectInDb($goods);
+    }
+
+    /**
+     * Move a paid-for Dude from hand into play at the player's home, unbooted.
+     */
+    protected function placeRecruitedDude(Dude $dude, int $playerId): void
+    {
+        $location = $this->getPlayerHomeName($playerId);
+        $order = (int) $this->cards->countCardsInLocation($location) + 1;
+        $dude->OwnerId = $playerId;
+        $dude->ControllerId = $playerId;
+        $dude->Booted = false;
+        $this->moveCard($dude->Id, $location, $order, $dude);
+        $this->updateCardObjectInDb($dude);
     }
 
     /**

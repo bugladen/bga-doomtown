@@ -591,14 +591,34 @@ $machinestates = [
         "possibleactions" => [
             "actPlayDeed",
             "actBuyGoods",
+            "actRecruitDude",
             "actMoveDude",
             "actHighNoonPass",
         ],
         "transitions" => [
             "buildDeed" => States::HIGH_NOON_BUILD_DEED,
             "buyGoods" => States::HIGH_NOON_BUY_GOODS_SELECT_GOODS,
+            "recruitDude" => States::HIGH_NOON_RECRUIT_DUDE,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "next" => States::HIGH_NOON,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e 4.1: choose an affordable Dude from the play hand to recruit at home.
+    States::HIGH_NOON_RECRUIT_DUDE => [
+        "name" => "highNoonRecruitDude",
+        "description" => clienttranslate('${actplayer} must choose a Dude to recruit'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to recruit'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonRecruitDude",
+        "possibleactions" => [
+            "actSelectRecruitDude",
+            "actBack",
+        ],
+        "transitions" => [
+            "next" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
         ],
     ],

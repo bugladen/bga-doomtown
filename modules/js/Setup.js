@@ -792,20 +792,28 @@ export class Setup extends Notifications {
      * @returns {Promise<void>}
      */
     async showStartingHand(args) {
-        // Coalesce concurrent notif + onEnteringState + onUpdateActionButtons.
+        // Coalesce concurrent setup + onEnteringState + onUpdateActionButtons.
+        // WHY: Callers (High Noon highlight flows) must await the *final* populate;
+        // an early return left them painting classes onto an empty/stale hand that
+        // setup's in-flight showPlayHand then replaced without highlights.
         this._pendingStartingHandArgs = args || {};
-        if (this._showingStartingHand) {
-            return;
+        if (!this._showStartingHandPromise) {
+            this._showStartingHandPromise = (async () => {
+                try {
+                    while (this._pendingStartingHandArgs) {
+                        const nextArgs = this._pendingStartingHandArgs;
+                        this._pendingStartingHandArgs = null;
+                        await this.showStartingHandOnce(nextArgs);
+                    }
+                } finally {
+                    this._showStartingHandPromise = null;
+                }
+            })();
         }
-        this._showingStartingHand = true;
-        try {
-            while (this._pendingStartingHandArgs) {
-                const nextArgs = this._pendingStartingHandArgs;
-                this._pendingStartingHandArgs = null;
-                await this.showStartingHandOnce(nextArgs);
-            }
-        } finally {
-            this._showingStartingHand = false;
+        await this._showStartingHandPromise;
+        // Race: another caller may have queued after drain cleared the promise.
+        if (this._pendingStartingHandArgs) {
+            await this.showStartingHand(this._pendingStartingHandArgs);
         }
     }
 
@@ -872,7 +880,11 @@ export class Setup extends Notifications {
      *   hand: object[],
      *   stash: number,
      *   buildableDeedIds: number[],
+     *   buyableGoodsIds: number[],
+     *   recruitableDudeIds: number[],
      *   canPlayDeed: boolean,
+     *   canBuyGoods: boolean,
+     *   canRecruitDude: boolean,
      *   canMoveDude: boolean,
      *   movableDudeIds: number[]
      * }}
@@ -891,6 +903,7 @@ export class Setup extends Notifications {
         let stash;
         let buildableDeedIds;
         let buyableGoodsIds;
+        let recruitableDudeIds;
         let movableDudeIds;
         for (const bucket of buckets) {
             if (!bucket || typeof bucket !== 'object') {
@@ -916,6 +929,12 @@ export class Setup extends Notifications {
                 Array.isArray(bucket.buyableGoodsIds)
             ) {
                 buyableGoodsIds = bucket.buyableGoodsIds.map((id) => Number(id));
+            }
+            if (
+                recruitableDudeIds === undefined &&
+                Array.isArray(bucket.recruitableDudeIds)
+            ) {
+                recruitableDudeIds = bucket.recruitableDudeIds.map((id) => Number(id));
             }
             if (
                 movableDudeIds === undefined &&
@@ -952,6 +971,15 @@ export class Setup extends Notifications {
                 )
                 .map((card) => Number(card.id));
         }
+        if (!Array.isArray(recruitableDudeIds)) {
+            recruitableDudeIds = hand
+                .filter(
+                    (card) =>
+                        card?.type === 'dude' &&
+                        Number(card.cost ?? 0) <= stash
+                )
+                .map((card) => Number(card.id));
+        }
         if (!Array.isArray(movableDudeIds)) {
             movableDudeIds = Array.isArray(args?.movableDudeIds)
                 ? args.movableDudeIds.map((id) => Number(id))
@@ -960,6 +988,7 @@ export class Setup extends Notifications {
         // Drop empties / NaN so a stale or malformed list cannot force the button on.
         movableDudeIds = movableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
         buyableGoodsIds = buyableGoodsIds.filter((id) => Number.isFinite(id) && id > 0);
+        recruitableDudeIds = recruitableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
 
         const canPlayDeed =
             args?.canPlayDeed === true ||
@@ -969,6 +998,11 @@ export class Setup extends Notifications {
         const canBuyGoods =
             (args?.canBuyGoods === true || args?.canBuyGoods === 1) &&
             buyableGoodsIds.length > 0;
+        // WHY: Prefer the server flag; fall back to a non-empty recruitable list.
+        const canRecruitDude =
+            args?.canRecruitDude === true ||
+            args?.canRecruitDude === 1 ||
+            recruitableDudeIds.length > 0;
         // WHY: Only show Move Dude when the server listed a real movable Dude.
         // Do not OR a loose canMoveDude flag that can linger from a prior active player.
         const canMoveDude =
@@ -980,8 +1014,10 @@ export class Setup extends Notifications {
             stash,
             buildableDeedIds,
             buyableGoodsIds,
+            recruitableDudeIds,
             canPlayDeed,
             canBuyGoods,
+            canRecruitDude,
             canMoveDude,
             movableDudeIds,
         };
@@ -998,8 +1034,10 @@ export class Setup extends Notifications {
         this._highNoonArgs = args || {};
         this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
         this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+        this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
         this._highNoonCanPlayDeed = resolved.canPlayDeed;
         this._highNoonCanBuyGoods = resolved.canBuyGoods;
+        this._highNoonCanRecruitDude = resolved.canRecruitDude;
         this._highNoonCanMoveDude = resolved.canMoveDude;
         this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         await this.showPlayHand(resolved.hand);
@@ -1008,6 +1046,7 @@ export class Setup extends Notifications {
         }
         this.clearHandBuildDeedHighlights();
         this.clearHandBuyGoodsHighlights();
+        this.clearHandRecruitDudeHighlights();
         this.startingHand.setSelectionMode('none');
         this.startingHand.onSelectionChange = () => {
             this.updateStartingDudesTitle();
@@ -1018,9 +1057,11 @@ export class Setup extends Notifications {
         this._highNoonArgs = null;
         this._highNoonCanPlayDeed = false;
         this._highNoonCanBuyGoods = false;
+        this._highNoonCanRecruitDude = false;
         this._highNoonCanMoveDude = false;
         this.clearHandBuildDeedHighlights();
         this.clearHandBuyGoodsHighlights();
+        this.clearHandRecruitDudeHighlights();
         if (this.startingHand) {
             this.startingHand.setSelectionMode('none');
             this.startingHand.onSelectionChange = () => {
@@ -1032,6 +1073,7 @@ export class Setup extends Notifications {
         }
         this._highNoonBuildableIds = null;
         this._highNoonBuyableGoodsIds = null;
+        this._highNoonRecruitableDudeIds = null;
         this._highNoonMovableDudeIds = null;
     }
 
@@ -1141,6 +1183,144 @@ export class Setup extends Notifications {
             }
             el.classList.remove('dt-hand-buildable', 'dt-hand-disabled');
             el.removeAttribute('aria-disabled');
+        });
+    }
+
+    /**
+     * highNoonRecruitDude: highlight recruitable Dudes; disable the rest.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showHighNoonRecruitDudeHand(args) {
+        const resolved = this.resolveHighNoonArgs(args || {});
+        await this.showPlayHand(resolved.hand);
+        if (!this.startingHand) {
+            return;
+        }
+
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHandRecruitDudeHighlights();
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            this._highNoonArgs = null;
+            this._highNoonRecruitableDudeIds = null;
+            this._highNoonCanRecruitDude = false;
+            return;
+        }
+
+        this._highNoonArgs = args || {};
+        this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
+        this._highNoonCanRecruitDude = resolved.canRecruitDude;
+        this.startingHand.setSelectionMode('single');
+        this.applyHandRecruitDudeHighlights();
+        this.startingHand.onSelectionChange = () => {
+            const selected = this.startingHand.getSelection?.() || [];
+            if (
+                selected.length === 1 &&
+                this._highNoonRecruitableDudeIds &&
+                !this._highNoonRecruitableDudeIds.has(Number(selected[0].id))
+            ) {
+                if (typeof this.startingHand.unselectCard === 'function') {
+                    this.startingHand.unselectCard(selected[0]);
+                } else if (typeof this.startingHand.unselectAll === 'function') {
+                    this.startingHand.unselectAll();
+                }
+                return;
+            }
+            this.refreshHighNoonRecruitDudeButtons();
+        };
+    }
+
+    clearHighNoonRecruitDudeHand() {
+        this.clearHandRecruitDudeHighlights();
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        this._highNoonArgs = null;
+        this._highNoonRecruitableDudeIds = null;
+        this._highNoonCanRecruitDude = false;
+    }
+
+    applyHandRecruitDudeHighlights() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const recruitable = this._highNoonRecruitableDudeIds || new Set();
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            const ok = recruitable.has(Number(card.id));
+            el.classList.toggle('dt-hand-buildable', ok);
+            el.classList.toggle('dt-hand-disabled', !ok);
+            if (ok) {
+                el.removeAttribute('aria-disabled');
+            } else {
+                el.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    clearHandRecruitDudeHighlights() {
+        if (!this.startingHand) {
+            return;
+        }
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            el.classList.remove('dt-hand-buildable', 'dt-hand-disabled');
+            el.removeAttribute('aria-disabled');
+        });
+    }
+
+    /**
+     * Cancel + Confirm once a recruitable Dude is selected.
+     */
+    refreshHighNoonRecruitDudeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        ['actSelectRecruitDude-btn', 'actCancelRecruitDude-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelRecruitDude(), {
+            id: 'actCancelRecruitDude-btn',
+            color: 'alert',
+        });
+
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        const card = selected[0];
+        if (card?.type !== 'dude') {
+            return;
+        }
+        if (
+            this._highNoonRecruitableDudeIds &&
+            !this._highNoonRecruitableDudeIds.has(Number(card.id))
+        ) {
+            return;
+        }
+
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectRecruitDude(), {
+            id: 'actSelectRecruitDude-btn',
         });
     }
 
@@ -1390,7 +1570,7 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Play Deed / Buy Goods / Move Dude (when legal) + Pass.
+     * Play Deed / Buy Goods / Recruit Dude / Move Dude (when legal) + Pass.
      */
     refreshHighNoonActionButtons() {
         if (!this.bga.players.isCurrentPlayerActive()) {
@@ -1400,6 +1580,7 @@ export class Setup extends Notifications {
         [
             'actPlayDeed-btn',
             'actBuyGoods-btn',
+            'actRecruitDude-btn',
             'actMoveDude-btn',
             'actHighNoonPass-btn',
         ].forEach((id) => {
@@ -1410,8 +1591,10 @@ export class Setup extends Notifications {
             const resolved = this.resolveHighNoonArgs(this._highNoonArgs);
             this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
             this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+            this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
             this._highNoonCanPlayDeed = resolved.canPlayDeed;
             this._highNoonCanBuyGoods = resolved.canBuyGoods;
+            this._highNoonCanRecruitDude = resolved.canRecruitDude;
             this._highNoonCanMoveDude = resolved.canMoveDude;
             this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         }
@@ -1423,6 +1606,10 @@ export class Setup extends Notifications {
         const canBuyGoods =
             this._highNoonCanBuyGoods === true &&
             (this._highNoonBuyableGoodsIds?.size ?? 0) > 0;
+        // WHY: Require both the server flag and a non-empty recruitable list.
+        const canRecruitDude =
+            this._highNoonCanRecruitDude === true &&
+            (this._highNoonRecruitableDudeIds?.size ?? 0) > 0;
         // WHY: Require both the server flag and a non-empty id list.
         const canMoveDude =
             this._highNoonCanMoveDude === true &&
@@ -1437,6 +1624,11 @@ export class Setup extends Notifications {
         if (canBuyGoods) {
             this.bga.statusBar.addActionButton(_('Buy Goods'), () => this.onBuyGoods(), {
                 id: 'actBuyGoods-btn',
+            });
+        }
+        if (canRecruitDude) {
+            this.bga.statusBar.addActionButton(_('Recruit Dude'), () => this.onRecruitDude(), {
+                id: 'actRecruitDude-btn',
             });
         }
         if (canMoveDude) {

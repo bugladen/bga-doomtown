@@ -793,9 +793,36 @@ export class Utilities {
     }
 
     /**
+     * Open a location stack splay. Collapses every other splayed location on
+     * that player's street. Opening an Outfit also collapses other players'
+     * Outfit splays.
+     *
      * @param {HTMLElement} stack
      */
     openLocationStackSplay(stack) {
+        const street = stack.closest('.player-street');
+        const toClose = new Set();
+
+        if (street) {
+            street
+                .querySelectorAll('.dt-location-stack.dt-location-stack-splayed')
+                .forEach((other) => toClose.add(other));
+        }
+
+        if (stack.closest('.street-outfit')) {
+            document
+                .querySelectorAll(
+                    '.street-outfit .dt-location-stack.dt-location-stack-splayed'
+                )
+                .forEach((other) => toClose.add(other));
+        }
+
+        toClose.forEach((other) => {
+            if (other !== stack) {
+                this.closeLocationStackSplay(other);
+            }
+        });
+
         stack.classList.add('dt-location-stack-splayed');
     }
 
