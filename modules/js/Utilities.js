@@ -669,6 +669,10 @@ export class Utilities {
      */
     toggleGoodsStackSplay(stack) {
         stack.classList.toggle('dt-goods-stack-splayed');
+        const parentStack = stack.closest('.dt-location-stack');
+        if (parentStack) {
+            this.refreshLocationStackMetrics(parentStack);
+        }
     }
 
     /**
@@ -676,6 +680,10 @@ export class Utilities {
      */
     openGoodsStackSplay(stack) {
         stack.classList.add('dt-goods-stack-splayed');
+        const parentStack = stack.closest('.dt-location-stack');
+        if (parentStack) {
+            this.refreshLocationStackMetrics(parentStack);
+        }
     }
 
     /**
@@ -700,15 +708,70 @@ export class Utilities {
             );
             if (stack) {
                 stack.classList.remove('dt-goods-stack-splayed');
+                const parentStack = stack.closest('.dt-location-stack');
+                if (parentStack) {
+                    this.refreshLocationStackMetrics(parentStack);
+                }
             }
         }
+    }
+
+    /**
+     * Visual footprint of a location occupant for splay spacing.
+     * --splay-x centers the Dude/stack box; left overhang (collapsed Goods
+     * peek) is reserved before that center so attachments don't cover neighbors.
+     *
+     * @param {HTMLElement} el
+     * @param {number} uprightW
+     * @param {number} bootedW
+     * @returns {{ cardW: number, left: number, right: number, total: number }}
+     */
+    getLocationOccupantSplayMetrics(el, uprightW, bootedW) {
+        const anchor = el.classList.contains('dt-goods-stack')
+            ? el.querySelector(':scope > .dt-goods-anchor')
+            : el;
+        const isBooted =
+            el.classList.contains('dt-booted') ||
+            !!(anchor && anchor.classList.contains('dt-booted'));
+        const cardW = isBooted ? bootedW : uprightW;
+
+        if (!el.classList.contains('dt-goods-stack')) {
+            return { cardW, left: 0, right: 0, total: cardW };
+        }
+
+        const goods = [...el.querySelectorAll(':scope > .dt-goods-occupant')];
+        if (goods.length === 0) {
+            return { cardW, left: 0, right: 0, total: cardW };
+        }
+
+        const peek =
+            parseFloat(getComputedStyle(el).getPropertyValue('--goods-peek')) || 19;
+
+        if (el.classList.contains('dt-goods-stack-splayed')) {
+            // Open fan is centered under the Dude — overhang splits both sides.
+            const goodsGap = 8;
+            const goodsWidths = goods.map((g) =>
+                g.classList.contains('dt-booted') ? bootedW : uprightW
+            );
+            const fan =
+                goodsWidths.reduce((sum, w) => sum + w, 0) +
+                Math.max(0, goods.length - 1) * goodsGap;
+            const extra = Math.max(0, fan - cardW);
+            const left = extra / 2;
+            const right = extra / 2;
+            return { cardW, left, right, total: cardW + left + right };
+        }
+
+        // Collapsed attachments tuck left only.
+        const left = goods.length * peek;
+        return { cardW, left, right: 0, total: cardW + left };
     }
 
     /**
      * @param {HTMLElement} stack
      */
     refreshLocationStackMetrics(stack) {
-        const occupants = [...stack.querySelectorAll('.dt-location-occupant')];
+        const occupants = [...stack.querySelectorAll(':scope > .dt-location-occupant')];
         stack.style.setProperty('--occupant-count', String(occupants.length));
 
         const styles = getComputedStyle(stack);
@@ -716,19 +779,21 @@ export class Utilities {
         const bootedW = parseFloat(styles.getPropertyValue('--dt-card-height')) || 140;
         const gap = 8;
 
-        // Booted cards are rotated 90° — visual width is card height.
-        const widths = occupants.map((el) =>
-            el.classList.contains('dt-booted') ? bootedW : uprightW
+        const metrics = occupants.map((el) =>
+            this.getLocationOccupantSplayMetrics(el, uprightW, bootedW)
         );
         const total =
-            widths.reduce((sum, w) => sum + w, 0) + Math.max(0, occupants.length - 1) * gap;
+            metrics.reduce((sum, m) => sum + m.total, 0) +
+            Math.max(0, occupants.length - 1) * gap;
 
         let cursor = -total / 2;
         occupants.forEach((el, i) => {
+            const m = metrics[i];
             el.style.setProperty('--stack-index', String(i));
-            const center = cursor + widths[i] / 2;
+            // Center the Dude card box; left overhang sits in the reserved strip.
+            const center = cursor + m.left + m.cardW / 2;
             el.style.setProperty('--splay-x', `${center}px`);
-            cursor += widths[i] + gap;
+            cursor += m.total + gap;
         });
 
         stack.classList.toggle('dt-location-stack-has-occupants', occupants.length > 0);
@@ -823,6 +888,9 @@ export class Utilities {
             }
         });
 
+        // Remeasure now — setup may have collapsed Goods after an open-splay
+        // metrics pass that reserved no left peek overhang.
+        this.refreshLocationStackMetrics(stack);
         stack.classList.add('dt-location-stack-splayed');
     }
 
@@ -883,6 +951,7 @@ export class Utilities {
         } else if (card.type === 'goods') {
             badges =
                 this.createGoodsBulletsBadgeHtml(card) +
+                this.createGoodsInfluenceBadgeHtml(card) +
                 this.createGoodsControlBadgeHtml(card);
         } else if (card.type === 'deed') {
             badges =
@@ -954,10 +1023,129 @@ export class Utilities {
     }
 
     /**
+     * Merge updated Dude props (e.g. after goods attach/trade) and repaint badges.
+     *
+     * @param {object} dude
+     */
+    updateDudeInPlayStats(dude) {
+        if (!dude?.id) {
+            return;
+        }
+        const dudeId = Number(dude.id);
+        const merged = {
+            ...(this.cardProperties?.[dudeId] || {}),
+            ...dude,
+            id: dudeId,
+            type: 'dude',
+        };
+        this.cardProperties[dudeId] = merged;
+        this.syncDudePropsInGamedatas(merged);
+        this.refreshDudeStatBadges(merged);
+    }
+
+    /**
+     * Keep home / street / town-square dude lists in sync with Modified* props.
+     *
+     * @param {object} dude
+     */
+    syncDudePropsInGamedatas(dude) {
+        const dudeId = Number(dude.id);
+        const syncList = (list) => {
+            if (!Array.isArray(list)) {
+                return;
+            }
+            const idx = list.findIndex((c) => Number(c.id) === dudeId);
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], ...dude };
+            }
+        };
+        syncList(this.gamedatas?.homeCards);
+        syncList(this.gamedatas?.streetCards);
+        syncList(this.gamedatas?.townSquareCards);
+    }
+
+    /**
+     * Rebuild bullets / influence / control / upkeep badges on an in-play Dude node.
+     *
+     * @param {object} card
+     */
+    refreshDudeStatBadges(card) {
+        if (!card?.id) {
+            return;
+        }
+        const host = document.getElementById('card-' + card.id);
+        if (!host) {
+            return;
+        }
+        host
+            .querySelectorAll(
+                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep'
+            )
+            .forEach((el) => el.remove());
+
+        const badges =
+            this.createDudeBulletsBadgeHtml(card) +
+            this.createDudeInfluenceBadgeHtml(card) +
+            this.createDudeControlBadgeHtml(card) +
+            this.createDudeUpkeepBadgeHtml(card);
+        if (!badges) {
+            return;
+        }
+
+        const colorMarker = host.querySelector(':scope > .dt-card-player-color');
+        if (colorMarker) {
+            colorMarker.insertAdjacentHTML('beforebegin', badges);
+        } else {
+            host.insertAdjacentHTML('beforeend', badges);
+        }
+    }
+
+    /**
+     * Signed bonus text for goods / production icons (DT2e plus-sign anatomy).
+     * Positive and zero → +N; negative → -N.
+     *
+     * @param {number} value
+     * @returns {string}
+     */
+    formatBonusDisplay(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) {
+            return '';
+        }
+        if (n > 0) {
+            return `+${n}`;
+        }
+        if (n === 0) {
+            return '+0';
+        }
+        return String(n);
+    }
+
+    /**
+     * Same as formatBonusDisplay, with the sign in a span for tighter glyph spacing.
+     *
+     * @param {number} value
+     * @returns {string}
+     */
+    formatBonusDisplayHtml(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) {
+            return '';
+        }
+        if (n > 0) {
+            return `<span class="dt-bonus-sign">+</span>${n}`;
+        }
+        if (n === 0) {
+            return `<span class="dt-bonus-sign">+</span>0`;
+        }
+        return `<span class="dt-bonus-sign">-</span>${Math.abs(n)}`;
+    }
+
+    /**
      * Bullets badge on in-play Goods — same position as Dudes.
      * Shown whenever bullets is non-null (including 0). Icon follows shooter:
      * Stud → silver glyph; Draw / Bonus → brass glyph (Bonus matches owner type).
-     * No shooter → no badge.
+     * No shooter → no badge. Value is signed (+N / -N).
      *
      * @param {object} card
      * @returns {string}
@@ -983,11 +1171,33 @@ export class Utilities {
         const kind = isStud ? 'stud' : 'draw';
         const shooterLabel = _(isStud ? 'Stud' : isDraw ? 'Draw' : 'Bonus');
         const label = _('Bullets');
-        return `<div class="dt-card-bullets dt-card-bullets-${kind}" title="${this.escapeAttr(`${shooterLabel} · ${label}`)}" aria-label="${this.escapeAttr(`${shooterLabel} ${label}: ${bullets}`)}">${bullets}</div>`;
+        const display = this.formatBonusDisplay(bullets);
+        const displayHtml = this.formatBonusDisplayHtml(bullets);
+        return `<div class="dt-card-bullets dt-card-bullets-${kind} dt-card-bonus" title="${this.escapeAttr(`${shooterLabel} · ${label}`)}" aria-label="${this.escapeAttr(`${shooterLabel} ${label}: ${display}`)}">${displayHtml}</div>`;
     }
 
     /**
-     * Control badge on in-play Goods — same position as Dudes; hidden when 0 / null.
+     * Influence badge on in-play Goods — signed bonus; hidden when 0 / null.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createGoodsInfluenceBadgeHtml(card) {
+        if (card.influence === null || card.influence === undefined) {
+            return '';
+        }
+        const influence = Number(card.influence);
+        if (!Number.isFinite(influence) || influence === 0) {
+            return '';
+        }
+        const label = _('Influence');
+        const display = this.formatBonusDisplay(influence);
+        const displayHtml = this.formatBonusDisplayHtml(influence);
+        return `<div class="dt-card-influence dt-card-bonus" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${display}`)}">${displayHtml}</div>`;
+    }
+
+    /**
+     * Control badge on in-play Goods — same position as Dudes; signed; hidden when 0 / null.
      *
      * @param {object} card
      * @returns {string}
@@ -1001,7 +1211,9 @@ export class Utilities {
             return '';
         }
         const label = _('Control');
-        return `<div class="dt-card-control" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${control}`)}">${control}</div>`;
+        const display = this.formatBonusDisplay(control);
+        const displayHtml = this.formatBonusDisplayHtml(control);
+        return `<div class="dt-card-control dt-card-bonus" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${display}`)}">${displayHtml}</div>`;
     }
 
     /**
@@ -1090,7 +1302,7 @@ export class Utilities {
      */
     createProductionBadgeHtml(card) {
         const production = Number(card.modifiedProduction ?? card.production ?? 0);
-        const display = `+${production}`;
+        const display = this.formatBonusDisplay(production);
         const label = _('Production');
         return `<div class="dt-card-production" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${display}`)}">${display}</div>`;
     }
@@ -1306,14 +1518,19 @@ export class Utilities {
         const targetId = nodeId ?? 'card-' + card.id;
         const { row, blank, keywords } = this.tooltipTableHelpers(card);
 
+        const bonusOrBlank = (value) =>
+            value === null || value === undefined || value === ''
+                ? ''
+                : this.formatBonusDisplay(value);
+
         const rows = [
             row(_('Title'), _(card.title || '')),
             row(_('Type'), this.cardTypeLabel(card.type)),
             row(_('Gang'), card.gang ? _(card.gang) : ''),
             blank,
-            row(_('Bullets'), card.bullets ?? ''),
-            row(_('Influence'), card.influence ?? ''),
-            row(_('Control'), card.control ?? ''),
+            row(_('Bullets'), bonusOrBlank(card.bullets)),
+            row(_('Influence'), bonusOrBlank(card.influence)),
+            row(_('Control'), bonusOrBlank(card.control)),
             row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
             row(_('Cost'), card.cost ?? ''),
         ];

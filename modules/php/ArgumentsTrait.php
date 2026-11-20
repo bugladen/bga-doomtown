@@ -348,16 +348,14 @@ trait ArgumentsTrait
     }
 
     /**
-     * DT2e 4.3 — both Dudes, movable goods per Dude, and receivers.
+     * DT2e 4.3 — both Dudes and movable goods between them.
      *
      * @return array{
      *   dudeAId: int,
      *   dudeBId: int,
      *   dudeA: array<string, mixed>|null,
      *   dudeB: array<string, mixed>|null,
-     *   movableGoods: list<array{goodsId: int, fromDudeId: int, toDudeId: int}>,
-     *   movedGoodsIds: list<int>,
-     *   canConfirm: bool
+     *   movableGoods: list<array{goodsId: int, fromDudeId: int, toDudeId: int}>
      * }
      */
     public function argHighNoonTradeMoveGoods(): array
@@ -399,16 +397,12 @@ trait ArgumentsTrait
             }
         }
 
-        $moved = $this->getTradeMovedThisPlay();
-
         return [
             'dudeAId' => $dudeAId,
             'dudeBId' => $dudeBId,
             'dudeA' => $dudeA,
             'dudeB' => $dudeB,
             'movableGoods' => $movable,
-            'movedGoodsIds' => $moved,
-            'canConfirm' => $moved !== [],
         ];
     }
 

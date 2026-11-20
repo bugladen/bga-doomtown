@@ -922,6 +922,22 @@
     background-image: url('img/icons/control.png');
 }
 
+/* Goods bonuses: tight tracking keeps + / - against the digit. */
+.dt-card-bullets.dt-card-bonus {
+    font-size: 16px;
+    letter-spacing: -0.14em;
+}
+
+.dt-card-influence.dt-card-bonus,
+.dt-card-control.dt-card-bonus {
+    font-size: 14px;
+    letter-spacing: -0.14em;
+}
+
+.dt-card-bonus .dt-bonus-sign {
+    margin-right: -0.08em;
+}
+
 .dt-card-upkeep,
 .dt-card-production {
     right: -3px;
@@ -1099,14 +1115,66 @@ html[data-theme='dark'] .dt-log-tooltip {
     cursor: default;
 }
 
+/* Buy Goods select-dude: staged hand goods keeps the selection glow. */
+#starting-hand .card-stock.hand-stock > .bga-cards_card.dt-hand-staged {
+    transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 20px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg)) !important;
+    z-index: 70 !important;
+    filter:
+        drop-shadow(0 0 1px #2a1a0e)
+        drop-shadow(0 0 2px #3a2414)
+        drop-shadow(0 0 2px #ffe566)
+        drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
+    outline: 2px solid #e07028;
+    outline-offset: 2px;
+    cursor: default;
+    pointer-events: none;
+}
+
+/* Buy Goods / Trade Goods: simple gold/amber drop-shadow glow (matches staged hand goods). */
+.dt-card.dt-buy-goods-selectable,
+.dt-goods-stack.dt-buy-goods-selectable,
+.dt-card.dt-trade-selectable,
+.dt-goods-stack.dt-trade-selectable {
+    cursor: pointer;
+    filter:
+        drop-shadow(0 0 1px #2a1a0e)
+        drop-shadow(0 0 2px #3a2414)
+        drop-shadow(0 0 2px #ffe566)
+        drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
+}
+
+.dt-card.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
+.dt-goods-stack.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
+.dt-card.dt-trade-selectable:hover:not(.dt-trade-selected),
+.dt-goods-stack.dt-trade-selectable:hover:not(.dt-trade-selected) {
+    filter:
+        drop-shadow(0 0 1px #2a1a0e)
+        drop-shadow(0 0 2px #ffe566)
+        drop-shadow(0 0 6px rgba(255, 220, 80, 1))
+        drop-shadow(0 0 10px rgba(255, 200, 60, 0.75));
+}
+
+.dt-card.dt-buy-goods-selected,
+.dt-card.dt-buy-goods-selected:hover,
+.dt-goods-stack.dt-buy-goods-selected,
+.dt-goods-stack.dt-buy-goods-selected:hover,
+.dt-card.dt-trade-selected,
+.dt-card.dt-trade-selected:hover,
+.dt-goods-stack.dt-trade-selected,
+.dt-goods-stack.dt-trade-selected:hover {
+    filter:
+        drop-shadow(0 0 1px #2a1a0e)
+        drop-shadow(0 0 2px #3a2414)
+        drop-shadow(0 0 2px #ffb04a)
+        drop-shadow(0 0 6px rgba(224, 112, 40, 0.95))
+        drop-shadow(0 0 10px rgba(224, 112, 40, 0.55));
+}
+
 /* High Noon Move Your Dude: glowing selectable / selected targets. */
 .dt-card.dt-move-selectable,
 .dt-location-stack.dt-move-selectable,
 .dt-goods-stack.dt-move-selectable,
-.dt-card.dt-buy-goods-selectable,
-.dt-goods-stack.dt-buy-goods-selectable,
-.dt-card.dt-trade-selectable,
-.dt-goods-stack.dt-trade-selectable,
 .street-outfit.dt-move-selectable,
 #town-square-cards.dt-move-selectable,
 #town-square.dt-move-selectable {
@@ -1124,10 +1192,6 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-card.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-location-stack.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-goods-stack.dt-move-selectable:hover:not(.dt-move-selected),
-.dt-card.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
-.dt-goods-stack.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
-.dt-card.dt-trade-selectable:hover:not(.dt-trade-selected),
-.dt-goods-stack.dt-trade-selectable:hover:not(.dt-trade-selected),
 .street-outfit.dt-move-selectable:hover:not(.dt-move-selected),
 #town-square-cards.dt-move-selectable:hover:not(.dt-move-selected),
 #town-square.dt-move-selectable:hover:not(.dt-move-selected) {
@@ -1144,14 +1208,6 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-location-stack.dt-move-selected:hover,
 .dt-goods-stack.dt-move-selected,
 .dt-goods-stack.dt-move-selected:hover,
-.dt-card.dt-buy-goods-selected,
-.dt-card.dt-buy-goods-selected:hover,
-.dt-goods-stack.dt-buy-goods-selected,
-.dt-goods-stack.dt-buy-goods-selected:hover,
-.dt-card.dt-trade-selected,
-.dt-card.dt-trade-selected:hover,
-.dt-goods-stack.dt-trade-selected,
-.dt-goods-stack.dt-trade-selected:hover,
 .street-outfit.dt-move-selected,
 .street-outfit.dt-move-selected:hover,
 #town-square-cards.dt-move-selected,
@@ -1553,7 +1609,8 @@ html[data-theme='dark'] .dt-log-tooltip {
 
     #starting-hand .card-stock.hand-stock > .bga-cards_card:hover,
     #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card),
-    #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card):hover {
+    #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card):hover,
+    #starting-hand .card-stock.hand-stock > .bga-cards_card.dt-hand-staged {
         transform: none !important;
         filter: none;
     }
@@ -1754,6 +1811,10 @@ html[data-theme='dark'] .dt-log-tooltip {
         font-size: 13px;
     }
 
+    .dt-card-bullets.dt-card-bonus {
+        font-size: 13px;
+    }
+
     .dt-card-influence {
         top: 30px;
         width: 24px;
@@ -1766,6 +1827,11 @@ html[data-theme='dark'] .dt-log-tooltip {
         width: 24px;
         height: 24px;
         line-height: 24px;
+        font-size: 12px;
+    }
+
+    .dt-card-influence.dt-card-bonus,
+    .dt-card-control.dt-card-bonus {
         font-size: 12px;
     }
 

@@ -58,7 +58,7 @@ export class OnEnteringState extends Setup {
                 void this.showHighNoonBuyGoodsHand(args?.args ?? args ?? {});
                 break;
             case 'highNoonBuyGoodsSelectDude':
-                this.showHighNoonBuyGoodsSelectDude(args?.args ?? args ?? {});
+                void this.showHighNoonBuyGoodsSelectDude(args?.args ?? args ?? {});
                 break;
             case 'highNoonRecruitDude':
                 void this.showHighNoonRecruitDudeHand(args?.args ?? args ?? {});

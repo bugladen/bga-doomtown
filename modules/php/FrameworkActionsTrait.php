@@ -570,8 +570,15 @@ trait FrameworkActionsTrait
         $props['ownerId'] = $playerId;
         $props['controllerId'] = $playerId;
 
+        $dudeProps = $dude->getPropertyArray($this);
+        $dudeProps['ownerId'] = $playerId;
+        $dudeProps['controllerId'] = $playerId;
+
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $influence = $this->getTotalInfluenceForPlayer($playerId);
+        $control = $this->getTotalControlForPlayer($playerId);
 
         $this->notifyAllPlayers(
             'attachGoods',
@@ -582,9 +589,12 @@ trait FrameworkActionsTrait
                 'goods_inject_code' => $goods->getInjectCode(),
                 'dude_inject_code' => $dude->getInjectCode(),
                 'goods' => $props,
+                'dude' => $dudeProps,
                 'dude_id' => $dude->Id,
                 'stash' => $remaining,
                 'cost' => $cost,
+                'influence' => $influence,
+                'control' => $control,
             ]
         );
 
@@ -741,7 +751,6 @@ trait FrameworkActionsTrait
 
         $this->globals->set(Game::TRADE_DUDE_A_ID, $dude_id);
         $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
-        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, '[]');
         $this->gamestate->nextState('selectSecond');
     }
 
@@ -781,7 +790,6 @@ trait FrameworkActionsTrait
         }
 
         $this->globals->set(Game::TRADE_DUDE_B_ID, $dude_id);
-        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, '[]');
         $this->gamestate->nextState('moveGoods');
     }
 
@@ -849,13 +857,30 @@ trait FrameworkActionsTrait
         $this->moveAttachedGoodsToDude($goods, $toDude, $playerId);
         $this->markGoodsTradedThisTurn($goods->Id);
 
+        // WHY: moveAttachedGoodsToDude refreshes Modified* on both; re-read for notify.
+        $fromDude = $this->getCardObjectFromDb($fromDude->Id);
+        $toDude = $this->getCardObjectFromDb($toDude->Id);
+        if (!$fromDude instanceof Dude || !$toDude instanceof Dude) {
+            throw new UserException(clienttranslate('Those Dudes cannot trade goods'));
+        }
+
         $props = $goods->getPropertyArray($this);
         $props['attachedToDudeId'] = $toDude->Id;
         $props['ownerId'] = $playerId;
         $props['controllerId'] = $playerId;
 
+        $fromDudeProps = $fromDude->getPropertyArray($this);
+        $fromDudeProps['ownerId'] = (int) $fromDude->OwnerId;
+        $fromDudeProps['controllerId'] = (int) $fromDude->ControllerId;
+        $toDudeProps = $toDude->getPropertyArray($this);
+        $toDudeProps['ownerId'] = (int) $toDude->OwnerId;
+        $toDudeProps['controllerId'] = (int) $toDude->ControllerId;
+
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $influence = $this->getTotalInfluenceForPlayer($playerId);
+        $control = $this->getTotalControlForPlayer($playerId);
 
         $this->notifyAllPlayers(
             'tradeGoods',
@@ -867,30 +892,16 @@ trait FrameworkActionsTrait
                 'from_dude_inject_code' => $fromDude->getInjectCode(),
                 'to_dude_inject_code' => $toDude->getInjectCode(),
                 'goods' => $props,
+                'from_dude' => $fromDudeProps,
+                'to_dude' => $toDudeProps,
+                'dude' => $toDudeProps,
                 'from_dude_id' => $fromDude->Id,
                 'to_dude_id' => $toDude->Id,
                 'dude_id' => $toDude->Id,
+                'influence' => $influence,
+                'control' => $control,
             ]
         );
-
-        $this->gamestate->nextState('continue');
-    }
-
-    /**
-     * DT2e 4.3 — finish the Trade Goods Noon play after at least one move.
-     */
-    public function actConfirmTradeGoods(): void
-    {
-        $this->checkAction('actConfirmTradeGoods');
-
-        $playerId = (int) $this->getActivePlayerId();
-        if ((int) $this->getCurrentPlayerId() !== $playerId) {
-            throw new UserException(clienttranslate('It is not your turn'));
-        }
-
-        if ($this->getTradeMovedThisPlay() === []) {
-            throw new UserException(clienttranslate('Move at least one goods before confirming'));
-        }
 
         $this->clearTradeGoodsStaging();
         $this->advanceHighNoonAfterPlay();
@@ -903,7 +914,6 @@ trait FrameworkActionsTrait
     {
         $this->globals->set(Game::TRADE_DUDE_A_ID, 0);
         $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
-        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, '[]');
     }
 
     /**
@@ -1229,6 +1239,7 @@ trait FrameworkActionsTrait
 
     /**
      * Move a paid-for goods from hand onto a Dude (location Dude-{id}), unbooted.
+     * Applies printed goods bullet / influence / control bonuses to Modified*.
      */
     protected function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId): void
     {
@@ -1239,6 +1250,7 @@ trait FrameworkActionsTrait
         $goods->Booted = false;
         $this->moveCard($goods->Id, $location, $order, $goods);
         $this->updateCardObjectInDb($goods);
+        $this->refreshDudeAttachmentBonuses($dude);
     }
 
     /**
@@ -1364,14 +1376,9 @@ trait FrameworkActionsTrait
         // WHY: Leaving sub-flows clears staged picks so a later play starts clean.
         $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
-        // WHY: Goods already moved stay moved and are spent for the turn — must Confirm.
-        if ($this->getTradeMovedThisPlay() !== []) {
-            throw new UserException(clienttranslate('Confirm the trade after moving goods'));
-        }
         if ((int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0) > 0) {
-            // Back from move step before any transfer: re-pick the second Dude.
+            // Back from choose-goods: re-pick the second Dude.
             $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
-            $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, '[]');
         } else {
             $this->clearTradeGoodsStaging();
         }

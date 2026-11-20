@@ -136,31 +136,6 @@ trait LocationTrait
         return array_values($ids);
     }
 
-    /**
-     * @return list<int>
-     */
-    public function getTradeMovedThisPlay(): array
-    {
-        $raw = $this->globals->get(Game::TRADE_MOVED_THIS_PLAY, '[]');
-        if (!is_string($raw) || $raw === '') {
-            return [];
-        }
-        $decoded = json_decode($raw, true);
-        if (!is_array($decoded)) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($decoded as $id) {
-            $id = (int) $id;
-            if ($id > 0) {
-                $ids[$id] = $id;
-            }
-        }
-
-        return array_values($ids);
-    }
-
     public function markGoodsTradedThisTurn(int $goodsId): void
     {
         $ids = $this->getTradedGoodsThisTurn();
@@ -168,12 +143,6 @@ trait LocationTrait
             $ids[] = $goodsId;
         }
         $this->globals->set(Game::TRADED_GOODS_THIS_TURN, json_encode(array_values($ids)));
-
-        $moved = $this->getTradeMovedThisPlay();
-        if (!in_array($goodsId, $moved, true)) {
-            $moved[] = $goodsId;
-        }
-        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, json_encode(array_values($moved)));
     }
 
     /**
@@ -302,15 +271,52 @@ trait LocationTrait
 
     /**
      * Reattach goods under another Dude; boot state is preserved (DT2e 4.3).
+     * Refreshes Modified* attachment bonuses on both Dudes.
      */
     public function moveAttachedGoodsToDude(Goods $goods, Dude $toDude, int $playerId): void
     {
+        $fromDudeId = $this->parseDudeIdFromAttachmentLocation($goods->Location);
+
         $location = $this->getDudeAttachmentLocationName($toDude->Id);
         $order = (int) $this->cards->countCardsInLocation($location) + 1;
         $goods->OwnerId = $playerId;
         $goods->ControllerId = $playerId;
         $this->moveCard($goods->Id, $location, $order, $goods);
         $this->updateCardObjectInDb($goods);
+
+        if ($fromDudeId !== null && $fromDudeId !== $toDude->Id) {
+            $fromDude = $this->getCardObjectFromDb($fromDudeId);
+            if ($fromDude instanceof Dude) {
+                $this->refreshDudeAttachmentBonuses($fromDude);
+            }
+        }
+        $this->refreshDudeAttachmentBonuses($toDude);
+    }
+
+    /**
+     * Rebuild Dude ModifiedBullets / ModifiedInfluence / ModifiedControl from
+     * printed values plus currently attached goods bonuses (DT2e card anatomy).
+     * Null printed goods stats contribute nothing; 0 still counts as a bonus of 0.
+     */
+    public function refreshDudeAttachmentBonuses(Dude $dude): void
+    {
+        $dude->ModifiedBullets = $dude->Bullets;
+        $dude->ModifiedInfluence = $dude->Influence;
+        $dude->ModifiedControl = $dude->Control;
+
+        foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+            if ($goods->Bullets !== null) {
+                $dude->ModifiedBullets += (int) $goods->Bullets;
+            }
+            if ($goods->Influence !== null) {
+                $dude->ModifiedInfluence += (int) $goods->Influence;
+            }
+            if ($goods->Control !== null) {
+                $dude->ModifiedControl += (int) $goods->Control;
+            }
+        }
+
+        $this->updateCardObjectInDb($dude);
     }
 
     public function parseDeedIdFromLocation(string $location): ?int

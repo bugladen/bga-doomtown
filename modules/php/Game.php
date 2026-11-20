@@ -83,10 +83,6 @@ class Game extends \Table
      */
     final const TRADE_DUDE_B_ID = 'trade_dude_b_id';
     /**
-     * JSON list of goods ids moved during the current Trade Goods Noon play.
-     */
-    final const TRADE_MOVED_THIS_PLAY = 'trade_moved_this_play';
-    /**
      * JSON list of goods ids already moved by Trade Goods Noon plays this turn
      * (DT2e 4.3: a goods cannot be traded more than once in a turn).
      */
@@ -241,7 +237,6 @@ class Game extends \Table
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
         $this->globals->set(self::TRADE_DUDE_B_ID, 0);
-        $this->globals->set(self::TRADE_MOVED_THIS_PLAY, '[]');
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
 
         $this->activeNextPlayer();

@@ -186,10 +186,6 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
-    onConfirmTradeGoods() {
-        this.bga.actions.performAction('actConfirmTradeGoods', {});
-    }
-
     onCancelTradeGoods() {
         this.bga.actions.performAction('actBack', {});
     }

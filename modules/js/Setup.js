@@ -550,7 +550,13 @@ export class Setup extends Notifications {
                 `.dt-goods-stack[data-anchor-id="${dudeId}"]`
             );
             if (stack) {
+                // placeGoodsOnDude opens splay (metrics use fan width); collapse
+                // and remeasure so tucked peeks reserve left overhang between Dudes.
                 stack.classList.remove('dt-goods-stack-splayed');
+                const parentStack = stack.closest('.dt-location-stack');
+                if (parentStack && typeof this.refreshLocationStackMetrics === 'function') {
+                    this.refreshLocationStackMetrics(parentStack);
+                }
             }
         });
     }
@@ -1444,7 +1450,7 @@ export class Setup extends Notifications {
             if (!el) {
                 return;
             }
-            el.classList.remove('dt-hand-buildable', 'dt-hand-disabled');
+            el.classList.remove('dt-hand-buildable', 'dt-hand-disabled', 'dt-hand-staged');
             el.removeAttribute('aria-disabled');
         });
     }
@@ -1487,26 +1493,38 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Highlight attachable Dudes; Confirm once one is selected.
+     * Highlight attachable Dudes; keep the staged hand goods selected-looking.
      *
      * @param {object} args
+     * @returns {Promise<void>}
      */
-    showHighNoonBuyGoodsSelectDude(args) {
+    async showHighNoonBuyGoodsSelectDude(args) {
         this.clearBuyGoodsDudeUi();
         if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHandStagedBuyGoodsHighlight();
             return;
         }
+
+        // Keep / remount play hand so refresh mid-state still shows the staged goods.
+        const hand = this.asCardList(this.gamedatas?.hand);
+        if (hand.length > 0) {
+            await this.showPlayHand(hand);
+        }
+
         const ids = Array.isArray(args?.attachableDudeIds)
             ? args.attachableDudeIds.map((id) => Number(id))
             : [];
         this._buyGoodsAttachableIds = new Set(ids);
         this._buyGoodsSelectedDudeId = null;
+        this._buyGoodsStagedGoodsId = Number(args?.goodsId || 0) || null;
+        this.applyHandStagedBuyGoodsHighlight();
         this.applyBuyGoodsDudeHighlights();
         this.refreshHighNoonBuyGoodsSelectDudeButtons();
     }
 
     clearHighNoonBuyGoodsSelectDude() {
         this.clearBuyGoodsDudeUi();
+        this.clearHandStagedBuyGoodsHighlight();
     }
 
     clearBuyGoodsDudeUi() {
@@ -1519,6 +1537,53 @@ export class Setup extends Notifications {
         });
         this._buyGoodsAttachableIds = null;
         this._buyGoodsSelectedDudeId = null;
+        this._buyGoodsStagedGoodsId = null;
+    }
+
+    /**
+     * Staged goods stays lifted/glowing; other hand cards are dimmed (non-interactive).
+     */
+    applyHandStagedBuyGoodsHighlight() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const stagedId = Number(this._buyGoodsStagedGoodsId || 0);
+        if (stagedId <= 0) {
+            this.clearHandStagedBuyGoodsHighlight();
+            return;
+        }
+        this.startingHand.setSelectionMode('none');
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            const isStaged = Number(card.id) === stagedId;
+            el.classList.toggle('dt-hand-staged', isStaged);
+            el.classList.toggle('dt-hand-disabled', !isStaged);
+            el.classList.remove('dt-hand-buildable');
+            if (isStaged) {
+                el.removeAttribute('aria-disabled');
+            } else {
+                el.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    clearHandStagedBuyGoodsHighlight() {
+        if (!this.startingHand) {
+            return;
+        }
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            el.classList.remove('dt-hand-staged', 'dt-hand-disabled', 'dt-hand-buildable');
+            el.removeAttribute('aria-disabled');
+        });
     }
 
     applyBuyGoodsDudeHighlights() {
@@ -1883,7 +1948,7 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Highlight movable goods; Confirm moves the selection, Done ends the play.
+     * Highlight movable goods; Confirm moves the selection and ends the Noon play.
      *
      * @param {object} args
      */
@@ -1892,9 +1957,7 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this._tradeMoveArgs = args || {};
         this._tradeMovableGoods = Array.isArray(args?.movableGoods) ? args.movableGoods : [];
-        this._tradeCanConfirm = args?.canConfirm === true || args?.canConfirm === 1;
         this._tradeSelectedGoods = null;
         this.applyTradeGoodsHighlights();
         this.refreshHighNoonTradeMoveGoodsButtons();
@@ -1915,10 +1978,8 @@ export class Setup extends Notifications {
         this._tradeSelectableDudeIds = null;
         this._tradeSelectedDudeId = null;
         this._tradeFirstDudeId = null;
-        this._tradeMoveArgs = null;
         this._tradeMovableGoods = null;
         this._tradeSelectedGoods = null;
-        this._tradeCanConfirm = false;
     }
 
     applyTradeDudeHighlights() {
@@ -2021,31 +2082,16 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        [
-            'actTradeMoveGoods-btn',
-            'actConfirmTradeGoods-btn',
-            'actCancelTradeMove-btn',
-        ].forEach((id) => {
+        ['actTradeMoveGoods-btn', 'actCancelTradeMove-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
-        const canDone =
-            this._tradeCanConfirm === true ||
-            (Array.isArray(this._tradeMoveArgs?.movedGoodsIds) &&
-                this._tradeMoveArgs.movedGoodsIds.length > 0);
-        if (!canDone) {
-            this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelTradeGoods(), {
-                id: 'actCancelTradeMove-btn',
-                color: 'alert',
-            });
-        }
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelTradeGoods(), {
+            id: 'actCancelTradeMove-btn',
+            color: 'alert',
+        });
         if (this._tradeSelectedGoods?.goodsId) {
             this.bga.statusBar.addActionButton(_('Confirm'), () => this.onTradeMoveGoods(), {
                 id: 'actTradeMoveGoods-btn',
-            });
-        }
-        if (canDone) {
-            this.bga.statusBar.addActionButton(_('Done'), () => this.onConfirmTradeGoods(), {
-                id: 'actConfirmTradeGoods-btn',
             });
         }
     }

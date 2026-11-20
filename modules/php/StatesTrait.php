@@ -649,7 +649,6 @@ trait StatesTrait
         $this->globals->set(Game::TRADED_GOODS_THIS_TURN, '[]');
         $this->globals->set(Game::TRADE_DUDE_A_ID, 0);
         $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
-        $this->globals->set(Game::TRADE_MOVED_THIS_PLAY, '[]');
 
         $this->notifyAllPlayers(
             'phaseChange',

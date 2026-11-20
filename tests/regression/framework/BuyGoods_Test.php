@@ -174,11 +174,47 @@ class BuyGoods_Test extends TestCase
                 Assert::same(0, (int) $game->globals->get(Game::BUY_GOODS_CARD_ID, 0), 'cleared');
                 Assert::same(['next'], $game->gamestate->transitions, 'next player');
 
+                $updatedDude = $game->getCardObjectFromDb($dude->Id);
+                Assert::true($updatedDude instanceof Dude, 'dude reloaded');
+                Assert::same(
+                    $dude->Bullets + (int) $goods->Bullets,
+                    $updatedDude->ModifiedBullets,
+                    'bowie knife bullet bonus'
+                );
+
                 $attachNotifs = array_values(array_filter(
                     $game->notify->messages,
                     static fn($m) => ($m['type'] ?? '') === 'attachGoods'
                 ));
                 Assert::true($attachNotifs !== [], 'attachGoods notify');
+                $notifArgs = $attachNotifs[0]['args'] ?? [];
+                Assert::true(isset($notifArgs['dude']['modifiedBullets']), 'dude stats in notify');
+                Assert::same(
+                    $updatedDude->ModifiedBullets,
+                    (int) $notifArgs['dude']['modifiedBullets'],
+                    'notify modifiedBullets'
+                );
+                Assert::true(isset($notifArgs['influence']), 'influence panel total');
+                Assert::true(isset($notifArgs['control']), 'control panel total');
+            },
+
+            'actAttachBuyGoods applies influence bonus from Fancy New Hat' => function () {
+                $game = $this->highNoonGame();
+                $goods = $this->putGoodsInHand($game, 1, '24179');
+                $dude = $this->putDudeAtHome($game, 1);
+                $game->players[1]['player_stash'] = (int) ($goods->Cost ?? 0);
+                $game->globals->set(Game::BUY_GOODS_CARD_ID, $goods->Id);
+
+                $game->actAttachBuyGoods($dude->Id);
+
+                $updatedDude = $game->getCardObjectFromDb($dude->Id);
+                Assert::true($updatedDude instanceof Dude, 'dude reloaded');
+                Assert::same(
+                    $dude->Influence + 1,
+                    $updatedDude->ModifiedInfluence,
+                    'hat influence bonus'
+                );
+                Assert::same($dude->Bullets, $updatedDude->ModifiedBullets, 'bullets unchanged');
             },
 
             'actAttachBuyGoods rejects Dude at Town Square' => function () {

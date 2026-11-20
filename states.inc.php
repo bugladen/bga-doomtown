@@ -747,20 +747,18 @@ $machinestates = [
         ],
     ],
 
-    // DT2e 4.3: move any number of goods between the two Dudes, then Done.
+    // DT2e 4.3: choose a goods to move between the two Dudes (Confirm completes the play).
     States::HIGH_NOON_TRADE_MOVE_GOODS => [
         "name" => "highNoonTradeMoveGoods",
         "description" => clienttranslate('${actplayer} must trade goods between their Dudes'),
-        "descriptionmyturn" => clienttranslate('${you} must move goods between your Dudes, then confirm'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a goods to trade'),
         "type" => "activeplayer",
         "args" => "argHighNoonTradeMoveGoods",
         "possibleactions" => [
             "actTradeMoveGoods",
-            "actConfirmTradeGoods",
             "actBack",
         ],
         "transitions" => [
-            "continue" => States::HIGH_NOON_TRADE_MOVE_GOODS,
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON_TRADE_SELECT_SECOND_DUDE,
             "done" => States::HIGH_NOON_END,

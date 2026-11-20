@@ -874,6 +874,20 @@ export class Notifications extends Utilities {
             this.updateStash(args.player_id, args.stash);
         }
 
+        if (args.influence !== undefined || args.control !== undefined) {
+            const playerId = Number(args.player_id);
+            const player = this.gamedatas.players?.[playerId] || {};
+            this.updateControlInfluence(
+                playerId,
+                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+            );
+        }
+
+        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.dude);
+        }
+
         if (!Array.isArray(this.gamedatas.dudeAttachments)) {
             this.gamedatas.dudeAttachments = [];
         }
@@ -931,6 +945,25 @@ export class Notifications extends Utilities {
         };
         const goodsId = Number(goods.id);
         const dudeId = Number(args.to_dude_id);
+
+        if (args.influence !== undefined || args.control !== undefined) {
+            const playerId = Number(args.player_id);
+            const player = this.gamedatas.players?.[playerId] || {};
+            this.updateControlInfluence(
+                playerId,
+                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+            );
+        }
+
+        if (args.from_dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.from_dude);
+        }
+        if (args.to_dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.to_dude);
+        } else if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.dude);
+        }
 
         if (!Array.isArray(this.gamedatas.dudeAttachments)) {
             this.gamedatas.dudeAttachments = [];

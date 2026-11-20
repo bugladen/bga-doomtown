@@ -116,9 +116,17 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 });
                 break;
             }
-            case 'highNoonBuyGoodsSelectDude':
-                this.showHighNoonBuyGoodsSelectDude(args || {});
+            case 'highNoonBuyGoodsSelectDude': {
+                const dudeArgs = args || {};
+                void this.showHighNoonBuyGoodsSelectDude(dudeArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        // Hand may remount after paint; re-stage glow only (dude binds are once).
+                        this.applyHandStagedBuyGoodsHighlight();
+                        this.refreshHighNoonBuyGoodsSelectDudeButtons();
+                    }
+                });
                 break;
+            }
             case 'highNoonRecruitDude': {
                 const recruitArgs = args || {};
                 this._highNoonArgs = recruitArgs;
