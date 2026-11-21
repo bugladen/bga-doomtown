@@ -635,6 +635,36 @@ export class Utilities {
     }
 
     /**
+     * Board Dude highlight host: the card itself (so boot rotation is included
+     * in outline / drop-shadow), not the upright .dt-goods-stack wrapper.
+     *
+     * @param {number|string} dudeId
+     * @returns {HTMLElement|null}
+     */
+    getDudeHighlightElement(dudeId) {
+        return document.getElementById('card-' + dudeId);
+    }
+
+    /**
+     * True when a goods stack (or its Dude anchor) is in a Noon/shootout pick mode.
+     *
+     * @param {HTMLElement} stack
+     * @returns {boolean}
+     */
+    goodsStackHasDudeSelection(stack) {
+        const anchor = stack.querySelector(':scope > .dt-goods-anchor');
+        const nodes = anchor ? [stack, anchor] : [stack];
+        return nodes.some(
+            (el) =>
+                el.classList.contains('dt-move-selectable') ||
+                el.classList.contains('dt-buy-goods-selectable') ||
+                el.classList.contains('dt-trade-selectable') ||
+                el.classList.contains('dt-callout-selectable') ||
+                el.classList.contains('dt-posse-selectable')
+        );
+    }
+
+    /**
      * Click the Dude (goods anchor) to toggle left splay of attached goods.
      *
      * @param {HTMLElement} stack
@@ -650,7 +680,7 @@ export class Utilities {
                 return;
             }
             // Selection / move highlights own stopPropagation — skip when selecting.
-            if (stack.classList.contains('dt-move-selectable') || stack.classList.contains('dt-buy-goods-selectable')) {
+            if (this.goodsStackHasDudeSelection(stack)) {
                 return;
             }
             const anchor = stack.querySelector(':scope > .dt-goods-anchor');
@@ -1065,7 +1095,8 @@ export class Utilities {
     }
 
     /**
-     * Rebuild bullets / influence / control / upkeep badges on an in-play Dude node.
+     * Rebuild bullets / influence / control / upkeep badges on an in-play Dude node
+     * (board seat and Shootout panel copy, when present).
      *
      * @param {object} card
      */
@@ -1073,8 +1104,26 @@ export class Utilities {
         if (!card?.id) {
             return;
         }
-        const host = document.getElementById('card-' + card.id);
-        if (!host) {
+        const boardHost = document.getElementById('card-' + card.id);
+        if (boardHost) {
+            this.paintDudeStatBadges(boardHost, card);
+        }
+        const shootoutArt = document.querySelector(
+            `.dt-shootout-dude[data-card-id="${card.id}"] .dt-shootout-dude-art`
+        );
+        if (shootoutArt) {
+            this.paintDudeStatBadges(shootoutArt, card);
+        }
+    }
+
+    /**
+     * Replace direct-child stat badges on a Dude host (board card or Shootout art).
+     *
+     * @param {HTMLElement} host
+     * @param {object} card
+     */
+    paintDudeStatBadges(host, card) {
+        if (!host || !card) {
             return;
         }
         host
@@ -1233,9 +1282,10 @@ export class Utilities {
      * (7s5s character marker pattern / Doomtown control marker).
      *
      * @param {object} card
+     * @param {{ id?: string }} [options] — override marker id (Shootout panel avoids board id clash)
      * @returns {string}
      */
-    createControlMarkerHtml(card) {
+    createControlMarkerHtml(card, options = {}) {
         const playerId = card.controllerId || card.ownerId;
         if (!playerId) {
             return '';
@@ -1248,7 +1298,8 @@ export class Utilities {
         if (!color) {
             return '';
         }
-        return `<div id="card-${card.id}-player-color" class="dt-card-player-color" style="--player-color:#${color}" aria-hidden="true"></div>`;
+        const markerId = options.id || `card-${card.id}-player-color`;
+        return `<div id="${markerId}" class="dt-card-player-color" style="--player-color:#${color}" aria-hidden="true"></div>`;
     }
 
     /**

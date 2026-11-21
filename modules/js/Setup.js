@@ -56,7 +56,7 @@ export class Setup extends Notifications {
                 <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
                     <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
                         <div id="gambling-hand-row" class="gambling-hand-row gambling-hand-row-hidden" style="display: none;">
-                            <div class="gambling-hand-label">${_("Lowball")}</div>
+                            <div class="gambling-hand-label" id="gambling-hand-label">${_("Lowball")}</div>
                             <div id="gambling-hand" class="gambling-hand"></div>
                         </div>
                         <div id="starting-hand-container" class="starting-hand-container">
@@ -99,9 +99,16 @@ export class Setup extends Notifications {
         }
         const gamblingHand = this.asCardList(gamedatas.gamblingHand);
         if (gamblingHand.length > 0) {
-            // Mid-Gamblin' refresh: keep play hand dimmed while Lowball is up.
-            this.setPlayHandBlurred(true);
+            // Dim play hand only while Lowball / shootout prep is the focus —
+            // shootoutResolution needs the play hand for Resolution cards.
+            const stateName = gamedatas.gamestate?.name || '';
+            const blurPlayHand =
+                stateName === 'gamblin' || stateName === 'shootoutPrepareHand';
+            this.setPlayHandBlurred(blurPlayHand);
             void this.showGamblingHand(gamblingHand);
+        }
+        if (gamedatas.shootout?.active) {
+            this.showShootoutPanel(gamedatas.shootout);
         }
     }
 
@@ -893,8 +900,10 @@ export class Setup extends Notifications {
      *   canRecruitDude: boolean,
      *   canMoveDude: boolean,
      *   canTradeGoods: boolean,
+     *   canCallOutDude: boolean,
      *   movableDudeIds: number[],
-     *   tradeDudeIds: number[]
+     *   tradeDudeIds: number[],
+     *   callOutLeaderIds: number[]
      * }}
      */
     resolveHighNoonArgs(args) {
@@ -914,6 +923,7 @@ export class Setup extends Notifications {
         let recruitableDudeIds;
         let movableDudeIds;
         let tradeDudeIds;
+        let callOutLeaderIds;
         for (const bucket of buckets) {
             if (!bucket || typeof bucket !== 'object') {
                 continue;
@@ -956,6 +966,12 @@ export class Setup extends Notifications {
                 Array.isArray(bucket.tradeDudeIds)
             ) {
                 tradeDudeIds = bucket.tradeDudeIds.map((id) => Number(id));
+            }
+            if (
+                callOutLeaderIds === undefined &&
+                Array.isArray(bucket.callOutLeaderIds)
+            ) {
+                callOutLeaderIds = bucket.callOutLeaderIds.map((id) => Number(id));
             }
         }
 
@@ -1005,9 +1021,15 @@ export class Setup extends Notifications {
                 ? args.tradeDudeIds.map((id) => Number(id))
                 : [];
         }
+        if (!Array.isArray(callOutLeaderIds)) {
+            callOutLeaderIds = Array.isArray(args?.callOutLeaderIds)
+                ? args.callOutLeaderIds.map((id) => Number(id))
+                : [];
+        }
         // Drop empties / NaN so a stale or malformed list cannot force the button on.
         movableDudeIds = movableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
         tradeDudeIds = tradeDudeIds.filter((id) => Number.isFinite(id) && id > 0);
+        callOutLeaderIds = callOutLeaderIds.filter((id) => Number.isFinite(id) && id > 0);
         buyableGoodsIds = buyableGoodsIds.filter((id) => Number.isFinite(id) && id > 0);
         recruitableDudeIds = recruitableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
 
@@ -1032,6 +1054,9 @@ export class Setup extends Notifications {
         const canTradeGoods =
             (args?.canTradeGoods === true || args?.canTradeGoods === 1) &&
             tradeDudeIds.length > 0;
+        const canCallOutDude =
+            (args?.canCallOutDude === true || args?.canCallOutDude === 1) &&
+            callOutLeaderIds.length > 0;
 
         return {
             hand,
@@ -1044,8 +1069,10 @@ export class Setup extends Notifications {
             canRecruitDude,
             canMoveDude,
             canTradeGoods,
+            canCallOutDude,
             movableDudeIds,
             tradeDudeIds,
+            callOutLeaderIds,
         };
     }
 
@@ -1066,7 +1093,9 @@ export class Setup extends Notifications {
         this._highNoonCanRecruitDude = resolved.canRecruitDude;
         this._highNoonCanMoveDude = resolved.canMoveDude;
         this._highNoonCanTradeGoods = resolved.canTradeGoods;
+        this._highNoonCanCallOutDude = resolved.canCallOutDude;
         this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
+        this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
         this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
         await this.showPlayHand(resolved.hand);
         if (!this.startingHand) {
@@ -1589,11 +1618,11 @@ export class Setup extends Notifications {
     applyBuyGoodsDudeHighlights() {
         const selectable = this._buyGoodsAttachableIds || new Set();
         selectable.forEach((id) => {
-            const el = document.getElementById('card-' + id);
-            if (!el) {
+            // Visual on the card so booted rotate is in the glow silhouette.
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
                 return;
             }
-            const target = el.closest('.dt-goods-stack') || el;
             target.classList.add('dt-buy-goods-selectable');
             if (this._buyGoodsSelectedDudeId === id) {
                 target.classList.add('dt-buy-goods-selected');
@@ -1672,6 +1701,7 @@ export class Setup extends Notifications {
             'actRecruitDude-btn',
             'actMoveDude-btn',
             'actTradeGoods-btn',
+            'actCallOutDude-btn',
             'actHighNoonPass-btn',
         ].forEach((id) => {
             document.getElementById(id)?.remove();
@@ -1687,8 +1717,10 @@ export class Setup extends Notifications {
             this._highNoonCanRecruitDude = resolved.canRecruitDude;
             this._highNoonCanMoveDude = resolved.canMoveDude;
             this._highNoonCanTradeGoods = resolved.canTradeGoods;
+            this._highNoonCanCallOutDude = resolved.canCallOutDude;
             this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
             this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
+            this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
         }
 
         const canPlayDeed =
@@ -1709,6 +1741,9 @@ export class Setup extends Notifications {
         const canTradeGoods =
             this._highNoonCanTradeGoods === true &&
             (this._highNoonTradeDudeIds?.size ?? 0) > 0;
+        const canCallOutDude =
+            this._highNoonCanCallOutDude === true &&
+            (this._highNoonCallOutLeaderIds?.size ?? 0) > 0;
 
         // WHY: No deed in hand, or none affordable → no Play Deed button.
         if (canPlayDeed) {
@@ -1734,6 +1769,11 @@ export class Setup extends Notifications {
         if (canTradeGoods) {
             this.bga.statusBar.addActionButton(_('Trade Goods'), () => this.onTradeGoods(), {
                 id: 'actTradeGoods-btn',
+            });
+        }
+        if (canCallOutDude) {
+            this.bga.statusBar.addActionButton(_('Call Out'), () => this.onCallOutDude(), {
+                id: 'actCallOutDude-btn',
             });
         }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.onConfirmHighNoonPass(), {
@@ -1805,11 +1845,11 @@ export class Setup extends Notifications {
     applyMoveDudeHighlights() {
         const selectable = this._moveDudeSelectableIds || new Set();
         selectable.forEach((id) => {
-            const el = document.getElementById('card-' + id);
-            if (!el) {
+            // Visual on the card so booted rotate is in the outline silhouette.
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
                 return;
             }
-            const target = el.closest('.dt-goods-stack') || el;
             target.classList.add('dt-move-selectable');
             if (this._moveDudeSelectedId === id) {
                 target.classList.add('dt-move-selected');
@@ -1985,11 +2025,11 @@ export class Setup extends Notifications {
     applyTradeDudeHighlights() {
         const selectable = this._tradeSelectableDudeIds || new Set();
         selectable.forEach((id) => {
-            const el = document.getElementById('card-' + id);
-            if (!el) {
+            // Visual on the card so booted rotate is in the glow silhouette.
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
                 return;
             }
-            const target = el.closest('.dt-goods-stack') || el;
             target.classList.add('dt-trade-selectable');
             if (this._tradeSelectedDudeId === id) {
                 target.classList.add('dt-trade-selected');
@@ -2661,6 +2701,850 @@ export class Setup extends Notifications {
         const confirmBtn = document.getElementById('upkeep-discard-confirm');
         if (confirmBtn) {
             confirmBtn.disabled = !canConfirm || !this.bga.players.isCurrentPlayerActive();
+        }
+    }
+
+    // --- Call Out (DT2e 4.9) ---
+
+    /**
+     * @param {object} args
+     */
+    showHighNoonCallOutSelectLeader(args) {
+        this.clearCallOutUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.callOutLeaderIds)
+            ? args.callOutLeaderIds.map((id) => Number(id))
+            : [];
+        this._callOutSelectableIds = new Set(ids);
+        this._callOutSelectedId = null;
+        this.applyCallOutDudeHighlights();
+        this.refreshHighNoonCallOutSelectLeaderButtons();
+    }
+
+    clearHighNoonCallOutSelectLeader() {
+        this.clearCallOutUi();
+    }
+
+    /**
+     * @param {object} args
+     */
+    showHighNoonCallOutSelectMark(args) {
+        this.clearCallOutUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.markIds)
+            ? args.markIds.map((id) => Number(id))
+            : [];
+        this._callOutSelectableIds = new Set(ids);
+        this._callOutSelectedId = null;
+        this._callOutLeaderId = Number(args?.leaderId || 0) || null;
+        this.applyCallOutDudeHighlights();
+        this.refreshHighNoonCallOutSelectMarkButtons();
+    }
+
+    clearHighNoonCallOutSelectMark() {
+        this.clearCallOutUi();
+    }
+
+    /**
+     * @param {object} args
+     */
+    showHighNoonCallOutRespond(args) {
+        this.clearCallOutUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this._callOutCanRefuse = args?.canRefuse !== false && args?.canRefuse !== 0;
+        this.refreshHighNoonCallOutRespondButtons();
+    }
+
+    clearHighNoonCallOutRespond() {
+        ['actAcceptCallOut-btn', 'actRefuseCallOut-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    clearCallOutUi() {
+        document.querySelectorAll('.dt-callout-selectable, .dt-callout-selected').forEach((el) => {
+            el.classList.remove('dt-callout-selectable', 'dt-callout-selected');
+            if (el._dtCallOutClick) {
+                el.removeEventListener('click', el._dtCallOutClick);
+                delete el._dtCallOutClick;
+            }
+        });
+        this._callOutSelectableIds = null;
+        this._callOutSelectedId = null;
+        this._callOutLeaderId = null;
+        [
+            'actSelectCallOutLeader-btn',
+            'actSelectCallOutMark-btn',
+            'actCancelCallOut-btn',
+            'actAcceptCallOut-btn',
+            'actRefuseCallOut-btn',
+        ].forEach((id) => document.getElementById(id)?.remove());
+    }
+
+    applyCallOutDudeHighlights() {
+        const selectable = this._callOutSelectableIds || new Set();
+        selectable.forEach((id) => {
+            // Visual on the card so booted rotate is in the outline silhouette.
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-callout-selectable');
+            if (this._callOutSelectedId === id) {
+                target.classList.add('dt-callout-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._callOutSelectedId = id;
+                document.querySelectorAll('.dt-callout-selected').forEach((node) => {
+                    node.classList.remove('dt-callout-selected');
+                });
+                target.classList.add('dt-callout-selected');
+                if (this._callOutLeaderId) {
+                    this.refreshHighNoonCallOutSelectMarkButtons();
+                } else {
+                    this.refreshHighNoonCallOutSelectLeaderButtons();
+                }
+            };
+            target._dtCallOutClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    refreshHighNoonCallOutSelectLeaderButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actSelectCallOutLeader-btn', 'actCancelCallOut-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelCallOut(), {
+            id: 'actCancelCallOut-btn',
+            color: 'alert',
+        });
+        if (this._callOutSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectCallOutLeader(), {
+                id: 'actSelectCallOutLeader-btn',
+            });
+        }
+    }
+
+    refreshHighNoonCallOutSelectMarkButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actSelectCallOutMark-btn', 'actCancelCallOut-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelCallOut(), {
+            id: 'actCancelCallOut-btn',
+            color: 'alert',
+        });
+        if (this._callOutSelectedId) {
+            this.bga.statusBar.addActionButton(_('Call Out'), () => this.onSelectCallOutMark(), {
+                id: 'actSelectCallOutMark-btn',
+            });
+        }
+    }
+
+    refreshHighNoonCallOutRespondButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actAcceptCallOut-btn', 'actRefuseCallOut-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Accept'), () => this.onAcceptCallOut(), {
+            id: 'actAcceptCallOut-btn',
+        });
+        if (this._callOutCanRefuse) {
+            this.bga.statusBar.addActionButton(_('Refuse'), () => this.onRefuseCallOut(), {
+                id: 'actRefuseCallOut-btn',
+                color: 'alert',
+            });
+        }
+    }
+
+    // --- Shootout panel + posse formation ---
+
+    /**
+     * @param {object} shootout
+     */
+    showShootoutPanel(shootout) {
+        if (!shootout?.active) {
+            this.hideShootoutPanel();
+            return;
+        }
+        let overlay = document.getElementById('dt-shootout-overlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'dt-shootout-overlay';
+            overlay.className = 'dt-shootout-overlay';
+            const table = document.getElementById('doomtown-table');
+            (table || this.bga.gameArea.getElement()).appendChild(overlay);
+        }
+        const leaderName = this.formatShootoutPlayerName(shootout.leaderPlayerId, _('Leader'));
+        const markName = this.formatShootoutPlayerName(shootout.markPlayerId, _('Mark'));
+        const locationLabel = this.escapeHtml(_(shootout.locationLabel || shootout.location || ''));
+        overlay.innerHTML =
+            `<div class="dt-shootout-panel">` +
+            `<div class="dt-shootout-title">${_('Shootout')}</div>` +
+            `<div class="dt-shootout-location">${locationLabel}</div>` +
+            `<div class="dt-shootout-columns">` +
+            `<div class="dt-shootout-column dt-shootout-leader">` +
+            `<div class="dt-shootout-side-label">${_('Leader')}: ${leaderName}</div>` +
+            `<div id="dt-shootout-leader-posse" class="dt-shootout-posse"></div>` +
+            `</div>` +
+            `<div class="dt-shootout-column dt-shootout-mark">` +
+            `<div class="dt-shootout-side-label">${_('Mark')}: ${markName}</div>` +
+            `<div id="dt-shootout-mark-posse" class="dt-shootout-posse"></div>` +
+            `</div>` +
+            `</div>` +
+            `</div>`;
+        this.renderShootoutPosse(
+            'dt-shootout-leader-posse',
+            shootout.leaderPosse || [],
+            Number(shootout.leaderShooterId || 0)
+        );
+        this.renderShootoutPosse(
+            'dt-shootout-mark-posse',
+            shootout.markPosse || [],
+            Number(shootout.markShooterId || 0)
+        );
+        this._shootoutState = shootout;
+        this.highlightShootoutLocation(shootout.location || shootout.shootout_location || '');
+    }
+
+    /**
+     * Colored player name for the Shootout panel (BGA formatted name).
+     *
+     * @param {number|string|undefined} playerId
+     * @param {string} fallback
+     * @returns {string}
+     */
+    formatShootoutPlayerName(playerId, fallback) {
+        const id = Number(playerId);
+        if (id > 0 && typeof this.bga?.players?.getFormattedPlayerName === 'function') {
+            return this.bga.players.getFormattedPlayerName(id);
+        }
+        const player = this.gamedatas?.players?.[playerId];
+        const name = player?.name || player?.player_name || fallback;
+        const color = player?.color || player?.player_color || '';
+        if (color) {
+            return `<span style="color:#${this.escapeAttr(color)};font-weight:700">${this.escapeHtml(name)}</span>`;
+        }
+        return this.escapeHtml(name);
+    }
+
+    hideShootoutPanel() {
+        document.getElementById('dt-shootout-overlay')?.remove();
+        this.clearShootoutLocationHighlight();
+        this._shootoutState = null;
+    }
+
+    /**
+     * Glow the board seat where the shootout is happening.
+     *
+     * @param {string} location
+     */
+    highlightShootoutLocation(location) {
+        this.clearShootoutLocationHighlight();
+        if (!location) {
+            return;
+        }
+        const target = this.getPlayLocationElement(location);
+        if (!target) {
+            return;
+        }
+        target.classList.add('dt-shootout-location-highlight');
+        this._shootoutLocationEl = target;
+    }
+
+    clearShootoutLocationHighlight() {
+        document.querySelectorAll('.dt-shootout-location-highlight').forEach((el) => {
+            el.classList.remove('dt-shootout-location-highlight');
+        });
+        this._shootoutLocationEl = null;
+    }
+
+    /**
+     * @param {string} containerId
+     * @param {object[]} dudes
+     * @param {number} [shooterId]
+     */
+    renderShootoutPosse(containerId, dudes, shooterId = 0) {
+        const el = document.getElementById(containerId);
+        if (!el) {
+            return;
+        }
+        // Destroy tippies on outgoing panel cards before replacing the DOM.
+        el.querySelectorAll('.dt-shootout-dude').forEach((node) => {
+            if (node._tippy && !node._tippy.state?.isDestroyed) {
+                node._tippy.destroy();
+            }
+        });
+        el.innerHTML = '';
+        const sixgunUrl = this.getCardImageUrl('img/icons/shooter_sixgun.png');
+        (dudes || []).forEach((dude) => {
+            const dudeId = Number(dude.id);
+            const isShooter = Number(shooterId) > 0 && dudeId === Number(shooterId);
+            const tippyId = `dt-shootout-dude-${dudeId}`;
+            const card = document.createElement('div');
+            card.id = tippyId;
+            card.className =
+                'dt-shootout-dude' +
+                (dude.booted ? ' dt-shootout-dude-booted' : '') +
+                (isShooter ? ' dt-shootout-dude-shooter' : '');
+            card.dataset.cardId = String(dudeId);
+            const image = this.getCardImageUrl(dude.image);
+            const title = this.escapeHtml(_(dude.title || ''));
+            // Same bullets / influence / control / upkeep / color chips as board seats.
+            const props = {
+                ...(this.cardProperties?.[dudeId] || {}),
+                ...dude,
+                id: dudeId,
+                type: dude.type || this.cardProperties?.[dudeId]?.type || 'dude',
+            };
+            this.cardProperties[dudeId] = props;
+            const badges =
+                this.createDudeBulletsBadgeHtml(props) +
+                this.createDudeInfluenceBadgeHtml(props) +
+                this.createDudeControlBadgeHtml(props) +
+                this.createDudeUpkeepBadgeHtml(props) +
+                this.createControlMarkerHtml(props, {
+                    id: `dt-shootout-dude-${dudeId}-player-color`,
+                });
+            card.innerHTML =
+                `<div class="dt-shootout-dude-art">` +
+                (image
+                    ? `<img class="dt-shootout-dude-img" src="${this.escapeAttr(image)}" alt="" />`
+                    : `<div class="dt-shootout-dude-fallback">${title}</div>`) +
+                badges +
+                (isShooter
+                    ? `<span class="dt-shootout-shooter-badge" title="${this.escapeAttr(_('Shooter'))}">` +
+                      `<img src="${this.escapeAttr(sixgunUrl)}" alt="${this.escapeAttr(_('Shooter'))}" />` +
+                      `</span>`
+                    : '') +
+                `</div>` +
+                `<div class="dt-shootout-dude-name">${title}</div>` +
+                (Number(dude.bounty) > 0
+                    ? `<div class="dt-shootout-dude-bounty">${_('Bounty')}: ${Number(dude.bounty)}</div>`
+                    : '');
+            el.appendChild(card);
+            this.createTooltipForCard(props, tippyId, Utilities.CARD_TOOLTIP_DELAY);
+        });
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutFormPosse(args) {
+        this.clearPosseJoinUi();
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const joinable = Array.isArray(args?.joinable) ? args.joinable : [];
+        this._posseJoinOptions = joinable;
+        this._posseJoinSelectedId = null;
+        this._posseJoinSelectableIds = new Set(joinable.map((j) => Number(j.dudeId)));
+        this.applyPosseJoinHighlights();
+        this.refreshShootoutFormPosseButtons();
+    }
+
+    clearShootoutFormPosse() {
+        this.clearPosseJoinUi();
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutPlays(args) {
+        this.clearPosseJoinUi();
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootoutPlaysButtons();
+    }
+
+    clearShootoutPlays() {
+        document.getElementById('actShootoutPass-btn')?.remove();
+    }
+
+    clearPosseJoinUi() {
+        document.querySelectorAll('.dt-posse-selectable, .dt-posse-selected').forEach((el) => {
+            el.classList.remove('dt-posse-selectable', 'dt-posse-selected');
+            if (el._dtPosseClick) {
+                el.removeEventListener('click', el._dtPosseClick);
+                delete el._dtPosseClick;
+            }
+        });
+        this._posseJoinOptions = null;
+        this._posseJoinSelectableIds = null;
+        this._posseJoinSelectedId = null;
+        ['actJoinPosse-btn', 'actDoneFormingPosse-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    applyPosseJoinHighlights() {
+        const selectable = this._posseJoinSelectableIds || new Set();
+        selectable.forEach((id) => {
+            // Visual on the card so booted rotate is in the outline silhouette.
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-posse-selectable');
+            if (this._posseJoinSelectedId === id) {
+                target.classList.add('dt-posse-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._posseJoinSelectedId = id;
+                document.querySelectorAll('.dt-posse-selected').forEach((node) => {
+                    node.classList.remove('dt-posse-selected');
+                });
+                target.classList.add('dt-posse-selected');
+                this.refreshShootoutFormPosseButtons();
+            };
+            target._dtPosseClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    refreshShootoutFormPosseButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actJoinPosse-btn', 'actDoneFormingPosse-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Done Forming Posse'), () => this.onDoneFormingPosse(), {
+            id: 'actDoneFormingPosse-btn',
+            color: 'alert',
+        });
+        const opt = this._posseJoinSelectedId
+            ? (this._posseJoinOptions || []).find(
+                  (j) => Number(j.dudeId) === Number(this._posseJoinSelectedId)
+              )
+            : null;
+        const label = opt?.needsBoot ? _('Join Posse (boots)') : _('Join Posse');
+        this.bga.statusBar.addActionButton(label, () => this.onJoinPosse(), {
+            id: 'actJoinPosse-btn',
+        });
+        // WHY: Keep the button visible; BGA `disabled` class greys it out until a Dude is picked.
+        if (!this._posseJoinSelectedId) {
+            document.getElementById('actJoinPosse-btn')?.classList.add('disabled');
+        }
+    }
+
+    refreshShootoutPlaysButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        document.getElementById('actShootoutPass-btn')?.remove();
+        this.bga.statusBar.addActionButton(_('Pass'), () => this.onShootoutPass(), {
+            id: 'actShootoutPass-btn',
+            color: 'alert',
+        });
+    }
+
+    /**
+     * @param {string} label
+     */
+    setGamblingHandLabel(label) {
+        const el = document.getElementById('gambling-hand-label');
+        if (el) {
+            el.textContent = _(label) || label;
+        }
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutChooseShooter(args) {
+        this.clearShootoutChooseShooter();
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.posseDudeIds) ? args.posseDudeIds.map(Number) : [];
+        this._shooterSelectableIds = new Set(ids);
+        this._shooterSelectedId = null;
+        this.applyShooterHighlights();
+        this.refreshShootoutChooseShooterButtons();
+    }
+
+    clearShootoutChooseShooter() {
+        document.querySelectorAll('.dt-shooter-selectable, .dt-shooter-selected').forEach((el) => {
+            el.classList.remove('dt-shooter-selectable', 'dt-shooter-selected');
+            if (el._dtShooterClick) {
+                el.removeEventListener('click', el._dtShooterClick);
+                delete el._dtShooterClick;
+            }
+        });
+        this._shooterSelectableIds = null;
+        this._shooterSelectedId = null;
+        document.getElementById('actChooseShooter-btn')?.remove();
+    }
+
+    applyShooterHighlights() {
+        const selectable = this._shooterSelectableIds || new Set();
+        // WHY: Shooter pick happens in the overlay posse — leave board dudes alone.
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (!panel) {
+            return;
+        }
+        selectable.forEach((id) => {
+            const target = panel.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-shooter-selectable');
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._shooterSelectedId = id;
+                panel.querySelectorAll('.dt-shooter-selected').forEach((node) => {
+                    node.classList.remove('dt-shooter-selected');
+                });
+                target.classList.add('dt-shooter-selected');
+                this.refreshShootoutChooseShooterButtons();
+            };
+            target._dtShooterClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    refreshShootoutChooseShooterButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        document.getElementById('actChooseShooter-btn')?.remove();
+        this.bga.statusBar.addActionButton(_('Choose Shooter'), () => this.onChooseShooter(), {
+            id: 'actChooseShooter-btn',
+        });
+        if (!this._shooterSelectedId) {
+            document.getElementById('actChooseShooter-btn')?.classList.add('disabled');
+        }
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutPrepareHand(args) {
+        this.clearShootoutPrepareHand();
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        this.setGamblingHandLabel(_('Shootout'));
+        this.setPlayHandBlurred(true);
+        this._shootoutPrepareHandActive = true;
+        const privateArgs = args?._private || args;
+        const hand = this.asCardList(privateArgs?.gamblingHand ?? this.gamedatas?.gamblingHand);
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            void this.showGamblingHand(hand);
+            return;
+        }
+        this._shootoutDrawBonus = Number(privateArgs?.drawBonus || 0);
+        this._shootoutDrawBonusUsed = !!privateArgs?.drawBonusUsed;
+        void this.showGamblingHand(hand).then(() => {
+            this.wireShootoutPrepareHandSelection();
+            this.refreshShootoutPrepareHandButtons();
+        });
+    }
+
+    /**
+     * Multi-select on the Lowball/shootout gambling row; Confirm needs exactly 5.
+     */
+    wireShootoutPrepareHandSelection() {
+        if (!this.gamblingHand || !this._shootoutPrepareHandActive) {
+            return;
+        }
+        this.gamblingHand.setSelectionMode('multiple');
+        this.gamblingHand.onSelectionChange = () => {
+            this.refreshShootoutPrepareHandButtons();
+        };
+    }
+
+    clearShootoutPrepareHand() {
+        this._shootoutPrepareHandActive = false;
+        ['actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (this.gamblingHand) {
+            this.gamblingHand.setSelectionMode('none');
+            this.gamblingHand.onSelectionChange = () => {};
+            if (typeof this.gamblingHand.unselectAll === 'function') {
+                this.gamblingHand.unselectAll();
+            }
+        }
+        this.setPlayHandBlurred(false);
+    }
+
+    refreshShootoutPrepareHandButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        const selected = this.gamblingHand?.getSelection?.() || [];
+        if (this._shootoutDrawBonus > 0 && !this._shootoutDrawBonusUsed) {
+            this.bga.statusBar.addActionButton(_('Use Draw Bonus'), () => this.onUseDrawBonus(), {
+                id: 'actUseDrawBonus-btn',
+            });
+            if (selected.length === 0) {
+                document.getElementById('actUseDrawBonus-btn')?.classList.add('disabled');
+            }
+        }
+        this.bga.statusBar.addActionButton(_('Confirm Hand'), () => this.onConfirmShootoutHand(), {
+            id: 'actConfirmShootoutHand-btn',
+            color: 'primary',
+        });
+        // WHY: Final shootout hand is always five cards — keep Confirm grey until then.
+        if (selected.length !== 5) {
+            document.getElementById('actConfirmShootoutHand-btn')?.classList.add('disabled');
+        }
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutResolution(args) {
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        // WHY: Resolution / Cheatin' Resolution cards are played from the play hand.
+        this.setPlayHandBlurred(false);
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        document.getElementById('actShootoutResolutionPass-btn')?.remove();
+        this.bga.statusBar.addActionButton(_('Pass'), () => this.onShootoutResolutionPass(), {
+            id: 'actShootoutResolutionPass-btn',
+            color: 'alert',
+        });
+    }
+
+    clearShootoutResolution() {
+        document.getElementById('actShootoutResolutionPass-btn')?.remove();
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutCasualties(args) {
+        this.clearShootoutCasualties();
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.posseDudeIds) ? args.posseDudeIds.map(Number) : [];
+        this._casualtySelectableIds = new Set(ids);
+        this._casualtySelectedId = null;
+        this._casualtyRemaining = Number(args?.casualties_remaining || 0);
+        this.applyCasualtyHighlights();
+        this.refreshShootoutCasualtyButtons();
+    }
+
+    clearShootoutCasualties() {
+        document.querySelectorAll('.dt-casualty-selectable, .dt-casualty-selected').forEach((el) => {
+            el.classList.remove('dt-casualty-selectable', 'dt-casualty-selected');
+            if (el._dtCasualtyClick) {
+                el.removeEventListener('click', el._dtCasualtyClick);
+                delete el._dtCasualtyClick;
+            }
+        });
+        this._casualtySelectableIds = null;
+        this._casualtySelectedId = null;
+        [
+            'actShootoutCasualtyDiscard-btn',
+            'actShootoutCasualtyAce-btn',
+            'actShootoutCasualtySendHome-btn',
+        ].forEach((id) => document.getElementById(id)?.remove());
+    }
+
+    applyCasualtyHighlights() {
+        const selectable = this._casualtySelectableIds || new Set();
+        // WHY: Casualty picks are on the overlay posse — leave board dudes alone.
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (!panel) {
+            return;
+        }
+        selectable.forEach((id) => {
+            const target = panel.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-casualty-selectable');
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._casualtySelectedId = id;
+                panel.querySelectorAll('.dt-casualty-selected').forEach((node) => {
+                    node.classList.remove('dt-casualty-selected');
+                });
+                target.classList.add('dt-casualty-selected');
+                this.refreshShootoutCasualtyButtons();
+            };
+            target._dtCasualtyClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    /**
+     * @param {object|null|undefined} card
+     * @param {string} keyword
+     * @returns {boolean}
+     */
+    cardHasKeyword(card, keyword) {
+        const keywords = card?.keywords || [];
+        return keywords.some(
+            (kw) => kw === keyword || String(kw).startsWith(keyword + ' ')
+        );
+    }
+
+    refreshShootoutCasualtyButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        [
+            'actShootoutCasualtyDiscard-btn',
+            'actShootoutCasualtyAce-btn',
+            'actShootoutCasualtySendHome-btn',
+        ].forEach((id) => document.getElementById(id)?.remove());
+        this.bga.statusBar.addActionButton(_('Discard (1)'), () => this.onShootoutCasualtyDiscard(), {
+            id: 'actShootoutCasualtyDiscard-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Ace (2)'), () => this.onShootoutCasualtyAce(), {
+            id: 'actShootoutCasualtyAce-btn',
+            color: 'alert',
+        });
+        this.bga.statusBar.addActionButton(
+            _('Send Home (Harrowed)'),
+            () => this.onShootoutCasualtySendHome(),
+            { id: 'actShootoutCasualtySendHome-btn' }
+        );
+        const selectedId = this._casualtySelectedId;
+        if (!selectedId) {
+            [
+                'actShootoutCasualtyDiscard-btn',
+                'actShootoutCasualtyAce-btn',
+                'actShootoutCasualtySendHome-btn',
+            ].forEach((id) => document.getElementById(id)?.classList.add('disabled'));
+            return;
+        }
+        // WHY: Send Home is a Harrowed-only casualty option (rulebook / server check).
+        const selected = this.cardProperties?.[selectedId];
+        if (!this.cardHasKeyword(selected, 'Harrowed')) {
+            document.getElementById('actShootoutCasualtySendHome-btn')?.classList.add('disabled');
+        }
+    }
+
+    /**
+     * @param {object} args
+     */
+    showShootoutFleeOrFight(args) {
+        this.clearShootoutFleeOrFight();
+        if (args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.posseDudeIds) ? args.posseDudeIds.map(Number) : [];
+        this._fleeSelectableIds = new Set(ids);
+        this._fleeSelectedIds = new Set();
+        this.applyFleeHighlights();
+        this.refreshShootoutFleeButtons();
+    }
+
+    clearShootoutFleeOrFight() {
+        document.querySelectorAll('.dt-flee-selectable, .dt-flee-selected').forEach((el) => {
+            el.classList.remove('dt-flee-selectable', 'dt-flee-selected');
+            if (el._dtFleeClick) {
+                el.removeEventListener('click', el._dtFleeClick);
+                delete el._dtFleeClick;
+            }
+        });
+        this._fleeSelectableIds = null;
+        this._fleeSelectedIds = null;
+        ['actShootoutStand-btn', 'actShootoutFlee-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    applyFleeHighlights() {
+        const selectable = this._fleeSelectableIds || new Set();
+        // WHY: Flee picks are on the overlay posse — leave board dudes alone.
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (!panel) {
+            return;
+        }
+        selectable.forEach((id) => {
+            const target = panel.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-flee-selectable');
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!this._fleeSelectedIds) {
+                    this._fleeSelectedIds = new Set();
+                }
+                if (this._fleeSelectedIds.has(id)) {
+                    this._fleeSelectedIds.delete(id);
+                    target.classList.remove('dt-flee-selected');
+                } else {
+                    this._fleeSelectedIds.add(id);
+                    target.classList.add('dt-flee-selected');
+                }
+                this.refreshShootoutFleeButtons();
+            };
+            target._dtFleeClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    refreshShootoutFleeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actShootoutStand-btn', 'actShootoutFlee-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Stand and Fight'), () => this.onShootoutStandAndFight(), {
+            id: 'actShootoutStand-btn',
+            color: 'primary',
+        });
+        const fleeCount = this._fleeSelectedIds?.size || 0;
+        this.bga.statusBar.addActionButton(
+            fleeCount > 0 ? _('Flee Selected') : _('Flee (select Dudes)'),
+            () => this.onShootoutFleeSelected(),
+            { id: 'actShootoutFlee-btn', color: 'alert' }
+        );
+        if (fleeCount === 0) {
+            document.getElementById('actShootoutFlee-btn')?.classList.add('disabled');
         }
     }
 }

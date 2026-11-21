@@ -28,6 +28,7 @@ class Game extends \Table
 {
     use DeckTrait;
     use LocationTrait;
+    use ShootoutTrait;
     use StatesTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
@@ -87,6 +88,60 @@ class Game extends \Table
      * (DT2e 4.3: a goods cannot be traded more than once in a turn).
      */
     final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
+    /** Dude id chosen as Call Out leader (0 = none). */
+    final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
+    /** Dude id chosen as Call Out mark (0 = none). */
+    final const CALL_OUT_MARK_ID = 'call_out_mark_id';
+    /** 1 while a shootout is in progress (panel + posse globals live). */
+    final const SHOOTOUT_ACTIVE = 'shootout_active';
+    /** Play location key where the shootout is taking place. */
+    final const SHOOTOUT_LOCATION = 'shootout_location';
+    final const SHOOTOUT_LEADER_PLAYER_ID = 'shootout_leader_player_id';
+    final const SHOOTOUT_MARK_PLAYER_ID = 'shootout_mark_player_id';
+    final const SHOOTOUT_LEADER_DUDE_ID = 'shootout_leader_dude_id';
+    final const SHOOTOUT_MARK_DUDE_ID = 'shootout_mark_dude_id';
+    /** Player who issued the Noon callout — resumes High Noon after the shootout. */
+    final const SHOOTOUT_CALLER_PLAYER_ID = 'shootout_caller_player_id';
+    /** Consecutive Shootout-play passes (same idea as High Noon PASS_COUNT). */
+    final const SHOOTOUT_PASS_COUNT = 'shootout_pass_count';
+    /** JSON list of Dude ids in the leader's posse. */
+    final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
+    /** JSON list of Dude ids in the mark's posse. */
+    final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
+    /** Which posse is being formed: leader|mark|''. */
+    final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';
+    /** Dude id chosen as the leader's shooter this round. */
+    final const SHOOTOUT_LEADER_SHOOTER_ID = 'shootout_leader_shooter_id';
+    /** Dude id chosen as the mark's shooter this round. */
+    final const SHOOTOUT_MARK_SHOOTER_ID = 'shootout_mark_shooter_id';
+    /** Which side is choosing a shooter: leader|mark|''. */
+    final const SHOOTOUT_CHOOSING_SHOOTER_SIDE = 'shootout_choosing_shooter_side';
+    /** Stud bonus for the leader's posse this round. */
+    final const SHOOTOUT_LEADER_STUD_BONUS = 'shootout_leader_stud_bonus';
+    /** Draw bonus for the leader's posse this round. */
+    final const SHOOTOUT_LEADER_DRAW_BONUS = 'shootout_leader_draw_bonus';
+    /** Stud bonus for the mark's posse this round. */
+    final const SHOOTOUT_MARK_STUD_BONUS = 'shootout_mark_stud_bonus';
+    /** Draw bonus for the mark's posse this round. */
+    final const SHOOTOUT_MARK_DRAW_BONUS = 'shootout_mark_draw_bonus';
+    /** JSON list of player ids who already used their draw bonus this round. */
+    final const SHOOTOUT_DRAW_BONUS_USED = 'shootout_draw_bonus_used';
+    /** Player id who won this round (0 if identical hands / no winner). */
+    final const SHOOTOUT_ROUND_WINNER_ID = 'shootout_round_winner_id';
+    /** Player id who lost this round (0 if identical hands / no loser). */
+    final const SHOOTOUT_ROUND_LOSER_ID = 'shootout_round_loser_id';
+    /** Remaining casualties the active casualty side must still cover. */
+    final const SHOOTOUT_CASUALTIES_REMAINING = 'shootout_casualties_remaining';
+    /** Casualties the leader still owes this round. */
+    final const SHOOTOUT_LEADER_CASUALTIES = 'shootout_leader_casualties';
+    /** Casualties the mark still owes this round. */
+    final const SHOOTOUT_MARK_CASUALTIES = 'shootout_mark_casualties';
+    /** Which side is resolving casualties or flee: leader|mark|''. */
+    final const SHOOTOUT_ACTIVE_SIDE = 'shootout_active_side';
+    /** Consecutive Resolution passes this round. */
+    final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
+    /** JSON list of sides that already chose flee/fight this window (leader|mark). */
+    final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
 
     public World $world;
 
@@ -192,6 +247,7 @@ class Game extends \Table
         $result['day'] = (int) $this->globals->get(self::DAY, 0);
         $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $result['ante'] = (int) $this->globals->get(self::ANTE, 0);
+        $result['shootout'] = $this->getShootoutClientState();
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
@@ -238,6 +294,35 @@ class Game extends \Table
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
         $this->globals->set(self::TRADE_DUDE_B_ID, 0);
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
+        $this->globals->set(self::CALL_OUT_LEADER_ID, 0);
+        $this->globals->set(self::CALL_OUT_MARK_ID, 0);
+        $this->globals->set(self::SHOOTOUT_ACTIVE, 0);
+        $this->globals->set(self::SHOOTOUT_LOCATION, '');
+        $this->globals->set(self::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_DUDE_ID, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_DUDE_ID, 0);
+        $this->globals->set(self::SHOOTOUT_CALLER_PLAYER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
+        $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
+        $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');
+        $this->globals->set(self::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_SHOOTER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+        $this->globals->set(self::SHOOTOUT_LEADER_STUD_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_DRAW_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_STUD_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_DRAW_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_DRAW_BONUS_USED, '[]');
+        $this->globals->set(self::SHOOTOUT_ROUND_WINNER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_ROUND_LOSER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_CASUALTIES_REMAINING, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_CASUALTIES, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_CASUALTIES, 0);
+        $this->globals->set(self::SHOOTOUT_ACTIVE_SIDE, '');
+        $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
 
         $this->activeNextPlayer();
     }

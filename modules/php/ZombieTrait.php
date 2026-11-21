@@ -88,6 +88,217 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonCallOutSelectLeader':
+                case 'highNoonCallOutSelectMark':
+                    $this->clearCallOutStaging();
+                    $this->gamestate->nextState('back');
+                    break;
+
+                case 'highNoonCallOutRespond':
+                    // Prefer refuse when legal; otherwise accept. Avoid act* (no current player).
+                    $markId = (int) $this->globals->get(Game::CALL_OUT_MARK_ID, 0);
+                    $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
+                    if ($mark instanceof \Bga\Games\doomtown\cards\Dude && !$mark->Booted) {
+                        $leaderId = (int) $this->globals->get(Game::CALL_OUT_LEADER_ID, 0);
+                        $leader = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+                        $callerId = $leader instanceof \Bga\Games\doomtown\cards\Dude
+                            ? (int) $leader->ControllerId
+                            : 0;
+                        $from = $mark->Location;
+                        $home = $this->getPlayerHomeName($playerId);
+                        $mark->Booted = true;
+                        $mark->IsUpdated = true;
+                        $this->updateCardObjectInDb($mark);
+                        $this->notifyAllPlayers(
+                            'cardBooted',
+                            clienttranslate('${player_name} boots ${card_inject_code}'),
+                            [
+                                'player_id' => $playerId,
+                                'player_name' => $this->getPlayerNameById($playerId),
+                                'card_id' => $mark->Id,
+                                'card_inject_code' => $mark->getInjectCode(),
+                            ]
+                        );
+                        if ($from !== $home) {
+                            $this->moveCard($mark->Id, $home, $playerId, $mark);
+                            $this->notifyAllPlayers(
+                                'moveDude',
+                                clienttranslate('${player_name} refuses the callout; ${card_inject_code} runs home'),
+                                [
+                                    'player_id' => $playerId,
+                                    'player_name' => $this->getPlayerNameById($playerId),
+                                    'card_id' => $mark->Id,
+                                    'card_inject_code' => $mark->getInjectCode(),
+                                    'destination' => clienttranslate('home'),
+                                    'i18n' => ['destination'],
+                                    'from_location' => $from,
+                                    'to_location' => $home,
+                                    'booted' => true,
+                                    'dude' => $mark->getPropertyArray($this),
+                                ]
+                            );
+                            $this->refreshDeedControlAfterMove($from, $home);
+                        }
+                        $this->clearCallOutStaging();
+                        if ($callerId > 0) {
+                            $this->gamestate->changeActivePlayer($callerId);
+                        }
+                        $this->advanceHighNoonAfterPlay();
+                    } else {
+                        $this->gamestate->nextState('accept');
+                    }
+                    break;
+
+                case 'shootoutFormLeaderPosse':
+                case 'shootoutFormMarkPosse':
+                    // Finish with whoever already joined (leader/mark auto-joined).
+                    $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, '');
+                    if ($side === 'leader') {
+                        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+                        $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'mark');
+                        $this->gamestate->changeActivePlayer($markPlayerId);
+                        $this->gamestate->nextState('markPosse');
+                    } else {
+                        $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
+                        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+                        if ($dealerId > 0) {
+                            $this->gamestate->changeActivePlayer($dealerId);
+                        }
+                        $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+                        $this->gamestate->nextState('plays');
+                    }
+                    break;
+
+                case 'shootoutPlays':
+                    $passCount = (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0) + 1;
+                    $this->globals->set(Game::SHOOTOUT_PASS_COUNT, $passCount);
+                    $playerCount = count($this->loadPlayersBasicInfos());
+                    if ($passCount >= $playerCount) {
+                        $this->beginChooseShooters();
+                        $this->gamestate->nextState('done');
+                    } else {
+                        $this->activeNextPlayer();
+                        $this->gamestate->nextState('next');
+                    }
+                    break;
+
+                case 'shootoutChooseShooter':
+                    $side = (string) $this->globals->get(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+                    $posse = $this->getPosseIds(
+                        $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE
+                    );
+                    if ($posse !== []) {
+                        // Prefer first posse Dude without calling act* (current player).
+                        $dudeId = $posse[0];
+                        $shooterKey = $side === 'mark'
+                            ? Game::SHOOTOUT_MARK_SHOOTER_ID
+                            : Game::SHOOTOUT_LEADER_SHOOTER_ID;
+                        $this->globals->set($shooterKey, $dudeId);
+                        $bonuses = $this->calculatePosseBulletBonuses($posse, $dudeId);
+                        if ($side === 'leader') {
+                            $this->globals->set(Game::SHOOTOUT_LEADER_STUD_BONUS, $bonuses['stud']);
+                            $this->globals->set(Game::SHOOTOUT_LEADER_DRAW_BONUS, $bonuses['draw']);
+                        } else {
+                            $this->globals->set(Game::SHOOTOUT_MARK_STUD_BONUS, $bonuses['stud']);
+                            $this->globals->set(Game::SHOOTOUT_MARK_DRAW_BONUS, $bonuses['draw']);
+                        }
+                        $otherSide = $side === 'leader' ? 'mark' : 'leader';
+                        $otherKey = $otherSide === 'leader'
+                            ? Game::SHOOTOUT_LEADER_SHOOTER_ID
+                            : Game::SHOOTOUT_MARK_SHOOTER_ID;
+                        if ((int) $this->globals->get($otherKey, 0) <= 0) {
+                            $otherPlayerId = $otherSide === 'leader'
+                                ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+                                : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+                            $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, $otherSide);
+                            $this->gamestate->changeActivePlayer($otherPlayerId);
+                            $this->gamestate->nextState('next');
+                        } else {
+                            $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+                            $this->gamestate->nextState('draw');
+                        }
+                    } else {
+                        $this->gamestate->nextState('draw');
+                    }
+                    break;
+
+                case 'shootoutResolution':
+                    $passCount = (int) $this->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0) + 1;
+                    $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, $passCount);
+                    $playerCount = count($this->loadPlayersBasicInfos());
+                    if ($passCount >= $playerCount) {
+                        $this->gamestate->nextState('done');
+                    } else {
+                        $this->activeNextPlayer();
+                        $this->gamestate->nextState('next');
+                    }
+                    break;
+
+                case 'shootoutCasualties':
+                    $side = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+                    $posse = $this->getPosseIds(
+                        $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE
+                    );
+                    $remaining = (int) $this->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
+                    if ($posse !== [] && $remaining > 0) {
+                        $dude = $this->getCardObjectFromDb($posse[0]);
+                        if ($dude instanceof \Bga\Games\doomtown\cards\Dude) {
+                            if ($remaining >= 2) {
+                                $this->aceDudeFromPosseAsCasualty($dude, $side);
+                                $remaining -= $dude->hasKeyword('Harrowed') ? 3 : 2;
+                            } else {
+                                $this->discardDudeFromPosseAsCasualty($dude, $side);
+                                $remaining -= $dude->hasKeyword('Harrowed') ? 2 : 1;
+                            }
+                            $remaining = max(0, $remaining);
+                            $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $remaining);
+                            if ($side === 'leader') {
+                                $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, $remaining);
+                            } else {
+                                $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, $remaining);
+                            }
+                        }
+                    } else {
+                        $remaining = 0;
+                        $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
+                        if ($side === 'leader') {
+                            $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+                        } else {
+                            $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 0);
+                        }
+                    }
+                    if ($remaining > 0 && $this->maxCoverableCasualtiesForSide($side) > 0) {
+                        $this->gamestate->nextState('next');
+                    } elseif ($this->advanceCasualtySide()) {
+                        $this->gamestate->nextState('next');
+                    } else {
+                        $this->beginFleeSide();
+                        $this->gamestate->nextState('flee');
+                    }
+                    break;
+
+                case 'shootoutFleeOrFight':
+                    // Stand and fight (no flee).
+                    $side = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+                    if (!$this->advanceFleeSide()) {
+                        if ($this->isAnyPosseEmpty()) {
+                            $this->gamestate->nextState('end');
+                        } else {
+                            $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+                            $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+                            $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+                            $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+                            if ($dealerId > 0) {
+                                $this->gamestate->changeActivePlayer($dealerId);
+                            }
+                            $this->gamestate->nextState('round');
+                        }
+                    } else {
+                        $this->gamestate->nextState('next');
+                    }
+                    unset($side);
+                    break;
+
                 case 'upkeepDiscardDudes':
                     // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(
@@ -197,6 +408,24 @@ trait ZombieTrait
 
                 case 'gamblin':
                     $this->gamestate->setPlayerNonMultiactive($playerId, 'gamblinDone');
+                    break;
+
+                case 'shootoutPrepareHand':
+                    $handIds = [];
+                    foreach ($this->cards->getCardsInLocation($this->getPlayerGamblingHandName($playerId)) as $row) {
+                        $handIds[] = (int) $row['id'];
+                    }
+                    // Keep first five; discard the rest.
+                    $keep = array_slice($handIds, 0, 5);
+                    $discardPile = $this->getPlayerDiscardName($playerId);
+                    foreach ($handIds as $id) {
+                        if (in_array($id, $keep, true)) {
+                            continue;
+                        }
+                        $card = $this->getCardObjectFromDb($id);
+                        $this->moveCard($id, $discardPile, $playerId, $card);
+                    }
+                    $this->gamestate->setPlayerNonMultiactive($playerId, 'handsReady');
                     break;
 
                 default:

@@ -154,6 +154,86 @@ class World_Test extends TestCase
                 Assert::same(['endOfEvents'], $host->gamestate->transitions, 'drained');
             },
 
+            'EventDudeDiscarded moves Dude to discard and notifies' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $dude = null;
+                foreach ($host->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $host->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                        $host->moveCard($card->Id, 'Home-1', 1, $card);
+                        $dude = $card;
+                        break;
+                    }
+                }
+                Assert::true($dude !== null, 'dude seated');
+                $host->notify->messages = [];
+                $host->eventRows = [];
+                $host->gamestate->transitions = [];
+
+                $host->world->queueEvent(EventFactory::createDudeDiscardedEvent(
+                    1,
+                    $dude->Id,
+                    'Home-1'
+                ));
+                $host->world->runEvents();
+
+                $after = $host->getCardObjectFromDb($dude->Id);
+                Assert::same('Discard-1', $after->Location, 'discard pile');
+                Assert::same(
+                    0,
+                    $host->cards->countCardsInLocation('BootHill-1'),
+                    'not Boot Hill'
+                );
+                $notifs = $host->notifsOfType('cardDiscardedFromPlay');
+                Assert::count(1, $notifs, 'discard notif');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['card_id'], 'card id');
+                Assert::true(isset($notifs[0]['args']['influence']), 'influence arg');
+                Assert::true(isset($notifs[0]['args']['control']), 'control arg');
+            },
+
+            'EventDudeAced moves Dude to Boot Hill and notifies' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $dude = null;
+                foreach ($host->cards->getCardsInLocation('Deck-1') as $row) {
+                    $card = $host->getCardObjectFromDb((int) $row['id']);
+                    if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                        $host->moveCard($card->Id, 'Home-1', 1, $card);
+                        $dude = $card;
+                        break;
+                    }
+                }
+                Assert::true($dude !== null, 'dude seated');
+                $host->notify->messages = [];
+                $host->eventRows = [];
+                $host->gamestate->transitions = [];
+
+                $host->world->queueEvent(EventFactory::createDudeAcedEvent(
+                    1,
+                    $dude->Id,
+                    'Home-1'
+                ));
+                $host->world->runEvents();
+
+                $after = $host->getCardObjectFromDb($dude->Id);
+                Assert::same('BootHill-1', $after->Location, 'Boot Hill');
+                Assert::same(
+                    0,
+                    $host->cards->countCardsInLocation('Discard-1'),
+                    'not discard'
+                );
+                $notifs = $host->notifsOfType('cardAced');
+                Assert::count(1, $notifs, 'aced notif');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['card_id'], 'card id');
+                Assert::true(isset($notifs[0]['args']['influence']), 'influence arg');
+                Assert::true(isset($notifs[0]['args']['control']), 'control arg');
+            },
+
             'EventCardBooted sets Booted and notifies' => function () {
                 $host = new DeckTraitHost();
                 $host->seedPlayers([1 => ['player_name' => 'A']]);

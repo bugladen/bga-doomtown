@@ -158,6 +158,39 @@ class States
     const HIGH_NOON_TRADE_SELECT_SECOND_DUDE = 219;
     /** High Noon: move goods between the two selected Dudes (DT2e 4.3). */
     const HIGH_NOON_TRADE_MOVE_GOODS = 221;
+    /** High Noon: choose an unbooted Dude to issue a callout (DT2e 4.9). */
+    const HIGH_NOON_CALL_OUT_SELECT_LEADER = 222;
+    /** High Noon: choose an opposing Dude to call out (DT2e 4.9). */
+    const HIGH_NOON_CALL_OUT_SELECT_MARK = 223;
+    /** High Noon: mark accepts or refuses the callout (DT2e 4.9). */
+    const HIGH_NOON_CALL_OUT_RESPOND = 224;
+
+    /** Shootout begin: seed posses with leader + mark. */
+    const SHOOTOUT_BEGIN = 250;
+    /** Shootout: leader forms their posse. */
+    const SHOOTOUT_FORM_LEADER_POSSE = 251;
+    /** Shootout: mark forms their posse. */
+    const SHOOTOUT_FORM_MARK_POSSE = 252;
+    /** Shootout: alternate Shootout plays until sequential pass. */
+    const SHOOTOUT_PLAYS = 253;
+    /** Shootout: leader/mark choose a shooter (Dealer first). */
+    const SHOOTOUT_CHOOSE_SHOOTER = 254;
+    /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */
+    const SHOOTOUT_DRAW = 255;
+    /** Shootout end: dissolve posses and resume High Noon. */
+    const SHOOTOUT_END = 256;
+    /** Shootout: use draw bonus and lock in a five-card hand. */
+    const SHOOTOUT_PREPARE_HAND = 257;
+    /** Shootout: reveal draw hands. */
+    const SHOOTOUT_REVEAL = 258;
+    /** Shootout: Resolution abilities (pass-only interim). */
+    const SHOOTOUT_RESOLUTION = 259;
+    /** Shootout: compare ranks and set casualties. */
+    const SHOOTOUT_COMPARE = 260;
+    /** Shootout: suffer casualties (discard / ace). */
+    const SHOOTOUT_CASUALTIES = 261;
+    /** Shootout: flee home booted or stand and fight. */
+    const SHOOTOUT_FLEE_OR_FIGHT = 262;
 
     /** High Noon end: queue EventHighNoonEnd after sequential passes. */
     const HIGH_NOON_END = 214;

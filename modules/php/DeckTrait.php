@@ -380,6 +380,17 @@ trait DeckTrait
         return $drawn;
     }
 
+    /** Move GamblingHand-{id} cards into Discard-{id}. */
+    public function discardGamblingHand(int $playerId): void
+    {
+        $from = $this->getPlayerGamblingHandName($playerId);
+        $to = $this->getPlayerDiscardName($playerId);
+        foreach ($this->cards->getCardsInLocation($from) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            $this->moveCard($card->Id, $to, $playerId, $card);
+        }
+    }
+
     /**
      * BUILD_TABLE: place each outfit at home, fill draw decks, set starting ghost rock.
      */

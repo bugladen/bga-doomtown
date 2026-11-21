@@ -78,6 +78,22 @@ export class OnEnteringState extends Setup {
             case 'highNoonTradeMoveGoods':
                 this.showHighNoonTradeMoveGoods(args?.args ?? args ?? {});
                 break;
+            case 'highNoonCallOutSelectLeader':
+                this.showHighNoonCallOutSelectLeader(args?.args ?? args ?? {});
+                break;
+            case 'highNoonCallOutSelectMark':
+                this.showHighNoonCallOutSelectMark(args?.args ?? args ?? {});
+                break;
+            case 'highNoonCallOutRespond':
+                this.showHighNoonCallOutRespond(args?.args ?? args ?? {});
+                break;
+            case 'shootoutFormLeaderPosse':
+            case 'shootoutFormMarkPosse':
+                this.showShootoutFormPosse(args?.args ?? args ?? {});
+                break;
+            case 'shootoutPlays':
+                this.showShootoutPlays(args?.args ?? args ?? {});
+                break;
         }
     }
 }

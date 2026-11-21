@@ -1,0 +1,2172 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * ShootoutTrait.php
+ *
+ * DT2e 4.9 Call Out a Dude + shootout posse formation / round resolution.
+ *
+ */
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown;
+
+use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Card;
+use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Goods;
+
+trait ShootoutTrait
+{
+    /**
+     * Enter DT2e 4.9 Call Out — only if an unbooted Dude has a legal mark.
+     */
+    public function actCallOutDude(): void
+    {
+        $this->checkAction('actCallOutDude');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($this->getCallOutLeadersForPlayer($playerId) === []) {
+            throw new UserException(clienttranslate('You have no Dude that can call out an opponent'));
+        }
+
+        $this->globals->set(Game::CALL_OUT_LEADER_ID, 0);
+        $this->globals->set(Game::CALL_OUT_MARK_ID, 0);
+        $this->gamestate->nextState('callOut');
+    }
+
+    /**
+     * DT2e 4.9 — lock in the unbooted leader Dude, then pick a mark.
+     */
+    public function actSelectCallOutLeader(int $dude_id): void
+    {
+        $this->checkAction('actSelectCallOutLeader');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to call out with'));
+        }
+
+        $leader = $this->getCardObjectFromDb($dude_id);
+        if (!$leader instanceof Dude || (int) $leader->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours to call out with'));
+        }
+        if ($leader->Booted) {
+            throw new UserException(clienttranslate('A booted Dude cannot issue a callout'));
+        }
+        if (!$this->isValidPlayLocation($leader->Location)) {
+            throw new UserException(clienttranslate('That Dude is not in play'));
+        }
+        if ($this->getCallOutMarksForLeader($leader) === []) {
+            throw new UserException(clienttranslate('That Dude has no legal mark at their location'));
+        }
+
+        $this->globals->set(Game::CALL_OUT_LEADER_ID, $dude_id);
+        $this->globals->set(Game::CALL_OUT_MARK_ID, 0);
+        $this->gamestate->nextState('selectMark');
+    }
+
+    /**
+     * DT2e 4.9 — issue the callout; mark responds (or auto-accepts if booted).
+     */
+    public function actSelectCallOutMark(int $dude_id): void
+    {
+        $this->checkAction('actSelectCallOutMark');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $leaderId = (int) $this->globals->get(Game::CALL_OUT_LEADER_ID, 0);
+        if ($leaderId <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to call out with'));
+        }
+
+        $leader = $this->getCardObjectFromDb($leaderId);
+        if (!$leader instanceof Dude || (int) $leader->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours to call out with'));
+        }
+        if ($leader->Booted) {
+            throw new UserException(clienttranslate('A booted Dude cannot issue a callout'));
+        }
+
+        if ($dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to call out'));
+        }
+
+        $mark = $this->getCardObjectFromDb($dude_id);
+        if (!$this->isLegalCallOutMark($leader, $mark)) {
+            throw new UserException(clienttranslate('That Dude is not a legal mark'));
+        }
+
+        $this->globals->set(Game::CALL_OUT_MARK_ID, $dude_id);
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+        $markControllerId = (int) $mark->ControllerId;
+
+        $this->notifyAllPlayers(
+            'callOutIssued',
+            clienttranslate('${player_name} calls out ${mark_inject_code} with ${leader_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'leader_id' => $leader->Id,
+                'leader_inject_code' => $leader->getInjectCode(),
+                'mark_id' => $mark->Id,
+                'mark_inject_code' => $mark->getInjectCode(),
+                'mark_controller_id' => $markControllerId,
+                'location' => $mark->Location,
+                'can_refuse' => !$mark->Booted,
+            ]
+        );
+
+        // WHY: Booted marks cannot refuse — skip the respond step.
+        if ($mark->Booted) {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${mark_inject_code} is booted and cannot refuse the callout'),
+                [
+                    'mark_inject_code' => $mark->getInjectCode(),
+                ]
+            );
+            $this->gamestate->nextState('accept');
+            return;
+        }
+
+        $this->gamestate->changeActivePlayer($markControllerId);
+        $this->gamestate->nextState('respond');
+    }
+
+    /**
+     * DT2e 4.9 — mark accepts → shootout begins.
+     */
+    public function actAcceptCallOut(): void
+    {
+        $this->checkAction('actAcceptCallOut');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $markId = (int) $this->globals->get(Game::CALL_OUT_MARK_ID, 0);
+        $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
+        if (!$mark instanceof Dude || (int) $mark->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('You are not the mark of this callout'));
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'callOutAccepted',
+            clienttranslate('${player_name} accepts the callout'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? $this->getActivePlayerName(),
+                'mark_id' => $mark->Id,
+                'mark_inject_code' => $mark->getInjectCode(),
+            ]
+        );
+
+        $this->gamestate->nextState('accept');
+    }
+
+    /**
+     * DT2e 4.9 — mark refuses → boots and runs home; Noon play ends.
+     */
+    public function actRefuseCallOut(): void
+    {
+        $this->checkAction('actRefuseCallOut');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $markId = (int) $this->globals->get(Game::CALL_OUT_MARK_ID, 0);
+        $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
+        if (!$mark instanceof Dude || (int) $mark->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('You are not the mark of this callout'));
+        }
+        if ($mark->Booted) {
+            throw new UserException(clienttranslate('A booted Dude cannot refuse a callout'));
+        }
+
+        $leaderId = (int) $this->globals->get(Game::CALL_OUT_LEADER_ID, 0);
+        $leader = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+        $callerId = $leader instanceof Dude ? (int) $leader->ControllerId : 0;
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+        $from = $mark->Location;
+        $home = $this->getPlayerHomeName($playerId);
+
+        $mark->Booted = true;
+        $mark->IsUpdated = true;
+        $this->updateCardObjectInDb($mark);
+        $this->notifyAllPlayers(
+            'cardBooted',
+            clienttranslate('${player_name} boots ${card_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $mark->Id,
+                'card_inject_code' => $mark->getInjectCode(),
+            ]
+        );
+
+        if ($from !== $home) {
+            $this->moveCard($mark->Id, $home, $playerId, $mark);
+            $props = $mark->getPropertyArray($this);
+            $this->notifyAllPlayers(
+                'moveDude',
+                clienttranslate('${player_name} refuses the callout; ${card_inject_code} runs home'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $mark->Id,
+                    'card_inject_code' => $mark->getInjectCode(),
+                    'destination' => clienttranslate('home'),
+                    'i18n' => ['destination'],
+                    'from_location' => $from,
+                    'to_location' => $home,
+                    'booted' => true,
+                    'dude' => $props,
+                ]
+            );
+            $this->refreshDeedControlAfterMove($from, $home);
+        } else {
+            $this->notifyAllPlayers(
+                'callOutRefused',
+                clienttranslate('${player_name} refuses the callout; ${card_inject_code} boots at home'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $mark->Id,
+                    'card_inject_code' => $mark->getInjectCode(),
+                    'dude' => $mark->getPropertyArray($this),
+                ]
+            );
+        }
+
+        $this->clearCallOutStaging();
+        if ($callerId > 0) {
+            $this->gamestate->changeActivePlayer($callerId);
+        }
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * SHOOTOUT_BEGIN — seed posses with leader + mark, apply Private bounty, show panel.
+     */
+    public function stShootoutBegin(): void
+    {
+        $leaderId = (int) $this->globals->get(Game::CALL_OUT_LEADER_ID, 0);
+        $markId = (int) $this->globals->get(Game::CALL_OUT_MARK_ID, 0);
+        $leader = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+        $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
+        if (!$leader instanceof Dude || !$mark instanceof Dude) {
+            throw new \Bga\GameFramework\SystemException('Shootout begin missing leader or mark');
+        }
+
+        $leaderPlayerId = (int) $leader->ControllerId;
+        $markPlayerId = (int) $mark->ControllerId;
+        $location = $mark->Location;
+
+        $this->globals->set(Game::SHOOTOUT_ACTIVE, 1);
+        $this->globals->set(Game::SHOOTOUT_LOCATION, $location);
+        $this->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, $leaderPlayerId);
+        $this->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, $markPlayerId);
+        $this->globals->set(Game::SHOOTOUT_LEADER_DUDE_ID, $leader->Id);
+        $this->globals->set(Game::SHOOTOUT_MARK_DUDE_ID, $mark->Id);
+        $this->globals->set(Game::SHOOTOUT_CALLER_PLAYER_ID, $leaderPlayerId);
+        $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'leader');
+        $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, [$leader->Id]);
+        $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, [$mark->Id]);
+
+        // WHY: Getting into a shootout at a Private location you don't own → +1 bounty.
+        $this->applyPrivateShootoutBounty($leader, $location);
+        $this->applyPrivateShootoutBounty($mark, $location);
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'shootoutStarted',
+            clienttranslate('A shootout begins at ${location}!'),
+            [
+                'i18n' => ['location'],
+                'location' => $this->getPlayLocationLabel($location, $leaderPlayerId),
+                'shootout_location' => $location,
+                'leader_player_id' => $leaderPlayerId,
+                'mark_player_id' => $markPlayerId,
+                'leader_dude_id' => $leader->Id,
+                'mark_dude_id' => $mark->Id,
+                'leader_player_name' => $players[$leaderPlayerId]['player_name'] ?? '',
+                'mark_player_name' => $players[$markPlayerId]['player_name'] ?? '',
+                'leader_posse' => $this->getPossePropertyArrays([$leader->Id]),
+                'mark_posse' => $this->getPossePropertyArrays([$mark->Id]),
+                'leader' => $leader->getPropertyArray($this),
+                'mark' => $mark->getPropertyArray($this),
+            ]
+        );
+
+        $this->gamestate->changeActivePlayer($leaderPlayerId);
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * Join one eligible Dude into the active side's posse (at or adjacent to the shootout).
+     */
+    public function actJoinPosse(int $dude_id): void
+    {
+        $this->checkAction('actJoinPosse');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = $this->getActivePosseSide($playerId);
+        if ($side === null) {
+            throw new UserException(clienttranslate('It is not your turn to form a posse'));
+        }
+
+        if ($dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to join the posse'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dude_id);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours to join the posse'));
+        }
+
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posse = $this->getPosseIds($posseKey);
+        if (in_array($dude->Id, $posse, true)) {
+            throw new UserException(clienttranslate('That Dude is already in the posse'));
+        }
+
+        $shootoutLocation = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
+        $joinInfo = $this->getPosseJoinInfo($dude, $shootoutLocation);
+        if ($joinInfo === null) {
+            throw new UserException(clienttranslate('That Dude cannot join this posse'));
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+        $from = $dude->Location;
+
+        if ($joinInfo['needsBoot']) {
+            $dude->Booted = true;
+            $dude->IsUpdated = true;
+            $this->updateCardObjectInDb($dude);
+            $this->notifyAllPlayers(
+                'cardBooted',
+                clienttranslate('${player_name} boots ${card_inject_code} to join the posse'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $dude->Id,
+                    'card_inject_code' => $dude->getInjectCode(),
+                ]
+            );
+        }
+
+        if ($from !== $shootoutLocation) {
+            $locationArg = $this->parseDeedIdFromLocation($shootoutLocation) ?? $playerId;
+            $this->moveCard($dude->Id, $shootoutLocation, $locationArg, $dude);
+            $props = $dude->getPropertyArray($this);
+            $deedId = $this->parseDeedIdFromLocation($shootoutLocation);
+            if ($deedId !== null) {
+                $props['deedId'] = $deedId;
+            }
+            $destArgs = [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'destination' => $this->getPlayLocationLabel($shootoutLocation, $playerId),
+                'from_location' => $from,
+                'to_location' => $shootoutLocation,
+                'booted' => $dude->Booted,
+                'dude' => $props,
+            ];
+            if ($deedId !== null) {
+                $destDeed = $this->getCardObjectFromDb($deedId);
+                if ($destDeed instanceof Deed) {
+                    $destArgs['destination'] = $destDeed->getInjectCode();
+                } else {
+                    $destArgs['i18n'] = ['destination'];
+                }
+            } else {
+                $destArgs['i18n'] = ['destination'];
+            }
+            $this->notifyAllPlayers(
+                'moveDude',
+                clienttranslate('${player_name} moves ${card_inject_code} into the shootout'),
+                $destArgs
+            );
+            $this->refreshDeedControlAfterMove($from, $shootoutLocation);
+        }
+
+        $this->applyPrivateShootoutBounty($dude, $shootoutLocation);
+
+        $posse[] = $dude->Id;
+        $this->setPosseIds($posseKey, $posse);
+
+        $this->notifyAllPlayers(
+            'posseJoined',
+            clienttranslate('${player_name} adds ${card_inject_code} to their posse'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'side' => $side,
+                'dude' => $dude->getPropertyArray($this),
+                'leader_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+                ),
+                'mark_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+                ),
+            ]
+        );
+
+        // Stay in the same form-posse state so more dudes can join.
+        $this->gamestate->nextState('join');
+    }
+
+    /**
+     * Finish forming the active side's posse.
+     */
+    public function actDoneFormingPosse(): void
+    {
+        $this->checkAction('actDoneFormingPosse');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = $this->getActivePosseSide($playerId);
+        if ($side === null) {
+            throw new UserException(clienttranslate('It is not your turn to form a posse'));
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'posseFormed',
+            clienttranslate('${player_name} finishes forming their posse'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? $this->getActivePlayerName(),
+                'side' => $side,
+                'leader_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+                ),
+                'mark_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+                ),
+            ]
+        );
+
+        if ($side === 'leader') {
+            $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+            $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'mark');
+            $this->gamestate->changeActivePlayer($markPlayerId);
+            $this->gamestate->nextState('markPosse');
+            return;
+        }
+
+        $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
+        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+        if ($dealerId > 0) {
+            $this->gamestate->changeActivePlayer($dealerId);
+        }
+        $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+        $this->gamestate->nextState('plays');
+    }
+
+    /**
+     * Shootout plays are pass-only until card Shootout abilities are wired.
+     * Sequential passes from every player → choose shooters.
+     */
+    public function actShootoutPass(): void
+    {
+        $this->checkAction('actShootoutPass');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} passes on Shootout plays'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getActivePlayerName(),
+            ]
+        );
+
+        $passCount = (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0) + 1;
+        $this->globals->set(Game::SHOOTOUT_PASS_COUNT, $passCount);
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($passCount >= $playerCount) {
+            $this->beginChooseShooters();
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /**
+     * DT2e step 3 — choose the shooter for the active side's posse.
+     */
+    public function actChooseShooter(int $dude_id): void
+    {
+        $this->checkAction('actChooseShooter');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = (string) $this->globals->get(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+        if ($side !== 'leader' && $side !== 'mark') {
+            throw new UserException(clienttranslate('It is not your turn to choose a shooter'));
+        }
+        $sidePlayerId = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        if ($playerId !== $sidePlayerId) {
+            throw new UserException(clienttranslate('It is not your turn to choose a shooter'));
+        }
+
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posse = $this->getPosseIds($posseKey);
+        if ($dude_id <= 0 || !in_array($dude_id, $posse, true)) {
+            throw new UserException(clienttranslate('Choose a Dude in your posse as shooter'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dude_id);
+        if (!$dude instanceof Dude) {
+            throw new UserException(clienttranslate('Choose a Dude in your posse as shooter'));
+        }
+
+        $shooterKey = $side === 'leader'
+            ? Game::SHOOTOUT_LEADER_SHOOTER_ID
+            : Game::SHOOTOUT_MARK_SHOOTER_ID;
+        $this->globals->set($shooterKey, $dude_id);
+
+        $bonuses = $this->calculatePosseBulletBonuses($posse, $dude_id);
+        if ($side === 'leader') {
+            $this->globals->set(Game::SHOOTOUT_LEADER_STUD_BONUS, $bonuses['stud']);
+            $this->globals->set(Game::SHOOTOUT_LEADER_DRAW_BONUS, $bonuses['draw']);
+        } else {
+            $this->globals->set(Game::SHOOTOUT_MARK_STUD_BONUS, $bonuses['stud']);
+            $this->globals->set(Game::SHOOTOUT_MARK_DRAW_BONUS, $bonuses['draw']);
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'shootoutShooterChosen',
+            clienttranslate('${player_name} chooses ${card_inject_code} as shooter (${stud} stud, ${draw} draw)'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? $this->getActivePlayerName(),
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'side' => $side,
+                'stud' => $bonuses['stud'],
+                'draw' => $bonuses['draw'],
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
+
+        $otherSide = $side === 'leader' ? 'mark' : 'leader';
+        $otherShooterKey = $otherSide === 'leader'
+            ? Game::SHOOTOUT_LEADER_SHOOTER_ID
+            : Game::SHOOTOUT_MARK_SHOOTER_ID;
+        if ((int) $this->globals->get($otherShooterKey, 0) <= 0) {
+            $otherPlayerId = $otherSide === 'leader'
+                ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+                : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+            $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, $otherSide);
+            $this->gamestate->changeActivePlayer($otherPlayerId);
+            $this->gamestate->nextState('next');
+            return;
+        }
+
+        $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+        $this->gamestate->nextState('draw');
+    }
+
+    /**
+     * SHOOTOUT_DRAW — each side draws 5 + stud into GamblingHand (Lowball location).
+     */
+    public function stShootoutDraw(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_DRAW_BONUS_USED, '[]');
+
+        foreach (['leader', 'mark'] as $side) {
+            $playerId = $side === 'leader'
+                ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+                : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+            $stud = $side === 'leader'
+                ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_STUD_BONUS, 0)
+                : (int) $this->globals->get(Game::SHOOTOUT_MARK_STUD_BONUS, 0);
+            $drawCount = 5 + max(0, $stud);
+
+            $this->discardGamblingHand($playerId);
+            $drawn = $this->drawGamblingHand($playerId, $drawCount);
+            $handProps = [];
+            foreach ($drawn as $card) {
+                $handProps[] = $card->getPropertyArray($this);
+            }
+
+            $this->notifyPlayer(
+                $playerId,
+                'gamblingHand',
+                clienttranslate('You draw a shootout hand (${count} cards)'),
+                [
+                    'hand' => $handProps,
+                    'deckCount' => (int) $this->cards->countCardsInLocation(
+                        $this->getPlayerDeckName($playerId)
+                    ),
+                    'label' => clienttranslate('Shootout'),
+                    'count' => $drawCount,
+                ]
+            );
+            $this->notifyPlayerDeckCount($playerId);
+        }
+
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * SHOOTOUT_PREPARE_HAND — both sides prepare draw hands (draw bonus + keep 5).
+     */
+    public function stShootoutPrepareHand(): void
+    {
+        $leaderId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $players = array_values(array_unique(array_filter([$leaderId, $markId])));
+        $this->gamestate->setPlayersMultiactive($players, 'handsReady', true);
+    }
+
+    /**
+     * Discard up to draw-bonus cards from the gambling hand and redraw once.
+     */
+    public function actUseDrawBonus(string $card_ids = ''): void
+    {
+        $this->checkAction('actUseDrawBonus');
+
+        $playerId = (int) $this->getCurrentPlayerId();
+        $side = $this->getShootoutSideForPlayer($playerId);
+        if ($side === null) {
+            throw new UserException(clienttranslate('You are not in this shootout'));
+        }
+
+        $used = $this->getJsonIntList(Game::SHOOTOUT_DRAW_BONUS_USED);
+        if (in_array($playerId, $used, true)) {
+            throw new UserException(clienttranslate('You already used your draw bonus'));
+        }
+
+        $drawBonus = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_DRAW_BONUS, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_DRAW_BONUS, 0);
+        if ($drawBonus <= 0) {
+            throw new UserException(clienttranslate('You have no draw bonus'));
+        }
+
+        $discardIds = $this->parseShootoutCardIds($card_ids);
+        if ($discardIds === []) {
+            throw new UserException(clienttranslate('Choose cards to discard for your draw bonus'));
+        }
+        if (count($discardIds) > $drawBonus) {
+            throw new UserException(clienttranslate('You cannot discard more cards than your draw bonus'));
+        }
+
+        $handLocation = $this->getPlayerGamblingHandName($playerId);
+        $handIds = [];
+        foreach ($this->cards->getCardsInLocation($handLocation) as $row) {
+            $handIds[] = (int) $row['id'];
+        }
+        foreach ($discardIds as $id) {
+            if (!in_array($id, $handIds, true)) {
+                throw new UserException(clienttranslate('That card is not in your shootout hand'));
+            }
+        }
+
+        $discardPile = $this->getPlayerDiscardName($playerId);
+        foreach ($discardIds as $id) {
+            $card = $this->getCardObjectFromDb($id);
+            $this->moveCard($id, $discardPile, $playerId, $card);
+        }
+
+        $drawn = $this->drawGamblingHand($playerId, count($discardIds));
+        $used[] = $playerId;
+        $this->globals->set(Game::SHOOTOUT_DRAW_BONUS_USED, json_encode(array_values($used)));
+
+        $handProps = $this->getCardPropertiesInGamblingHand($playerId);
+        $this->notifyPlayer(
+            $playerId,
+            'gamblingHand',
+            clienttranslate('You use your draw bonus'),
+            [
+                'hand' => $handProps,
+                'deckCount' => (int) $this->cards->countCardsInLocation(
+                    $this->getPlayerDeckName($playerId)
+                ),
+                'label' => clienttranslate('Shootout'),
+                'drawn' => array_map(
+                    fn($card) => $card->getPropertyArray($this),
+                    $drawn
+                ),
+            ]
+        );
+        $this->notifyPlayerDeckCount($playerId);
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} uses their draw bonus'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+            ]
+        );
+    }
+
+    /**
+     * Lock in exactly five cards as the final shootout draw hand.
+     */
+    public function actConfirmShootoutHand(string $card_ids = ''): void
+    {
+        $this->checkAction('actConfirmShootoutHand');
+
+        $playerId = (int) $this->getCurrentPlayerId();
+        if ($this->getShootoutSideForPlayer($playerId) === null) {
+            throw new UserException(clienttranslate('You are not in this shootout'));
+        }
+
+        $handLocation = $this->getPlayerGamblingHandName($playerId);
+        $handIds = [];
+        foreach ($this->cards->getCardsInLocation($handLocation) as $row) {
+            $handIds[] = (int) $row['id'];
+        }
+        if (count($handIds) < 5) {
+            throw new UserException(clienttranslate('Your shootout hand must have at least five cards'));
+        }
+
+        $keepIds = $this->parseShootoutCardIds($card_ids);
+        if ($keepIds === [] && count($handIds) === 5) {
+            $keepIds = $handIds;
+        }
+        if (count($keepIds) !== 5) {
+            throw new UserException(clienttranslate('Choose exactly five cards for your shootout hand'));
+        }
+        foreach ($keepIds as $id) {
+            if (!in_array($id, $handIds, true)) {
+                throw new UserException(clienttranslate('That card is not in your shootout hand'));
+            }
+        }
+
+        $discardPile = $this->getPlayerDiscardName($playerId);
+        foreach ($handIds as $id) {
+            if (in_array($id, $keepIds, true)) {
+                continue;
+            }
+            $card = $this->getCardObjectFromDb($id);
+            $this->moveCard($id, $discardPile, $playerId, $card);
+        }
+
+        $handProps = $this->getCardPropertiesInGamblingHand($playerId);
+        $this->notifyPlayer(
+            $playerId,
+            'gamblingHand',
+            clienttranslate('You lock in your shootout hand'),
+            [
+                'hand' => $handProps,
+                'deckCount' => (int) $this->cards->countCardsInLocation(
+                    $this->getPlayerDeckName($playerId)
+                ),
+                'label' => clienttranslate('Shootout'),
+            ]
+        );
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} is ready with their shootout hand'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+            ]
+        );
+
+        $this->gamestate->setPlayerNonMultiactive($playerId, 'handsReady');
+    }
+
+    /**
+     * SHOOTOUT_REVEAL — announce both hands (jokers maximize; cheatin' noted).
+     */
+    public function stShootoutReveal(): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        foreach (['leader', 'mark'] as $side) {
+            $playerId = $side === 'leader'
+                ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+                : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+            $cards = $this->getGamblingHandCards($playerId);
+            $hand = PokerHand::fromCards($cards, false);
+            $handProps = [];
+            foreach ($cards as $card) {
+                $handProps[] = $card->getPropertyArray($this);
+            }
+
+            $cheatin = $hand->isCheatin();
+            $this->notifyAllPlayers(
+                'shootoutHandReveal',
+                $cheatin
+                    ? clienttranslate('${player_name} reveals ${cards} (${hand_rank}) — Cheatin\'!')
+                    : clienttranslate('${player_name} reveals ${cards} (${hand_rank})'),
+                [
+                    'i18n' => ['hand_rank'],
+                    'player_id' => $playerId,
+                    'player_name' => $players[$playerId]['player_name'] ?? '',
+                    'side' => $side,
+                    'cards' => $hand->formatCards(),
+                    'hand_rank' => $hand->rankLabel(),
+                    'handRank' => $hand->handRank,
+                    'cheatin' => $cheatin,
+                    'hand' => $handProps,
+                ]
+            );
+        }
+
+        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+        if ($dealerId > 0) {
+            $this->gamestate->changeActivePlayer($dealerId);
+        }
+        $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * Resolution pass-only until Cheatin'/Resolution cards are wired.
+     */
+    public function actShootoutResolutionPass(): void
+    {
+        $this->checkAction('actShootoutResolutionPass');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} passes on Resolution'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getActivePlayerName(),
+            ]
+        );
+
+        $passCount = (int) $this->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0) + 1;
+        $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, $passCount);
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($passCount >= $playerCount) {
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /**
+     * SHOOTOUT_COMPARE — highest hand wins; set casualties; discard draw hands.
+     */
+    public function stShootoutCompare(): void
+    {
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $leaderHand = PokerHand::fromCards($this->getGamblingHandCards($leaderPlayerId), false);
+        $markHand = PokerHand::fromCards($this->getGamblingHandCards($markPlayerId), false);
+
+        $cmp = $leaderHand->compareTo($markHand);
+        $winnerId = 0;
+        $loserId = 0;
+        $leaderCasualties = 0;
+        $markCasualties = 0;
+
+        if ($cmp === 0) {
+            // Identical hands: neither wins; same rank → 1 casualty each.
+            $leaderCasualties = 1;
+            $markCasualties = 1;
+        } elseif ($leaderHand->handRank === $markHand->handRank) {
+            // Same rank but tiebreakers decide a winner — both still take 1.
+            $leaderCasualties = 1;
+            $markCasualties = 1;
+            if ($cmp > 0) {
+                $winnerId = $leaderPlayerId;
+                $loserId = $markPlayerId;
+            } else {
+                $winnerId = $markPlayerId;
+                $loserId = $leaderPlayerId;
+            }
+        } elseif ($cmp > 0) {
+            $winnerId = $leaderPlayerId;
+            $loserId = $markPlayerId;
+            $markCasualties = abs($leaderHand->handRank - $markHand->handRank);
+        } else {
+            $winnerId = $markPlayerId;
+            $loserId = $leaderPlayerId;
+            $leaderCasualties = abs($leaderHand->handRank - $markHand->handRank);
+        }
+
+        $this->globals->set(Game::SHOOTOUT_ROUND_WINNER_ID, $winnerId);
+        $this->globals->set(Game::SHOOTOUT_ROUND_LOSER_ID, $loserId);
+        $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, $leaderCasualties);
+        $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, $markCasualties);
+
+        $players = $this->loadPlayersBasicInfos();
+        if ($winnerId > 0) {
+            $this->notifyAllPlayers(
+                'shootoutRoundResult',
+                clienttranslate('${player_name} wins the round (${winner_rank} vs ${loser_rank})'),
+                [
+                    'i18n' => ['winner_rank', 'loser_rank'],
+                    'player_id' => $winnerId,
+                    'player_name' => $players[$winnerId]['player_name'] ?? '',
+                    'winner_id' => $winnerId,
+                    'loser_id' => $loserId,
+                    'winner_rank' => $winnerId === $leaderPlayerId
+                        ? $leaderHand->rankLabel()
+                        : $markHand->rankLabel(),
+                    'loser_rank' => $loserId === $leaderPlayerId
+                        ? $leaderHand->rankLabel()
+                        : $markHand->rankLabel(),
+                    'leader_casualties' => $leaderCasualties,
+                    'mark_casualties' => $markCasualties,
+                ]
+            );
+        } else {
+            $this->notifyAllPlayers(
+                'shootoutRoundResult',
+                clienttranslate('The round is a tie — each side suffers 1 casualty'),
+                [
+                    'winner_id' => 0,
+                    'loser_id' => 0,
+                    'leader_casualties' => $leaderCasualties,
+                    'mark_casualties' => $markCasualties,
+                ]
+            );
+        }
+
+        $discards = [];
+        foreach ([$leaderPlayerId, $markPlayerId] as $playerId) {
+            $this->discardGamblingHand($playerId);
+            $discards[$playerId] = $this->getCardPropertiesInPlayerDiscard($playerId);
+        }
+        $this->notifyAllPlayers(
+            'gamblingHandsDiscarded',
+            clienttranslate('Everyone discards their shootout hands'),
+            [
+                'discards' => $discards,
+            ]
+        );
+
+        if ($leaderCasualties > 0 || $markCasualties > 0) {
+            $this->beginCasualtySide();
+            $this->gamestate->nextState('casualties');
+            return;
+        }
+
+        $this->beginFleeSide();
+        $this->gamestate->nextState('flee');
+    }
+
+    /**
+     * Discard a posse Dude (1 casualty) or Sidekick (1) to cover lumps.
+     */
+    public function actShootoutCasualtyDiscard(int $card_id): void
+    {
+        $this->checkAction('actShootoutCasualtyDiscard');
+        $this->applyShootoutCasualty($card_id, 'discard');
+    }
+
+    /**
+     * Ace a posse Dude (2 casualties, or 3 if Harrowed) to cover lumps.
+     */
+    public function actShootoutCasualtyAce(int $card_id): void
+    {
+        $this->checkAction('actShootoutCasualtyAce');
+        $this->applyShootoutCasualty($card_id, 'ace');
+    }
+
+    /**
+     * Send a Harrowed Dude home booted (1 casualty).
+     */
+    public function actShootoutCasualtySendHome(int $card_id): void
+    {
+        $this->checkAction('actShootoutCasualtySendHome');
+        $this->applyShootoutCasualty($card_id, 'sendHome');
+    }
+
+    /**
+     * Flee with selected posse Dudes (home booted) or stand with an empty list.
+     */
+    public function actShootoutFleeOrFight(string $dude_ids = ''): void
+    {
+        $this->checkAction('actShootoutFleeOrFight');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        if ($side !== 'leader' && $side !== 'mark') {
+            throw new UserException(clienttranslate('It is not your turn to flee or fight'));
+        }
+        $sidePlayerId = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        if ($playerId !== $sidePlayerId) {
+            throw new UserException(clienttranslate('It is not your turn to flee or fight'));
+        }
+
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posse = $this->getPosseIds($posseKey);
+        $fleeIds = $this->parseShootoutCardIds($dude_ids);
+        foreach ($fleeIds as $id) {
+            if (!in_array($id, $posse, true)) {
+                throw new UserException(clienttranslate('That Dude is not in your posse'));
+            }
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        if ($fleeIds === []) {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${player_name} stands and fights'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                ]
+            );
+        } else {
+            foreach ($fleeIds as $id) {
+                $dude = $this->getCardObjectFromDb($id);
+                if ($dude instanceof Dude) {
+                    $this->sendDudeHomeBootedFromPosse($dude, $side, clienttranslate('flees the shootout'));
+                }
+            }
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${player_name} flees with ${count} Dude(s)'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'count' => count($fleeIds),
+                ]
+            );
+        }
+
+        if ($this->isAnyPosseEmpty()) {
+            $this->gamestate->nextState('end');
+            return;
+        }
+
+        if (!$this->advanceFleeSide()) {
+            // Both sides decided and posses remain — chamber another round.
+            $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+            $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+            $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+            $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+            if ($dealerId > 0) {
+                $this->gamestate->changeActivePlayer($dealerId);
+            }
+            $this->gamestate->nextState('round');
+            return;
+        }
+
+        $this->gamestate->nextState('next');
+    }
+
+    /**
+     * SHOOTOUT_END — dissolve posses, hide panel, resume High Noon after the caller.
+     */
+    public function stShootoutEnd(): void
+    {
+        $callerId = (int) $this->globals->get(Game::SHOOTOUT_CALLER_PLAYER_ID, 0);
+
+        $this->notifyAllPlayers(
+            'shootoutEnded',
+            clienttranslate('The shootout ends'),
+            [
+                'leader_posse' => [],
+                'mark_posse' => [],
+            ]
+        );
+
+        $this->clearShootoutState();
+        $this->clearCallOutStaging();
+
+        if ($callerId > 0) {
+            $this->gamestate->changeActivePlayer($callerId);
+        }
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * Unbooted controlled Dudes that have at least one legal mark at their location.
+     *
+     * @return list<Dude>
+     */
+    public function getCallOutLeadersForPlayer(int $playerId): array
+    {
+        $leaders = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            if ($dude->Booted) {
+                continue;
+            }
+            if (!$this->isValidPlayLocation($dude->Location)) {
+                continue;
+            }
+            if ($this->getCallOutMarksForLeader($dude) === []) {
+                continue;
+            }
+            $leaders[] = $dude;
+        }
+
+        return $leaders;
+    }
+
+    /**
+     * Opponent Dudes at the leader's location who are not at their own home.
+     *
+     * @return list<Dude>
+     */
+    public function getCallOutMarksForLeader(Dude $leader): array
+    {
+        $marks = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($this->isLegalCallOutMark($leader, $dude)) {
+                $marks[] = $dude;
+            }
+        }
+
+        return $marks;
+    }
+
+    public function isLegalCallOutMark(Dude $leader, mixed $mark): bool
+    {
+        if (!$mark instanceof Dude) {
+            return false;
+        }
+        if ((int) $mark->ControllerId === (int) $leader->ControllerId) {
+            return false;
+        }
+        if ($mark->Location !== $leader->Location) {
+            return false;
+        }
+        if (!$this->isValidPlayLocation($mark->Location)) {
+            return false;
+        }
+        // WHY: Noon callouts cannot target a Dude at their own home (card effects can).
+        $markHome = $this->getPlayerHomeName((int) $mark->ControllerId);
+        if ($mark->Location === $markHome) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Dudes the active player may still add to their posse.
+     *
+     * @return list<array{dudeId: int, needsBoot: bool, willMove: bool}>
+     */
+    public function getJoinablePosseOptions(int $playerId): array
+    {
+        $side = $this->getActivePosseSide($playerId);
+        if ($side === null) {
+            return [];
+        }
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posse = $this->getPosseIds($posseKey);
+        $shootoutLocation = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
+        $options = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            if (in_array($dude->Id, $posse, true)) {
+                continue;
+            }
+            $info = $this->getPosseJoinInfo($dude, $shootoutLocation);
+            if ($info === null) {
+                continue;
+            }
+            $options[] = [
+                'dudeId' => $dude->Id,
+                'needsBoot' => $info['needsBoot'],
+                'willMove' => $info['willMove'],
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array{needsBoot: bool, willMove: bool}|null
+     */
+    public function getPosseJoinInfo(Dude $dude, string $shootoutLocation): ?array
+    {
+        if ($shootoutLocation === '' || !$this->isValidPlayLocation($dude->Location)) {
+            return null;
+        }
+        if ($dude->Location === $shootoutLocation) {
+            // At the location: join without booting (even if already booted).
+            return ['needsBoot' => false, 'willMove' => false];
+        }
+        if (!$this->areLocationsAdjacent($dude->Location, $shootoutLocation)) {
+            return null;
+        }
+        // Adjacent: must boot to join; already-booted Dudes cannot.
+        if ($dude->Booted) {
+            return null;
+        }
+
+        return ['needsBoot' => true, 'willMove' => true];
+    }
+
+    /**
+     * Owner of a play location (home / deed). Town Square has no owner.
+     */
+    public function getLocationOwnerId(string $location): ?int
+    {
+        $homeOwner = $this->parseHomePlayerId($location);
+        if ($homeOwner !== null) {
+            return $homeOwner;
+        }
+        $deedId = $this->parseDeedIdFromLocation($location);
+        if ($deedId === null) {
+            return null;
+        }
+        $deed = $this->getCardObjectFromDb($deedId);
+        if (!$deed instanceof Deed) {
+            return null;
+        }
+
+        return (int) $deed->OwnerId;
+    }
+
+    /**
+     * Homes are Private; Town Square is Public; deeds use the Private keyword.
+     */
+    public function isPrivateLocation(string $location): bool
+    {
+        if ($this->isTownSquareLocation($location)) {
+            return false;
+        }
+        if ($this->isHomeLocation($location)) {
+            return true;
+        }
+        $deedId = $this->parseDeedIdFromLocation($location);
+        if ($deedId === null) {
+            return false;
+        }
+        $deed = $this->getCardObjectFromDb($deedId);
+        if (!$deed instanceof Deed) {
+            return false;
+        }
+
+        return $deed->hasKeyword('Private');
+    }
+
+    public function applyPrivateShootoutBounty(Dude $dude, string $shootoutLocation): void
+    {
+        if (!$this->isPrivateLocation($shootoutLocation)) {
+            return;
+        }
+        $ownerId = $this->getLocationOwnerId($shootoutLocation);
+        if ($ownerId !== null && (int) $dude->ControllerId === $ownerId) {
+            return;
+        }
+
+        $dude->Bounty += 1;
+        $dude->IsUpdated = true;
+        $this->updateCardObjectInDb($dude);
+
+        $players = $this->loadPlayersBasicInfos();
+        $controllerId = (int) $dude->ControllerId;
+        $this->notifyAllPlayers(
+            'dudeBountyChanged',
+            clienttranslate('${card_inject_code} gains 1 bounty for joining a Private shootout (bounty: ${bounty})'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $players[$controllerId]['player_name'] ?? '',
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'bounty' => $dude->Bounty,
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getShootoutClientState(): array
+    {
+        $active = (int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) === 1;
+        if (!$active) {
+            return [
+                'active' => false,
+                'location' => '',
+                'leaderPlayerId' => 0,
+                'markPlayerId' => 0,
+                'leaderDudeId' => 0,
+                'markDudeId' => 0,
+                'leaderShooterId' => 0,
+                'markShooterId' => 0,
+                'leaderPosse' => [],
+                'markPosse' => [],
+            ];
+        }
+
+        $location = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+
+        return [
+            'active' => true,
+            'location' => $location,
+            'locationLabel' => $this->getPlayLocationLabel($location, $leaderPlayerId),
+            'leaderPlayerId' => $leaderPlayerId,
+            'markPlayerId' => (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0),
+            'leaderDudeId' => (int) $this->globals->get(Game::SHOOTOUT_LEADER_DUDE_ID, 0),
+            'markDudeId' => (int) $this->globals->get(Game::SHOOTOUT_MARK_DUDE_ID, 0),
+            'leaderShooterId' => (int) $this->globals->get(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0),
+            'markShooterId' => (int) $this->globals->get(Game::SHOOTOUT_MARK_SHOOTER_ID, 0),
+            'leaderPosse' => $this->getPossePropertyArrays(
+                $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+            ),
+            'markPosse' => $this->getPossePropertyArrays(
+                $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+            ),
+        ];
+    }
+
+    public function clearCallOutStaging(): void
+    {
+        $this->globals->set(Game::CALL_OUT_LEADER_ID, 0);
+        $this->globals->set(Game::CALL_OUT_MARK_ID, 0);
+    }
+
+    public function clearShootoutState(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_ACTIVE, 0);
+        $this->globals->set(Game::SHOOTOUT_LOCATION, '');
+        $this->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_LEADER_DUDE_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_DUDE_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_CALLER_PLAYER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
+        $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
+        $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
+        $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+        $this->globals->set(Game::SHOOTOUT_LEADER_STUD_BONUS, 0);
+        $this->globals->set(Game::SHOOTOUT_LEADER_DRAW_BONUS, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_STUD_BONUS, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_DRAW_BONUS, 0);
+        $this->globals->set(Game::SHOOTOUT_DRAW_BONUS_USED, '[]');
+        $this->globals->set(Game::SHOOTOUT_ROUND_WINNER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_ROUND_LOSER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
+        $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 0);
+        $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
+    }
+
+    /**
+     * @return 'leader'|'mark'|null
+     */
+    protected function getActivePosseSide(int $playerId): ?string
+    {
+        $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, '');
+        if ($side === 'leader'
+            && $playerId === (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+        ) {
+            return 'leader';
+        }
+        if ($side === 'mark'
+            && $playerId === (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0)
+        ) {
+            return 'mark';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getPosseIds(string $globalKey): array
+    {
+        $raw = $this->globals->get($globalKey, '[]');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+        $ids = [];
+        foreach ($decoded as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    protected function setPosseIds(string $globalKey, array $ids): void
+    {
+        $this->globals->set($globalKey, json_encode(array_values($ids)));
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return list<array<string, mixed>>
+     */
+    protected function getPossePropertyArrays(array $ids): array
+    {
+        $out = [];
+        foreach ($ids as $id) {
+            $card = $this->getCardObjectFromDb((int) $id);
+            if ($card instanceof Dude) {
+                $out[] = $card->getPropertyArray($this);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Dealer chooses shooter first when they are leader or mark; otherwise leader first.
+     */
+    public function beginChooseShooters(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+
+        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+
+        $firstSide = 'leader';
+        $firstPlayerId = $leaderPlayerId;
+        if ($dealerId === $markPlayerId) {
+            $firstSide = 'mark';
+            $firstPlayerId = $markPlayerId;
+        } elseif ($dealerId === $leaderPlayerId) {
+            $firstSide = 'leader';
+            $firstPlayerId = $leaderPlayerId;
+        }
+
+        $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, $firstSide);
+        if ($firstPlayerId > 0) {
+            $this->gamestate->changeActivePlayer($firstPlayerId);
+        }
+    }
+
+    /**
+     * @param list<int> $posseIds
+     * @return array{stud: int, draw: int}
+     */
+    public function calculatePosseBulletBonuses(array $posseIds, int $shooterId): array
+    {
+        $stud = 0;
+        $draw = 0;
+        foreach ($posseIds as $id) {
+            $dude = $this->getCardObjectFromDb((int) $id);
+            if (!$dude instanceof Dude) {
+                continue;
+            }
+            $type = $this->getEffectiveBulletType($dude);
+            if ((int) $id === $shooterId) {
+                $bullets = max(0, $dude->ModifiedBullets);
+                if ($type === 'Stud') {
+                    $stud += $bullets;
+                } else {
+                    $draw += $bullets;
+                }
+            } elseif ($type === 'Stud') {
+                $stud += 1;
+            } else {
+                $draw += 1;
+            }
+        }
+
+        return ['stud' => $stud, 'draw' => $draw];
+    }
+
+    /**
+     * Stud/Draw after goods silver/draw bullets (Bonus does not change type).
+     */
+    public function getEffectiveBulletType(Dude $dude): string
+    {
+        $type = $this->normalizeBulletType($dude->Shooter);
+        foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+            $goodsType = $this->normalizeBulletType($goods->Shooter);
+            if ($goodsType === 'Stud' || $goodsType === 'Draw') {
+                $type = $goodsType;
+            }
+        }
+
+        return $type;
+    }
+
+    protected function normalizeBulletType(string $shooter): string
+    {
+        if (stripos($shooter, 'Draw') !== false) {
+            return 'Draw';
+        }
+        if (stripos($shooter, 'Stud') !== false) {
+            return 'Stud';
+        }
+
+        // WHY: Printed dudes are Stud or Draw; empty/Bonus defaults to Stud for backups.
+        return 'Stud';
+    }
+
+    /** @return 'leader'|'mark'|null */
+    protected function getShootoutSideForPlayer(int $playerId): ?string
+    {
+        if ($playerId === (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)) {
+            return 'leader';
+        }
+        if ($playerId === (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0)) {
+            return 'mark';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<Card>
+     */
+    protected function getGamblingHandCards(int $playerId): array
+    {
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($this->getPlayerGamblingHandName($playerId)) as $row) {
+            $cards[] = $this->getCardObjectFromDb((int) $row['id']);
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @return list<int>
+     */
+    protected function getJsonIntList(string $globalKey): array
+    {
+        $raw = $this->globals->get($globalKey, '[]');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+        $ids = [];
+        foreach ($decoded as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @return list<int>
+     */
+    protected function parseShootoutCardIds(string $cardIds): array
+    {
+        $cardIds = trim($cardIds);
+        if ($cardIds === '') {
+            return [];
+        }
+
+        $ids = [];
+        foreach (preg_split('/\s*,\s*/', $cardIds) as $part) {
+            if ($part === '' || !ctype_digit($part)) {
+                throw new UserException(clienttranslate('Invalid card selection'));
+            }
+            $id = (int) $part;
+            if (isset($ids[$id])) {
+                throw new UserException(clienttranslate('Duplicate card in selection'));
+            }
+            $ids[$id] = $id;
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * Start casualty resolution: loser first, else leader when identical.
+     */
+    protected function beginCasualtySide(): void
+    {
+        $loserId = (int) $this->globals->get(Game::SHOOTOUT_ROUND_LOSER_ID, 0);
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $leaderCas = (int) $this->globals->get(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+        $markCas = (int) $this->globals->get(Game::SHOOTOUT_MARK_CASUALTIES, 0);
+
+        $side = 'leader';
+        if ($loserId === $markPlayerId && $markCas > 0) {
+            $side = 'mark';
+        } elseif ($loserId === $leaderPlayerId && $leaderCas > 0) {
+            $side = 'leader';
+        } elseif ($leaderCas <= 0 && $markCas > 0) {
+            $side = 'mark';
+        }
+
+        $this->activateCasualtySide($side);
+    }
+
+    protected function activateCasualtySide(string $side): void
+    {
+        $remaining = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_CASUALTIES, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_CASUALTIES, 0);
+        $playerId = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+
+        $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, $side);
+        $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $remaining);
+        if ($playerId > 0) {
+            $this->gamestate->changeActivePlayer($playerId);
+        }
+    }
+
+    /**
+     * @return bool true if another side still owes casualties
+     */
+    protected function advanceCasualtySide(): bool
+    {
+        $current = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        $leaderCas = (int) $this->globals->get(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+        $markCas = (int) $this->globals->get(Game::SHOOTOUT_MARK_CASUALTIES, 0);
+
+        if ($current === 'leader' && $markCas > 0) {
+            $this->activateCasualtySide('mark');
+            return true;
+        }
+        if ($current === 'mark' && $leaderCas > 0) {
+            $this->activateCasualtySide('leader');
+            return true;
+        }
+
+        return false;
+    }
+
+    protected function beginFleeSide(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
+
+        $loserId = (int) $this->globals->get(Game::SHOOTOUT_ROUND_LOSER_ID, 0);
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+
+        $side = 'leader';
+        if ($loserId === $markPlayerId) {
+            $side = 'mark';
+        } elseif ($loserId === $leaderPlayerId) {
+            $side = 'leader';
+        }
+
+        // Skip empty posses when deciding flee order.
+        if ($this->getPosseIds(
+            $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE
+        ) === []) {
+            $side = $side === 'leader' ? 'mark' : 'leader';
+        }
+
+        // Both empty → shootout already over (caller should have ended).
+        if ($this->getPosseIds(
+            $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE
+        ) === []) {
+            $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, '');
+            return;
+        }
+
+        $this->activateFleeSide($side);
+    }
+
+    protected function activateFleeSide(string $side): void
+    {
+        $playerId = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, $side);
+        if ($playerId > 0) {
+            $this->gamestate->changeActivePlayer($playerId);
+        }
+    }
+
+    /**
+     * @return bool true if the other side still needs to decide flee/fight
+     */
+    protected function advanceFleeSide(): bool
+    {
+        $current = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        $other = $current === 'leader' ? 'mark' : 'leader';
+        $otherPosse = $this->getPosseIds(
+            $other === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE
+        );
+
+        $doneRaw = $this->globals->get(Game::SHOOTOUT_FLEE_DONE, '[]');
+        $doneSides = is_string($doneRaw) ? (json_decode($doneRaw, true) ?: []) : [];
+        if (!is_array($doneSides)) {
+            $doneSides = [];
+        }
+        $doneSides[] = $current;
+        $doneSides = array_values(array_unique($doneSides));
+        $this->globals->set(Game::SHOOTOUT_FLEE_DONE, json_encode($doneSides));
+
+        if ($otherPosse !== [] && !in_array($other, $doneSides, true)) {
+            $this->activateFleeSide($other);
+            return true;
+        }
+
+        $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
+
+        return false;
+    }
+
+    protected function isAnyPosseEmpty(): bool
+    {
+        return $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE) === []
+            || $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE) === [];
+    }
+
+    /**
+     * @param 'discard'|'ace'|'sendHome' $mode
+     */
+    protected function applyShootoutCasualty(int $cardId, string $mode): void
+    {
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        if ($side !== 'leader' && $side !== 'mark') {
+            throw new UserException(clienttranslate('It is not your turn to suffer casualties'));
+        }
+        $sidePlayerId = $side === 'leader'
+            ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+            : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        if ($playerId !== $sidePlayerId) {
+            throw new UserException(clienttranslate('It is not your turn to suffer casualties'));
+        }
+
+        $remaining = (int) $this->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
+        if ($remaining <= 0) {
+            throw new UserException(clienttranslate('You have no casualties left to suffer'));
+        }
+
+        $card = $this->getCardObjectFromDb($cardId);
+        $cover = 0;
+
+        if ($card instanceof Dude) {
+            $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+            $posse = $this->getPosseIds($posseKey);
+            if (!in_array($card->Id, $posse, true)) {
+                throw new UserException(clienttranslate('That Dude is not in your posse'));
+            }
+            $harrowed = $card->hasKeyword('Harrowed');
+            if ($mode === 'discard') {
+                $cover = $harrowed ? 2 : 1;
+                if ($cover > $remaining) {
+                    throw new UserException(clienttranslate('That would suffer excess casualties'));
+                }
+                $this->discardDudeFromPosseAsCasualty($card, $side);
+            } elseif ($mode === 'ace') {
+                $cover = $harrowed ? 3 : 2;
+                if ($cover > $remaining) {
+                    throw new UserException(clienttranslate('That would suffer excess casualties'));
+                }
+                $this->aceDudeFromPosseAsCasualty($card, $side);
+            } elseif ($mode === 'sendHome') {
+                if (!$harrowed) {
+                    throw new UserException(clienttranslate('Only a Harrowed Dude can be sent home as a casualty'));
+                }
+                $cover = 1;
+                if ($cover > $remaining) {
+                    throw new UserException(clienttranslate('That would suffer excess casualties'));
+                }
+                $this->sendDudeHomeBootedFromPosse(
+                    $card,
+                    $side,
+                    clienttranslate('is sent home as a casualty')
+                );
+            } else {
+                throw new UserException(clienttranslate('Invalid casualty choice'));
+            }
+        } elseif ($card instanceof Goods && $card->hasKeyword('Sidekick') && $mode === 'discard') {
+            $cover = 1;
+            if ($cover > $remaining) {
+                throw new UserException(clienttranslate('That would suffer excess casualties'));
+            }
+            if (!$this->isSidekickInActivePosse($card, $side)) {
+                throw new UserException(clienttranslate('That Sidekick is not in your posse'));
+            }
+            $this->discardSidekickAsCasualty($card);
+        } else {
+            throw new UserException(clienttranslate('Choose a Dude or Sidekick in your posse'));
+        }
+
+        $remaining -= $cover;
+        $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $remaining);
+        if ($side === 'leader') {
+            $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, $remaining);
+        } else {
+            $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, $remaining);
+        }
+
+        if ($remaining > 0 && $this->maxCoverableCasualtiesForSide($side) > 0) {
+            $this->gamestate->nextState('next');
+            return;
+        }
+
+        // Nothing left that can cover more — clear leftover mandatory shortfall.
+        $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
+        if ($side === 'leader') {
+            $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+        } else {
+            $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 0);
+        }
+
+        if ($this->advanceCasualtySide()) {
+            $this->gamestate->nextState('next');
+            return;
+        }
+
+        // Emptied by casualties: survivor still gets flee; emptied both → end.
+        if ($this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE) === []
+            && $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE) === []
+        ) {
+            $this->gamestate->nextState('end');
+            return;
+        }
+
+        $this->beginFleeSide();
+        if ((string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '') === '') {
+            $this->gamestate->nextState('end');
+            return;
+        }
+        $this->gamestate->nextState('flee');
+    }
+
+    protected function isSidekickInActivePosse(Goods $goods, string $side): bool
+    {
+        $posse = $this->getPosseIds(
+            $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE
+        );
+        foreach ($posse as $dudeId) {
+            foreach ($this->getGoodsAttachedToDude($dudeId) as $attached) {
+                if ($attached->Id === $goods->Id) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    protected function maxCoverableCasualtiesForSide(string $side): int
+    {
+        $max = 0;
+        $posse = $this->getPosseIds(
+            $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE
+        );
+        foreach ($posse as $id) {
+            $dude = $this->getCardObjectFromDb($id);
+            if (!$dude instanceof Dude) {
+                continue;
+            }
+            if ($dude->hasKeyword('Harrowed')) {
+                $max = max($max, 3);
+            } else {
+                $max = max($max, 2);
+            }
+            foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+                if ($goods->hasKeyword('Sidekick')) {
+                    $max = max($max, 1);
+                }
+            }
+        }
+
+        return $max;
+    }
+
+    protected function discardDudeFromPosseAsCasualty(Dude $dude, string $side): void
+    {
+        $this->awardBountyForCasualty($dude);
+        $this->removeDudeFromPosse($dude->Id, $side);
+        $this->discardAttachmentsToOwnersDiscard($dude);
+        $ownerId = $dude->OwnerId > 0 ? $dude->OwnerId : (int) $dude->ControllerId;
+        $from = $dude->Location;
+        $this->world->queueEvent(EventFactory::createDudeDiscardedEvent(
+            $ownerId,
+            $dude->Id,
+            $from,
+            0,
+            false
+        ));
+        // Apply immediately so posse / board stay consistent within the casualty click.
+        // skipTransitions: shootoutCasualties has no endOfEvents (GS1).
+        $this->world->runEvents(true);
+        $this->notifyPosseSync();
+    }
+
+    protected function aceDudeFromPosseAsCasualty(Dude $dude, string $side): void
+    {
+        $this->awardBountyForCasualty($dude);
+        $this->removeDudeFromPosse($dude->Id, $side);
+        $this->discardAttachmentsToOwnersDiscard($dude);
+
+        $ownerId = $dude->OwnerId > 0 ? $dude->OwnerId : (int) $dude->ControllerId;
+        $from = $dude->Location;
+        $this->world->queueEvent(EventFactory::createDudeAcedEvent(
+            $ownerId,
+            $dude->Id,
+            $from,
+            0,
+            false
+        ));
+        // Apply immediately so posse / board stay consistent within the casualty click.
+        // skipTransitions: shootoutCasualties has no endOfEvents (GS1).
+        $this->world->runEvents(true);
+        $this->notifyPosseSync();
+    }
+
+    protected function discardSidekickAsCasualty(Goods $goods): void
+    {
+        $ownerId = $goods->OwnerId > 0 ? $goods->OwnerId : (int) $goods->ControllerId;
+        $from = $goods->Location;
+        $this->world->queueEvent(EventFactory::createCardDiscardedFromPlayEvent(
+            $ownerId,
+            $goods->Id,
+            $from,
+            0,
+            false
+        ));
+        // skipTransitions: shootoutCasualties has no endOfEvents (GS1).
+        $this->world->runEvents(true);
+
+        // Refresh host Dude modified stats if still in play.
+        if (preg_match('/^Dude-(\d+)$/', $from, $m) === 1) {
+            $host = $this->getCardObjectFromDb((int) $m[1]);
+            if ($host instanceof Dude) {
+                $this->refreshDudeAttachmentBonuses($host);
+            }
+        }
+    }
+
+    protected function sendDudeHomeBootedFromPosse(
+        Dude $dude,
+        string $side,
+        string $reasonPhrase
+    ): void {
+        $playerId = (int) $dude->ControllerId;
+        $home = $this->getPlayerHomeName($playerId);
+        $from = $dude->Location;
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? '';
+
+        $this->removeDudeFromPosse($dude->Id, $side);
+
+        $dude->Booted = true;
+        $dude->IsUpdated = true;
+        $this->updateCardObjectInDb($dude);
+        $this->notifyAllPlayers(
+            'cardBooted',
+            clienttranslate('${player_name} boots ${card_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+            ]
+        );
+
+        if ($from !== $home) {
+            $this->moveCard($dude->Id, $home, $playerId, $dude);
+            $props = $dude->getPropertyArray($this);
+            $this->notifyAllPlayers(
+                'moveDude',
+                clienttranslate('${player_name}: ${card_inject_code} ${reason}'),
+                [
+                    'i18n' => ['reason'],
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $dude->Id,
+                    'card_inject_code' => $dude->getInjectCode(),
+                    'reason' => $reasonPhrase,
+                    'destination' => clienttranslate('home'),
+                    'from_location' => $from,
+                    'to_location' => $home,
+                    'booted' => true,
+                    'dude' => $props,
+                ]
+            );
+            $this->refreshDeedControlAfterMove($from, $home);
+        } else {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${player_name}: ${card_inject_code} ${reason}'),
+                [
+                    'i18n' => ['reason'],
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_inject_code' => $dude->getInjectCode(),
+                    'reason' => $reasonPhrase,
+                ]
+            );
+        }
+
+        $this->notifyPosseSync();
+    }
+
+    protected function removeDudeFromPosse(int $dudeId, string $side): void
+    {
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posse = array_values(array_filter(
+            $this->getPosseIds($posseKey),
+            static fn(int $id) => $id !== $dudeId
+        ));
+        $this->setPosseIds($posseKey, $posse);
+
+        if ((int) $this->globals->get(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0) === $dudeId) {
+            $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+        }
+        if ((int) $this->globals->get(Game::SHOOTOUT_MARK_SHOOTER_ID, 0) === $dudeId) {
+            $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+        }
+    }
+
+    protected function discardAttachmentsToOwnersDiscard(Dude $dude): void
+    {
+        foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+            $ownerId = $goods->OwnerId > 0 ? $goods->OwnerId : (int) $dude->OwnerId;
+            $discard = $this->getPlayerDiscardName($ownerId);
+            $this->moveCard($goods->Id, $discard, $ownerId, $goods);
+            $goods->resetCard();
+            $goods->Location = $discard;
+            $goods->IsUpdated = true;
+            $this->updateCardObjectInDb($goods);
+        }
+    }
+
+    protected function awardBountyForCasualty(Dude $dude): void
+    {
+        $bounty = (int) $dude->Bounty;
+        if ($bounty <= 0) {
+            return;
+        }
+
+        $victimId = (int) $dude->ControllerId;
+        $leaderId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $collectorId = $victimId === $leaderId ? $markId : $leaderId;
+        if ($collectorId <= 0 || $collectorId === $victimId) {
+            return;
+        }
+
+        $row = $this->getObjectFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$collectorId}"
+        );
+        $stash = (int) ($row['player_stash'] ?? 0) + $bounty;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$stash} WHERE player_id = {$collectorId}"
+        );
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'bountyCollected',
+            clienttranslate('${player_name} collects ${bounty} Ghost Rock bounty from ${card_inject_code} (Stash: ${stash})'),
+            [
+                'player_id' => $collectorId,
+                'player_name' => $players[$collectorId]['player_name'] ?? '',
+                'bounty' => $bounty,
+                'stash' => $stash,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+            ]
+        );
+    }
+
+    protected function notifyPosseSync(): void
+    {
+        $this->notifyAllPlayers(
+            'posseFormed',
+            '',
+            [
+                'player_id' => 0,
+                'player_name' => '',
+                'side' => '',
+                'leader_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+                ),
+                'mark_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+                ),
+            ]
+        );
+    }
+}

@@ -942,7 +942,7 @@ trait StatesTrait
      * Player influence total for the panel / Sundown checks: sum of ModifiedInfluence
      * on Dudes they control in play.
      */
-    protected function getTotalInfluenceForPlayer(int $playerId): int
+    public function getTotalInfluenceForPlayer(int $playerId): int
     {
         $total = 0;
         foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
@@ -1359,15 +1359,5 @@ trait StatesTrait
         );
     }
 
-    /** Move GamblingHand-{id} cards into Discard-{id}. */
-    private function discardGamblingHand(int $playerId): void
-    {
-        $from = $this->getPlayerGamblingHandName($playerId);
-        $to = $this->getPlayerDiscardName($playerId);
-        foreach ($this->cards->getCardsInLocation($from) as $row) {
-            $card = $this->getCardObjectFromDb((int) $row['id']);
-            $this->moveCard($card->Id, $to, $playerId, $card);
-        }
-    }
 }
 

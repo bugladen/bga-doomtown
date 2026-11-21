@@ -594,6 +594,7 @@ $machinestates = [
             "actRecruitDude",
             "actMoveDude",
             "actTradeGoods",
+            "actCallOutDude",
             "actHighNoonPass",
         ],
         "transitions" => [
@@ -602,6 +603,259 @@ $machinestates = [
             "recruitDude" => States::HIGH_NOON_RECRUIT_DUDE,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE,
+            "callOut" => States::HIGH_NOON_CALL_OUT_SELECT_LEADER,
+            "next" => States::HIGH_NOON,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e 4.9: choose an unbooted Dude to issue a callout.
+    States::HIGH_NOON_CALL_OUT_SELECT_LEADER => [
+        "name" => "highNoonCallOutSelectLeader",
+        "description" => clienttranslate('${actplayer} must choose a Dude to call out with'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to call out with'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonCallOutSelectLeader",
+        "possibleactions" => [
+            "actSelectCallOutLeader",
+            "actBack",
+        ],
+        "transitions" => [
+            "selectMark" => States::HIGH_NOON_CALL_OUT_SELECT_MARK,
+            "back" => States::HIGH_NOON,
+        ],
+    ],
+
+    // DT2e 4.9: choose an opposing Dude at the same location (not at their home).
+    States::HIGH_NOON_CALL_OUT_SELECT_MARK => [
+        "name" => "highNoonCallOutSelectMark",
+        "description" => clienttranslate('${actplayer} must choose a Dude to call out'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to call out'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonCallOutSelectMark",
+        "possibleactions" => [
+            "actSelectCallOutMark",
+            "actBack",
+        ],
+        "transitions" => [
+            "respond" => States::HIGH_NOON_CALL_OUT_RESPOND,
+            "accept" => States::SHOOTOUT_BEGIN,
+            "back" => States::HIGH_NOON_CALL_OUT_SELECT_LEADER,
+            "next" => States::HIGH_NOON,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e 4.9: mark accepts or refuses (booted marks cannot refuse).
+    States::HIGH_NOON_CALL_OUT_RESPOND => [
+        "name" => "highNoonCallOutRespond",
+        "description" => clienttranslate('${actplayer} must accept or refuse the callout'),
+        "descriptionmyturn" => clienttranslate('${you} must accept or refuse the callout'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonCallOutRespond",
+        "possibleactions" => [
+            "actAcceptCallOut",
+            "actRefuseCallOut",
+        ],
+        "transitions" => [
+            "accept" => States::SHOOTOUT_BEGIN,
+            "next" => States::HIGH_NOON,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // Shootout begin: seed leader/mark into posses and open the panel.
+    States::SHOOTOUT_BEGIN => [
+        "name" => "shootoutBegin",
+        "description" => clienttranslate('A shootout begins...'),
+        "type" => "game",
+        "action" => "stShootoutBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::SHOOTOUT_FORM_LEADER_POSSE,
+        ],
+    ],
+
+    // Form the leader's posse (leader already joined).
+    States::SHOOTOUT_FORM_LEADER_POSSE => [
+        "name" => "shootoutFormLeaderPosse",
+        "description" => clienttranslate('${actplayer} must form their posse'),
+        "descriptionmyturn" => clienttranslate('${you} must form your posse'),
+        "type" => "activeplayer",
+        "args" => "argShootoutFormPosse",
+        "possibleactions" => [
+            "actJoinPosse",
+            "actDoneFormingPosse",
+        ],
+        "transitions" => [
+            "join" => States::SHOOTOUT_FORM_LEADER_POSSE,
+            "markPosse" => States::SHOOTOUT_FORM_MARK_POSSE,
+        ],
+    ],
+
+    // Form the mark's posse (mark already joined).
+    States::SHOOTOUT_FORM_MARK_POSSE => [
+        "name" => "shootoutFormMarkPosse",
+        "description" => clienttranslate('${actplayer} must form their posse'),
+        "descriptionmyturn" => clienttranslate('${you} must form your posse'),
+        "type" => "activeplayer",
+        "args" => "argShootoutFormPosse",
+        "possibleactions" => [
+            "actJoinPosse",
+            "actDoneFormingPosse",
+        ],
+        "transitions" => [
+            "join" => States::SHOOTOUT_FORM_MARK_POSSE,
+            "plays" => States::SHOOTOUT_PLAYS,
+        ],
+    ],
+
+    // Shootout plays (pass-only interim until card Shootout abilities).
+    States::SHOOTOUT_PLAYS => [
+        "name" => "shootoutPlays",
+        "description" => clienttranslate('${actplayer} must make a Shootout play or pass'),
+        "descriptionmyturn" => clienttranslate('${you} must make a Shootout play or pass'),
+        "type" => "activeplayer",
+        "args" => "argShootoutPlays",
+        "possibleactions" => [
+            "actShootoutPass",
+        ],
+        "transitions" => [
+            "next" => States::SHOOTOUT_PLAYS,
+            "done" => States::SHOOTOUT_CHOOSE_SHOOTER,
+        ],
+    ],
+
+    // Choose shooters (Dealer's side first among leader/mark).
+    States::SHOOTOUT_CHOOSE_SHOOTER => [
+        "name" => "shootoutChooseShooter",
+        "description" => clienttranslate('${actplayer} must choose a shooter'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a shooter'),
+        "type" => "activeplayer",
+        "args" => "argShootoutChooseShooter",
+        "possibleactions" => [
+            "actChooseShooter",
+        ],
+        "transitions" => [
+            "next" => States::SHOOTOUT_CHOOSE_SHOOTER,
+            "draw" => States::SHOOTOUT_DRAW,
+        ],
+    ],
+
+    // Draw 5 + stud into GamblingHand (same location as Lowball).
+    States::SHOOTOUT_DRAW => [
+        "name" => "shootoutDraw",
+        "description" => clienttranslate('Drawing shootout hands...'),
+        "type" => "game",
+        "action" => "stShootoutDraw",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::SHOOTOUT_PREPARE_HAND,
+        ],
+    ],
+
+    // Use draw bonus and lock in a five-card draw hand.
+    States::SHOOTOUT_PREPARE_HAND => [
+        "name" => "shootoutPrepareHand",
+        "description" => clienttranslate('Players are preparing their shootout hands'),
+        "descriptionmyturn" => clienttranslate('${you} must prepare your shootout hand (Choose 5 cards)'),
+        "type" => "multipleactiveplayer",
+        "action" => "stShootoutPrepareHand",
+        "args" => "argShootoutPrepareHand",
+        "possibleactions" => [
+            "actUseDrawBonus",
+            "actConfirmShootoutHand",
+        ],
+        "transitions" => [
+            "handsReady" => States::SHOOTOUT_REVEAL,
+        ],
+    ],
+
+    // Reveal draw hands (highest wins).
+    States::SHOOTOUT_REVEAL => [
+        "name" => "shootoutReveal",
+        "description" => clienttranslate('Revealing shootout hands...'),
+        "type" => "game",
+        "action" => "stShootoutReveal",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::SHOOTOUT_RESOLUTION,
+        ],
+    ],
+
+    // Resolution abilities (pass-only interim until card Resolutions).
+    States::SHOOTOUT_RESOLUTION => [
+        "name" => "shootoutResolution",
+        "description" => clienttranslate('${actplayer} must play a Resolution or pass'),
+        "descriptionmyturn" => clienttranslate('${you} must play a Resolution or pass'),
+        "type" => "activeplayer",
+        "args" => "argShootoutResolution",
+        "possibleactions" => [
+            "actShootoutResolutionPass",
+        ],
+        "transitions" => [
+            "next" => States::SHOOTOUT_RESOLUTION,
+            "done" => States::SHOOTOUT_COMPARE,
+        ],
+    ],
+
+    // Compare ranks, set casualties, discard draw hands.
+    States::SHOOTOUT_COMPARE => [
+        "name" => "shootoutCompare",
+        "description" => clienttranslate('Comparing shootout hands...'),
+        "type" => "game",
+        "action" => "stShootoutCompare",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "casualties" => States::SHOOTOUT_CASUALTIES,
+            "flee" => States::SHOOTOUT_FLEE_OR_FIGHT,
+        ],
+    ],
+
+    // Take casualties (discard / ace dudes and Sidekicks).
+    States::SHOOTOUT_CASUALTIES => [
+        "name" => "shootoutCasualties",
+        "description" => clienttranslate('${actplayer} must suffer casualties'),
+        "descriptionmyturn" => clienttranslate('${you} must suffer casualties (${casualties_remaining} remaining)'),
+        "type" => "activeplayer",
+        "args" => "argShootoutCasualties",
+        "possibleactions" => [
+            "actShootoutCasualtyDiscard",
+            "actShootoutCasualtyAce",
+            "actShootoutCasualtySendHome",
+        ],
+        "transitions" => [
+            "next" => States::SHOOTOUT_CASUALTIES,
+            "flee" => States::SHOOTOUT_FLEE_OR_FIGHT,
+            "end" => States::SHOOTOUT_END,
+        ],
+    ],
+
+    // Flee home booted or stand and fight another round.
+    States::SHOOTOUT_FLEE_OR_FIGHT => [
+        "name" => "shootoutFleeOrFight",
+        "description" => clienttranslate('${actplayer} must flee or stand and fight'),
+        "descriptionmyturn" => clienttranslate('${you} must choose which Dudes flee (or stand and fight)'),
+        "type" => "activeplayer",
+        "args" => "argShootoutFleeOrFight",
+        "possibleactions" => [
+            "actShootoutFleeOrFight",
+        ],
+        "transitions" => [
+            "next" => States::SHOOTOUT_FLEE_OR_FIGHT,
+            "round" => States::SHOOTOUT_PLAYS,
+            "end" => States::SHOOTOUT_END,
+        ],
+    ],
+
+    // Dissolve posses and resume High Noon after the caller's play.
+    States::SHOOTOUT_END => [
+        "name" => "shootoutEnd",
+        "description" => clienttranslate('Ending the shootout...'),
+        "type" => "game",
+        "action" => "stShootoutEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
         ],

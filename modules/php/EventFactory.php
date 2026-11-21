@@ -23,6 +23,8 @@ use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
+use Bga\Games\doomtown\world\events\EventDudeAced;
+use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -239,6 +241,44 @@ class EventFactory
         if ($event instanceof EventCardDiscardedFromPlay) {
             $event->ownerId = $ownerId;
             $event->cardId = $cardId;
+            $event->fromLocation = $fromLocation;
+            $event->sourceId = $sourceId;
+            $event->asEffect = $asEffect;
+        }
+
+        return $event;
+    }
+
+    public static function createDudeDiscardedEvent(
+        int $ownerId,
+        int $dudeId,
+        string $fromLocation,
+        int $sourceId = 0,
+        bool $asEffect = false
+    ): EventDudeDiscarded {
+        $event = self::createEvent(Events::DudeDiscarded);
+        if ($event instanceof EventDudeDiscarded) {
+            $event->ownerId = $ownerId;
+            $event->dudeId = $dudeId;
+            $event->fromLocation = $fromLocation;
+            $event->sourceId = $sourceId;
+            $event->asEffect = $asEffect;
+        }
+
+        return $event;
+    }
+
+    public static function createDudeAcedEvent(
+        int $ownerId,
+        int $dudeId,
+        string $fromLocation,
+        int $sourceId = 0,
+        bool $asEffect = false
+    ): EventDudeAced {
+        $event = self::createEvent(Events::DudeAced);
+        if ($event instanceof EventDudeAced) {
+            $event->ownerId = $ownerId;
+            $event->dudeId = $dudeId;
             $event->fromLocation = $fromLocation;
             $event->sourceId = $sourceId;
             $event->asEffect = $asEffect;

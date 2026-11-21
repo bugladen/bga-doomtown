@@ -62,6 +62,19 @@ export class Notifications extends Utilities {
             ['gamblingHandsDiscarded', 500],
             ['playerDeckCount', 1],
             ['playerDiscardShuffled', 500],
+            ['callOutIssued', 500],
+            ['callOutAccepted', 500],
+            ['callOutRefused', 500],
+            ['shootoutStarted', 800],
+            ['shootoutEnded', 500],
+            ['posseJoined', 500],
+            ['posseFormed', 500],
+            ['dudeBountyChanged', 500],
+            ['shootoutShooterChosen', 500],
+            ['shootoutHandReveal', 800],
+            ['shootoutRoundResult', 800],
+            ['cardAced', 600],
+            ['bountyCollected', 500],
         ];
 
         const queue = this.notifqueue || this.bga?.gameui?.notifqueue;
@@ -334,6 +347,19 @@ export class Notifications extends Utilities {
         if (args.player_id !== undefined) {
             this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
         }
+
+        // WHY: Casualty / leave-play must refresh panel Influence and Control.
+        if (args.influence !== undefined || args.control !== undefined) {
+            const panelPlayerId = Number(args.controller_id ?? args.player_id);
+            const player = this.gamedatas.players?.[panelPlayerId] || {};
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(
+                    panelPlayerId,
+                    args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                    args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+                );
+            }
+        }
     }
 
     /**
@@ -423,8 +449,19 @@ export class Notifications extends Utilities {
             const currentId = this.bga.players.getCurrentPlayerId();
             this.updateDeckCountDisplay(currentId, args.deckCount);
         }
+        if (args.label && typeof this.setGamblingHandLabel === 'function') {
+            this.setGamblingHandLabel(args.label);
+        }
         if (typeof this.showGamblingHand === 'function') {
-            void this.showGamblingHand(hand);
+            void this.showGamblingHand(hand).then(() => {
+                // Draw-bonus redraw mid-prepare: restore multi-select + Confirm gate.
+                if (this._shootoutPrepareHandActive && typeof this.wireShootoutPrepareHandSelection === 'function') {
+                    this.wireShootoutPrepareHandSelection();
+                    if (typeof this.refreshShootoutPrepareHandButtons === 'function') {
+                        this.refreshShootoutPrepareHandButtons();
+                    }
+                }
+            });
         }
     }
 
@@ -1158,5 +1195,188 @@ export class Notifications extends Utilities {
                 this.updateControlInfluence(playerId, control, influence);
             }
         });
+    }
+
+    notif_callOutIssued(notif) {
+        debug('notif_callOutIssued', notif);
+    }
+
+    notif_callOutAccepted(notif) {
+        debug('notif_callOutAccepted', notif);
+    }
+
+    notif_callOutRefused(notif) {
+        debug('notif_callOutRefused', notif);
+        const dude = notif.args?.dude;
+        if (dude?.id && typeof this.placeDudeAtLocation === 'function') {
+            this.placeDudeAtLocation(dude);
+        }
+    }
+
+    notif_shootoutStarted(notif) {
+        debug('notif_shootoutStarted', notif);
+        const args = notif.args || {};
+        if (!this.gamedatas) {
+            this.gamedatas = {};
+        }
+        this.gamedatas.shootout = {
+            active: true,
+            location: args.shootout_location || '',
+            locationLabel: args.location || '',
+            leaderPlayerId: Number(args.leader_player_id || 0),
+            markPlayerId: Number(args.mark_player_id || 0),
+            leaderDudeId: Number(args.leader_dude_id || 0),
+            markDudeId: Number(args.mark_dude_id || 0),
+            leaderShooterId: 0,
+            markShooterId: 0,
+            leaderPosse: args.leader_posse || [],
+            markPosse: args.mark_posse || [],
+        };
+        if (typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(this.gamedatas.shootout);
+        }
+    }
+
+    notif_shootoutHandReveal(notif) {
+        debug('notif_shootoutHandReveal', notif);
+        const args = notif.args || {};
+        const currentId = Number(this.bga.players.getCurrentPlayerId());
+        if (Number(args.player_id) === currentId && Array.isArray(args.hand)) {
+            this.gamedatas.gamblingHand = args.hand;
+            if (typeof this.setGamblingHandLabel === 'function') {
+                this.setGamblingHandLabel(_('Shootout'));
+            }
+            if (typeof this.showGamblingHand === 'function') {
+                void this.showGamblingHand(args.hand);
+            }
+        }
+    }
+
+    notif_shootoutShooterChosen(notif) {
+        debug('notif_shootoutShooterChosen', notif);
+        const args = notif.args || {};
+        if (!this.gamedatas.shootout) {
+            this.gamedatas.shootout = { active: true };
+        }
+        const side = args.side;
+        const shooterId = Number(args.card_id || 0);
+        if (side === 'leader') {
+            this.gamedatas.shootout.leaderShooterId = shooterId;
+        } else if (side === 'mark') {
+            this.gamedatas.shootout.markShooterId = shooterId;
+        }
+        if (typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(this.gamedatas.shootout);
+        }
+    }
+
+    notif_shootoutRoundResult(notif) {
+        debug('notif_shootoutRoundResult', notif);
+    }
+
+    notif_cardAced(notif) {
+        debug('notif_cardAced', notif);
+        const args = notif.args || {};
+        if (args.card_id && typeof this.removeDudeFromBoard === 'function') {
+            this.removeDudeFromBoard(args.card_id);
+        } else if (args.card_id) {
+            document.getElementById(`dt-dude-${args.card_id}`)?.remove();
+            document.querySelector(`[data-card-id="${args.card_id}"]`)?.remove();
+        }
+        if (Array.isArray(args.bootHill) && args.player_id) {
+            // Boot Hill pile refresh is optional until tombstone UI reads it.
+            if (this.gamedatas.players[args.player_id]) {
+                this.gamedatas.players[args.player_id].bootHill = args.bootHill;
+            }
+        }
+
+        // WHY: Casualty ace must refresh panel Influence and Control.
+        if (args.influence !== undefined || args.control !== undefined) {
+            const panelPlayerId = Number(args.controller_id ?? args.player_id);
+            const player = this.gamedatas.players?.[panelPlayerId] || {};
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(
+                    panelPlayerId,
+                    args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                    args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+                );
+            }
+        }
+    }
+
+    notif_bountyCollected(notif) {
+        debug('notif_bountyCollected', notif);
+        const args = notif.args || {};
+        if (args.player_id != null && args.stash != null && this.gamedatas?.players?.[args.player_id]) {
+            this.gamedatas.players[args.player_id].stash = args.stash;
+            if (typeof this.updatePlayerStashDisplay === 'function') {
+                this.updatePlayerStashDisplay(args.player_id, args.stash);
+            }
+        }
+    }
+
+    notif_shootoutEnded(notif) {
+        debug('notif_shootoutEnded', notif);
+        if (this.gamedatas) {
+            this.gamedatas.shootout = { active: false };
+        }
+        if (typeof this.hideShootoutPanel === 'function') {
+            this.hideShootoutPanel();
+        }
+    }
+
+    notif_posseJoined(notif) {
+        debug('notif_posseJoined', notif);
+        this.applyPosseNotif(notif.args || {});
+    }
+
+    notif_posseFormed(notif) {
+        debug('notif_posseFormed', notif);
+        this.applyPosseNotif(notif.args || {});
+    }
+
+    /**
+     * @param {object} args
+     */
+    applyPosseNotif(args) {
+        if (!this.gamedatas) {
+            this.gamedatas = {};
+        }
+        if (!this.gamedatas.shootout) {
+            this.gamedatas.shootout = { active: true };
+        }
+        this.gamedatas.shootout.active = true;
+        if (Array.isArray(args.leader_posse)) {
+            this.gamedatas.shootout.leaderPosse = args.leader_posse;
+        }
+        if (Array.isArray(args.mark_posse)) {
+            this.gamedatas.shootout.markPosse = args.mark_posse;
+        }
+        if (typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(this.gamedatas.shootout);
+        }
+    }
+
+    notif_dudeBountyChanged(notif) {
+        debug('notif_dudeBountyChanged', notif);
+        const dude = notif.args?.dude;
+        if (!dude?.id) {
+            return;
+        }
+        const cardId = Number(dude.id);
+        if (this.cardProperties?.[cardId]) {
+            this.cardProperties[cardId].bounty = Number(dude.bounty || 0);
+        }
+        if (this.gamedatas?.shootout?.active && typeof this.showShootoutPanel === 'function') {
+            const sync = (list) => {
+                if (!Array.isArray(list)) {
+                    return list;
+                }
+                return list.map((d) => (Number(d.id) === cardId ? { ...d, bounty: dude.bounty } : d));
+            };
+            this.gamedatas.shootout.leaderPosse = sync(this.gamedatas.shootout.leaderPosse);
+            this.gamedatas.shootout.markPosse = sync(this.gamedatas.shootout.markPosse);
+            this.showShootoutPanel(this.gamedatas.shootout);
+        }
     }
 }

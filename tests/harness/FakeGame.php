@@ -37,6 +37,35 @@ class Game
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
     final const TRADE_DUDE_B_ID = 'trade_dude_b_id';
     final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
+    final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
+    final const CALL_OUT_MARK_ID = 'call_out_mark_id';
+    final const SHOOTOUT_ACTIVE = 'shootout_active';
+    final const SHOOTOUT_LOCATION = 'shootout_location';
+    final const SHOOTOUT_LEADER_PLAYER_ID = 'shootout_leader_player_id';
+    final const SHOOTOUT_MARK_PLAYER_ID = 'shootout_mark_player_id';
+    final const SHOOTOUT_LEADER_DUDE_ID = 'shootout_leader_dude_id';
+    final const SHOOTOUT_MARK_DUDE_ID = 'shootout_mark_dude_id';
+    final const SHOOTOUT_CALLER_PLAYER_ID = 'shootout_caller_player_id';
+    final const SHOOTOUT_PASS_COUNT = 'shootout_pass_count';
+    final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
+    final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
+    final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';
+    final const SHOOTOUT_LEADER_SHOOTER_ID = 'shootout_leader_shooter_id';
+    final const SHOOTOUT_MARK_SHOOTER_ID = 'shootout_mark_shooter_id';
+    final const SHOOTOUT_CHOOSING_SHOOTER_SIDE = 'shootout_choosing_shooter_side';
+    final const SHOOTOUT_LEADER_STUD_BONUS = 'shootout_leader_stud_bonus';
+    final const SHOOTOUT_LEADER_DRAW_BONUS = 'shootout_leader_draw_bonus';
+    final const SHOOTOUT_MARK_STUD_BONUS = 'shootout_mark_stud_bonus';
+    final const SHOOTOUT_MARK_DRAW_BONUS = 'shootout_mark_draw_bonus';
+    final const SHOOTOUT_DRAW_BONUS_USED = 'shootout_draw_bonus_used';
+    final const SHOOTOUT_ROUND_WINNER_ID = 'shootout_round_winner_id';
+    final const SHOOTOUT_ROUND_LOSER_ID = 'shootout_round_loser_id';
+    final const SHOOTOUT_CASUALTIES_REMAINING = 'shootout_casualties_remaining';
+    final const SHOOTOUT_LEADER_CASUALTIES = 'shootout_leader_casualties';
+    final const SHOOTOUT_MARK_CASUALTIES = 'shootout_mark_casualties';
+    final const SHOOTOUT_ACTIVE_SIDE = 'shootout_active_side';
+    final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
+    final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -92,11 +121,41 @@ class Game
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
         $this->globals->set(self::TRADE_DUDE_B_ID, 0);
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
+        $this->globals->set(self::CALL_OUT_LEADER_ID, 0);
+        $this->globals->set(self::CALL_OUT_MARK_ID, 0);
+        $this->globals->set(self::SHOOTOUT_ACTIVE, 0);
+        $this->globals->set(self::SHOOTOUT_LOCATION, '');
+        $this->globals->set(self::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_DUDE_ID, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_DUDE_ID, 0);
+        $this->globals->set(self::SHOOTOUT_CALLER_PLAYER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
+        $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
+        $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');
+        $this->globals->set(self::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_SHOOTER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+        $this->globals->set(self::SHOOTOUT_LEADER_STUD_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_DRAW_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_STUD_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_DRAW_BONUS, 0);
+        $this->globals->set(self::SHOOTOUT_DRAW_BONUS_USED, '[]');
+        $this->globals->set(self::SHOOTOUT_ROUND_WINNER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_ROUND_LOSER_ID, 0);
+        $this->globals->set(self::SHOOTOUT_CASUALTIES_REMAINING, 0);
+        $this->globals->set(self::SHOOTOUT_LEADER_CASUALTIES, 0);
+        $this->globals->set(self::SHOOTOUT_MARK_CASUALTIES, 0);
+        $this->globals->set(self::SHOOTOUT_ACTIVE_SIDE, '');
+        $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],
         ]);
         $this->world = new World($this);
+        $this->gamestate->game = $this;
     }
 
     /**

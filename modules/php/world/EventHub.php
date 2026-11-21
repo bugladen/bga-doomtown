@@ -20,6 +20,8 @@ use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
+use Bga\Games\doomtown\world\events\EventDudeAced;
+use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 
 trait EventHub
 {
@@ -32,6 +34,14 @@ trait EventHub
         switch (true) {
             case $event instanceof EventCardDiscardedFromPlay:
                 $this->handleCardDiscardedFromPlay($event);
+                break;
+
+            case $event instanceof EventDudeDiscarded:
+                $this->handleDudeDiscarded($event);
+                break;
+
+            case $event instanceof EventDudeAced:
+                $this->handleDudeAced($event);
                 break;
 
             case $event instanceof EventCardBooted:
@@ -77,6 +87,100 @@ trait EventHub
                 'from_location' => $fromLocation,
                 'card' => $card->getPropertyArray($this->game),
                 'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
+            ]
+        );
+    }
+
+    private function handleDudeDiscarded(EventDudeDiscarded $event): void
+    {
+        $card = $this->getCardById($event->dudeId);
+        if ($card === null) {
+            return;
+        }
+
+        $ownerId = $event->ownerId > 0 ? $event->ownerId : ($card->OwnerId ?: $card->ControllerId);
+        $controllerId = (int) $card->ControllerId;
+        if ($controllerId <= 0) {
+            $controllerId = $ownerId;
+        }
+        $discardPile = $this->game->getPlayerDiscardName($ownerId);
+        $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
+
+        $this->game->moveCard($event->dudeId, $discardPile, $ownerId, $card);
+        $card->resetCard();
+        $card->Location = $discardPile;
+        $card->IsUpdated = true;
+
+        // WHY: Deed control first so panel Control matches final controllers, then
+        // include the controller's Influence/Control so the client panel updates.
+        $this->game->refreshDeedControlAfterMove($fromLocation, $discardPile);
+        $influence = $this->game->getTotalInfluenceForPlayer($controllerId);
+        $control = $this->game->getTotalControlForPlayer($controllerId);
+
+        $players = $this->game->loadPlayersBasicInfos();
+        $playerName = $players[$ownerId]['player_name'] ?? '';
+
+        $this->game->notifyAllPlayers(
+            'cardDiscardedFromPlay',
+            clienttranslate('${player_name} discards ${card_inject_code} from play'),
+            [
+                'player_id' => $ownerId,
+                'player_name' => $playerName,
+                'controller_id' => $controllerId,
+                'card_id' => $event->dudeId,
+                'card_inject_code' => $card->getInjectCode(),
+                'from_location' => $fromLocation,
+                'card' => $card->getPropertyArray($this->game),
+                'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
+                'influence' => $influence,
+                'control' => $control,
+            ]
+        );
+    }
+
+    private function handleDudeAced(EventDudeAced $event): void
+    {
+        $card = $this->getCardById($event->dudeId);
+        if ($card === null) {
+            return;
+        }
+
+        $ownerId = $event->ownerId > 0 ? $event->ownerId : ($card->OwnerId ?: $card->ControllerId);
+        $controllerId = (int) $card->ControllerId;
+        if ($controllerId <= 0) {
+            $controllerId = $ownerId;
+        }
+        $bootHill = $this->game->getPlayerBootHillName($ownerId);
+        $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
+
+        $this->game->moveCard($event->dudeId, $bootHill, $ownerId, $card);
+        $card->resetCard();
+        $card->Location = $bootHill;
+        $card->IsUpdated = true;
+
+        // WHY: Deed control first so panel Control matches final controllers, then
+        // include the controller's Influence/Control so the client panel updates.
+        $this->game->refreshDeedControlAfterMove($fromLocation, $bootHill);
+        $influence = $this->game->getTotalInfluenceForPlayer($controllerId);
+        $control = $this->game->getTotalControlForPlayer($controllerId);
+
+        $players = $this->game->loadPlayersBasicInfos();
+        $playerName = $players[$ownerId]['player_name'] ?? '';
+
+        $this->game->notifyAllPlayers(
+            'cardAced',
+            clienttranslate('${player_name} aces ${card_inject_code}'),
+            [
+                'player_id' => $ownerId,
+                'player_name' => $playerName,
+                'controller_id' => $controllerId,
+                'card_id' => $event->dudeId,
+                'card_inject_code' => $card->getInjectCode(),
+                'from_location' => $fromLocation,
+                'card' => $card->getPropertyArray($this->game),
+                'bootHill' => $this->game->getCardPropertiesInPlayerBootHill($ownerId),
+                'influence' => $influence,
+                'control' => $control,
             ]
         );
     }

@@ -191,8 +191,10 @@ trait ArgumentsTrait
      *   canRecruitDude: bool,
      *   canMoveDude: bool,
      *   canTradeGoods: bool,
+     *   canCallOutDude: bool,
      *   movableDudeIds: list<int>,
      *   tradeDudeIds: list<int>,
+     *   callOutLeaderIds: list<int>,
      *   _private: array<int, array{
      *     stash: int,
      *     hand: list<array<string, mixed>>,
@@ -253,6 +255,10 @@ trait ArgumentsTrait
             static fn($dude) => $dude->Id,
             $this->getTradeFirstDudesForPlayer($activeId)
         );
+        $callOutLeaderIds = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getCallOutLeadersForPlayer($activeId)
+        );
 
         return [
             'passCount' => (int) $this->globals->get(Game::PASS_COUNT, 0),
@@ -266,8 +272,11 @@ trait ArgumentsTrait
             'canMoveDude' => $movableIds !== [],
             // WHY: DT2e 4.3 — two Dudes at a controlled location with a legal transfer.
             'canTradeGoods' => $tradeDudeIds !== [],
+            // WHY: DT2e 4.9 — unbooted Dude with a legal mark at the same location.
+            'canCallOutDude' => $callOutLeaderIds !== [],
             'movableDudeIds' => $movableIds,
             'tradeDudeIds' => $tradeDudeIds,
+            'callOutLeaderIds' => $callOutLeaderIds,
             '_private' => $private,
         ];
     }
@@ -484,6 +493,273 @@ trait ArgumentsTrait
             'dudeId' => $dudeId,
             'dude' => $dude,
             'destinations' => $destinations,
+        ];
+    }
+
+    /**
+     * DT2e 4.9 — Dudes that can issue a Noon callout.
+     *
+     * @return array{callOutLeaderIds: list<int>}
+     */
+    public function argHighNoonCallOutSelectLeader(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $ids = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getCallOutLeadersForPlayer($activeId)
+        );
+
+        return [
+            'callOutLeaderIds' => $ids,
+        ];
+    }
+
+    /**
+     * DT2e 4.9 — staged leader plus legal marks at the same location.
+     *
+     * @return array{
+     *   leaderId: int,
+     *   leader: array<string, mixed>|null,
+     *   markIds: list<int>
+     * }
+     */
+    public function argHighNoonCallOutSelectMark(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $leaderId = (int) $this->globals->get(Game::CALL_OUT_LEADER_ID, 0);
+        $leader = null;
+        $markIds = [];
+        if ($leaderId > 0) {
+            $card = $this->getCardObjectFromDb($leaderId);
+            if ($card instanceof Dude && (int) $card->ControllerId === $activeId) {
+                $leader = $card->getPropertyArray($this);
+                $markIds = array_map(
+                    static fn($mark) => $mark->Id,
+                    $this->getCallOutMarksForLeader($card)
+                );
+            }
+        }
+
+        return [
+            'leaderId' => $leaderId,
+            'leader' => $leader,
+            'markIds' => $markIds,
+        ];
+    }
+
+    /**
+     * DT2e 4.9 — mark respond UI (Accept / Refuse when unbooted).
+     *
+     * @return array{
+     *   leaderId: int,
+     *   markId: int,
+     *   leader: array<string, mixed>|null,
+     *   mark: array<string, mixed>|null,
+     *   canRefuse: bool,
+     *   shootout: array<string, mixed>
+     * }
+     */
+    public function argHighNoonCallOutRespond(): array
+    {
+        $leaderId = (int) $this->globals->get(Game::CALL_OUT_LEADER_ID, 0);
+        $markId = (int) $this->globals->get(Game::CALL_OUT_MARK_ID, 0);
+        $leader = null;
+        $mark = null;
+        $canRefuse = false;
+        if ($leaderId > 0) {
+            $card = $this->getCardObjectFromDb($leaderId);
+            if ($card instanceof Dude) {
+                $leader = $card->getPropertyArray($this);
+            }
+        }
+        if ($markId > 0) {
+            $card = $this->getCardObjectFromDb($markId);
+            if ($card instanceof Dude) {
+                $mark = $card->getPropertyArray($this);
+                $canRefuse = !$card->Booted;
+            }
+        }
+
+        return [
+            'leaderId' => $leaderId,
+            'markId' => $markId,
+            'leader' => $leader,
+            'mark' => $mark,
+            'canRefuse' => $canRefuse,
+            'shootout' => $this->getShootoutClientState(),
+        ];
+    }
+
+    /**
+     * Form posse args: current posse + joinable Dudes.
+     *
+     * @return array{
+     *   side: string,
+     *   shootout: array<string, mixed>,
+     *   joinable: list<array{dudeId: int, needsBoot: bool, willMove: bool}>
+     * }
+     */
+    public function argShootoutFormPosse(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, '');
+
+        return [
+            'side' => $side,
+            'shootout' => $this->getShootoutClientState(),
+            'joinable' => $this->getJoinablePosseOptions($activeId),
+        ];
+    }
+
+    /**
+     * @return array{shootout: array<string, mixed>, passCount: int}
+     */
+    public function argShootoutPlays(): array
+    {
+        return [
+            'shootout' => $this->getShootoutClientState(),
+            'passCount' => (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0),
+        ];
+    }
+
+    /**
+     * @return array{
+     *   shootout: array<string, mixed>,
+     *   side: string,
+     *   posseDudeIds: list<int>,
+     *   shooterId: int
+     * }
+     */
+    public function argShootoutChooseShooter(): array
+    {
+        $side = (string) $this->globals->get(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
+        $posseKey = $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE;
+        $shooterKey = $side === 'mark'
+            ? Game::SHOOTOUT_MARK_SHOOTER_ID
+            : Game::SHOOTOUT_LEADER_SHOOTER_ID;
+
+        return [
+            'shootout' => $this->getShootoutClientState(),
+            'side' => $side,
+            'posseDudeIds' => $this->getPosseIds($posseKey),
+            'shooterId' => (int) $this->globals->get($shooterKey, 0),
+        ];
+    }
+
+    /**
+     * @return array{
+     *   _private: array<int, array{
+     *     gamblingHand: list<array<string, mixed>>,
+     *     studBonus: int,
+     *     drawBonus: int,
+     *     drawBonusUsed: bool,
+     *     side: string
+     *   }>,
+     *   shootout: array<string, mixed>
+     * }
+     */
+    public function argShootoutPrepareHand(): array
+    {
+        $private = [];
+        $used = [];
+        $usedRaw = $this->globals->get(Game::SHOOTOUT_DRAW_BONUS_USED, '[]');
+        if (is_string($usedRaw)) {
+            $decoded = json_decode($usedRaw, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $id) {
+                    $used[] = (int) $id;
+                }
+            }
+        }
+
+        foreach (['leader', 'mark'] as $side) {
+            $playerId = $side === 'leader'
+                ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
+                : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+            if ($playerId <= 0) {
+                continue;
+            }
+            $private[$playerId] = [
+                'gamblingHand' => $this->getCardPropertiesInGamblingHand($playerId),
+                'studBonus' => $side === 'leader'
+                    ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_STUD_BONUS, 0)
+                    : (int) $this->globals->get(Game::SHOOTOUT_MARK_STUD_BONUS, 0),
+                'drawBonus' => $side === 'leader'
+                    ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_DRAW_BONUS, 0)
+                    : (int) $this->globals->get(Game::SHOOTOUT_MARK_DRAW_BONUS, 0),
+                'drawBonusUsed' => in_array($playerId, $used, true),
+                'side' => $side,
+            ];
+        }
+
+        return [
+            '_private' => $private,
+            'shootout' => $this->getShootoutClientState(),
+        ];
+    }
+
+    /**
+     * @return array{shootout: array<string, mixed>, passCount: int}
+     */
+    public function argShootoutResolution(): array
+    {
+        return [
+            'shootout' => $this->getShootoutClientState(),
+            'passCount' => (int) $this->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0),
+        ];
+    }
+
+    /**
+     * @return array{
+     *   shootout: array<string, mixed>,
+     *   side: string,
+     *   casualties_remaining: int,
+     *   posseDudeIds: list<int>,
+     *   sidekickIds: list<int>
+     * }
+     */
+    public function argShootoutCasualties(): array
+    {
+        $side = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        $posse = $this->getPosseIds(
+            $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE
+        );
+        $sidekickIds = [];
+        foreach ($posse as $dudeId) {
+            foreach ($this->getGoodsAttachedToDude($dudeId) as $goods) {
+                if ($goods->hasKeyword('Sidekick')) {
+                    $sidekickIds[] = $goods->Id;
+                }
+            }
+        }
+
+        return [
+            'shootout' => $this->getShootoutClientState(),
+            'side' => $side,
+            'casualties_remaining' => (int) $this->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0),
+            'posseDudeIds' => $posse,
+            'sidekickIds' => $sidekickIds,
+        ];
+    }
+
+    /**
+     * @return array{
+     *   shootout: array<string, mixed>,
+     *   side: string,
+     *   posseDudeIds: list<int>
+     * }
+     */
+    public function argShootoutFleeOrFight(): array
+    {
+        $side = (string) $this->globals->get(Game::SHOOTOUT_ACTIVE_SIDE, '');
+        $posse = $this->getPosseIds(
+            $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE
+        );
+
+        return [
+            'shootout' => $this->getShootoutClientState(),
+            'side' => $side,
+            'posseDudeIds' => $posse,
         ];
     }
 

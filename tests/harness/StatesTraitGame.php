@@ -6,6 +6,7 @@ use Bga\Games\doomtown\ArgumentsTrait;
 use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\LocationTrait;
+use Bga\Games\doomtown\ShootoutTrait;
 use Bga\Games\doomtown\StatesTrait;
 
 /**
@@ -15,6 +16,7 @@ class StatesTraitGame extends Game
 {
     use DeckTrait;
     use LocationTrait;
+    use ShootoutTrait;
     use ArgumentsTrait;
     use StatesTrait;
 

@@ -41,6 +41,8 @@ class Events
 
     // Card movement / state
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';
+    public const DudeDiscarded = 'EventDudeDiscarded';
+    public const DudeAced = 'EventDudeAced';
     public const CardBooted = 'EventCardBooted';
     public const CardUnbooted = 'EventCardUnbooted';
 }

@@ -1382,6 +1382,7 @@ trait FrameworkActionsTrait
         } else {
             $this->clearTradeGoodsStaging();
         }
+        $this->clearCallOutStaging();
         $this->gamestate->nextState('back');
     }
 

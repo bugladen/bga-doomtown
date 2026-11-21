@@ -32,6 +32,9 @@ abstract class Dude extends Card
     /** "Stud" or "Draw". */
     public string $Shooter = '';
 
+    /** Ghost rock on this Dude from bounty (wanted while > 0). */
+    public int $Bounty = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -47,6 +50,7 @@ abstract class Dude extends Card
         $this->ModifiedInfluence = $this->Influence;
         $this->ModifiedControl = $this->Control;
         $this->ModifiedUpkeep = $this->Upkeep;
+        $this->Bounty = 0;
     }
 
     /**
@@ -71,6 +75,7 @@ abstract class Dude extends Card
         $properties['upkeep'] = $this->Upkeep;
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;
+        $properties['bounty'] = $this->Bounty;
 
         return $properties;
     }

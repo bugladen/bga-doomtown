@@ -190,6 +190,141 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    /** Enter High Noon Call Out a Dude — select leader. */
+    onCallOutDude() {
+        this.bga.actions.performAction('actCallOutDude', {});
+    }
+
+    onSelectCallOutLeader() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._callOutSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectCallOutLeader', {
+            dude_id: Number(this._callOutSelectedId),
+        });
+    }
+
+    onSelectCallOutMark() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._callOutSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectCallOutMark', {
+            dude_id: Number(this._callOutSelectedId),
+        });
+    }
+
+    onCancelCallOut() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
+    onAcceptCallOut() {
+        this.bga.actions.performAction('actAcceptCallOut', {});
+    }
+
+    onRefuseCallOut() {
+        this.bga.actions.performAction('actRefuseCallOut', {});
+    }
+
+    onJoinPosse() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._posseJoinSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actJoinPosse', {
+            dude_id: Number(this._posseJoinSelectedId),
+        });
+    }
+
+    onDoneFormingPosse() {
+        this.bga.actions.performAction('actDoneFormingPosse', {});
+    }
+
+    onShootoutPass() {
+        this.bga.actions.performAction('actShootoutPass', {});
+    }
+
+    onChooseShooter() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._shooterSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actChooseShooter', {
+            dude_id: Number(this._shooterSelectedId),
+        });
+    }
+
+    onUseDrawBonus() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this.gamblingHand) {
+            return;
+        }
+        const selected = this.gamblingHand.getSelection?.() || [];
+        if (!selected.length) {
+            return;
+        }
+        this._shootoutDrawBonusUsed = true;
+        this.bga.actions.performAction('actUseDrawBonus', {
+            card_ids: selected.map((c) => c.id).join(','),
+        });
+    }
+
+    onConfirmShootoutHand() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this.gamblingHand) {
+            return;
+        }
+        const selected = this.gamblingHand.getSelection?.() || [];
+        if (selected.length !== 5) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmShootoutHand', {
+            card_ids: selected.map((c) => c.id).join(','),
+        });
+    }
+
+    onShootoutResolutionPass() {
+        this.bga.actions.performAction('actShootoutResolutionPass', {});
+    }
+
+    onShootoutCasualtyDiscard() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._casualtySelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actShootoutCasualtyDiscard', {
+            card_id: Number(this._casualtySelectedId),
+        });
+    }
+
+    onShootoutCasualtyAce() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._casualtySelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actShootoutCasualtyAce', {
+            card_id: Number(this._casualtySelectedId),
+        });
+    }
+
+    onShootoutCasualtySendHome() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._casualtySelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actShootoutCasualtySendHome', {
+            card_id: Number(this._casualtySelectedId),
+        });
+    }
+
+    onShootoutStandAndFight() {
+        this.bga.actions.performAction('actShootoutFleeOrFight', {
+            dude_ids: '',
+        });
+    }
+
+    onShootoutFleeSelected() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.from(this._fleeSelectedIds || []);
+        this.bga.actions.performAction('actShootoutFleeOrFight', {
+            dude_ids: ids.join(','),
+        });
+    }
+
     /**
      * Confirm build: server checks affordability, pays, moves deed from hand
      * onto the chosen street end / Out of Town.

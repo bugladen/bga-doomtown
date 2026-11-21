@@ -73,6 +73,37 @@ export class OnLeavingState extends OnEnteringState {
             case 'highNoonTradeMoveGoods':
                 this.clearHighNoonTradeMoveGoods();
                 break;
+            case 'highNoonCallOutSelectLeader':
+                this.clearHighNoonCallOutSelectLeader();
+                break;
+            case 'highNoonCallOutSelectMark':
+                this.clearHighNoonCallOutSelectMark();
+                break;
+            case 'highNoonCallOutRespond':
+                this.clearHighNoonCallOutRespond();
+                break;
+            case 'shootoutFormLeaderPosse':
+            case 'shootoutFormMarkPosse':
+                this.clearShootoutFormPosse();
+                break;
+            case 'shootoutPlays':
+                this.clearShootoutPlays();
+                break;
+            case 'shootoutChooseShooter':
+                this.clearShootoutChooseShooter();
+                break;
+            case 'shootoutPrepareHand':
+                this.clearShootoutPrepareHand();
+                break;
+            case 'shootoutResolution':
+                this.clearShootoutResolution();
+                break;
+            case 'shootoutCasualties':
+                this.clearShootoutCasualties();
+                break;
+            case 'shootoutFleeOrFight':
+                this.clearShootoutFleeOrFight();
+                break;
         }
     }
 }

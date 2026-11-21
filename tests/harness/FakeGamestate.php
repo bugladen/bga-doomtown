@@ -21,6 +21,9 @@ class FakeGamestate
     /** @var list<int|string> */
     public array $activePlayerList = [];
 
+    /** @var object|null FakeGame host so changeActivePlayer updates activePlayerId. */
+    public ?object $game = null;
+
     public function nextState(?string $transition = null): void
     {
         $this->transitions[] = $transition;
@@ -29,6 +32,10 @@ class FakeGamestate
     public function changeActivePlayer(int $playerId): void
     {
         $this->activePlayerChanges[] = $playerId;
+        if ($this->game !== null) {
+            $this->game->activePlayerId = $playerId;
+            $this->game->currentPlayerId = $playerId;
+        }
     }
 
     public function setAllPlayersMultiactive(): void

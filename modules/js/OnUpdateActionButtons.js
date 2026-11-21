@@ -79,6 +79,8 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this._highNoonCanRecruitDude = resolved.canRecruitDude;
                 this._highNoonCanTradeGoods = resolved.canTradeGoods;
                 this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
+                this._highNoonCanCallOutDude = resolved.canCallOutDude;
+                this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
                 this.refreshHighNoonActionButtons();
                 void this.showHighNoonHand(noonArgs).then(() => {
                     this.refreshHighNoonActionButtons();
@@ -157,6 +159,37 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 break;
             case 'highNoonTradeMoveGoods':
                 this.showHighNoonTradeMoveGoods(args || {});
+                break;
+            case 'highNoonCallOutSelectLeader':
+                this.showHighNoonCallOutSelectLeader(args || {});
+                break;
+            case 'highNoonCallOutSelectMark':
+                this.showHighNoonCallOutSelectMark(args || {});
+                break;
+            case 'highNoonCallOutRespond':
+                this.showHighNoonCallOutRespond(args || {});
+                break;
+            case 'shootoutFormLeaderPosse':
+            case 'shootoutFormMarkPosse':
+                this.showShootoutFormPosse(args || {});
+                break;
+            case 'shootoutPlays':
+                this.showShootoutPlays(args || {});
+                break;
+            case 'shootoutChooseShooter':
+                this.showShootoutChooseShooter(args || {});
+                break;
+            case 'shootoutPrepareHand':
+                this.showShootoutPrepareHand(args || {});
+                break;
+            case 'shootoutResolution':
+                this.showShootoutResolution(args || {});
+                break;
+            case 'shootoutCasualties':
+                this.showShootoutCasualties(args || {});
+                break;
+            case 'shootoutFleeOrFight':
+                this.showShootoutFleeOrFight(args || {});
                 break;
         }
     }
