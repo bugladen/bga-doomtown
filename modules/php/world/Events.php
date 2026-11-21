@@ -38,6 +38,10 @@ class Events
     public const HighNoonEnd = 'EventHighNoonEnd';
     public const SundownBegin = 'EventSundownBegin';
     public const SundownEnd = 'EventSundownEnd';
+    public const NightfallBegin = 'EventNightfallBegin';
+    public const NightfallEnd = 'EventNightfallEnd';
+    public const NightfallHandRefilled = 'EventNightfallHandRefilled';
+    public const NightfallRefresh = 'EventNightfallRefresh';
 
     // Card movement / state
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';

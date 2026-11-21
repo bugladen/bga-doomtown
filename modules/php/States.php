@@ -215,8 +215,7 @@ class States
     const SUNDOWN = 230;
 
     /**
-     * Sundown end: queue EventSundownEnd ("after sundown"), then Nightfall later.
-     * For now, drained events transition to NEW_DAY.
+     * Sundown end: queue EventSundownEnd ("after sundown"), then Nightfall.
      */
     const SUNDOWN_END = 240;
     /** Drain World event queue from Sundown end. */
@@ -224,6 +223,76 @@ class States
     const SUNDOWN_END_REACTIONS = 2401;
     const SUNDOWN_END_PAY_FOR_REACTION = 2402;
     const SUNDOWN_END_CHOOSE_NEXT_ABILITY = 2403;
+
+    /**
+     * Nightfall begin: set Phase, queue EventNightfallBegin (DT2e §6).
+     * Reached after Sundown end events drain.
+     */
+    const NIGHTFALL_BEGIN = 270;
+    /** Drain World event queue from Nightfall begin. */
+    const NIGHTFALL_BEGIN_EVENTS = 2700;
+    const NIGHTFALL_BEGIN_REACTIONS = 2701;
+    const NIGHTFALL_BEGIN_PAY_FOR_REACTION = 2702;
+    const NIGHTFALL_BEGIN_CHOOSE_NEXT_ABILITY = 2703;
+
+    /**
+     * Nightfall: Dealer-order player loop. Opens discard / refill for each player.
+     */
+    const NIGHTFALL_PLAYER = 271;
+
+    /** Active player may discard up to their Nightfall allowance from the play hand. */
+    const NIGHTFALL_DISCARD = 272;
+    /** Drain events after optional Nightfall hand discard. */
+    const NIGHTFALL_DISCARD_EVENTS = 2720;
+    const NIGHTFALL_DISCARD_REACTIONS = 2721;
+    const NIGHTFALL_DISCARD_PAY_FOR_REACTION = 2722;
+    const NIGHTFALL_DISCARD_CHOOSE_NEXT_ABILITY = 2723;
+
+    /**
+     * Nightfall: draw up to max hand size, or open discard-down when over.
+     * Queues EventNightfallHandRefilled when the hand is at max size.
+     */
+    const NIGHTFALL_REFILL = 273;
+    /** Drain World event queue after hand refill. */
+    const NIGHTFALL_REFILL_EVENTS = 2730;
+    const NIGHTFALL_REFILL_REACTIONS = 2731;
+    const NIGHTFALL_REFILL_PAY_FOR_REACTION = 2732;
+    const NIGHTFALL_REFILL_CHOOSE_NEXT_ABILITY = 2733;
+
+    /** Active player must discard down to maximum hand size. */
+    const NIGHTFALL_DISCARD_DOWN = 274;
+    /** Drain events after mandatory Nightfall discard-down. */
+    const NIGHTFALL_DISCARD_DOWN_EVENTS = 2740;
+    const NIGHTFALL_DISCARD_DOWN_REACTIONS = 2741;
+    const NIGHTFALL_DISCARD_DOWN_PAY_FOR_REACTION = 2742;
+    const NIGHTFALL_DISCARD_DOWN_CHOOSE_NEXT_ABILITY = 2743;
+
+    /** Nightfall: unboot all of the active player's cards in play. */
+    const NIGHTFALL_UNBOOT = 275;
+    /** Drain unboot events. */
+    const NIGHTFALL_UNBOOT_EVENTS = 2750;
+    const NIGHTFALL_UNBOOT_REACTIONS = 2751;
+    const NIGHTFALL_UNBOOT_PAY_FOR_REACTION = 2752;
+    const NIGHTFALL_UNBOOT_CHOOSE_NEXT_ABILITY = 2753;
+
+    /**
+     * Nightfall: end until-end-of-turn effects and refresh abilities
+     * (EventNightfallRefresh), then next player or Nightfall end.
+     */
+    const NIGHTFALL_REFRESH = 276;
+    /** Drain refresh / end-of-turn events. */
+    const NIGHTFALL_REFRESH_EVENTS = 2760;
+    const NIGHTFALL_REFRESH_REACTIONS = 2761;
+    const NIGHTFALL_REFRESH_PAY_FOR_REACTION = 2762;
+    const NIGHTFALL_REFRESH_CHOOSE_NEXT_ABILITY = 2763;
+
+    /** Nightfall end: queue EventNightfallEnd, then NEW_DAY. */
+    const NIGHTFALL_END = 280;
+    /** Drain World event queue from Nightfall end. */
+    const NIGHTFALL_END_EVENTS = 2800;
+    const NIGHTFALL_END_REACTIONS = 2801;
+    const NIGHTFALL_END_PAY_FOR_REACTION = 2802;
+    const NIGHTFALL_END_CHOOSE_NEXT_ABILITY = 2803;
 
     const END_GAME = 99;
 }

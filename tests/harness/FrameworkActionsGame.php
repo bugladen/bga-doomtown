@@ -7,6 +7,7 @@ use Bga\Games\doomtown\DeckTrait;
 use Bga\Games\doomtown\FrameworkActionsTrait;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\LocationTrait;
+use Bga\Games\doomtown\NightfallTrait;
 use Bga\Games\doomtown\ShootoutTrait;
 use Bga\Games\doomtown\StatesTrait;
 
@@ -19,6 +20,7 @@ class FrameworkActionsGame extends Game
     use DeckTrait;
     use LocationTrait;
     use ShootoutTrait;
+    use NightfallTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
     use StatesTrait;

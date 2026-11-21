@@ -67,6 +67,12 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'upkeepDiscardDudes':
                 this.showUpkeepDiscardPanel(args || {});
                 break;
+            case 'nightfallDiscard':
+                void this.showNightfallDiscardHand(args || {}, false);
+                break;
+            case 'nightfallDiscardDown':
+                void this.showNightfallDiscardHand(args || {}, true);
+                break;
             case 'highNoon': {
                 const noonArgs = args || {};
                 this._highNoonArgs = noonArgs;

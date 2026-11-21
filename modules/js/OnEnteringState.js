@@ -47,6 +47,12 @@ export class OnEnteringState extends Setup {
             case 'upkeepDiscardDudes':
                 this.showUpkeepDiscardPanel(args?.args ?? args ?? {});
                 break;
+            case 'nightfallDiscard':
+                void this.showNightfallDiscardHand(args?.args ?? args ?? {}, false);
+                break;
+            case 'nightfallDiscardDown':
+                void this.showNightfallDiscardHand(args?.args ?? args ?? {}, true);
+                break;
             case 'highNoon':
                 void this.showHighNoonHand(args?.args ?? args ?? {});
                 break;

@@ -37,6 +37,10 @@ use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventHighNoonEnd;
+use Bga\Games\doomtown\world\events\EventNightfallBegin;
+use Bga\Games\doomtown\world\events\EventNightfallEnd;
+use Bga\Games\doomtown\world\events\EventNightfallHandRefilled;
+use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventSundownBegin;
 use Bga\Games\doomtown\world\events\EventSundownEnd;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
@@ -225,6 +229,44 @@ class EventFactory
     {
         $event = self::createEvent(Events::SundownEnd);
         if ($event instanceof EventSundownEnd) {
+        }
+
+        return $event;
+    }
+
+    public static function createNightfallBeginEvent(): EventNightfallBegin
+    {
+        $event = self::createEvent(Events::NightfallBegin);
+        if ($event instanceof EventNightfallBegin) {
+        }
+
+        return $event;
+    }
+
+    public static function createNightfallEndEvent(): EventNightfallEnd
+    {
+        $event = self::createEvent(Events::NightfallEnd);
+        if ($event instanceof EventNightfallEnd) {
+        }
+
+        return $event;
+    }
+
+    public static function createNightfallHandRefilledEvent(int $playerId): EventNightfallHandRefilled
+    {
+        $event = self::createEvent(Events::NightfallHandRefilled);
+        if ($event instanceof EventNightfallHandRefilled) {
+            $event->playerId = $playerId;
+        }
+
+        return $event;
+    }
+
+    public static function createNightfallRefreshEvent(int $playerId): EventNightfallRefresh
+    {
+        $event = self::createEvent(Events::NightfallRefresh);
+        if ($event instanceof EventNightfallRefresh) {
+            $event->playerId = $playerId;
         }
 
         return $event;

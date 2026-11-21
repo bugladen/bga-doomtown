@@ -29,6 +29,7 @@ class Game extends \Table
     use DeckTrait;
     use LocationTrait;
     use ShootoutTrait;
+    use NightfallTrait;
     use StatesTrait;
     use FrameworkActionsTrait;
     use ArgumentsTrait;
@@ -51,6 +52,7 @@ class Game extends \Table
     final const PHASE_UPKEEP = 'Upkeep';
     final const PHASE_HIGH_NOON = 'High Noon';
     final const PHASE_SUNDOWN = 'Sundown';
+    final const PHASE_NIGHTFALL = 'Nightfall';
     /** @var string Ghost Rock currently in the Gamblin' pot (Town Square ante). */
     final const ANTE = 'ante';
     /** @var string JSON map playerId => pending core deed card id */
@@ -62,6 +64,11 @@ class Game extends \Table
      * Stays set while that player is in UPKEEP_DISCARD_DUDES so the pass re-checks them.
      */
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
+    /**
+     * Player id currently resolving Nightfall steps (0 = start at Dealer next).
+     * Set while that player is in discard / refill / unboot / refresh.
+     */
+    final const NIGHTFALL_PLAYER = 'nightfall_player';
     /**
      * Consecutive High Noon passes. Resets when anyone takes a Noon play.
      * When it reaches the player count, High Noon ends.
@@ -288,6 +295,7 @@ class Game extends \Table
         $this->globals->set(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $this->globals->set(self::ANTE, 0);
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
+        $this->globals->set(self::NIGHTFALL_PLAYER, 0);
         $this->globals->set(self::PASS_COUNT, 0);
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);

@@ -1098,7 +1098,7 @@ $machinestates = [
         ],
     ],
 
-    // Drain World event queue from Sundown end → NEW_DAY (Nightfall not wired yet).
+    // Drain World event queue from Sundown end → Nightfall.
     States::SUNDOWN_END_EVENTS => [
         "name" => "sundownEndEvents",
         "description" => clienttranslate('Resolving Sundown end events...'),
@@ -1108,6 +1108,203 @@ $machinestates = [
             "chooseNext" => States::SUNDOWN_END_CHOOSE_NEXT_ABILITY,
             "reaction" => States::SUNDOWN_END_REACTIONS,
             "pay" => States::SUNDOWN_END_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_BEGIN,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Start of Nightfall: set Phase, queue EventNightfallBegin (DT2e §6).
+    States::NIGHTFALL_BEGIN => [
+        "name" => "nightfallBegin",
+        "description" => clienttranslate('Beginning Nightfall...'),
+        "type" => "game",
+        "action" => "stNightfallBegin",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::NIGHTFALL_BEGIN_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_BEGIN_EVENTS => [
+        "name" => "nightfallBeginEvents",
+        "description" => clienttranslate('Resolving Nightfall begin events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_BEGIN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_BEGIN_REACTIONS,
+            "pay" => States::NIGHTFALL_BEGIN_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_PLAYER,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Dealer-order player loop for Nightfall steps.
+    States::NIGHTFALL_PLAYER => [
+        "name" => "nightfallPlayer",
+        "description" => clienttranslate('Nightfall...'),
+        "type" => "game",
+        "action" => "stNightfallPlayer",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "discard" => States::NIGHTFALL_DISCARD,
+            "refill" => States::NIGHTFALL_REFILL,
+            "done" => States::NIGHTFALL_END,
+        ],
+    ],
+
+    States::NIGHTFALL_DISCARD => [
+        "name" => "nightfallDiscard",
+        "description" => clienttranslate('${actplayer} may discard a card at Nightfall'),
+        "descriptionmyturn" => clienttranslate('${you} may discard up to ${allowance} card(s) from your play hand'),
+        "type" => "activeplayer",
+        "args" => "argNightfallDiscard",
+        "possibleactions" => [
+            "actNightfallDiscard",
+        ],
+        "transitions" => [
+            "discardEvents" => States::NIGHTFALL_DISCARD_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_DISCARD_EVENTS => [
+        "name" => "nightfallDiscardEvents",
+        "description" => clienttranslate('Resolving Nightfall discards...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_DISCARD_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_DISCARD_REACTIONS,
+            "pay" => States::NIGHTFALL_DISCARD_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_REFILL,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    States::NIGHTFALL_REFILL => [
+        "name" => "nightfallRefill",
+        "description" => clienttranslate('Refilling play hands...'),
+        "type" => "game",
+        "action" => "stNightfallRefill",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "discardDown" => States::NIGHTFALL_DISCARD_DOWN,
+            "refillEvents" => States::NIGHTFALL_REFILL_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_DISCARD_DOWN => [
+        "name" => "nightfallDiscardDown",
+        "description" => clienttranslate('${actplayer} must discard down to hand size'),
+        "descriptionmyturn" => clienttranslate('${you} must discard ${mustDiscard} card(s) to reach your hand size'),
+        "type" => "activeplayer",
+        "args" => "argNightfallDiscardDown",
+        "possibleactions" => [
+            "actNightfallDiscardDown",
+        ],
+        "transitions" => [
+            "discardEvents" => States::NIGHTFALL_DISCARD_DOWN_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_DISCARD_DOWN_EVENTS => [
+        "name" => "nightfallDiscardDownEvents",
+        "description" => clienttranslate('Resolving Nightfall discard down...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_DISCARD_DOWN_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_DISCARD_DOWN_REACTIONS,
+            "pay" => States::NIGHTFALL_DISCARD_DOWN_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_REFILL,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    States::NIGHTFALL_REFILL_EVENTS => [
+        "name" => "nightfallRefillEvents",
+        "description" => clienttranslate('Resolving Nightfall hand refill events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_REFILL_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_REFILL_REACTIONS,
+            "pay" => States::NIGHTFALL_REFILL_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_UNBOOT,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    States::NIGHTFALL_UNBOOT => [
+        "name" => "nightfallUnboot",
+        "description" => clienttranslate('Unbooting cards...'),
+        "type" => "game",
+        "action" => "stNightfallUnboot",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::NIGHTFALL_UNBOOT_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_UNBOOT_EVENTS => [
+        "name" => "nightfallUnbootEvents",
+        "description" => clienttranslate('Resolving Nightfall unboot events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_UNBOOT_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_UNBOOT_REACTIONS,
+            "pay" => States::NIGHTFALL_UNBOOT_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_REFRESH,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    States::NIGHTFALL_REFRESH => [
+        "name" => "nightfallRefresh",
+        "description" => clienttranslate('Refreshing abilities...'),
+        "type" => "game",
+        "action" => "stNightfallRefresh",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::NIGHTFALL_REFRESH_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_REFRESH_EVENTS => [
+        "name" => "nightfallRefreshEvents",
+        "description" => clienttranslate('Resolving Nightfall refresh events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_REFRESH_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_REFRESH_REACTIONS,
+            "pay" => States::NIGHTFALL_REFRESH_PAY_FOR_REACTION,
+            "endOfEvents" => States::NIGHTFALL_PLAYER,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    States::NIGHTFALL_END => [
+        "name" => "nightfallEnd",
+        "description" => clienttranslate('Ending Nightfall...'),
+        "type" => "game",
+        "action" => "stNightfallEnd",
+        "updateGameProgression" => true,
+        "transitions" => [
+            "" => States::NIGHTFALL_END_EVENTS,
+        ],
+    ],
+
+    States::NIGHTFALL_END_EVENTS => [
+        "name" => "nightfallEndEvents",
+        "description" => clienttranslate('Resolving Nightfall end events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::NIGHTFALL_END_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::NIGHTFALL_END_REACTIONS,
+            "pay" => States::NIGHTFALL_END_PAY_FOR_REACTION,
             "endOfEvents" => States::NEW_DAY,
             "endOfGame" => States::END_GAME,
         ],
@@ -1208,4 +1405,46 @@ $machinestates += $doomtownReactionSuite(
     States::SUNDOWN_END_REACTIONS,
     States::SUNDOWN_END_PAY_FOR_REACTION,
     States::SUNDOWN_END_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_BEGIN_EVENTS,
+    States::NIGHTFALL_BEGIN_REACTIONS,
+    States::NIGHTFALL_BEGIN_PAY_FOR_REACTION,
+    States::NIGHTFALL_BEGIN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_DISCARD_EVENTS,
+    States::NIGHTFALL_DISCARD_REACTIONS,
+    States::NIGHTFALL_DISCARD_PAY_FOR_REACTION,
+    States::NIGHTFALL_DISCARD_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_REFILL_EVENTS,
+    States::NIGHTFALL_REFILL_REACTIONS,
+    States::NIGHTFALL_REFILL_PAY_FOR_REACTION,
+    States::NIGHTFALL_REFILL_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_DISCARD_DOWN_EVENTS,
+    States::NIGHTFALL_DISCARD_DOWN_REACTIONS,
+    States::NIGHTFALL_DISCARD_DOWN_PAY_FOR_REACTION,
+    States::NIGHTFALL_DISCARD_DOWN_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_UNBOOT_EVENTS,
+    States::NIGHTFALL_UNBOOT_REACTIONS,
+    States::NIGHTFALL_UNBOOT_PAY_FOR_REACTION,
+    States::NIGHTFALL_UNBOOT_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_REFRESH_EVENTS,
+    States::NIGHTFALL_REFRESH_REACTIONS,
+    States::NIGHTFALL_REFRESH_PAY_FOR_REACTION,
+    States::NIGHTFALL_REFRESH_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::NIGHTFALL_END_EVENTS,
+    States::NIGHTFALL_END_REACTIONS,
+    States::NIGHTFALL_END_PAY_FOR_REACTION,
+    States::NIGHTFALL_END_CHOOSE_NEXT_ABILITY
 );

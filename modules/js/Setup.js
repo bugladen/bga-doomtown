@@ -2537,6 +2537,83 @@ export class Setup extends Notifications {
     }
 
     ///////////////////////////////////////////////////
+    //// Nightfall discard (optional or discard-down to hand size)
+    /**
+     * Multi-select play hand for Nightfall discard / discard-down.
+     *
+     * @param {object} args
+     * @param {boolean} discardDown
+     * @returns {Promise<void>}
+     */
+    async showNightfallDiscardHand(args, discardDown) {
+        this.clearNightfallDiscardHand();
+        this._nightfallDiscardDown = !!discardDown;
+        this._nightfallDiscardArgs = args || {};
+        const privateArgs = args?._private || args;
+        const hand = this.asCardList(privateArgs?.hand ?? args?.hand ?? this.gamedatas?.hand);
+        await this.showPlayHand(hand);
+        if (!this.bga.players.isCurrentPlayerActive() || !this.startingHand) {
+            this.refreshNightfallDiscardButtons();
+            return;
+        }
+        this.startingHand.setSelectionMode('multiple');
+        this.startingHand.onSelectionChange = () => {
+            this.refreshNightfallDiscardButtons();
+        };
+        this.refreshNightfallDiscardButtons();
+    }
+
+    clearNightfallDiscardHand() {
+        this._nightfallDiscardDown = false;
+        this._nightfallDiscardArgs = null;
+        ['actNightfallDiscard-btn', 'actNightfallDiscardDown-btn', 'actNightfallDiscardPass-btn'].forEach(
+            (id) => document.getElementById(id)?.remove()
+        );
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {};
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+    }
+
+    refreshNightfallDiscardButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actNightfallDiscard-btn', 'actNightfallDiscardDown-btn', 'actNightfallDiscardPass-btn'].forEach(
+            (id) => document.getElementById(id)?.remove()
+        );
+        const selected = this.startingHand?.getSelection?.() || [];
+        const args = this._nightfallDiscardArgs || {};
+        if (this._nightfallDiscardDown) {
+            const needed = Number(args.mustDiscard ?? 0);
+            this.bga.statusBar.addActionButton(_('Confirm Discard'), () => this.onConfirmNightfallDiscardDown(), {
+                id: 'actNightfallDiscardDown-btn',
+                color: 'primary',
+            });
+            if (selected.length !== needed) {
+                document.getElementById('actNightfallDiscardDown-btn')?.classList.add('disabled');
+            }
+            return;
+        }
+        const allowance = Number(args.allowance ?? 1);
+        this.bga.statusBar.addActionButton(_('Discard Selected'), () => this.onConfirmNightfallDiscard(), {
+            id: 'actNightfallDiscard-btn',
+            color: 'primary',
+        });
+        if (selected.length === 0 || selected.length > allowance) {
+            document.getElementById('actNightfallDiscard-btn')?.classList.add('disabled');
+        }
+        this.bga.statusBar.addActionButton(_('Keep Hand'), () => {
+            this.bga.actions.performAction('actNightfallDiscard', { card_ids: '' });
+        }, {
+            id: 'actNightfallDiscardPass-btn',
+            color: 'secondary',
+        });
+    }
+
     //// Upkeep discard (cannot afford all Dude upkeep)
     /**
      * Middle-screen panel: selectable in-play Dudes + running GR / upkeep balance.

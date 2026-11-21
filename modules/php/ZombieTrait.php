@@ -299,6 +299,25 @@ trait ZombieTrait
                     unset($side);
                     break;
 
+                case 'nightfallDiscard':
+                    // Optional discard — zombies keep their cards.
+                    $this->gamestate->nextState('discardEvents');
+                    break;
+
+                case 'nightfallDiscardDown':
+                    // Discard from the end of the hand until at max size.
+                    $handLocation = $this->getPlayerHandName($playerId);
+                    $handIds = [];
+                    foreach ($this->cards->getCardsInLocation($handLocation) as $row) {
+                        $handIds[] = (int) $row['id'];
+                    }
+                    $maxSize = $this->getMaximumHandSize($playerId);
+                    $needed = max(0, count($handIds) - $maxSize);
+                    $discardIds = array_slice($handIds, -$needed);
+                    $this->discardPlayHandCards($playerId, $discardIds);
+                    $this->gamestate->nextState('discardEvents');
+                    break;
+
                 case 'upkeepDiscardDudes':
                     // Discard highest payable upkeep first until remaining fits Stash.
                     $stash = (int) $this->getUniqueValueFromDB(

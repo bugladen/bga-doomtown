@@ -26,6 +26,10 @@ use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventHighNoonEnd;
+use Bga\Games\doomtown\world\events\EventNightfallBegin;
+use Bga\Games\doomtown\world\events\EventNightfallEnd;
+use Bga\Games\doomtown\world\events\EventNightfallHandRefilled;
+use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventSundownBegin;
 use Bga\Games\doomtown\world\events\EventSundownEnd;
 use Bga\Games\doomtown\world\events\EventUpkeepPhaseBegin;
@@ -169,6 +173,34 @@ class EventFactory_Test extends TestCase
                     EventFactory::createSundownEndEvent(),
                     'type'
                 );
+            },
+
+            'createNightfallBeginEvent' => function () {
+                Assert::instanceOf(
+                    EventNightfallBegin::class,
+                    EventFactory::createNightfallBeginEvent(),
+                    'type'
+                );
+            },
+
+            'createNightfallEndEvent' => function () {
+                Assert::instanceOf(
+                    EventNightfallEnd::class,
+                    EventFactory::createNightfallEndEvent(),
+                    'type'
+                );
+            },
+
+            'createNightfallHandRefilledEvent' => function () {
+                $event = EventFactory::createNightfallHandRefilledEvent(7);
+                Assert::instanceOf(EventNightfallHandRefilled::class, $event, 'type');
+                Assert::same(7, $event->playerId, 'player');
+            },
+
+            'createNightfallRefreshEvent' => function () {
+                $event = EventFactory::createNightfallRefreshEvent(3);
+                Assert::instanceOf(EventNightfallRefresh::class, $event, 'type');
+                Assert::same(3, $event->playerId, 'player');
             },
 
             'createCardDiscardedFromPlayEvent' => function () {

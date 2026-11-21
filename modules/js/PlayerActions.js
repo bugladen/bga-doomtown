@@ -64,6 +64,28 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onConfirmNightfallDiscard() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        const cardIds = selected.map((c) => c.id).join(',');
+        this.bga.actions.performAction('actNightfallDiscard', {
+            card_ids: cardIds,
+        });
+    }
+
+    onConfirmNightfallDiscardDown() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        const cardIds = selected.map((c) => c.id).join(',');
+        this.bga.actions.performAction('actNightfallDiscardDown', {
+            card_ids: cardIds,
+        });
+    }
+
     /** Enter High Noon Build a Deed sub-state. */
     onPlayDeed() {
         this.bga.actions.performAction('actPlayDeed', {});

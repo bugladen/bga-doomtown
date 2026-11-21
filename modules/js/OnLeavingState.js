@@ -43,6 +43,10 @@ export class OnLeavingState extends OnEnteringState {
             case 'upkeepDiscardDudes':
                 this.hideUpkeepDiscardPanel();
                 break;
+            case 'nightfallDiscard':
+            case 'nightfallDiscardDown':
+                this.clearNightfallDiscardHand();
+                break;
             case 'highNoon':
                 this.clearHighNoonHandSelection();
                 break;

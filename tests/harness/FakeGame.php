@@ -27,10 +27,12 @@ class Game
     final const PHASE_UPKEEP = 'Upkeep';
     final const PHASE_HIGH_NOON = 'High Noon';
     final const PHASE_SUNDOWN = 'Sundown';
+    final const PHASE_NIGHTFALL = 'Nightfall';
     final const ANTE = 'ante';
     final const PENDING_CORE_DEEDS = 'pending_core_deeds';
     final const STARTING_GANGS_REVEALED = 'starting_gangs_revealed';
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
+    final const NIGHTFALL_PLAYER = 'nightfall_player';
     final const PASS_COUNT = 'passCount';
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';

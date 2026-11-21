@@ -39,6 +39,8 @@ export class Notifications extends Utilities {
             ['production', null],
             ['upkeep', null],
             ['cardDiscardedFromPlay', 600],
+            ['cardDiscardedFromHand', 500],
+            ['nightfallHandRefill', 400],
             ['cardBooted', 600],
             ['cardUnbooted', 600],
             ['startingChoiceHand', 500],
@@ -316,6 +318,50 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
+    /**
+     * Play-hand card moved to discard (Nightfall optional / discard-down).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardDiscardedFromHand(notif) {
+        debug('notif_cardDiscardedFromHand');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = Number(args.card_id);
+        if (Array.isArray(this.gamedatas.hand)) {
+            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== cardId);
+        }
+        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+            const inHand = (this.startingHand.getCards() || []).find((c) => Number(c.id) === cardId);
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                const remove = async () => {
+                    if (typeof this.queueStartingHandMutation === 'function') {
+                        await this.queueStartingHandMutation(async () => {
+                            await this.startingHand.removeCards([inHand]);
+                        });
+                    } else {
+                        await this.startingHand.removeCards([inHand]);
+                    }
+                };
+                void remove();
+            }
+        }
+        if (args.player_id !== undefined) {
+            this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+        }
+    }
+
+    /**
+     * Public Nightfall refill log (draws use private drawCard for the owner).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_nightfallHandRefill(notif) {
+        debug('notif_nightfallHandRefill');
+        debug(notif);
+    }
+
     async notif_cardDiscardedFromPlay(notif) {
         debug('notif_cardDiscardedFromPlay');
         debug(notif);
