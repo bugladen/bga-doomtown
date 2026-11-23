@@ -31,7 +31,12 @@ export class OnEnteringState extends Setup {
 
         switch (stateName) {
             case 'deckPicker':
-                this.showDeckPicker(args?.args || {});
+                // Refresh mid-wait: inactive players already chose — board, not picker.
+                if (this.bga.players.isCurrentPlayerActive()) {
+                    this.showDeckPicker(args?.args || {});
+                } else {
+                    this.hideDeckPicker();
+                }
                 break;
             case 'chooseStartingDudes':
                 // Deck counts: startingChoiceHand / playerDeckCount notifs only.

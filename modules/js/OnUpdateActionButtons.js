@@ -29,19 +29,27 @@ export class OnUpdateActionButtons extends OnLeavingState {
     onUpdateActionButtons(stateName, args) {
         debug('onUpdateActionButtons: ' + stateName, args);
 
-        if (!this.bga.players.isCurrentPlayerActive()) {
-            return;
-        }
-
-        switch (stateName) {
-            case 'deckPicker':
+        // Multi-active: after a pick, only this hook runs for the waiting player —
+        // hide the picker and restore the board (7s5s pickDecks pattern).
+        if (stateName === 'deckPicker') {
+            if (this.bga.players.isCurrentPlayerActive()) {
                 this.showDeckPicker(args || {});
                 (args?.availableDecks || []).forEach((deck) => {
                     this.bga.statusBar.addActionButton(_(deck.gang), () => this.onPickDeck(deck.id), {
                         id: 'actPickDeck-' + deck.id + '-btn',
                     });
                 });
-                break;
+            } else {
+                this.hideDeckPicker();
+            }
+            return;
+        }
+
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        switch (stateName) {
             case 'chooseStartingDudes':
                 this.showPlayerPileIcons();
                 void this.showStartingHand(args || {});
