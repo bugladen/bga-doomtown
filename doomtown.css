@@ -348,8 +348,8 @@
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    /* WHY: Icons sit flush against the Outfit card, not out in the street gutter. */
-    gap: 2px;
+    /* Clearance for collapsed goods peek (~19px) left of Outfit dudes. */
+    gap: 24px;
     z-index: 2;
 }
 
@@ -360,6 +360,9 @@
     gap: 8px;
     padding-top: 6px;
     flex-shrink: 0;
+    /* Stay above tucked attachments that still overhang toward the icons. */
+    position: relative;
+    z-index: 40;
 }
 
 .street-pile-icons-hidden {
@@ -419,7 +422,7 @@
 .street-deeds {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 30px;
     align-items: flex-end;
     min-height: 140px;
     padding: 8px;
@@ -434,6 +437,8 @@
 
 .street-deeds-right {
     justify-content: flex-start;
+    /* Extra gutter vs outfit — left side already has pile icons as spacer. */
+    margin-left: 30px;
 }
 
 .street-outfit {
@@ -2057,19 +2062,54 @@ html[data-theme='dark'] .dt-log-tooltip {
         grid-template-columns: 1fr;
     }
 
+    /* Keep left | outfit | right like desktop; streets scroll sideways. */
     .street-row {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto auto;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        gap: 6px;
     }
 
     .street-home {
-        order: -1;
-        justify-content: center;
+        flex-shrink: 0;
+        gap: 12px;
     }
 
     .street-deeds {
+        min-width: 0;
         min-height: 100px;
-        justify-content: center;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        /* Extra room for dudes stacked under deeds (overflow clips spill). */
+        padding-bottom: calc(12px + 5 * var(--occupant-peek, 14px));
+        -webkit-overflow-scrolling: touch;
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(92, 61, 34, 0.5) rgba(58, 36, 20, 0.08);
+    }
+
+    .street-deeds::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .street-deeds::-webkit-scrollbar-track {
+        background: rgba(58, 36, 20, 0.08);
+        border-radius: 2px;
+    }
+
+    .street-deeds::-webkit-scrollbar-thumb {
+        background: rgba(92, 61, 34, 0.5);
+        border-radius: 2px;
+    }
+
+    .street-deeds-left {
+        justify-content: flex-end;
+    }
+
+    .street-deeds > .dt-location-stack {
+        flex-shrink: 0;
     }
 
     :root {
