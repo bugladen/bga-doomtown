@@ -107,6 +107,9 @@ class Game
     /** @var list<string> */
     public array $deckShuffles = [];
 
+    /** @var list<int> player ids passed to giveExtraTime (BGA clock banking) */
+    public array $extraTimeGiven = [];
+
     public function __construct()
     {
         $this->globals = new FakeGlobals();
@@ -234,6 +237,15 @@ class Game
         $this->activePlayerId = $this->getPlayerAfter($this->activePlayerId);
         $this->currentPlayerId = $this->activePlayerId;
         $this->gamestate->changeActivePlayer($this->activePlayerId);
+    }
+
+    /**
+     * Mirror of Table::giveExtraTime — records calls for regression asserts.
+     */
+    public function giveExtraTime(int|string $playerId, ?int $specificTime = null): void
+    {
+        unset($specificTime);
+        $this->extraTimeGiven[] = (int) $playerId;
     }
 
     public function checkAction(string $actionName): bool

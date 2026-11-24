@@ -80,6 +80,8 @@ trait NightfallTrait
 
         $this->globals->set(Game::NIGHTFALL_PLAYER, $nextId);
         $this->gamestate->changeActivePlayer($nextId);
+        // WHY: Nightfall per-player segment (discard / refill) is a major turn — 7s-style bank.
+        $this->giveExtraTime($nextId);
 
         $handCount = (int) $this->cards->countCardsInLocation($this->getPlayerHandName($nextId));
         $allowance = $this->getNightfallDiscardAllowance($nextId);

@@ -151,6 +151,8 @@ trait ShootoutTrait
         }
 
         $this->gamestate->changeActivePlayer($markControllerId);
+        // WHY: Accept/refuse callout is a major decision — bank time for the mark's controller.
+        $this->giveExtraTime($markControllerId);
         $this->gamestate->nextState('respond');
     }
 
@@ -327,6 +329,8 @@ trait ShootoutTrait
         );
 
         $this->gamestate->changeActivePlayer($leaderPlayerId);
+        // WHY: Forming posse opens a major shootout decision window for the leader.
+        $this->giveExtraTime($leaderPlayerId);
         $this->gamestate->nextState('');
     }
 
@@ -487,10 +491,14 @@ trait ShootoutTrait
             ]
         );
 
+        // WHY: 7s stDuelNextPlayer pattern — bank for the player finishing this posse step.
+        $this->giveExtraTime($playerId);
+
         if ($side === 'leader') {
             $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
             $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'mark');
             $this->gamestate->changeActivePlayer($markPlayerId);
+            $this->giveExtraTime($markPlayerId);
             $this->gamestate->nextState('markPosse');
             return;
         }
@@ -499,6 +507,7 @@ trait ShootoutTrait
         $dealerId = (int) $this->globals->get(Game::DEALER, 0);
         if ($dealerId > 0) {
             $this->gamestate->changeActivePlayer($dealerId);
+            $this->giveExtraTime($dealerId);
         }
         $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
         $this->gamestate->nextState('plays');
@@ -535,6 +544,8 @@ trait ShootoutTrait
             return;
         }
 
+        // WHY: Shootout plays hub — bank for the passer before the next player's window.
+        $this->giveExtraTime($playerId);
         $this->activeNextPlayer();
         $this->gamestate->nextState('next');
     }
@@ -607,6 +618,9 @@ trait ShootoutTrait
         $otherShooterKey = $otherSide === 'leader'
             ? Game::SHOOTOUT_LEADER_SHOOTER_ID
             : Game::SHOOTOUT_MARK_SHOOTER_ID;
+        // WHY: Choosing a shooter finishes a major step — bank for the chooser.
+        $this->giveExtraTime($playerId);
+
         if ((int) $this->globals->get($otherShooterKey, 0) <= 0) {
             $otherPlayerId = $otherSide === 'leader'
                 ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
@@ -899,6 +913,8 @@ trait ShootoutTrait
             return;
         }
 
+        // WHY: Resolution pass hub mirrors Shootout plays / High Noon handoff banking.
+        $this->giveExtraTime($playerId);
         $this->activeNextPlayer();
         $this->gamestate->nextState('next');
     }
@@ -1515,6 +1531,8 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, $firstSide);
         if ($firstPlayerId > 0) {
             $this->gamestate->changeActivePlayer($firstPlayerId);
+            // WHY: First shooter choice opens a major decision window.
+            $this->giveExtraTime($firstPlayerId);
         }
     }
 
@@ -1689,6 +1707,8 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $remaining);
         if ($playerId > 0) {
             $this->gamestate->changeActivePlayer($playerId);
+            // WHY: Taking casualties is a major shootout decision — bank thinking time.
+            $this->giveExtraTime($playerId);
         }
     }
 
@@ -1754,6 +1774,8 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, $side);
         if ($playerId > 0) {
             $this->gamestate->changeActivePlayer($playerId);
+            // WHY: Flee-or-fight is a major shootout decision — bank thinking time.
+            $this->giveExtraTime($playerId);
         }
     }
 

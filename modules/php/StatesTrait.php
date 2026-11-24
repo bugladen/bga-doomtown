@@ -560,6 +560,8 @@ trait StatesTrait
                 );
                 $this->globals->set(Game::UPKEEP_CHECK_PLAYER, $playerId);
                 $this->gamestate->changeActivePlayer($playerId);
+                // WHY: Forced upkeep discard is a major decision window — bank thinking time.
+                $this->giveExtraTime($playerId);
                 $this->gamestate->nextState('discard');
                 return;
             }
@@ -664,6 +666,8 @@ trait StatesTrait
             throw new SystemException('No Dealer set at High Noon begin');
         }
         $this->gamestate->changeActivePlayer($dealerId);
+        // WHY: First Noon actor needs clock for the phase's opening decision window.
+        $this->giveExtraTime($dealerId);
 
         $this->world->queueEvent(EventFactory::createHighNoonBeginEvent());
         $this->gamestate->nextState('');

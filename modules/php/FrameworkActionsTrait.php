@@ -1328,6 +1328,9 @@ trait FrameworkActionsTrait
     /** After a successful Noon play: clear pass streak and advance. */
     public function advanceHighNoonAfterPlay(): void
     {
+        // WHY: 7s5s stNextPlayer banks clock for the player who just finished a major
+        // action before handing off — Doomtown has no stNextPlayer hub, so do it here.
+        $this->giveExtraTime((int) $this->getActivePlayerId());
         $this->globals->set(Game::PASS_COUNT, 0);
         $this->activeNextPlayer();
         $this->gamestate->nextState('next');
@@ -1498,6 +1501,8 @@ trait FrameworkActionsTrait
             return;
         }
 
+        // WHY: Same as advanceHighNoonAfterPlay — bank time for the passer before handoff.
+        $this->giveExtraTime((int) $this->getActivePlayerId());
         $this->activeNextPlayer();
         $this->gamestate->nextState('next');
     }
