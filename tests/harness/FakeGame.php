@@ -682,11 +682,6 @@ class Game
         return $result;
     }
 
-    public function getGameName(): string
-    {
-        return 'doomtown';
-    }
-
     /**
      * @return list<object>
      */

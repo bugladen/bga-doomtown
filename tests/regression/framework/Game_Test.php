@@ -19,11 +19,6 @@ class Game_Test extends TestCase
     public function tests(): array
     {
         return [
-            'getGameName is doomtown' => function () {
-                $game = new Game();
-                Assert::same('doomtown', $game->getGameName(), 'name');
-            },
-
             'getStarterDeckCatalog returns two curated decks' => function () {
                 $game = new Game();
                 $catalog = $game->getStarterDeckCatalog();

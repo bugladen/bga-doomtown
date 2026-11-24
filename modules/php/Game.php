@@ -20,11 +20,10 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\Components\Deck;
 use Bga\Games\doomtown\cards\Deed;
+use Bga\GameFramework\Table;
 use Bga\Games\doomtown\world\World;
 
-require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
-
-class Game extends \Table
+class Game extends Table
 {
     use DeckTrait;
     use LocationTrait;
@@ -262,11 +261,6 @@ class Game extends \Table
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
-    }
-
-    protected function getGameName()
-    {
-        return "doomtown";
     }
 
     protected function setupNewGame($players, $options = [])

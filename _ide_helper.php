@@ -3799,11 +3799,6 @@ namespace {
             return ''; 
         }
 
-        /**
-         * @return string
-         */
-        abstract protected function getGameName();
-
         final protected function raw(string $string): array
         {
             return [];
