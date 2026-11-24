@@ -164,6 +164,18 @@ class States
     const HIGH_NOON_CALL_OUT_SELECT_MARK = 223;
     /** High Noon: mark accepts or refuses the callout (DT2e 4.9). */
     const HIGH_NOON_CALL_OUT_RESPOND = 224;
+    /**
+     * High Noon Actin': choose which in-play Noon Action to use (7s choose-action).
+     * WHY: Must not reuse 220 — that is SUNDOWN_BEGIN; a collision dropped this state
+     * from machinestates (later array key wins) so Actin' never showed the action list.
+     */
+    const HIGH_NOON_ACTIN_CHOOSE_ACTION = 225;
+
+    /**
+     * The Sloane Gang (_24012) Noon Boot — choose a Dude in Town Square.
+     * Defined by GameState class State_highNoon24012 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24012 = 4024012;
 
     /** Shootout begin: seed posses with leader + mark. */
     const SHOOTOUT_BEGIN = 250;
@@ -234,6 +246,12 @@ class States
     const NIGHTFALL_BEGIN_REACTIONS = 2701;
     const NIGHTFALL_BEGIN_PAY_FOR_REACTION = 2702;
     const NIGHTFALL_BEGIN_CHOOSE_NEXT_ABILITY = 2703;
+
+    /**
+     * The Sloane Gang (_24012) Nightfall reward choice (GR vs permanent CP).
+     * Defined by GameState class State_nightfallBegin24012.
+     */
+    const NIGHTFALL_BEGIN_24012 = 27024012;
 
     /**
      * Nightfall: Dealer-order player loop. Opens discard / refill for each player.

@@ -1,0 +1,44 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * modules/js/OnLeavingState.dt2.js
+ *
+ * Weird West Edition (dt2) card-specific onLeavingState handlers
+ * (7s5s OnLeavingState.7s5s.js pattern).
+ *
+ */
+
+import { OnLeavingState as OnLeavingStateCore } from './OnLeavingState.js';
+
+/**
+ * Core leave cleanup, then dt2 card states.
+ */
+export class OnLeavingState extends OnLeavingStateCore {
+    /**
+     * @param {string} stateName
+     */
+    onLeavingState(stateName) {
+        super.onLeavingState(stateName);
+        this.onLeavingState_dt2(stateName);
+    }
+
+    /**
+     * @param {string} stateName
+     */
+    onLeavingState_dt2(stateName) {
+        switch (stateName) {
+            case 'highNoon24012':
+                this.clearHighNoon24012();
+                break;
+            case 'nightfallBegin24012':
+                this.clearNightfallBegin24012();
+                break;
+        }
+    }
+}

@@ -13,7 +13,7 @@
  *
  */
 
-import { OnEnteringState } from './OnEnteringState.js';
+import { OnEnteringState } from './OnEnteringState.dt2.js';
 
 /**
  * State-leave cleanup.
@@ -49,6 +49,9 @@ export class OnLeavingState extends OnEnteringState {
                 break;
             case 'highNoon':
                 this.clearHighNoonHandSelection();
+                break;
+            case 'highNoonActinChooseAction':
+                this.clearHighNoonActinChooseAction();
                 break;
             case 'highNoonBuildDeed':
                 this.clearHighNoonBuildDeedHand();

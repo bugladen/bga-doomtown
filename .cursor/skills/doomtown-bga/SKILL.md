@@ -26,6 +26,8 @@ Use the sibling repo `../7s5s` (7th Sea: City of Five Sails) as a **BGA architec
 4. **Companion files in this skill** (progressive disclosure):
    - [reference-bga-from-7s5s.md](reference-bga-from-7s5s.md) — what to copy structurally from 7s5s
    - [reference-domain.md](reference-domain.md) — Doomtown domain vs 7s5s mapping / anti-patterns
+5. **Card-type skills** (when implementing printed cards):
+   - [`create-outfit`](../create-outfit/SKILL.md) — Outfit / starting gang (`extends Outfit`), Actin' Noon Actions, Nightfall deferred effects
 
 Open the rulebook for any rules question; fetch or open Studio docs pages for the framework feature you are touching (states, actions, notifications, Deck component, multiplayer active players, etc.) rather than guessing from memory.
 
@@ -63,20 +65,20 @@ Treat these as the backbone every feature must fit:
 
 ## Project conventions
 
-- **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`. Do not copy 7s5s `_NNNNN.php` / leading-underscore numeric filenames. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. See `.cursor/rules/pascal-case-names.mdc`.
+- **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. **Exception:** printed card catalog files stay `_NNNNN.php` / `Action_NNNNN.php` because `DeckTrait` routes by code — see [`create-outfit`](../create-outfit/SKILL.md) and `.cursor/rules/pascal-case-names.mdc`.
 - Backend: PHP (PSR-12 style, strict types when matching Studio/7s5s practice).
 - Frontend: `modules/js/Game.js` thin hub (`export class Game`) composing `Setup` / `OnEnteringState` / `OnLeavingState` / `OnUpdateActionButtons` / `PlayerActions` (7s5s mixin split, ES classes); build UI in `setup` via `this.bga.gameArea` — do not use `.tpl` / `view.php` / `.action.php` (deprecated for new projects).
 - Deploy: SFTP to BGA Studio (no local npm build required unless this repo later adds one).
 - Prerequisites: complete BGA Studio tutorials (Reversi / Hearts) before deep framework work — same advice as 7s5s README.
-- Journal: if `.cursor/journal/` exists in this project, follow the same session-journal discipline as 7s5s (`YYYY-MM-DD-NN-topic.md`, capture WHY).
+- Journal: **required** — follow `.cursor/rules/journal.mdc` (same discipline as 7s5s `CLAUDE.md` § REQUIRED: Journal). Path `.cursor/journal/YYYY-MM-DD-NN-topic.md`; capture WHY; work isn't finished until it's journaled.
 
 ## Anti-patterns
 
 - Cloning `modules/php/theah/` wholesale and renaming files to “Weird West” while keeping city-claim / renown / duel-threat semantics.
-- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes.
+- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes. Use this repo’s [`create-outfit`](../create-outfit/SKILL.md) (and future create-dude / create-deed skills) instead; borrow only progressive-disclosure *layout* from 7s.
 - Skipping Studio docs because “7s5s already does it.”
 - Mixing pirate flavor into Doomtown player-facing strings.
-- Naming new classes/files in snake_case, kebab-case, or 7s5s `_01021.php` style instead of Pascal Case.
+- Naming new *framework* classes/files in snake_case, kebab-case, or inventing Pascal names for printed cards that must stay `_NNNNN.php` for DeckTrait routing.
 
 ## Quick start for a new feature
 

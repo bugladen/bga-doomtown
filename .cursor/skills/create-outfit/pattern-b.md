@@ -1,0 +1,149 @@
+> Part of **create-outfit**. Open from [SKILL.md](SKILL.md) only when the shape table routes here — keep WHYs intact.
+
+## Pattern B — Noon Actin' Action (`IHasActions` + `Action_NNNNN` + GameState)
+
+Printed **`<b>Noon…</b>`** / **`<b>Noon, Boot:</b>`** / **`<b>Noon, Pay N:</b>`** on an Outfit is a High Noon **Actin'** Action — not a free High Noon button that short-circuits into the card state.
+
+7s analogue: In-Play Action choose list → card-specific state. Doomtown names: `actActin` → `HIGH_NOON_ACTIN_CHOOSE_ACTION` → `transitionToChosenNoonAction` → `State_highNoonNNNNN`.
+
+### Card class
+
+```php
+class _NNNNN extends Outfit implements IHasActions
+{
+    use ActionTrait;
+
+    public function __construct()
+    {
+        parent::__construct();
+        // … fields …
+        $this->Actions = [
+            new Action_NNNNN(),
+        ];
+        $this->resetCard();
+    }
+
+    /**
+     * Older serialized outfits (pre-ActionTrait) wake with no Actions —
+     * restore so Actin' works without starting a new game.
+     */
+    public function __wakeup(): void
+    {
+        $ref = new \ReflectionProperty($this, 'Actions');
+        if (!$ref->isInitialized($this) || $this->Actions === []) {
+            $this->Actions = [new Action_NNNNN()];
+        }
+        if ($this->Id > 0) {
+            $this->updateActionOwnerIds($this->Id);
+        }
+    }
+}
+```
+
+WHY `__wakeup`: live BGA tables may have outfits serialized before Actions existed. Empty `Actions` → Actin' never lists this outfit. Same trap as OwnerId 0 if `createCardInLocation` skipped `updateActionOwnerIds`.
+
+### Action class
+
+Path: `modules/php/cards/<expansion>/actions/Action_NNNNN.php`  
+Extends `CardAction`. Set `$this->Name` with `clienttranslate` — that string is the Actin' list button.
+
+Required overrides:
+
+| Method | Role |
+|---|---|
+| `isAvailableToPlayer` | parent + outfit unbooted (if Boot cost) + eligible targets exist |
+| `getArgsFromAction` | selectable ids / amounts for each GameState id |
+| `actFromActionWithId` / resolve helpers | validate, notify, queue events, advance High Noon |
+
+```php
+public function isAvailableToPlayer(int $playerId, Game $game): bool
+{
+    if (!parent::isAvailableToPlayer($playerId, $game)) {
+        return false;
+    }
+    $owner = $this->getOwningCard($game);
+    if (!$owner instanceof _NNNNN || $owner->Booted) {
+        return false;
+    }
+    return $this->getEligibleDudes($game, $playerId) !== [];
+}
+```
+
+WHY gate availability on real targets: Actin' only appears when `getAvailableNoonActionsForPlayer` is non-empty (`argHighNoon` `canActin`). An Action that is "available" with zero legal picks opens a dead-end state.
+
+### Boot as cost
+
+Prefer `EventFactory::createCardBootedEvent` + `world->runEvents(true)` so EventHub notifs stay consistent. Re-load card objects from DB after the drain before stashing pending fields.
+
+```php
+$game->world->queueEvent(
+    EventFactory::createCardBootedEvent($playerId, $owner->Id, $owner->Id, $this->Id)
+);
+$game->world->queueEvent(
+    EventFactory::createCardBootedEvent($playerId, $dude->Id, $owner->Id, $this->Id)
+);
+$game->world->runEvents(true);
+```
+
+Mark `$action->Used = true`, set any pending fields, `updateCardObjectInDb` + `world->addCardToWorld`, then `$game->advanceHighNoonAfterPlay()`.
+
+### Permanent control points
+
+**Only** mutate `Dude::$BonusControl`, then `refreshDudeAttachmentBonuses($dude)`.
+
+```php
+$dude->BonusControl += 1;
+$game->refreshDudeAttachmentBonuses($dude);
+// ModifiedControl = Control + BonusControl + goods
+```
+
+WHY: printed `Control` must survive attachment rebuild; `LocationTrait::refreshDudeAttachmentBonuses` rebuilds ModifiedControl from printed + BonusControl + goods. Mutating `Control` or only `ModifiedControl` is wiped on the next refresh.
+
+Client: notify `dudeControlChanged` with `dude` property array + player `control` total (see `Action_24012::resolveControlPointReward`).
+
+### Ghost Rock rewards
+
+`$game->addGhostRockToStash($playerId, $amount)` + `stash` notify. Pass `outfit_id` when the client should fly GR from the outfit card into Stash.
+
+### Actin' choose list (do not short-circuit)
+
+`actActin` **always** enters `HIGH_NOON_ACTIN_CHOOSE_ACTION` when any Action is available — even if there is only one. WHY: matches 7s UX; Back from the card state returns to the list; future multi-Action outfits stay consistent.
+
+Wire new Actions in `FrameworkActionsTrait::transitionToChosenNoonAction`:
+
+```php
+if ($action instanceof Action_NNNNN) {
+    $this->gamestate->nextState('NNNNN');
+    return;
+}
+```
+
+Hub transitions (both High Noon **and** Actin choose) need `"NNNNN" => States::HIGH_NOON_NNNNN`.
+
+### GameState class
+
+Path: `modules/php/States/<expansion>/State_highNoonNNNNN.php`  
+Namespace: `Bga\Games\doomtown\States\<expansion>`
+
+- `id`: `States::HIGH_NOON_NNNNN` (convention: `4` + 5-digit code → e.g. `4024012`)
+- `name`: `highNoonNNNNN`
+- Transitions: `'back' => HIGH_NOON_ACTIN_CHOOSE_ACTION`, `'next' => HIGH_NOON`, `'done' => HIGH_NOON_END` as needed
+- `#[PossibleAction]` methods call into the Action
+- Implement `zombie()` — pick first legal target or `back`
+
+Nightfall choice states: `State_nightfallBeginNNNNN`, id like `270` + code (`27024012`), transition `'events' => NIGHTFALL_BEGIN_EVENTS`, keyed from `NIGHTFALL_BEGIN_EVENTS.transitions["NNNNN"]` via Pattern A `createTransitionEvent`.
+
+### Availability traps (regression from Sloane)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Actin' missing with unbooted TS dude | Stale `Location` on World RAM / Deck desync | `getCardObjectFromDb` syncs Location/OwnerId; `isTownSquareLocation` on Deck-backed dude |
+| Actin' missing after code deploy | Serialized outfit `Actions === []` | `__wakeup` restores Actions + `updateActionOwnerIds` |
+| Actin' jumps straight into card state | Short-circuit in `actActin` | Always `nextState('actin')` to choose list |
+| Action never listed | `OwnerId` 0 / wrong ControllerId | `createCardInLocation` → `updateActionOwnerIds`; ControllerId match in filters |
+
+### Log / i18n
+
+- Card names in logs: `${outfit_inject_code}` / `${dude_inject_code}` via `getInjectCode()` — not plain Titles; do not put `*_inject_code` in `'i18n'`.
+- Exception messages: `clienttranslate(...)`.
+- Action `Name` and state descriptions: `clienttranslate(...)`.

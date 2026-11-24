@@ -1,0 +1,111 @@
+<?php
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * Shared identity / Used flag for Actions (7s5s CardAbilityTrait pattern).
+ */
+
+declare(strict_types=1);
+
+namespace Bga\Games\doomtown\cards;
+
+use Bga\Games\doomtown\Game;
+
+trait CardAbilityTrait
+{
+    public string $Id = '';
+    public string $ClassId = '';
+    public int $OwnerId = 0;
+    public string $Name = '';
+    public bool $Used = false;
+
+    public function initializeAbility(): void
+    {
+        $classname = static::class;
+        $pos = strrpos($classname, '\\');
+        $short = $pos === false ? $classname : substr($classname, $pos + 1);
+
+        $this->Id = $short;
+        $this->ClassId = $short;
+        $this->Name = '';
+        $this->Used = false;
+    }
+
+    public function getId(): string
+    {
+        return $this->Id;
+    }
+
+    public function setId(string $id): void
+    {
+        $this->Id = $id;
+        $this->ClassId = $id;
+    }
+
+    public function setOwnerId(int $id): void
+    {
+        $this->OwnerId = $id;
+        $this->Id = "{$id}_{$this->ClassId}";
+    }
+
+    public function isAvailable(): bool
+    {
+        return !$this->Used;
+    }
+
+    public function getOwningCard(Game $game): ?Card
+    {
+        if ($this->OwnerId <= 0) {
+            return null;
+        }
+
+        // Prefer DB so Noon/Nightfall availability sees the latest serialized card
+        // even when World RAM was built earlier in the request.
+        try {
+            return $game->getCardObjectFromDb($this->OwnerId);
+        } catch (\Throwable) {
+            return $game->world->getCardById($this->OwnerId);
+        }
+    }
+
+    /**
+     * @return array{id: string, sourceId: int, name: string, shortName: string, available: bool}
+     */
+    public function getPropertyArray(Game $game): array
+    {
+        $owner = $this->getOwningCard($game);
+        $shortName = $this->Name !== '' ? $this->Name : $this->ClassId;
+        $ownerTitle = $owner !== null ? $owner->Title : '';
+
+        return [
+            'id' => $this->Id,
+            'sourceId' => $owner !== null ? $owner->Id : 0,
+            'name' => $ownerTitle !== '' ? ($ownerTitle . ': ' . $shortName) : $shortName,
+            'shortName' => $shortName,
+            'available' => $this->isAvailable(),
+        ];
+    }
+
+    public function setUsed(Game $game, bool $used): void
+    {
+        $this->Used = $used;
+
+        if ($this->OwnerId <= 0) {
+            return;
+        }
+
+        $owner = $game->world->getCardById($this->OwnerId);
+        if ($owner === null) {
+            return;
+        }
+
+        $owner->IsUpdated = true;
+        $game->updateCardObjectInDb($owner);
+    }
+}

@@ -1038,7 +1038,8 @@ export class Utilities {
     }
 
     /**
-     * Control chip + ModifiedControl on an in-play Dude when that value is positive.
+     * Control chip + ModifiedControl under the influence badge on an in-play Dude
+     * when that value is positive.
      *
      * @param {object} card
      * @returns {string}

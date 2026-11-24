@@ -227,6 +227,38 @@ trait DeckTrait
             throw new SystemException("Card {$cardId} could not be unserialized");
         }
 
+        $dirty = false;
+
+        // WHY: Deck location is the seat source of truth. A stale Card->Location
+        // (e.g. after a world flush mid-request) would hide Actin' / move targets.
+        $row = $this->cards->getCard($cardId);
+        if (is_array($row) && isset($row['location']) && (string) $row['location'] !== '') {
+            $deckLocation = (string) $row['location'];
+            if ($card->Location !== $deckLocation) {
+                $card->Location = $deckLocation;
+                $dirty = true;
+            }
+        }
+
+        // WHY: Mid-dev games may have Actions with OwnerId 0 if the outfit was
+        // serialized before updateActionOwnerIds ran; repair so availability works.
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasActions && $card->Id > 0) {
+            foreach ($card->getActions() as $action) {
+                if (
+                    $action instanceof \Bga\Games\doomtown\cards\actions\CardAction
+                    && $action->OwnerId <= 0
+                ) {
+                    $card->updateActionOwnerIds($card->Id);
+                    $dirty = true;
+                    break;
+                }
+            }
+        }
+
+        if ($dirty) {
+            $this->updateCardObjectInDb($card);
+        }
+
         return $card;
     }
 
@@ -254,6 +286,9 @@ trait DeckTrait
         $card->OwnerId = $ownerId;
         $card->ControllerId = $controllerId;
         $card->Location = $location;
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasActions) {
+            $card->updateActionOwnerIds($id);
+        }
         $this->updateCardObjectInDb($card);
 
         return $card;
@@ -272,6 +307,11 @@ trait DeckTrait
 
         $card->Location = $location;
         $this->updateCardObjectInDb($card);
+        // WHY: Keep World RAM coherent so a later IsUpdated flush cannot rewrite
+        // a pre-move Location over the deck seat.
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($card);
+        }
 
         return $card;
     }

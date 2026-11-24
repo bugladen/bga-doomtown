@@ -1326,11 +1326,165 @@ trait FrameworkActionsTrait
     }
 
     /** After a successful Noon play: clear pass streak and advance. */
-    protected function advanceHighNoonAfterPlay(): void
+    public function advanceHighNoonAfterPlay(): void
     {
         $this->globals->set(Game::PASS_COUNT, 0);
         $this->activeNextPlayer();
         $this->gamestate->nextState('next');
+    }
+
+    /**
+     * Add Ghost Rock to a player's stash and return the new total.
+     */
+    public function addGhostRockToStash(int $playerId, int $amount): int
+    {
+        // WHY: Prefer the stash+debt SELECT shape so FakeGame / Studio both return a row array.
+        $row = $this->getObjectFromDB(
+            "SELECT player_stash, player_bank_debt " .
+            "FROM player WHERE player_id = {$playerId}"
+        );
+        $stash = (int) ($row['player_stash'] ?? 0) + $amount;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$stash} WHERE player_id = {$playerId}"
+        );
+
+        return $stash;
+    }
+
+    /**
+     * High Noon Actin': open the list of available in-play Noon Actions (7s pattern).
+     */
+    public function actActin(): void
+    {
+        $this->checkAction('actActin');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($this->getAvailableNoonActionsForPlayer($playerId) === []) {
+            throw new UserException(clienttranslate('You have no Noon Action available'));
+        }
+
+        $this->globals->set(Game::CHOSEN_ACTION, '');
+        $this->gamestate->nextState('actin');
+    }
+
+    /**
+     * Player picked one Action from the Actin' list — enter that Action's GameState.
+     */
+    public function actHighNoonActinChosen(string $actionId): void
+    {
+        $this->checkAction('actHighNoonActinChosen');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $actionId = trim($actionId);
+        if ($actionId === '') {
+            throw new UserException(clienttranslate('Choose a Noon Action'));
+        }
+
+        $action = $this->findAvailableNoonActionById($playerId, $actionId);
+        if ($action === null) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $this->globals->set(Game::CHOSEN_ACTION, $action->Id);
+        $this->transitionToChosenNoonAction($action);
+    }
+
+    /**
+     * @return list<array{card: \Bga\Games\doomtown\cards\Card, action: \Bga\Games\doomtown\cards\actions\CardAction}>
+     */
+    public function getAvailableNoonActionsForPlayer(int $playerId): array
+    {
+        $found = [];
+        foreach ($this->getInPlayCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Client button payloads for the Actin' choose-action list.
+     *
+     * @return list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>
+     */
+    public function getAvailableNoonActionPropertiesForPlayer(int $playerId): array
+    {
+        $actions = [];
+        foreach ($this->getAvailableNoonActionsForPlayer($playerId) as $entry) {
+            $actions[] = $entry['action']->getPropertyArray($this);
+        }
+
+        return $actions;
+    }
+
+    public function findAvailableNoonActionById(
+        int $playerId,
+        string $actionId
+    ): ?\Bga\Games\doomtown\cards\actions\CardAction {
+        foreach ($this->getAvailableNoonActionsForPlayer($playerId) as $entry) {
+            $action = $entry['action'];
+            if ($action->Id === $actionId) {
+                return $action;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Map a chosen CardAction to its High Noon GameState transition key.
+     */
+    public function transitionToChosenNoonAction(
+        \Bga\Games\doomtown\cards\actions\CardAction $action
+    ): void {
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24012) {
+            $this->gamestate->nextState('24012');
+            return;
+        }
+
+        throw new UserException(clienttranslate('That Action is not available'));
+    }
+
+    /**
+     * In-play cards that implement IHasActions for a player (outfit at home +
+     * dudes/deeds/goods at play locations). Reads the Deck table so it stays
+     * correct even when World RAM was built earlier in the request.
+     *
+     * @return list<\Bga\Games\doomtown\cards\IHasActions>
+     */
+    public function getInPlayCardsWithActionsForPlayer(int $playerId): array
+    {
+        $locations = $this->getAllPlayLocations();
+        $cards = [];
+        foreach ($locations as $location) {
+            foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if (!$card instanceof \Bga\Games\doomtown\cards\IHasActions) {
+                    continue;
+                }
+                if ((int) $card->ControllerId !== $playerId) {
+                    continue;
+                }
+                $cards[] = $card;
+            }
+        }
+
+        return $cards;
     }
 
     /** After a High Noon pass: end phase or advance to the next player. */
@@ -1376,6 +1530,7 @@ trait FrameworkActionsTrait
         // WHY: Leaving sub-flows clears staged picks so a later play starts clean.
         $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+        $this->globals->set(Game::CHOSEN_ACTION, '');
         if ((int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0) > 0) {
             // Back from choose-goods: re-pick the second Dude.
             $this->globals->set(Game::TRADE_DUDE_B_ID, 0);

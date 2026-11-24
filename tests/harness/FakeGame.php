@@ -34,6 +34,7 @@ class Game
     final const UPKEEP_CHECK_PLAYER = 'upkeep_check_player';
     final const NIGHTFALL_PLAYER = 'nightfall_player';
     final const PASS_COUNT = 'passCount';
+    final const CHOSEN_ACTION = 'chosenAction';
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
@@ -951,6 +952,33 @@ class Game
         $card = unserialize($data['card_serialized']);
         if (!$card instanceof Card) {
             throw new \Bga\GameFramework\SystemException("Card {$cardId} could not be unserialized");
+        }
+
+        $dirty = false;
+        $row = $this->cards->getCard($cardId);
+        if (is_array($row) && isset($row['location']) && (string) $row['location'] !== '') {
+            $deckLocation = (string) $row['location'];
+            if ($card->Location !== $deckLocation) {
+                $card->Location = $deckLocation;
+                $dirty = true;
+            }
+        }
+
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasActions && $card->Id > 0) {
+            foreach ($card->getActions() as $action) {
+                if (
+                    $action instanceof \Bga\Games\doomtown\cards\actions\CardAction
+                    && $action->OwnerId <= 0
+                ) {
+                    $card->updateActionOwnerIds($card->Id);
+                    $dirty = true;
+                    break;
+                }
+            }
+        }
+
+        if ($dirty) {
+            $this->updateCardObjectInDb($card);
         }
 
         return $card;

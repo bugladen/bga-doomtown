@@ -26,6 +26,11 @@ abstract class Dude extends Card
     public int $ModifiedInfluence = 0;
     public int $Control = 0;
     public int $ModifiedControl = 0;
+    /**
+     * Permanent control bonuses from card effects (Sloane Gang, jobs, etc.).
+     * Printed Control stays unchanged; rebuild folds this into ModifiedControl.
+     */
+    public int $BonusControl = 0;
     public int $Upkeep = 0;
     public int $ModifiedUpkeep = 0;
 
@@ -48,7 +53,8 @@ abstract class Dude extends Card
         parent::resetCard();
         $this->ModifiedBullets = $this->Bullets;
         $this->ModifiedInfluence = $this->Influence;
-        $this->ModifiedControl = $this->Control;
+        // WHY: Control is printed-only; permanent bonuses live on BonusControl.
+        $this->ModifiedControl = $this->Control + $this->BonusControl;
         $this->ModifiedUpkeep = $this->Upkeep;
         $this->Bounty = 0;
     }
@@ -72,6 +78,7 @@ abstract class Dude extends Card
         $properties['modifiedInfluence'] = $this->ModifiedInfluence;
         $properties['control'] = $this->Control;
         $properties['modifiedControl'] = $this->ModifiedControl;
+        $properties['bonusControl'] = $this->BonusControl;
         $properties['upkeep'] = $this->Upkeep;
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;

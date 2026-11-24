@@ -295,14 +295,16 @@ trait LocationTrait
 
     /**
      * Rebuild Dude ModifiedBullets / ModifiedInfluence / ModifiedControl from
-     * printed values plus currently attached goods bonuses (DT2e card anatomy).
-     * Null printed goods stats contribute nothing; 0 still counts as a bonus of 0.
+     * printed values plus permanent BonusControl plus attached goods bonuses
+     * (DT2e card anatomy). Null printed goods stats contribute nothing; 0 still
+     * counts as a bonus of 0.
      */
     public function refreshDudeAttachmentBonuses(Dude $dude): void
     {
         $dude->ModifiedBullets = $dude->Bullets;
         $dude->ModifiedInfluence = $dude->Influence;
-        $dude->ModifiedControl = $dude->Control;
+        // WHY: Control stays printed; BonusControl is permanent card-effect CP.
+        $dude->ModifiedControl = $dude->Control + $dude->BonusControl;
 
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
             if ($goods->Bullets !== null) {

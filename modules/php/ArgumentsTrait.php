@@ -259,6 +259,7 @@ trait ArgumentsTrait
             static fn($dude) => $dude->Id,
             $this->getCallOutLeadersForPlayer($activeId)
         );
+        $canActin = $this->getAvailableNoonActionsForPlayer($activeId) !== [];
 
         return [
             'passCount' => (int) $this->globals->get(Game::PASS_COUNT, 0),
@@ -274,10 +275,30 @@ trait ArgumentsTrait
             'canTradeGoods' => $tradeDudeIds !== [],
             // WHY: DT2e 4.9 — unbooted Dude with a legal mark at the same location.
             'canCallOutDude' => $callOutLeaderIds !== [],
+            // WHY: Printed Noon Action on a controlled in-play card (Actin').
+            'canActin' => $canActin,
             'movableDudeIds' => $movableIds,
             'tradeDudeIds' => $tradeDudeIds,
             'callOutLeaderIds' => $callOutLeaderIds,
             '_private' => $private,
+        ];
+    }
+
+    /**
+     * Actin' choose-action list (7s highDramaInPlayActionChooseAction).
+     *
+     * @return array{_private: array{active: array{actions: list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>}}}
+     */
+    public function argHighNoonActinChooseAction(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+
+        return [
+            '_private' => [
+                'active' => [
+                    'actions' => $this->getAvailableNoonActionPropertiesForPlayer($activeId),
+                ],
+            ],
         ];
     }
 

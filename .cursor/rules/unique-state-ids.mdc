@@ -1,0 +1,25 @@
+---
+description: Always assign unique numeric state ids in States.php / states.inc.php / GameState classes
+alwaysApply: true
+---
+
+# State ids: uniqueness required
+
+When adding or changing a game state, **verify the numeric id is unused** before shipping.
+
+## Why
+
+`states.inc.php` is a PHP array keyed by integer ids. Two constants with the same value silently overwrite each other — later wins — so the earlier state disappears from the machine (e.g. Actin' choose-action `220` colliding with `SUNDOWN_BEGIN`).
+
+## Checklist (every new / moved state)
+
+1. **Pick a free id** — scan `modules/php/States.php` for the numeric value; do not reuse ids already claimed by another `const`, including phase hubs (`SUNDOWN_BEGIN`, `HIGH_NOON_END`, etc.) and card GameState ids (`4024012`, …).
+2. **Register once** — one constant → one `states.inc.php` entry **or** one `modules/php/States/**` GameState `id:` (7s card-state pattern), not both with the same number for different names.
+3. **Confirm transitions** — every transition target still resolves to the intended named state after the change.
+4. **Run integrity** — `php tests/run.php tests/regression/framework/States_Integrity_Test.php` (includes a uniqueness assertion over machinestate / GameState ids).
+
+## Do not
+
+- “Borrow” a nearby unused-looking number without grepping `States.php` for that literal
+- Assume two different constant *names* imply different values
+- Rely on manual Studio play alone — collisions often look like “wrong phase” or missing buttons, not a PHP error

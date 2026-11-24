@@ -44,6 +44,9 @@ abstract class Outfit extends Card
         $properties['production'] = $this->Production;
         $properties['modifiedProduction'] = $this->ModifiedProduction;
         $properties['wealth'] = $this->Wealth;
+        if ($this instanceof IHasActions) {
+            $this->addActionProperties($game, $properties);
+        }
 
         return $properties;
     }

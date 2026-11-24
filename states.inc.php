@@ -595,6 +595,7 @@ $machinestates = [
             "actMoveDude",
             "actTradeGoods",
             "actCallOutDude",
+            "actActin",
             "actHighNoonPass",
         ],
         "transitions" => [
@@ -604,8 +605,27 @@ $machinestates = [
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE,
             "callOut" => States::HIGH_NOON_CALL_OUT_SELECT_LEADER,
+            "actin" => States::HIGH_NOON_ACTIN_CHOOSE_ACTION,
+            "24012" => States::HIGH_NOON_24012,
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // High Noon Actin': pick which printed Noon Action to resolve (7s In-Play Action list).
+    States::HIGH_NOON_ACTIN_CHOOSE_ACTION => [
+        "name" => "highNoonActinChooseAction",
+        "description" => clienttranslate('${actplayer} must choose a Noon Action'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Noon Action'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonActinChooseAction",
+        "possibleactions" => [
+            "actHighNoonActinChosen",
+            "actBack",
+        ],
+        "transitions" => [
+            "24012" => States::HIGH_NOON_24012,
+            "back" => States::HIGH_NOON,
         ],
     ],
 
@@ -1134,6 +1154,7 @@ $machinestates = [
             "chooseNext" => States::NIGHTFALL_BEGIN_CHOOSE_NEXT_ABILITY,
             "reaction" => States::NIGHTFALL_BEGIN_REACTIONS,
             "pay" => States::NIGHTFALL_BEGIN_PAY_FOR_REACTION,
+            "24012" => States::NIGHTFALL_BEGIN_24012,
             "endOfEvents" => States::NIGHTFALL_PLAYER,
             "endOfGame" => States::END_GAME,
         ],

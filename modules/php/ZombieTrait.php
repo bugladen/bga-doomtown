@@ -76,6 +76,23 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonActinChooseAction':
+                    // Abort Actin' list rather than inventing a pick.
+                    $this->globals->set(Game::CHOSEN_ACTION, '');
+                    $this->gamestate->nextState('back');
+                    break;
+
+                case 'highNoon24012':
+                    // Abort Actin' rather than inventing a Sloane target.
+                    $this->globals->set(Game::CHOSEN_ACTION, '');
+                    $this->gamestate->nextState('back');
+                    break;
+
+                case 'nightfallBegin24012':
+                    // Prefer Ghost Rock; permanent CP needs a valid pending Dude.
+                    $this->gamestate->nextState('events');
+                    break;
+
                 case 'highNoonBuyGoodsSelectGoods':
                 case 'highNoonBuyGoodsSelectDude':
                     // Abort buy rather than inventing an attachment.

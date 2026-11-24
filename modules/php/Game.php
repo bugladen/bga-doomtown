@@ -75,6 +75,10 @@ class Game extends \Table
      */
     final const PASS_COUNT = 'passCount';
     /**
+     * Action id chosen during HIGH_NOON_ACTIN_CHOOSE_ACTION ('' = none).
+     */
+    final const CHOSEN_ACTION = 'chosenAction';
+    /**
      * Dude card id chosen during HIGH_NOON_MOVE_SELECT_DUDE (0 = none).
      */
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
@@ -297,6 +301,7 @@ class Game extends \Table
         $this->globals->set(self::UPKEEP_CHECK_PLAYER, 0);
         $this->globals->set(self::NIGHTFALL_PLAYER, 0);
         $this->globals->set(self::PASS_COUNT, 0);
+        $this->globals->set(self::CHOSEN_ACTION, '');
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);

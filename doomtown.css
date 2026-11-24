@@ -915,9 +915,6 @@
 }
 
 .dt-card-control {
-    left: 15px;
-    top: 48%;
-    transform: translate(-50%, -50%);
     width: 28px;
     height: 28px;
     line-height: 28px;
@@ -925,6 +922,20 @@
     color: #1a1208;
     text-shadow: 0 0 2px rgba(240, 226, 196, 0.9);
     background-image: url('img/icons/control.png');
+}
+
+/* Deed: control stays mid-left (centered on the card edge). */
+.dt-card-deed > .dt-card-control {
+    left: 15px;
+    top: 48%;
+    transform: translate(-50%, -50%);
+}
+
+/* Dude / Goods: stack control directly under the influence chip. */
+.dt-card-dude > .dt-card-control,
+.dt-card-goods > .dt-card-control {
+    left: -2px;
+    top: 72px; /* influence top 44px + 28px height */
 }
 
 /* Goods bonuses: tight tracking keeps + / - against the digit. */
@@ -1176,8 +1187,9 @@ html[data-theme='dark'] .dt-log-tooltip {
         drop-shadow(0 0 10px rgba(224, 112, 40, 0.55));
 }
 
-/* High Noon Move Your Dude: glowing selectable / selected targets. */
+/* High Noon Move Your Dude / Actin' target selection: glowing selectable targets. */
 .dt-card.dt-move-selectable,
+.dt-card.dt-actin-selectable,
 .dt-location-stack.dt-move-selectable,
 .dt-goods-stack.dt-move-selectable,
 .street-outfit.dt-move-selectable,
@@ -1195,6 +1207,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 /* Hover only when not selected — :hover beats .selected on specificity otherwise. */
 .dt-card.dt-move-selectable:hover:not(.dt-move-selected),
+.dt-card.dt-actin-selectable:hover:not(.dt-actin-selected),
 .dt-location-stack.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-goods-stack.dt-move-selectable:hover:not(.dt-move-selected),
 .street-outfit.dt-move-selectable:hover:not(.dt-move-selected),
@@ -1209,6 +1222,8 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 .dt-card.dt-move-selected,
 .dt-card.dt-move-selected:hover,
+.dt-card.dt-actin-selected,
+.dt-card.dt-actin-selected:hover,
 .dt-location-stack.dt-move-selected,
 .dt-location-stack.dt-move-selected:hover,
 .dt-goods-stack.dt-move-selected,
@@ -1955,7 +1970,8 @@ html[data-theme='dark'] .dt-log-tooltip {
 }
 
 .dt-shootout-dude-art > .dt-card-control {
-    left: 12px;
+    left: -1px;
+    top: 56px; /* influence top 34px + 22px height */
     width: 22px;
     height: 22px;
     line-height: 22px;
@@ -2141,6 +2157,11 @@ html[data-theme='dark'] .dt-log-tooltip {
         height: 24px;
         line-height: 24px;
         font-size: 12px;
+    }
+
+    .dt-card-dude > .dt-card-control,
+    .dt-card-goods > .dt-card-control {
+        top: 54px; /* influence top 30px + 24px height */
     }
 
     .dt-card-influence.dt-card-bonus,

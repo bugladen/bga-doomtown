@@ -13,7 +13,7 @@
  *
  */
 
-import { OnLeavingState } from './OnLeavingState.js';
+import { OnLeavingState } from './OnLeavingState.dt2.js';
 
 /**
  * Status-bar action buttons for interactive states.
@@ -94,6 +94,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this._highNoonCanTradeGoods = resolved.canTradeGoods;
                 this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
                 this._highNoonCanCallOutDude = resolved.canCallOutDude;
+                this._highNoonCanActin = resolved.canActin;
                 this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
                 this.refreshHighNoonActionButtons();
                 void this.showHighNoonHand(noonArgs).then(() => {
@@ -101,6 +102,9 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 });
                 break;
             }
+            case 'highNoonActinChooseAction':
+                this.refreshHighNoonActinChooseActionButtons(args || {});
+                break;
             case 'highNoonBuildDeed': {
                 // onUpdateActionButtons already gated to current active player.
                 const buildArgs = args || {};

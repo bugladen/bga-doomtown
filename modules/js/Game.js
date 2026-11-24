@@ -26,8 +26,9 @@ window.debug = window.isDebug
 
 /**
  * Inheritance chain (7s5s dojo mixins → ES classes):
- * Utilities → Notifications → Setup → OnEnteringState → OnLeavingState
- *   → OnUpdateActionButtons → PlayerActions → Game
+ * Utilities → Notifications → Setup → OnEnteringState → OnEnteringState.dt2
+ *   → OnLeavingState → OnLeavingState.dt2 → OnUpdateActionButtons
+ *   → OnUpdateActionButtons.dt2 → PlayerActions → Game
  */
 export class Game extends PlayerActions {
     constructor(bga) {

@@ -1057,6 +1057,7 @@ export class Setup extends Notifications {
         const canCallOutDude =
             (args?.canCallOutDude === true || args?.canCallOutDude === 1) &&
             callOutLeaderIds.length > 0;
+        const canActin = args?.canActin === true || args?.canActin === 1;
 
         return {
             hand,
@@ -1070,6 +1071,7 @@ export class Setup extends Notifications {
             canMoveDude,
             canTradeGoods,
             canCallOutDude,
+            canActin,
             movableDudeIds,
             tradeDudeIds,
             callOutLeaderIds,
@@ -1094,6 +1096,7 @@ export class Setup extends Notifications {
         this._highNoonCanMoveDude = resolved.canMoveDude;
         this._highNoonCanTradeGoods = resolved.canTradeGoods;
         this._highNoonCanCallOutDude = resolved.canCallOutDude;
+        this._highNoonCanActin = resolved.canActin;
         this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
         this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
         this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
@@ -1117,6 +1120,7 @@ export class Setup extends Notifications {
         this._highNoonCanRecruitDude = false;
         this._highNoonCanMoveDude = false;
         this._highNoonCanTradeGoods = false;
+        this._highNoonCanActin = false;
         this.clearHandBuildDeedHighlights();
         this.clearHandBuyGoodsHighlights();
         this.clearHandRecruitDudeHighlights();
@@ -1702,6 +1706,7 @@ export class Setup extends Notifications {
             'actMoveDude-btn',
             'actTradeGoods-btn',
             'actCallOutDude-btn',
+            'actActin-btn',
             'actHighNoonPass-btn',
         ].forEach((id) => {
             document.getElementById(id)?.remove();
@@ -1718,6 +1723,7 @@ export class Setup extends Notifications {
             this._highNoonCanMoveDude = resolved.canMoveDude;
             this._highNoonCanTradeGoods = resolved.canTradeGoods;
             this._highNoonCanCallOutDude = resolved.canCallOutDude;
+            this._highNoonCanActin = resolved.canActin;
             this._highNoonMovableDudeIds = new Set(resolved.movableDudeIds);
             this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
             this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
@@ -1744,6 +1750,7 @@ export class Setup extends Notifications {
         const canCallOutDude =
             this._highNoonCanCallOutDude === true &&
             (this._highNoonCallOutLeaderIds?.size ?? 0) > 0;
+        const canActin = this._highNoonCanActin === true;
 
         // WHY: No deed in hand, or none affordable → no Play Deed button.
         if (canPlayDeed) {
@@ -1776,10 +1783,54 @@ export class Setup extends Notifications {
                 id: 'actCallOutDude-btn',
             });
         }
+        if (canActin) {
+            this.bga.statusBar.addActionButton(_("Actin'"), () => this.onActin(), {
+                id: 'actActin-btn',
+            });
+        }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.onConfirmHighNoonPass(), {
             id: 'actHighNoonPass-btn',
             color: 'alert',
         });
+    }
+
+    /**
+     * Actin' choose-action list (7s highDramaInPlayActionChooseAction).
+     * WHY: onUpdateActionButtons gets `_private` flattened from `_private.active`.
+     *
+     * @param {object} args
+     */
+    refreshHighNoonActinChooseActionButtons(args) {
+        this.clearHighNoonActinChooseAction();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        // 7s: args._private.actions (BGA merges active private for the acting player).
+        const actions = Array.isArray(args?._private?.actions)
+            ? args._private.actions
+            : Array.isArray(args?.actions)
+              ? args.actions
+              : [];
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-choose-btn',
+            color: 'alert',
+        });
+        actions.forEach((action) => {
+            const id = String(action?.id || '');
+            if (!id) {
+                return;
+            }
+            const label = action?.name || action?.shortName || id;
+            this.bga.statusBar.addActionButton(_(label), () => this.onHighNoonActinChosen(id), {
+                id: `actHighNoonActinChosen-${id}-btn`,
+            });
+        });
+    }
+
+    clearHighNoonActinChooseAction() {
+        document.querySelectorAll('[id^="actHighNoonActinChosen-"]').forEach((el) => el.remove());
+        document.getElementById('actBack-actin-choose-btn')?.remove();
     }
 
     /**

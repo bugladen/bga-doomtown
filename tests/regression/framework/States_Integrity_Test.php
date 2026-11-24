@@ -25,16 +25,92 @@ class States_Integrity_Test extends TestCase
         return $machinestates;
     }
 
+    /**
+     * Numeric ids declared on GameState classes under modules/php/States/
+     * (card-specific states skip states.inc.php bodies — 7s pattern).
+     *
+     * @return list<int>
+     */
+    private function loadGameStateClassIds(): array
+    {
+        $root = dirname(__DIR__, 3) . '/modules/php/States';
+        if (!is_dir($root)) {
+            return [];
+        }
+
+        $ids = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $contents = (string) file_get_contents($file->getPathname());
+            if (preg_match_all('/\bid:\s*States::([A-Z0-9_]+)/', $contents, $matches) === 0) {
+                continue;
+            }
+            foreach ($matches[1] as $constName) {
+                if (defined(States::class . '::' . $constName)) {
+                    $ids[] = (int) constant(States::class . '::' . $constName);
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     public function tests(): array
     {
         return [
+            'States.php constants that appear as machinestate keys are unique' => function () {
+                $machinestates = $this->loadMachineStates();
+                $ref = new \ReflectionClass(States::class);
+                $byValue = [];
+                foreach ($ref->getConstants() as $name => $value) {
+                    if (!is_int($value)) {
+                        continue;
+                    }
+                    // Only constants that are intended as primary state ids (used as keys).
+                    if (!array_key_exists($value, $machinestates)
+                        && !in_array($value, $this->loadGameStateClassIds(), true)
+                    ) {
+                        continue;
+                    }
+                    $byValue[$value][] = $name;
+                }
+                foreach ($byValue as $id => $names) {
+                    Assert::same(
+                        1,
+                        count($names),
+                        "state id {$id} claimed by: " . implode(', ', $names)
+                    );
+                }
+                Assert::true(
+                    States::HIGH_NOON_ACTIN_CHOOSE_ACTION !== States::SUNDOWN_BEGIN,
+                    'Actin choose-action must not reuse SUNDOWN_BEGIN'
+                );
+            },
+
             'every transition target and named handler resolves' => function () {
                 $machinestates = $this->loadMachineStates();
 
                 Assert::true(isset($machinestates[States::GAME_SETUP]), 'setup');
                 Assert::true(isset($machinestates[States::END_GAME]), 'end');
+                Assert::true(
+                    isset($machinestates[States::HIGH_NOON_ACTIN_CHOOSE_ACTION]),
+                    'actin choose-action state present'
+                );
+                Assert::same(
+                    'highNoonActinChooseAction',
+                    $machinestates[States::HIGH_NOON_ACTIN_CHOOSE_ACTION]['name'] ?? null,
+                    'actin choose-action name'
+                );
 
-                $stateIds = array_keys($machinestates);
+                $stateIds = array_merge(
+                    array_keys($machinestates),
+                    $this->loadGameStateClassIds()
+                );
                 $statesGame = new StatesTraitGame();
                 $actionsGame = new FrameworkActionsGame();
 

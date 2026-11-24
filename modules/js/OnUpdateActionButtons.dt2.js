@@ -1,0 +1,94 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * doomtown implementation : © BugLaden
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * modules/js/OnUpdateActionButtons.dt2.js
+ *
+ * Weird West Edition (dt2) card-specific onUpdateActionButtons handlers
+ * (7s5s OnUpdateActionButtons.7s5s.js pattern).
+ *
+ */
+
+import { OnUpdateActionButtons as OnUpdateActionButtonsCore } from './OnUpdateActionButtons.js';
+
+/**
+ * Core status-bar buttons, then dt2 card states.
+ */
+export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
+    /**
+     * @param {string} stateName
+     * @param {object | null} args
+     */
+    onUpdateActionButtons(stateName, args) {
+        super.onUpdateActionButtons(stateName, args);
+        this.onUpdateActionButtons_dt2(stateName, args);
+    }
+
+    /**
+     * @param {string} stateName
+     * @param {object | null} args
+     */
+    onUpdateActionButtons_dt2(stateName, args) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        switch (stateName) {
+            case 'highNoon24012':
+                this.showHighNoon24012(args || {});
+                this.refreshHighNoon24012Buttons();
+                break;
+            case 'nightfallBegin24012':
+                this.refreshNightfallBegin24012Buttons(args || {});
+                break;
+        }
+    }
+
+    refreshHighNoon24012Buttons() {
+        ['actSelectActinDude-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectActinDude(), {
+                id: 'actSelectActinDude-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    /**
+     * @param {object} args
+     */
+    refreshNightfallBegin24012Buttons(args) {
+        this.clearNightfallBegin24012();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const amount = Number(args?.ghostRockAmount || 0);
+        const grLabel =
+            amount > 0
+                ? _('Gain ${amount} Ghost Rock').replace('${amount}', String(amount))
+                : _('Gain Ghost Rock');
+        this.bga.statusBar.addActionButton(grLabel, () => this.onSloaneGangGainGhostRock(), {
+            id: 'actSloaneGangGainGhostRock-btn',
+        });
+        if (args?.canGainControl === true || args?.canGainControl === 1) {
+            this.bga.statusBar.addActionButton(
+                _('Gain permanent control point'),
+                () => this.onSloaneGangGainControlPoint(),
+                { id: 'actSloaneGangGainControlPoint-btn' }
+            );
+        }
+    }
+}

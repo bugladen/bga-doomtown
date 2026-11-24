@@ -29,7 +29,8 @@ export class Notifications extends Utilities {
         const notifs = [
             ['deckChosen', 1],
             ['playOutfit', 500],
-            ['stash', 1],
+            // stash: dynamic when outfit_id+amount fly GR into Stash (e.g. Action_24012)
+            ['stash', null],
             // dealer / bankDebtRepay / production / upkeep / ante: dynamic duration (see handlers)
             ['dealer', null],
             ['bankDebtRepay', null],
@@ -53,6 +54,7 @@ export class Notifications extends Utilities {
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
             ['deedControlChanged', 500],
+            ['dudeControlChanged', 500],
             ['sundownCheck', 500],
             ['victoryPoints', 500],
             ['victory', 500],
@@ -174,14 +176,37 @@ export class Notifications extends Utilities {
     }
 
     /**
+     * Stash total update. When `outfit_id` + `amount` are set, fly Ghost Rock
+     * from that outfit card into the player's panel Stash first.
+     *
      * @param {{ args: object }} notif
      */
-    notif_stash(notif) {
+    async notif_stash(notif) {
         debug('notif_stash');
         debug(notif);
 
         const args = notif.args;
-        this.updateStash(args.player_id, args.stash);
+        const amount = Number(args.amount ?? 0);
+        const flyFromOutfit =
+            args.outfit_id !== undefined &&
+            args.outfit_id !== null &&
+            Number.isFinite(amount) &&
+            amount > 0;
+        try {
+            if (
+                flyFromOutfit &&
+                typeof this.animateGhostRockFromOutfit === 'function'
+            ) {
+                await this.animateGhostRockFromOutfit(
+                    args.player_id,
+                    amount,
+                    args.outfit_id
+                );
+            }
+            this.updateStash(args.player_id, args.stash, args.bank_debt);
+        } finally {
+            this.releaseNotifQueue(flyFromOutfit ? 150 : 1);
+        }
     }
 
     /**
@@ -1183,6 +1208,34 @@ export class Notifications extends Utilities {
 
     notif_victory(notif) {
         debug('notif_victory');
+    }
+
+    /**
+     * Permanent / modified Control on an in-play Dude (e.g. Sloane Gang Nightfall).
+     * Repaints the dude CP badge and the controller's panel Control total.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_dudeControlChanged(notif) {
+        debug('notif_dudeControlChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.dude);
+        }
+
+        if (args.player_id !== undefined && args.control !== undefined) {
+            const playerId = Number(args.player_id);
+            const player = this.gamedatas.players?.[playerId] || {};
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(
+                    playerId,
+                    Number(args.control),
+                    Number(player.influence ?? 0)
+                );
+            }
+        }
     }
 
     notif_deedControlChanged(notif) {

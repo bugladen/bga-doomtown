@@ -13,7 +13,7 @@
  *
  */
 
-import { OnUpdateActionButtons } from './OnUpdateActionButtons.js';
+import { OnUpdateActionButtons } from './OnUpdateActionButtons.dt2.js';
 
 /**
  * Client → server `act*` calls. Game extends this so handlers remain `this.*`.
@@ -142,6 +142,43 @@ export class PlayerActions extends OnUpdateActionButtons {
 
     onCancelBuyGoods() {
         this.bga.actions.performAction('actBack', {});
+    }
+
+    /** Enter High Noon Actin' (printed Noon Actions). */
+    onActin() {
+        this.bga.actions.performAction('actActin', {});
+    }
+
+    /**
+     * Pick one Action from the Actin' list.
+     *
+     * @param {string} actionId
+     */
+    onHighNoonActinChosen(actionId) {
+        this.bga.actions.performAction('actHighNoonActinChosen', {
+            actionId: String(actionId || ''),
+        });
+    }
+
+    onSelectActinDude() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectActinDude', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    onCancelActin() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
+    onSloaneGangGainGhostRock() {
+        this.bga.actions.performAction('actSloaneGangGainGhostRock', {});
+    }
+
+    onSloaneGangGainControlPoint() {
+        this.bga.actions.performAction('actSloaneGangGainControlPoint', {});
     }
 
     /** Enter High Noon Move Your Dude — select Dude. */

@@ -974,7 +974,7 @@ trait StatesTrait
      *
      * @return list<Dude>
      */
-    protected function getInPlayDudesForPlayer(int $playerId): array
+    public function getInPlayDudesForPlayer(int $playerId): array
     {
         $dudes = [];
         foreach ($this->getAllInPlayDudes() as $dude) {

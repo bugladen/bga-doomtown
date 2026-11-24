@@ -61,6 +61,9 @@ export class OnEnteringState extends Setup {
             case 'highNoon':
                 void this.showHighNoonHand(args?.args ?? args ?? {});
                 break;
+            case 'highNoonActinChooseAction':
+                // Buttons only — list comes from onUpdateActionButtons (7s pattern).
+                break;
             case 'highNoonBuildDeed':
                 // 7s5s: hand selection/highlight only when isCurrentPlayerActive().
                 void this.showHighNoonBuildDeedHand(args?.args ?? args ?? {});
