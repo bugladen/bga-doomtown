@@ -183,6 +183,10 @@ class _24012_Test extends TestCase
                 Assert::same($dude->Id, $outfit->PendingDudeId, 'pending');
                 Assert::true($this->actionOf($outfit)->Used, 'used');
                 Assert::same(['next'], $game->gamestate->transitions, 'advance noon');
+                Assert::true(
+                    $dude->hasCondition(Game::SLOANE_GANG_CONDITION),
+                    'condition stamped'
+                );
 
                 $usedNotifs = array_values(array_filter(
                     $game->notify->messages,
@@ -192,29 +196,55 @@ class _24012_Test extends TestCase
                 $usedArgs = $usedNotifs[0]['args'] ?? [];
                 Assert::same($outfit->Id, (int) ($usedArgs['ownerId'] ?? 0), 'ownerId');
                 Assert::true(($usedArgs['used'] ?? false) === true, 'used flag');
+
+                $startedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionStarted'
+                ));
+                Assert::true($startedNotifs !== [], 'conditionStarted notify');
+                Assert::same(
+                    $dude->Id,
+                    (int) ($startedNotifs[0]['args']['cardId'] ?? 0),
+                    'condition cardId'
+                );
             },
 
             'Nightfall clears pending when dude left Town Square' => function () {
                 $game = $this->game();
                 $outfit = $this->putOutfit($game, 1);
                 $dude = $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $dude->addCondition(Game::SLOANE_GANG_CONDITION);
+                $game->updateCardObjectInDb($dude);
                 $outfit->PendingDudeId = $dude->Id;
                 $game->updateCardObjectInDb($outfit);
                 $game->world->addCardToWorld($outfit);
+                $game->world->addCardToWorld($dude);
 
                 $home = $game->getPlayerHomeName(1);
                 $game->moveCard($dude->Id, $home, $dude->ControllerId, $dude);
                 $game->world->addCardToWorld($dude);
 
                 $game->eventRows = [];
+                $game->notify->messages = [];
                 $game->gamestate->transitions = [];
                 $game->world->queueEvent(EventFactory::createNightfallBeginEvent());
                 $game->world->runEvents(true);
 
                 $outfit = $game->getCardObjectFromDb($outfit->Id);
+                $dude = $game->getCardObjectFromDb($dude->Id);
                 Assert::instanceOf(_24012::class, $outfit, 'final');
                 Assert::same(0, $outfit->PendingDudeId, 'cleared');
+                Assert::false(
+                    $dude->hasCondition(Game::SLOANE_GANG_CONDITION),
+                    'condition cleared'
+                );
                 Assert::same(5, (int) $game->players[1]['player_stash'], 'no gr');
+
+                $endedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionEnded'
+                ));
+                Assert::true($endedNotifs !== [], 'conditionEnded notify');
             },
 
             'Nightfall auto GR when dude already has control' => function () {
@@ -246,9 +276,12 @@ class _24012_Test extends TestCase
                 $outfit = $this->putOutfit($game, 1);
                 $dude = $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
                 $printed = $dude->Control;
+                $dude->addCondition(Game::SLOANE_GANG_CONDITION);
+                $game->updateCardObjectInDb($dude);
                 $outfit->PendingDudeId = $dude->Id;
                 $game->updateCardObjectInDb($outfit);
                 $game->world->addCardToWorld($outfit);
+                $game->world->addCardToWorld($dude);
 
                 $game->notify->messages = [];
                 $action = $this->actionOf($game->getCardObjectFromDb($outfit->Id));
@@ -258,6 +291,10 @@ class _24012_Test extends TestCase
                 Assert::same($printed, $dude->Control, 'printed');
                 Assert::same(1, $dude->BonusControl, 'bonus');
                 Assert::same(1, $dude->ModifiedControl, 'modified');
+                Assert::false(
+                    $dude->hasCondition(Game::SLOANE_GANG_CONDITION),
+                    'condition cleared after CP'
+                );
 
                 $outfit = $game->getCardObjectFromDb($outfit->Id);
                 Assert::instanceOf(_24012::class, $outfit, 'outfit');
@@ -285,23 +322,38 @@ class _24012_Test extends TestCase
                     (int) ($args['control'] ?? -1),
                     'panel control total'
                 );
+
+                $endedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionEnded'
+                ));
+                Assert::true($endedNotifs !== [], 'conditionEnded on CP');
             },
 
             'Nightfall choice GR path bumps stash' => function () {
                 $game = $this->game();
                 $outfit = $this->putOutfit($game, 1);
                 $dude = $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $dude->addCondition(Game::SLOANE_GANG_CONDITION);
+                $game->updateCardObjectInDb($dude);
                 $outfit->PendingDudeId = $dude->Id;
                 $game->updateCardObjectInDb($outfit);
                 $game->world->addCardToWorld($outfit);
+                $game->world->addCardToWorld($dude);
 
+                $game->notify->messages = [];
                 $action = $this->actionOf($game->getCardObjectFromDb($outfit->Id));
                 $action->resolveGhostRockReward($game);
 
                 Assert::same(6, (int) $game->players[1]['player_stash'], 'stash');
                 $outfit = $game->getCardObjectFromDb($outfit->Id);
+                $dude = $game->getCardObjectFromDb($dude->Id);
                 Assert::instanceOf(_24012::class, $outfit, 'outfit');
                 Assert::same(0, $outfit->PendingDudeId, 'cleared');
+                Assert::false(
+                    $dude->hasCondition(Game::SLOANE_GANG_CONDITION),
+                    'condition cleared after GR'
+                );
 
                 $stashNotifs = array_values(array_filter(
                     $game->notify->messages,
@@ -312,6 +364,12 @@ class _24012_Test extends TestCase
                 Assert::same($outfit->Id, (int) ($args['outfit_id'] ?? 0), 'outfit_id for GR flight');
                 Assert::same(1, (int) ($args['amount'] ?? 0), 'amount');
                 Assert::same(6, (int) ($args['stash'] ?? 0), 'stash in notify');
+
+                $endedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionEnded'
+                ));
+                Assert::true($endedNotifs !== [], 'conditionEnded on GR');
             },
 
             'Attachment rebuild preserves BonusControl' => function () {

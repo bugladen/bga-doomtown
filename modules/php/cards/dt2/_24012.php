@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\IHasActions;
@@ -93,8 +94,7 @@ class _24012 extends Outfit implements IHasActions
             && (int) $event->cardId === $this->PendingDudeId
             && $this->PendingDudeId > 0
         ) {
-            $this->PendingDudeId = 0;
-            $this->IsUpdated = true;
+            $this->clearPendingDude($event->world->game);
             return;
         }
 
@@ -102,8 +102,7 @@ class _24012 extends Outfit implements IHasActions
             && (int) $event->dudeId === $this->PendingDudeId
             && $this->PendingDudeId > 0
         ) {
-            $this->PendingDudeId = 0;
-            $this->IsUpdated = true;
+            $this->clearPendingDude($event->world->game);
             return;
         }
 
@@ -117,8 +116,7 @@ class _24012 extends Outfit implements IHasActions
             || (int) $dude->ControllerId !== (int) $this->ControllerId
             || !$game->isTownSquareLocation($dude->Location)
         ) {
-            $this->PendingDudeId = 0;
-            $this->IsUpdated = true;
+            $this->clearPendingDude($game);
             return;
         }
 
@@ -130,8 +128,7 @@ class _24012 extends Outfit implements IHasActions
             }
         }
         if ($action === null) {
-            $this->PendingDudeId = 0;
-            $this->IsUpdated = true;
+            $this->clearPendingDude($game);
             return;
         }
 
@@ -148,5 +145,17 @@ class _24012 extends Outfit implements IHasActions
             $action->Id
         );
         $event->world->queueEvent($transition);
+    }
+
+    /**
+     * Drop PendingDudeId and the hover Condition on that Dude.
+     * WHY: Outfit-only PendingDudeId=0 left the Condition stuck on hover.
+     */
+    private function clearPendingDude(Game $game): void
+    {
+        $pendingId = (int) $this->PendingDudeId;
+        $this->PendingDudeId = 0;
+        $this->IsUpdated = true;
+        Action_24012::clearSloaneGangConditionByDudeId($game, $pendingId);
     }
 }

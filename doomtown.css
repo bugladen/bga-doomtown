@@ -287,7 +287,13 @@
     justify-content: flex-start;
     justify-content: safe center;
     align-items: flex-end;
+    /* WHY: overflow-x:auto cannot pair with overflow-y:visible (CSS forces a
+     * non-visible Y), so we keep hidden — but then a tight min-height +
+     * scrollbar-gutter eats the card tops/bottoms and the player-color chip
+     * (bottom:-2px). Pad like mobile .street-deeds so the full card stays
+     * inside the clip box. */
     min-height: var(--dt-card-height, 140px);
+    padding: 6px 4px 12px;
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;

@@ -30,6 +30,13 @@ abstract class Card
     public bool $IsUpdated = false;
     /** Exhausted (sideways). Same persistence pattern as 7s5s Engaged. */
     public bool $Booted = false;
+    /**
+     * Named effect stamps shown on card hover (7s5s Conditions pattern).
+     * Not Doomtown "Condition" Action cards — those are a separate card type.
+     *
+     * @var list<string>
+     */
+    public array $Conditions = [];
 
     // --- Identity ---
     public string $Code = '';
@@ -126,6 +133,32 @@ abstract class Card
     {
     }
 
+    public function addCondition(string $condition): void
+    {
+        if ($this->hasCondition($condition)) {
+            return;
+        }
+        $this->Conditions[] = $condition;
+        $this->IsUpdated = true;
+    }
+
+    public function hasCondition(string $condition): bool
+    {
+        return in_array($condition, $this->Conditions, true);
+    }
+
+    public function removeCondition(string $condition): void
+    {
+        $before = count($this->Conditions);
+        $this->Conditions = array_values(array_filter(
+            $this->Conditions,
+            static fn($c) => $c !== $condition
+        ));
+        if (count($this->Conditions) !== $before) {
+            $this->IsUpdated = true;
+        }
+    }
+
     /**
      * Client-facing card payload (setup notifs, getAllDatas, tooltips).
      *
@@ -150,6 +183,7 @@ abstract class Card
             'suit' => $this->Suit,
             'rank' => $this->Rank,
             'cost' => $this->Cost,
+            'conditions' => array_values($this->Conditions),
         ];
     }
 }

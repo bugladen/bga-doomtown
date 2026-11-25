@@ -18,6 +18,7 @@ class Game
 {
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
+    final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
     final const DEALER = 'dealer';
     final const DAY = 'day';
     final const PHASE = 'phase';

@@ -1441,11 +1441,47 @@ export class Utilities {
      * @param {number} [delay]
      */
     attachImageTextTooltip(card, rows, targetId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        this.appendConditionsRow(card, rows);
         this.appendAbilityRows(card, rows);
         const textHtml =
             `<div class="dt-basic-tooltip"><table style="border:none;border-collapse:collapse;">${rows.join('')}</table></div>`;
         const html = this.prependCardImageToTextTooltip(card, textHtml);
         this.tippy.addTooltip(targetId, html, delay);
+    }
+
+    /**
+     * Append Conditions to the hover table (7s5s conditionsRow pattern).
+     *
+     * @param {object} card
+     * @param {string[]} rows
+     */
+    appendConditionsRow(card, rows) {
+        const conditions = Array.isArray(card?.conditions) ? card.conditions : [];
+        if (!conditions.length) {
+            return;
+        }
+        const row = (label, value, vtop) =>
+            `<tr><td style="padding-right:10px;${vtop ? 'vertical-align:top;' : ''}">${label}</td><td>${value}</td></tr>`;
+        rows.push('<tr><td colspan="2"><hr></td></tr>');
+        rows.push(
+            row(
+                _('Conditions'),
+                conditions.map((c) => _(c)).join('<br>'),
+                true
+            )
+        );
+    }
+
+    /**
+     * Rebuild Tippy after mutating card.conditions / actions (7s refreshTooltipForCard).
+     *
+     * @param {object} card
+     */
+    refreshTooltipForCard(card) {
+        if (!card?.id) {
+            return;
+        }
+        this.createTooltipForCard(card);
     }
 
     /**

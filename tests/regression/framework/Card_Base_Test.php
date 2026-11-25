@@ -104,13 +104,40 @@ class Card_Base_Test extends TestCase
                         $props['modifiedUpkeep'],
                         $props['shooter'],
                         $props['cost'],
-                        $props['booted']
+                        $props['booted'],
+                        $props['conditions']
                     ),
                     'dude props'
                 );
                 Assert::same(0, $props['control'], 'printed control default');
                 Assert::same(0, $props['modifiedControl'], 'modified control default');
                 Assert::same(false, $props['booted'], 'unbooted by default');
+                Assert::same([], $props['conditions'], 'no conditions by default');
+            },
+
+            'Card Conditions add has remove are idempotent and ship in props' => function () {
+                $dude = new _24095();
+                $dude->addCondition(Game::SLOANE_GANG_CONDITION);
+                Assert::true($dude->hasCondition(Game::SLOANE_GANG_CONDITION), 'has');
+                Assert::true($dude->IsUpdated, 'updated on add');
+                $dude->IsUpdated = false;
+                $dude->addCondition(Game::SLOANE_GANG_CONDITION);
+                Assert::false($dude->IsUpdated, 'idempotent add');
+                Assert::same(1, count($dude->Conditions), 'single stamp');
+
+                $props = $dude->getPropertyArray(new Game());
+                Assert::same(
+                    [Game::SLOANE_GANG_CONDITION],
+                    $props['conditions'],
+                    'props conditions'
+                );
+
+                $dude->removeCondition(Game::SLOANE_GANG_CONDITION);
+                Assert::false($dude->hasCondition(Game::SLOANE_GANG_CONDITION), 'removed');
+                Assert::true($dude->IsUpdated, 'updated on remove');
+                $dude->IsUpdated = false;
+                $dude->removeCondition(Game::SLOANE_GANG_CONDITION);
+                Assert::false($dude->IsUpdated, 'idempotent remove');
             },
 
             'Dude getPropertyArray reflects Control when set on the card' => function () {

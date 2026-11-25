@@ -188,7 +188,64 @@ class Action_24012 extends CardAction
         }
         $game->world->runEvents(true);
 
+        // WHY: Condition stamp so hover shows which Dude is waiting on Nightfall
+        // (PendingDudeId lives on the outfit — clients never see it).
+        $dude = $game->getCardObjectFromDb($dude->Id);
+        if ($dude instanceof Dude) {
+            self::placeSloaneGangCondition($game, $dude);
+        }
+
         $game->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * Stamp the Dude for hover until Nightfall clears PendingDudeId.
+     */
+    public static function placeSloaneGangCondition(Game $game, Dude $dude): void
+    {
+        if ($dude->hasCondition(Game::SLOANE_GANG_CONDITION)) {
+            return;
+        }
+        $dude->addCondition(Game::SLOANE_GANG_CONDITION);
+        $game->updateCardObjectInDb($dude);
+        $game->world->addCardToWorld($dude);
+        $game->notifyAllPlayers('sloaneGangConditionStarted', '', [
+            'cardId' => $dude->Id,
+        ]);
+    }
+
+    /**
+     * Clear the Nightfall-pending Condition (idempotent).
+     */
+    public static function clearSloaneGangCondition(Game $game, Dude $dude): void
+    {
+        if (!$dude->hasCondition(Game::SLOANE_GANG_CONDITION)) {
+            return;
+        }
+        $dude->removeCondition(Game::SLOANE_GANG_CONDITION);
+        $game->updateCardObjectInDb($dude);
+        $game->world->addCardToWorld($dude);
+        $game->notifyAllPlayers('sloaneGangConditionEnded', '', [
+            'cardId' => $dude->Id,
+        ]);
+    }
+
+    /**
+     * Clear Condition on the pending Dude if still loadable.
+     */
+    public static function clearSloaneGangConditionByDudeId(Game $game, int $dudeId): void
+    {
+        if ($dudeId <= 0) {
+            return;
+        }
+        try {
+            $dude = $game->getCardObjectFromDb($dudeId);
+        } catch (\Throwable) {
+            return;
+        }
+        if ($dude instanceof Dude) {
+            self::clearSloaneGangCondition($game, $dude);
+        }
     }
 
     /**
@@ -203,6 +260,7 @@ class Action_24012 extends CardAction
 
         $playerId = (int) $owner->ControllerId;
         $pendingId = (int) $owner->PendingDudeId;
+        self::clearSloaneGangConditionByDudeId($game, $pendingId);
         $owner->PendingDudeId = 0;
         $owner->IsUpdated = true;
         $game->updateCardObjectInDb($owner);
@@ -254,6 +312,7 @@ class Action_24012 extends CardAction
 
         $playerId = (int) $owner->ControllerId;
         $pendingId = (int) $owner->PendingDudeId;
+        self::clearSloaneGangConditionByDudeId($game, $pendingId);
         $owner->PendingDudeId = 0;
         $owner->IsUpdated = true;
         $game->updateCardObjectInDb($owner);

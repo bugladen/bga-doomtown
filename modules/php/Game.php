@@ -39,6 +39,10 @@ class Game extends Table
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
 
+    // Conditions (7s5s pattern — hover stamps on cards, not Condition Action cards)
+    // WHY: Surfaces The Sloane Gang Noon boot on the Dude until Nightfall resolves.
+    final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
+
     // Globals
     final const DEALER = 'dealer';
     /** @var string Current day number (starts at 0 during setup). */

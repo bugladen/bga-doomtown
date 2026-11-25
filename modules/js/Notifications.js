@@ -47,6 +47,8 @@ export class Notifications extends Utilities {
             ['actionUsed', 1],
             ['actionAdded', 1],
             ['actionRemoved', 1],
+            ['sloaneGangConditionStarted', 1],
+            ['sloaneGangConditionEnded', 1],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -545,6 +547,47 @@ export class Notifications extends Utilities {
         card.actions = card.actions.filter((a) => a.id !== args.actionId);
         card.numberofActions = card.actions.length;
         this.createTooltipForCard(card);
+    }
+
+    /**
+     * The Sloane Gang Nightfall-pending Condition stamped on a Dude (7s Tomoe pattern).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_sloaneGangConditionStarted(notif) {
+        debug('notif_sloaneGangConditionStarted');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.cardId];
+        if (!card) {
+            return;
+        }
+        if (!Array.isArray(card.conditions)) {
+            card.conditions = [];
+        }
+        if (!card.conditions.includes(this.SLOANE_GANG_CONDITION)) {
+            card.conditions.push(this.SLOANE_GANG_CONDITION);
+        }
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_sloaneGangConditionEnded(notif) {
+        debug('notif_sloaneGangConditionEnded');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.cardId];
+        if (!card) {
+            return;
+        }
+        card.conditions = (card.conditions || []).filter(
+            (c) => c !== this.SLOANE_GANG_CONDITION
+        );
+        this.refreshTooltipForCard(card);
     }
 
     async notif_upkeep(notif) {
