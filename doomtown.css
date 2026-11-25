@@ -70,18 +70,14 @@
 }
 
 /********* Gamblin' focus — soft-blur board behind Lowball hand *********/
-/* WHY: filter on a parent blurs every descendant — leave #ante-pot sharp by
- * blurring day/phase/TS pieces individually instead of the whole chrome strip. */
+/* WHY: filter on a parent blurs every descendant — blur streets / TS cards /
+ * location labels individually so day, phase, and ante stay sharp. */
 
 #doomtown-table.board-blurred #player-streets,
 #doomtown-table.board-blurred #town-square-cards,
-#doomtown-table.board-blurred .day-indicator,
-#doomtown-table.board-blurred .day-phase,
 #doomtown-table.board-blurred .location-label,
 .doomtown-table.board-blurred .player-streets,
 .doomtown-table.board-blurred .town-square-cards,
-.doomtown-table.board-blurred .day-indicator,
-.doomtown-table.board-blurred .day-phase,
 .doomtown-table.board-blurred .location-label {
     filter: blur(3px);
     opacity: 0.72;
@@ -96,7 +92,11 @@
     pointer-events: none;
 }
 
+#doomtown-table.board-blurred #day-indicator,
+#doomtown-table.board-blurred #day-phase,
 #doomtown-table.board-blurred #ante-pot,
+.doomtown-table.board-blurred .day-indicator,
+.doomtown-table.board-blurred .day-phase,
 .doomtown-table.board-blurred .ante-pot {
     position: relative;
     z-index: 2;
@@ -106,13 +106,9 @@
 
 #doomtown-table:not(.board-blurred) #player-streets,
 #doomtown-table:not(.board-blurred) #town-square-cards,
-#doomtown-table:not(.board-blurred) .day-indicator,
-#doomtown-table:not(.board-blurred) .day-phase,
 #doomtown-table:not(.board-blurred) .location-label,
 .doomtown-table:not(.board-blurred) .player-streets,
 .doomtown-table:not(.board-blurred) .town-square-cards,
-.doomtown-table:not(.board-blurred) .day-indicator,
-.doomtown-table:not(.board-blurred) .day-phase,
 .doomtown-table:not(.board-blurred) .location-label {
     transition: filter 0.25s ease, opacity 0.25s ease;
 }
@@ -120,23 +116,15 @@
 @media (prefers-reduced-motion: reduce) {
     #doomtown-table.board-blurred #player-streets,
     #doomtown-table.board-blurred #town-square-cards,
-    #doomtown-table.board-blurred .day-indicator,
-    #doomtown-table.board-blurred .day-phase,
     #doomtown-table.board-blurred .location-label,
     .doomtown-table.board-blurred .player-streets,
     .doomtown-table.board-blurred .town-square-cards,
-    .doomtown-table.board-blurred .day-indicator,
-    .doomtown-table.board-blurred .day-phase,
     .doomtown-table.board-blurred .location-label,
     #doomtown-table:not(.board-blurred) #player-streets,
     #doomtown-table:not(.board-blurred) #town-square-cards,
-    #doomtown-table:not(.board-blurred) .day-indicator,
-    #doomtown-table:not(.board-blurred) .day-phase,
     #doomtown-table:not(.board-blurred) .location-label,
     .doomtown-table:not(.board-blurred) .player-streets,
     .doomtown-table:not(.board-blurred) .town-square-cards,
-    .doomtown-table:not(.board-blurred) .day-indicator,
-    .doomtown-table:not(.board-blurred) .day-phase,
     .doomtown-table:not(.board-blurred) .location-label {
         transition: none;
     }
