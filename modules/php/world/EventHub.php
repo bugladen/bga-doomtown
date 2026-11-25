@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\world;
 
 use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
@@ -50,6 +51,10 @@ trait EventHub
 
             case $event instanceof EventCardUnbooted:
                 $this->handleCardUnbooted($event);
+                break;
+
+            case $event instanceof EventActionUsed:
+                $this->handleActionUsed($event);
                 break;
 
             default:
@@ -225,6 +230,21 @@ trait EventHub
                 'player_name' => $this->game->getPlayerNameById($event->playerId),
                 'card_id' => $card->Id,
                 'card_inject_code' => $card->getInjectCode(),
+            ]
+        );
+    }
+
+    private function handleActionUsed(EventActionUsed $event): void
+    {
+        // WHY: Empty log — UI-only sync for hover strikethrough (7s5s actionUsed).
+        $this->game->notifyAllPlayers(
+            'actionUsed',
+            '',
+            [
+                'playerId' => $event->playerId,
+                'ownerId' => $event->ownerId,
+                'actionId' => $event->actionId,
+                'used' => $event->used,
             ]
         );
     }

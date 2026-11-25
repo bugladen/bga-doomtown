@@ -19,6 +19,7 @@ use Bga\Games\doomtown\world\events\EventProductionPhaseBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventTableSetup;
 use Bga\Games\doomtown\world\events\EventTransition;
+use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
@@ -247,6 +248,16 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(EventCardUnbooted::class, $event, 'type');
                 Assert::same(2, $event->playerId, 'player');
                 Assert::same(55, $event->cardId, 'card');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
+            'createActionUsedEvent' => function () {
+                $event = EventFactory::createActionUsedEvent(3, 88, '88_Action_24012', true);
+                Assert::instanceOf(EventActionUsed::class, $event, 'type');
+                Assert::same(3, $event->playerId, 'player');
+                Assert::same(88, $event->ownerId, 'owner');
+                Assert::same('88_Action_24012', $event->actionId, 'action');
+                Assert::true($event->used, 'used');
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
         ];

@@ -183,6 +183,15 @@ class _24012_Test extends TestCase
                 Assert::same($dude->Id, $outfit->PendingDudeId, 'pending');
                 Assert::true($this->actionOf($outfit)->Used, 'used');
                 Assert::same(['next'], $game->gamestate->transitions, 'advance noon');
+
+                $usedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'actionUsed'
+                ));
+                Assert::true($usedNotifs !== [], 'actionUsed notify');
+                $usedArgs = $usedNotifs[0]['args'] ?? [];
+                Assert::same($outfit->Id, (int) ($usedArgs['ownerId'] ?? 0), 'ownerId');
+                Assert::true(($usedArgs['used'] ?? false) === true, 'used flag');
             },
 
             'Nightfall clears pending when dude left Town Square' => function () {
@@ -328,12 +337,20 @@ class _24012_Test extends TestCase
                 $game->world->addCardToWorld($outfit);
 
                 $game->eventRows = [];
+                $game->notify->messages = [];
                 $game->world->queueEvent(EventFactory::createNightfallRefreshEvent(1));
                 $game->world->runEvents(true);
 
                 $outfit = $game->getCardObjectFromDb($outfit->Id);
                 Assert::instanceOf(_24012::class, $outfit, 'outfit');
                 Assert::false($this->actionOf($outfit)->Used, 'refreshed');
+
+                $usedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'actionUsed'
+                ));
+                Assert::true($usedNotifs !== [], 'actionUsed notify on refresh');
+                Assert::true(($usedNotifs[0]['args']['used'] ?? true) === false, 'used cleared');
             },
 
             'Nightfall with no CP queues transition for choice' => function () {

@@ -175,14 +175,18 @@ class Action_24012 extends CardAction
             throw new UserException(clienttranslate('That Action is not available'));
         }
 
+        // WHY: PendingDudeId before setUsed so one DB write carries both; setUsed
+        // queues actionUsed for hover strikethrough (drain before advancing Noon).
+        $owner->PendingDudeId = $dude->Id;
+        $game->world->addCardToWorld($owner);
         $action = $owner->getActionById($this->Id);
         if ($action instanceof self) {
-            $action->Used = true;
+            $action->setUsed($game, true);
+        } else {
+            $owner->IsUpdated = true;
+            $game->updateCardObjectInDb($owner);
         }
-        $owner->PendingDudeId = $dude->Id;
-        $owner->IsUpdated = true;
-        $game->updateCardObjectInDb($owner);
-        $game->world->addCardToWorld($owner);
+        $game->world->runEvents(true);
 
         $game->advanceHighNoonAfterPlay();
     }

@@ -47,6 +47,29 @@ class Card_Base_Test extends TestCase
                 Assert::true(isset($props['wealth'], $props['production']), 'props');
             },
 
+            'Outfit getPropertyArray ships actions with available flag for hover' => function () {
+                $outfit = new _24012();
+                $outfit->Id = 12;
+                $outfit->ControllerId = 1;
+                $outfit->updateActionOwnerIds(12);
+                $props = $outfit->getPropertyArray(new Game());
+                Assert::same(1, (int) ($props['numberofActions'] ?? 0), 'count');
+                Assert::true(is_array($props['actions'] ?? null), 'actions array');
+                Assert::same(1, count($props['actions']), 'one action');
+                Assert::true(($props['actions'][0]['available'] ?? null) === true, 'available');
+                Assert::true(
+                    is_string($props['actions'][0]['shortName'] ?? null)
+                        && $props['actions'][0]['shortName'] !== '',
+                    'shortName'
+                );
+
+                $action = $outfit->getActionById($props['actions'][0]['id']);
+                Assert::true($action !== null, 'lookup');
+                $action->Used = true;
+                $propsUsed = $outfit->getPropertyArray(new Game());
+                Assert::true(($propsUsed['actions'][0]['available'] ?? true) === false, 'used');
+            },
+
             'Dude resetCard syncs modified bullets influence control upkeep' => function () {
                 $dude = new _24095();
                 Assert::instanceOf(Dude::class, $dude, 'type');

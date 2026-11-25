@@ -44,6 +44,9 @@ export class Notifications extends Utilities {
             ['nightfallHandRefill', 400],
             ['cardBooted', 600],
             ['cardUnbooted', 600],
+            ['actionUsed', 1],
+            ['actionAdded', 1],
+            ['actionRemoved', 1],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -483,6 +486,65 @@ export class Notifications extends Utilities {
                 this.refreshLocationStackMetrics(stack);
             }
         }
+    }
+
+    /**
+     * Printed Action used/refreshed — update hover strikethrough (7s5s actionUsed).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_actionUsed(notif) {
+        debug('notif_actionUsed');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.ownerId];
+        if (!card?.actions) {
+            return;
+        }
+        const action = card.actions.find((a) => a.id === args.actionId);
+        if (!action) {
+            return;
+        }
+        action.available = !args.used;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_actionAdded(notif) {
+        debug('notif_actionAdded');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.cardId];
+        if (!card || !args.action) {
+            return;
+        }
+        if (!Array.isArray(card.actions)) {
+            card.actions = [];
+        }
+        card.actions.push(args.action);
+        card.numberofActions = card.actions.length;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_actionRemoved(notif) {
+        debug('notif_actionRemoved');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.cardId];
+        if (!card?.actions) {
+            return;
+        }
+        card.actions = card.actions.filter((a) => a.id !== args.actionId);
+        card.numberofActions = card.actions.length;
+        this.createTooltipForCard(card);
     }
 
     async notif_upkeep(notif) {

@@ -20,6 +20,7 @@ namespace Bga\Games\doomtown;
 
 use Bga\Games\doomtown\world\Events;
 use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
@@ -358,6 +359,23 @@ class EventFactory
             $event->cardId = $cardId;
             $event->sourceId = $sourceId;
             $event->abilityId = $abilityId;
+        }
+
+        return $event;
+    }
+
+    public static function createActionUsedEvent(
+        int $playerId,
+        int $ownerId,
+        string $actionId,
+        bool $used
+    ): EventActionUsed {
+        $event = self::createEvent(Events::ActionUsed);
+        if ($event instanceof EventActionUsed) {
+            $event->playerId = $playerId;
+            $event->ownerId = $ownerId;
+            $event->actionId = $actionId;
+            $event->used = $used;
         }
 
         return $event;

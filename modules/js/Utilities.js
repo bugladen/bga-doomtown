@@ -1441,10 +1441,45 @@ export class Utilities {
      * @param {number} [delay]
      */
     attachImageTextTooltip(card, rows, targetId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        this.appendAbilityRows(card, rows);
         const textHtml =
             `<div class="dt-basic-tooltip"><table style="border:none;border-collapse:collapse;">${rows.join('')}</table></div>`;
         const html = this.prependCardImageToTextTooltip(card, textHtml);
         this.tippy.addTooltip(targetId, html, delay);
+    }
+
+    /**
+     * Append Actions to the hover table (7s5s Available Actions pattern).
+     * Used abilities render with <s> strikethrough via action.available === false.
+     *
+     * @param {object} card
+     * @param {string[]} rows
+     */
+    appendAbilityRows(card, rows) {
+        if (!card?.controllerId || card.location === 'hand') {
+            return;
+        }
+        const actions = Array.isArray(card.actions) ? card.actions : [];
+        if (!actions.length) {
+            return;
+        }
+
+        const strikeIf = (used, text) => (used ? `<s>${text}</s>` : text);
+        const row = (label, value, vtop) =>
+            `<tr><td style="padding-right:10px;${vtop ? 'vertical-align:top;' : ''}">${label}</td><td>${value}</td></tr>`;
+
+        rows.push('<tr><td colspan="2"><hr></td></tr>');
+        rows.push(
+            row(
+                _('Abilities'),
+                actions
+                    .map((a) =>
+                        strikeIf(!a.available, _(a.shortName || a.name || ''))
+                    )
+                    .join('<br>'),
+                true
+            )
+        );
     }
 
     /**

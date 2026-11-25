@@ -15,7 +15,9 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\EventFactory;
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\cards\actions\CardAction;
 
 trait CardAbilityTrait
 {
@@ -107,5 +109,18 @@ trait CardAbilityTrait
 
         $owner->IsUpdated = true;
         $game->updateCardObjectInDb($owner);
+
+        // WHY: Queue EventActionUsed so clients can strike used abilities in hover
+        // without reloading cardProperties from the full gamedatas blob.
+        if ($this instanceof CardAction) {
+            $game->world->queueEvent(
+                EventFactory::createActionUsedEvent(
+                    (int) $owner->ControllerId,
+                    $owner->Id,
+                    $this->Id,
+                    $used
+                )
+            );
+        }
     }
 }
