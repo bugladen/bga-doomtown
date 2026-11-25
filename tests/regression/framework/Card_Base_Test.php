@@ -265,6 +265,24 @@ class Card_Base_Test extends TestCase
                 Assert::true(isset($props['text'], $props['title']), 'joker props');
             },
 
+            'getPropertyArray ships illustrator for hover credits on all types' => function () {
+                $samples = [
+                    new _24012(), // outfit
+                    new _24095(), // dude
+                    new _24113(), // deed
+                    new _24151(), // goods
+                    new _24196(), // spell
+                    new _24230(), // action
+                    new _24258(), // joker
+                ];
+                foreach ($samples as $card) {
+                    $props = $card->getPropertyArray(new Game());
+                    Assert::true(array_key_exists('illustrator', $props), $card->TypeCode . ' key');
+                    Assert::same($card->Illustrator, $props['illustrator'], $card->TypeCode . ' value');
+                }
+                Assert::same('Mario Wibisono', (new _24095())->getPropertyArray(new Game())['illustrator'], 'dude credit');
+            },
+
             'default eventCheck and handleEvent are no-ops' => function () {
                 $card = new _24012();
                 $event = new EventTableSetup();

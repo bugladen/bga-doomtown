@@ -1465,6 +1465,13 @@ export class Utilities {
      * @param {number} [delay]
      */
     attachImageTextTooltip(card, rows, targetId, delay = Utilities.CARD_TOOLTIP_DELAY) {
+        // WHY: Shared footer for every type tippy — avoid duplicating Illustrator
+        // in outfit/dude/deed/goods/spell/action/joker builders. Name is a
+        // proper credit (do not _() the value).
+        if (card.illustrator) {
+            const { row } = this.tooltipTableHelpers(card);
+            rows.push(row(_('Illustrator'), card.illustrator));
+        }
         this.appendConditionsRow(card, rows);
         this.appendAbilityRows(card, rows);
         const textHtml =

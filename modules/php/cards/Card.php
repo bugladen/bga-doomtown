@@ -180,6 +180,8 @@ abstract class Card
             'image' => $this->Image,
             'text' => $this->Text,
             'keywords' => $this->Keywords,
+            // WHY: Tippy hover credits; proper name — not wrapped for i18n on the client.
+            'illustrator' => $this->Illustrator,
             'suit' => $this->Suit,
             'rank' => $this->Rank,
             'cost' => $this->Cost,
