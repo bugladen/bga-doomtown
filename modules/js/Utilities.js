@@ -2235,7 +2235,7 @@ export class Utilities {
     }
 
     /**
-     * Town Square day/phase chrome (globals mirrored in gamedatas).
+     * Day / phase board chrome (globals mirrored in gamedatas).
      *
      * @param {number|string|null|undefined} day
      * @param {string|null|undefined} phase

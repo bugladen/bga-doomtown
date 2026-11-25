@@ -32,7 +32,11 @@
     --dt-card-height: 140px;
 }
 
-/********* Main table — old-west sand *********/
+/********* Main table — Weird West map *********/
+/* WHY: Prefer the parchment map over pure CSS sand so the board reads as
+ * Deadlands/DT geography. Keep sand-mid as fallback while the image loads.
+ * Soft sand wash in ::before keeps location labels / chrome readable without
+ * burying the map art. */
 
 #doomtown-table,
 .doomtown-table {
@@ -42,43 +46,32 @@
     border-radius: 4px;
     color: var(--leather-dark);
     background-color: var(--sand-mid);
-    background-image:
-        radial-gradient(ellipse at 20% 10%, rgba(240, 226, 196, 0.55) 0%, transparent 45%),
-        radial-gradient(ellipse at 80% 90%, rgba(138, 106, 62, 0.28) 0%, transparent 50%),
-        linear-gradient(165deg, var(--sand-pale) 0%, var(--sand-mid) 42%, var(--sand-deep) 100%);
+    background-image: url('img/backgrounds/background.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
     box-shadow:
-        inset 0 0 80px rgba(92, 61, 34, 0.18),
+        inset 0 0 80px rgba(92, 61, 34, 0.22),
         0 2px 0 rgba(255, 255, 255, 0.15);
     overflow: hidden;
 }
 
-/* Subtle dust grain without an image asset */
 .doomtown-table::before {
     content: "";
     pointer-events: none;
     position: absolute;
     inset: 0;
-    opacity: 0.12;
-    background-image:
-        repeating-linear-gradient(
-            0deg,
-            transparent,
-            transparent 2px,
-            rgba(90, 60, 30, 0.15) 2px,
-            rgba(90, 60, 30, 0.15) 3px
-        ),
-        repeating-linear-gradient(
-            90deg,
-            transparent,
-            transparent 3px,
-            rgba(90, 60, 30, 0.08) 3px,
-            rgba(90, 60, 30, 0.08) 4px
-        );
+    background: linear-gradient(
+        165deg,
+        rgba(240, 226, 196, 0.28) 0%,
+        rgba(210, 180, 140, 0.18) 45%,
+        rgba(138, 106, 62, 0.22) 100%
+    );
 }
 
 /********* Gamblin' focus — soft-blur board behind Lowball hand *********/
 /* WHY: filter on a parent blurs every descendant — leave #ante-pot sharp by
- * blurring Town Square pieces individually instead of #town-square itself. */
+ * blurring day/phase/TS pieces individually instead of the whole chrome strip. */
 
 #doomtown-table.board-blurred #player-streets,
 #doomtown-table.board-blurred #town-square-cards,
@@ -109,8 +102,6 @@
     z-index: 2;
     filter: none;
     opacity: 1;
-    /* Parent #town-square is pointer-events:none — re-enable for Ante title hover. */
-    pointer-events: auto;
 }
 
 #doomtown-table:not(.board-blurred) #player-streets,
@@ -151,32 +142,18 @@
     }
 }
 
-/********* Town Square (shared top location) *********/
+/********* Day / phase / ante (board chrome, not part of Town Square) *********/
+/* WHY: Day, phase, and ante pot are round/timeline state — not TS occupants.
+ * Keep them outside the sidewalk box so TS can shrink-wrap as a location. */
 
-.town-square {
+.day-phase-chrome {
     position: relative;
     z-index: 1;
-    margin-bottom: 20px;
-    padding: 14px 16px 18px;
-    border: 2px solid rgba(92, 61, 34, 0.4);
-    border-radius: 2px;
-    background: linear-gradient(
-        180deg,
-        rgba(240, 226, 196, 0.45) 0%,
-        rgba(184, 149, 99, 0.28) 100%
-    );
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-.town-square-header {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 14px;
-    margin-bottom: 10px;
-    /* Reserve a line so absolute title doesn't collide with chrome. */
-    min-height: 1.4em;
+    margin: 0 0 12px;
 }
 
 .day-indicator {
@@ -210,6 +187,33 @@
     color: var(--leather-dark);
     opacity: 0.9;
     white-space: nowrap;
+}
+
+/********* Town Square (shared top location) *********/
+
+.town-square {
+    position: relative;
+    z-index: 1;
+    /* WHY: shrink-wrap when empty/few cards; grow with content; never wider than
+     * the table. Horizontal scroll lives on .town-square-cards once capped. */
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    /* Absolute "Town Square" title doesn't contribute to fit-content width. */
+    min-width: min(100%, 280px);
+    margin: 0 auto 20px;
+    padding: 14px 16px 18px;
+    border: 2px solid rgba(92, 61, 34, 0.4);
+    border-radius: 2px;
+    /* Sidewalk sits on ::before at 50% opacity so the map shows through. */
+    isolation: isolate;
+    background: transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.town-square-header {
+    position: relative;
+    margin-bottom: 10px;
 }
 
 .ante-pot {
@@ -258,10 +262,11 @@
     transform-origin: center center;
 }
 
-.location-label {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+.town-square-header .location-label {
+    position: static;
+    left: auto;
+    transform: none;
+    display: block;
     font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
     font-size: 1.15rem;
     font-weight: 700;
@@ -275,11 +280,35 @@
 
 .town-square-cards {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 10px;
-    justify-content: center;
+    /* WHY: plain center + overflow clips the left edge; safe center falls back
+     * to start when the row is wider than the viewport. */
+    justify-content: flex-start;
+    justify-content: safe center;
     align-items: flex-end;
     min-height: var(--dt-card-height, 140px);
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(92, 61, 34, 0.5) rgba(58, 36, 20, 0.08);
+}
+
+.town-square-cards::-webkit-scrollbar {
+    height: 8px;
+}
+
+.town-square-cards::-webkit-scrollbar-track {
+    background: rgba(58, 36, 20, 0.08);
+    border-radius: 2px;
+}
+
+.town-square-cards::-webkit-scrollbar-thumb {
+    background: rgba(92, 61, 34, 0.5);
+    border-radius: 2px;
 }
 
 /* Town Square: open row of Dudes — no location-stack tuck/splay. */
@@ -302,12 +331,8 @@
     padding: 10px 12px 14px;
     border: 2px solid color-mix(in srgb, var(--player-color, #5c3d22) 55%, rgba(58, 36, 20, 0.55));
     border-radius: 2px;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.08) 0%,
-        rgba(92, 61, 34, 0.08) 50%,
-        rgba(255, 255, 255, 0.08) 100%
-    );
+    /* WHY: sidewalk lives on .street-row only — Out-of-town stays off the walk. */
+    background: transparent;
     box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.12),
         0 0 0 3px color-mix(in srgb, var(--player-color, transparent) 22%, transparent);
@@ -335,11 +360,33 @@
 }
 
 .street-row {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     gap: 10px;
     align-items: stretch;
     min-height: 150px;
+    /* Sidewalk on ::before — same 50% opacity treatment as .town-square. */
+    isolation: isolate;
+    background: transparent;
+    border-radius: 2px;
+}
+
+/* WHY: background-image can't take opacity without fading children; paint the
+ * tile on a pseudo at 0.5. isolation + z-index:-1 keeps it behind cards. */
+.town-square::before,
+.street-row::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: url('img/backgrounds/sidewalk_ts2.png');
+    background-repeat: repeat-x;
+    background-size: auto 100%;
+    background-position: left top;
+    opacity: 0.5;
 }
 
 /* Outfit + vertical deck/discard icons (7s5s home pile pattern). */

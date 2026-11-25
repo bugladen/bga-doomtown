@@ -38,11 +38,13 @@ export class Setup extends Notifications {
         this.bga.gameArea.getElement().insertAdjacentHTML(
             'beforeend',
             `<div id="doomtown-table" class="doomtown-table">
+                <div id="day-phase-chrome" class="day-phase-chrome">
+                    <div id="day-indicator" class="day-indicator" title="${_('Day')}" aria-label="${_('Day')}">0</div>
+                    <div id="day-phase" class="day-phase" title="${_('Phase')}"></div>
+                    <div id="ante-pot" class="ante-pot ante-pot-hidden" title="${_('Ante')}" aria-label="${_('Ante')}">0</div>
+                </div>
                 <div id="town-square" class="town-square" data-location="Town Square">
                     <div class="town-square-header">
-                        <div id="day-indicator" class="day-indicator" title="${_('Day')}" aria-label="${_('Day')}">0</div>
-                        <div id="day-phase" class="day-phase" title="${_('Phase')}"></div>
-                        <div id="ante-pot" class="ante-pot ante-pot-hidden" title="${_('Ante')}" aria-label="${_('Ante')}">0</div>
                         <div class="location-label">${_('Town Square')}</div>
                     </div>
                     <div id="town-square-cards" class="town-square-cards"></div>
@@ -631,6 +633,10 @@ export class Setup extends Notifications {
      */
     setBoardLocationsVisible(visible) {
         const display = visible ? '' : 'none';
+        const dayPhase = document.getElementById('day-phase-chrome');
+        if (dayPhase) {
+            dayPhase.style.display = display;
+        }
         const townSquare = document.getElementById('town-square');
         if (townSquare) {
             townSquare.style.display = display;
