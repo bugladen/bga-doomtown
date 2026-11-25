@@ -172,6 +172,18 @@ class States
     const HIGH_NOON_ACTIN_CHOOSE_ACTION = 225;
 
     /**
+     * Law Dogs (_24009) Noon Boot — choose a Dude to put a bounty on.
+     * Defined by GameState class State_highNoon24009 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24009 = 4024009;
+
+    /**
+     * Law Dogs (_24009) Noon Boot — choose which of your Dudes to boot.
+     * WHY: Step-2 id uses 5+code so it cannot collide with 4+code target pick.
+     */
+    const HIGH_NOON_24009_BOOT = 5024009;
+
+    /**
      * The Sloane Gang (_24012) Noon Boot — choose a Dude in Town Square.
      * Defined by GameState class State_highNoon24012 (not a states.inc.php body).
      */

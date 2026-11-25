@@ -36,6 +36,12 @@ export class OnEnteringState extends OnEnteringStateCore {
     onEnteringState_dt2(stateName, args) {
         const stateArgs = args?.args ?? args ?? {};
         switch (stateName) {
+            case 'highNoon24009':
+                this.showHighNoon24009(stateArgs);
+                break;
+            case 'highNoon24009Boot':
+                this.showHighNoon24009Boot(stateArgs);
+                break;
             case 'highNoon24012':
                 this.showHighNoon24012(stateArgs);
                 break;
@@ -43,6 +49,119 @@ export class OnEnteringState extends OnEnteringStateCore {
                 this.showNightfallBegin24012(stateArgs);
                 break;
         }
+    }
+
+    /**
+     * Highlight Law Dogs bounty targets (single-select).
+     *
+     * @param {object} args
+     */
+    showHighNoon24009(args) {
+        this.clearActinDudeUi();
+        this.clearLawDogsBootUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24009Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24009Buttons();
+    }
+
+    clearHighNoon24009() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Multi-select Law Dogs booters until influence exceeds the target.
+     *
+     * @param {object} args
+     */
+    showHighNoon24009Boot(args) {
+        this.clearActinDudeUi();
+        this.clearLawDogsBootUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.booterIds) ? args.booterIds.map((id) => Number(id)) : [];
+        this._lawDogsBooterIds = new Set(ids);
+        this._lawDogsBooterInfluence = args?.booterInfluence || {};
+        this._lawDogsTargetInfluence = Number(args?.targetInfluence || 0);
+        this._lawDogsTargetDudeId = Number(args?.targetDudeId || 0) || null;
+        this._lawDogsSelectedBooterIds = new Set();
+        this.applyLawDogsBootHighlights();
+        this.refreshHighNoon24009BootButtons();
+    }
+
+    clearHighNoon24009Boot() {
+        this.clearLawDogsBootUi();
+    }
+
+    clearLawDogsBootUi() {
+        document.querySelectorAll('.dt-actin-selectable, .dt-actin-selected').forEach((el) => {
+            el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
+            if (el._dtLawDogsBootClick) {
+                el.removeEventListener('click', el._dtLawDogsBootClick);
+                delete el._dtLawDogsBootClick;
+            }
+        });
+        document.querySelectorAll('.dt-lawdogs-target').forEach((el) => {
+            el.classList.remove('dt-lawdogs-target');
+        });
+        this._lawDogsBooterIds = null;
+        this._lawDogsBooterInfluence = null;
+        this._lawDogsTargetInfluence = null;
+        this._lawDogsTargetDudeId = null;
+        this._lawDogsSelectedBooterIds = null;
+    }
+
+    applyLawDogsBootHighlights() {
+        const selectable = this._lawDogsBooterIds || new Set();
+        const selected = this._lawDogsSelectedBooterIds || new Set();
+        selectable.forEach((id) => {
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-actin-selectable');
+            if (selected.has(id)) {
+                target.classList.add('dt-actin-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (selected.has(id)) {
+                    selected.delete(id);
+                    target.classList.remove('dt-actin-selected');
+                } else {
+                    selected.add(id);
+                    target.classList.add('dt-actin-selected');
+                }
+                this.refreshHighNoon24009BootButtons();
+            };
+            target._dtLawDogsBootClick = handler;
+            target.addEventListener('click', handler);
+        });
+
+        // WHY: Crimson reminder on the step-1 mark so it stays visible next to gold booters.
+        if (this._lawDogsTargetDudeId) {
+            const mark = this.getDudeHighlightElement(this._lawDogsTargetDudeId);
+            mark?.classList.add('dt-lawdogs-target');
+        }
+    }
+
+    lawDogsSelectedInfluence() {
+        const selected = this._lawDogsSelectedBooterIds || new Set();
+        const influenceMap = this._lawDogsBooterInfluence || {};
+        let total = 0;
+        selected.forEach((id) => {
+            total += Number(influenceMap[String(id)] ?? influenceMap[id] ?? 0);
+        });
+        return total;
     }
 
     /**
@@ -60,6 +179,7 @@ export class OnEnteringState extends OnEnteringStateCore {
             : [];
         this._actinDudeSelectableIds = new Set(ids);
         this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24012Buttons();
         this.applyActinDudeHighlights();
         this.refreshHighNoon24012Buttons();
     }
@@ -76,8 +196,12 @@ export class OnEnteringState extends OnEnteringStateCore {
                 delete el._dtActinClick;
             }
         });
+        document.querySelectorAll('.dt-lawdogs-target').forEach((el) => {
+            el.classList.remove('dt-lawdogs-target');
+        });
         this._actinDudeSelectableIds = null;
         this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = null;
     }
 
     applyActinDudeHighlights() {
@@ -99,7 +223,9 @@ export class OnEnteringState extends OnEnteringStateCore {
                     node.classList.remove('dt-actin-selected');
                 });
                 target.classList.add('dt-actin-selected');
-                this.refreshHighNoon24012Buttons();
+                if (typeof this._actinDudeRefreshButtons === 'function') {
+                    this._actinDudeRefreshButtons();
+                }
             };
             target._dtActinClick = handler;
             target.addEventListener('click', handler);

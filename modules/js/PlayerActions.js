@@ -173,6 +173,30 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    onConfirmLawDogsBoot() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this._lawDogsSelectedBooterIds;
+        if (!(selected instanceof Set) || selected.size === 0) {
+            return;
+        }
+        const selectedInfluence =
+            typeof this.lawDogsSelectedInfluence === 'function'
+                ? this.lawDogsSelectedInfluence()
+                : 0;
+        if (selectedInfluence <= Number(this._lawDogsTargetInfluence || 0)) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmLawDogsBoot', {
+            dude_ids: Array.from(selected).join(','),
+        });
+    }
+
+    onCancelLawDogsBoot() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
     onSloaneGangGainGhostRock() {
         this.bga.actions.performAction('actSloaneGangGainGhostRock', {});
     }

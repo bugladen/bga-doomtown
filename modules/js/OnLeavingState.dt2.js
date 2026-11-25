@@ -33,6 +33,12 @@ export class OnLeavingState extends OnLeavingStateCore {
      */
     onLeavingState_dt2(stateName) {
         switch (stateName) {
+            case 'highNoon24009':
+                this.clearHighNoon24009();
+                break;
+            case 'highNoon24009Boot':
+                this.clearHighNoon24009Boot();
+                break;
             case 'highNoon24012':
                 this.clearHighNoon24012();
                 break;

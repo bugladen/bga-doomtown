@@ -401,9 +401,15 @@
     gap: 8px;
     padding-top: 6px;
     flex-shrink: 0;
-    /* Stay above tucked attachments that still overhang toward the icons. */
+    /*
+     * WHY: Above .street-outfit's default z-index:2 so deck/discard/Boot Hill
+     * stay clickable over collapsed goods peeks that overhang left. Below the
+     * splayed column lift (25/26) so fanned Outfit dudes paint over the icons.
+     * z-index:40 used to beat occupant locals (21+) but trapped icons on top
+     * of every splay because icons and outfit are siblings under .street-home.
+     */
     position: relative;
-    z-index: 40;
+    z-index: 15;
 }
 
 .street-pile-icons-hidden {
@@ -1006,6 +1012,47 @@
     background-image: url('img/icons/ghostrock.png');
 }
 
+/*
+ * Wanted / bounty strip on in-play Dudes (rulebook: bounty ⇒ wanted).
+ * Base art is img/tokens/wanted_base.png (WANTED left, empty parchment right);
+ * GR token sits in that empty right side with the bounty value overlaid on the icon
+ * (same pattern as .ghostrock-counter / .dt-card-upkeep — not beside the rock).
+ */
+.dt-card-wanted {
+    position: absolute;
+    z-index: 3;
+    left: 55%;
+    top: 75px;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 25px;
+    background-image: url('img/tokens/wanted_base.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-position: center;
+    pointer-events: none;
+}
+
+.dt-card-wanted-gr {
+    position: absolute;
+    right: 6%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    line-height: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+    text-shadow: 0 0 2px rgba(26, 18, 8, 0.85);
+    background-image: url('img/icons/ghostrock.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
 /* Controller color chip — bottom-left of Dude / Deed (control marker). */
 .dt-card-player-color {
     position: absolute;
@@ -1282,6 +1329,34 @@ html[data-theme='dark'] .dt-log-tooltip {
         0 0 0 3px rgba(224, 112, 40, 0.95),
         0 0 18px 6px rgba(224, 112, 40, 0.65),
         0 0 36px 10px rgba(196, 92, 26, 0.4);
+}
+
+/*
+ * Law Dogs boot step: keep the chosen bounty target lit as a reminder.
+ * WHY: Same outline weight as actin-selected so it reads next to gold booters;
+ * crimson (not orange) so the mark is distinct from dudes you are selecting to boot.
+ * :not(.dt-actin-selected) lets an own-dude mark that is also a chosen booter
+ * keep the orange "selected to boot" cue.
+ */
+.dt-card.dt-lawdogs-target:not(.dt-actin-selected) {
+    outline: 3px solid #a82222;
+    outline-offset: 4px;
+    animation: none;
+    box-shadow:
+        0 0 0 3px rgba(168, 34, 34, 0.95),
+        0 0 18px 6px rgba(168, 34, 34, 0.55),
+        0 0 36px 10px rgba(120, 20, 20, 0.35);
+}
+
+/* Own-dude mark that is also selectable as a booter: red outline wins over gold pulse. */
+.dt-card.dt-actin-selectable.dt-lawdogs-target:not(.dt-actin-selected) {
+    outline-color: #a82222;
+    box-shadow:
+        0 0 0 3px rgba(168, 34, 34, 0.95),
+        0 0 18px 6px rgba(168, 34, 34, 0.55),
+        0 0 36px 10px rgba(120, 20, 20, 0.35);
+    animation: none;
+    cursor: pointer;
 }
 
 @keyframes dt-move-target-glow {
@@ -2028,6 +2103,18 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 11px;
 }
 
+.dt-shootout-dude-art > .dt-card-wanted {
+    top: 2px;
+    height: 16px;
+}
+
+.dt-shootout-dude-art > .dt-card-wanted .dt-card-wanted-gr {
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+    font-size: 9px;
+}
+
 .dt-shootout-dude-art > .dt-card-player-color {
     left: 0;
     bottom: -1px;
@@ -2216,6 +2303,18 @@ html[data-theme='dark'] .dt-log-tooltip {
         height: 24px;
         line-height: 24px;
         font-size: 12px;
+    }
+
+    .dt-card-wanted {
+        height: 18px;
+        top: 3px;
+    }
+
+    .dt-card-wanted-gr {
+        width: 15px;
+        height: 15px;
+        line-height: 15px;
+        font-size: 9px;
     }
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {

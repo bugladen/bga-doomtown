@@ -5,8 +5,9 @@ description: >-
   extending Outfit). Use when the user asks to implement, finish, scaffold, or wire up
   an Outfit / starting gang, or references a stub whose class extends Outfit (e.g.
   "finish _24012", "implement The Sloane Gang", "wire this Noon Boot outfit ability").
-  Covers Actin' Noon Actions, Nightfall deferred effects, GameState classes, dt2 JS
-  expansion layers, and regression tests under tests/regression/<expansion>/.
+  Covers Actin' Noon Actions (single- and multi-step), Nightfall deferred effects,
+  Conditions hover stamps, bounty/Wanted visuals, GameState classes, dt2 JS expansion
+  layers, and regression tests under tests/regression/<expansion>/.
 ---
 
 # Creating an Outfit
@@ -41,7 +42,8 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 - Card: `modules/php/cards/dt2/_24012.php` → `class _24012`
 - Action: `modules/php/cards/dt2/actions/Action_24012.php`
 - GameState: `modules/php/States/dt2/State_highNoon24012.php` (Pascal `State_*` prefix)
-- Test: `tests/regression/dt2/_24012_Test.php`
+- Multi-step GameState: `State_highNoon24009.php` + `State_highNoon24009Boot.php` (step 2 keeps the same card code)
+- Test: `tests/regression/dt2/_24012_Test.php` / `_24009_Test.php`
 
 New **framework** classes stay Pascal Case (`Outfit.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
@@ -103,24 +105,27 @@ Field notes:
 
 | Card phrase | Pattern |
 |---|---|
-| **Stats / flavor / Keywords only** (no ability body) | Constructor fields only. Reference: `_24001` through `_24011` stubs without Actions. |
+| **Stats / flavor / Keywords only** (no ability body) | Constructor fields only. Reference: `_24001` through `_24011` stubs without Actions (except outfits already wired). |
 | **"While …"** / **"Your dudes …"** passive with no player choice | Pattern A — `handleEvent` / `eventCheck` on the outfit class. |
 | **"<b>Noon…</b>" / "<b>Noon, Boot:</b>" / "<b>Noon, Pay N:</b>"** on the outfit | Pattern B — `IHasActions` + `Action_NNNNN` + Actin' choose list + GameState steps as needed. |
 | **"… at Nightfall …"** deferred check after a Noon Action | Pattern A on the outfit (listen `EventNightfallBegin`) **and** Pattern B for the Noon setup that stashes pending state. Reference: `_24012`. |
 | **"permanent control point"** / durable CP that survives attachment rebuild | Pattern B — mutate **`Dude::$BonusControl`**, never printed `Control`. `ModifiedControl = Control + BonusControl + goods`. |
 | **"gain N ghost rock per other player"** | Pattern B / A — `addGhostRockToStash` + `stash` notify. |
+| **"add / raise / give N bounty"** / Wanted | Pattern B / A — mutate **`Dude::$Bounty`**, notify `dudeBountyChanged` with full `dude` props. Rulebook: bounty > 0 ⇒ Wanted. Visual: wanted strip + GR value (see [wiring.md](wiring.md)). Reference: `_24009`. |
 | **Boot as cost** (`Noon, Boot:`) | Pattern B — outfit must be unbooted to offer Actin'; resolve boots via `EventCardBooted` (or clear Booted + notify). |
-| **Multi-step player choice after Actin'** | Pattern B — GameState under `States/<expansion>/`; hub transition key only in `states.inc.php`. |
+| **Multi-step player choice after Actin'** (target then cost / subset) | Pattern B — **two** GameStates; stash mid-flow on the outfit (`TargetDudeId` / similar); step-2 Back re-enters step 1 without `Game::actBack`. Reference: `_24009`. |
+| **"total influence greater than …"** / subset of your dudes | Pattern B — eligibility uses **`ModifiedInfluence`**; filter useless booters server-side (e.g. 0 influence); Confirm visible-but-disabled until sum clears the threshold. |
+| **Hover stamp for pending Noon→later check** | Pattern A/B — `Card::$Conditions` + Started/Ended notifs (7s Soline/Tomoe). Clear Condition **before** wiping the pending id. Reference: `_24012` + [pattern-a.md](pattern-a.md). |
 | **Nightfall choice (GR vs CP)** | Pattern B Nightfall GameState (`State_nightfallBeginNNNNN`) entered via `EventTransition` from Pattern A. |
 
-When in doubt: **rulebook first**, then mirror [references.md](references.md).
+When in doubt: **rulebook first**, then mirror [references.md](references.md). Text without "opposing" means any legal in-play target — do not invent faction restrictions.
 
 ## Finish (short)
 
 1. Each Text clause → exactly one pattern.
-2. Constructor: Code/Number/Image match; Wealth/Production verified; `resetCard()`.
+2. Constructor: Code/Number/Image match; Wealth/Production verified against **card JPG**; `resetCard()`.
 3. Noon Actions: `Action_NNNNN`, Actin' dispatch in `transitionToChosenNoonAction`, `__wakeup` if Actions must survive older serializations.
-4. States + JS `.dt2` layers per [wiring.md](wiring.md).
+4. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons.
 5. Regression suite `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php`.
 6. Journal under `.cursor/journal/` (WHY of non-obvious choices).
 

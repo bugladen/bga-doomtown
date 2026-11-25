@@ -1568,15 +1568,22 @@ export class Notifications extends Utilities {
             return;
         }
         const cardId = Number(dude.id);
-        if (this.cardProperties?.[cardId]) {
+        if (typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(dude);
+        } else if (this.cardProperties?.[cardId]) {
             this.cardProperties[cardId].bounty = Number(dude.bounty || 0);
+        }
+        if (typeof this.refreshTooltipForCard === 'function') {
+            this.refreshTooltipForCard(this.cardProperties?.[cardId] || dude);
         }
         if (this.gamedatas?.shootout?.active && typeof this.showShootoutPanel === 'function') {
             const sync = (list) => {
                 if (!Array.isArray(list)) {
                     return list;
                 }
-                return list.map((d) => (Number(d.id) === cardId ? { ...d, bounty: dude.bounty } : d));
+                return list.map((d) =>
+                    Number(d.id) === cardId ? { ...d, ...dude, bounty: dude.bounty } : d
+                );
             };
             this.gamedatas.shootout.leaderPosse = sync(this.gamedatas.shootout.leaderPosse);
             this.gamedatas.shootout.markPosse = sync(this.gamedatas.shootout.markPosse);

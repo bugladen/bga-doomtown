@@ -977,6 +977,7 @@ export class Utilities {
                 this.createDudeInfluenceBadgeHtml(card) +
                 this.createDudeControlBadgeHtml(card) +
                 this.createDudeUpkeepBadgeHtml(card) +
+                this.createDudeWantedBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'goods') {
             badges =
@@ -1096,7 +1097,7 @@ export class Utilities {
     }
 
     /**
-     * Rebuild bullets / influence / control / upkeep badges on an in-play Dude node
+     * Rebuild bullets / influence / control / upkeep / wanted badges on an in-play Dude node
      * (board seat and Shootout panel copy, when present).
      *
      * @param {object} card
@@ -1129,7 +1130,7 @@ export class Utilities {
         }
         host
             .querySelectorAll(
-                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep'
+                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted'
             )
             .forEach((el) => el.remove());
 
@@ -1137,7 +1138,8 @@ export class Utilities {
             this.createDudeBulletsBadgeHtml(card) +
             this.createDudeInfluenceBadgeHtml(card) +
             this.createDudeControlBadgeHtml(card) +
-            this.createDudeUpkeepBadgeHtml(card);
+            this.createDudeUpkeepBadgeHtml(card) +
+            this.createDudeWantedBadgeHtml(card);
         if (!badges) {
             return;
         }
@@ -1148,6 +1150,28 @@ export class Utilities {
         } else {
             host.insertAdjacentHTML('beforeend', badges);
         }
+    }
+
+    /**
+     * Wanted poster strip + Ghost Rock value when a Dude has bounty (> 0 ⇒ Wanted).
+     * Uses img/tokens/wanted_base.png with bounty overlaid on the GR icon (empty right side).
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeWantedBadgeHtml(card) {
+        const bounty = Number(card.bounty ?? 0);
+        if (!(bounty > 0)) {
+            return '';
+        }
+        const label = _('Wanted');
+        const bountyLabel = _('Bounty');
+        return (
+            `<div class="dt-card-wanted" title="${this.escapeAttr(`${label} · ${bountyLabel}: ${bounty}`)}" ` +
+            `aria-label="${this.escapeAttr(`${label}: ${bounty}`)}">` +
+            `<span class="dt-card-wanted-gr">${bounty}</span>` +
+            `</div>`
+        );
     }
 
     /**
@@ -1574,6 +1598,11 @@ export class Utilities {
 
         if (Number(card.modifiedControl ?? 0) > 0) {
             rows.push(row(_('Control'), card.modifiedControl));
+        }
+
+        if (Number(card.bounty ?? 0) > 0) {
+            // Rulebook: while a dude has bounty, they are wanted.
+            rows.push(row(_('Wanted'), `${_('Bounty')}: ${Number(card.bounty)}`));
         }
 
         rows.push(

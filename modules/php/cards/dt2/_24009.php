@@ -13,10 +13,18 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
+use Bga\Games\doomtown\cards\IHasActions;
 use Bga\Games\doomtown\cards\Outfit;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24009;
 
-class _24009 extends Outfit
+class _24009 extends Outfit implements IHasActions
 {
+    use ActionTrait;
+
+    /** Dude id chosen as the bounty target during the Noon Action. */
+    public int $TargetDudeId = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -43,6 +51,27 @@ class _24009 extends Outfit
         $this->Production = 3;
         $this->Wealth = 19;
 
+        $this->Actions = [
+            new Action_24009(),
+        ];
+
         $this->resetCard();
+    }
+
+    /**
+     * Older serialized outfits (pre-ActionTrait) wake with no Actions — restore
+     * the printed Noon Action so Actin' works without starting a new game.
+     */
+    public function __wakeup(): void
+    {
+        $ref = new \ReflectionProperty($this, 'Actions');
+        if (!$ref->isInitialized($this) || $this->Actions === []) {
+            $this->Actions = [
+                new Action_24009(),
+            ];
+        }
+        if ($this->Id > 0) {
+            $this->updateActionOwnerIds($this->Id);
+        }
     }
 }

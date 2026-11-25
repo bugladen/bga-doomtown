@@ -3152,6 +3152,7 @@ export class Setup extends Notifications {
                 this.createDudeInfluenceBadgeHtml(props) +
                 this.createDudeControlBadgeHtml(props) +
                 this.createDudeUpkeepBadgeHtml(props) +
+                this.createDudeWantedBadgeHtml(props) +
                 this.createControlMarkerHtml(props, {
                     id: `dt-shootout-dude-${dudeId}-player-color`,
                 });
@@ -3167,10 +3168,7 @@ export class Setup extends Notifications {
                       `</span>`
                     : '') +
                 `</div>` +
-                `<div class="dt-shootout-dude-name">${title}</div>` +
-                (Number(dude.bounty) > 0
-                    ? `<div class="dt-shootout-dude-bounty">${_('Bounty')}: ${Number(dude.bounty)}</div>`
-                    : '');
+                `<div class="dt-shootout-dude-name">${title}</div>`;
             el.appendChild(card);
             this.createTooltipForCard(props, tippyId, Utilities.CARD_TOOLTIP_DELAY);
         });

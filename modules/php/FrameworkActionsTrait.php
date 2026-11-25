@@ -1455,6 +1455,10 @@ trait FrameworkActionsTrait
     public function transitionToChosenNoonAction(
         \Bga\Games\doomtown\cards\actions\CardAction $action
     ): void {
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24009) {
+            $this->gamestate->nextState('24009');
+            return;
+        }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24012) {
             $this->gamestate->nextState('24012');
             return;

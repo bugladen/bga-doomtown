@@ -16,11 +16,12 @@ For every new High Noon / Nightfall GameState:
 
 ### State ID convention
 
-- High Noon card step 1: `4` + 5-digit code → `4024012` for `24012`
+- High Noon card step 1: `4` + 5-digit code → `4024012` for `24012`, `4024009` for `24009`
+- High Noon card step 2 (multi-step Actin'): `5` + 5-digit code → `5024009` for Law Dogs booters
 - Nightfall begin choice: `270` + code → `27024012`
 - Actin choose hub: shared `HIGH_NOON_ACTIN_CHOOSE_ACTION` (do not mint per-card)
 
-Do not collide with existing phase constants — `States_Integrity_Test` catches some collisions.
+Do not collide with existing phase constants — grep `States.php` for the literal **and** run `States_Integrity_Test` (see `.cursor/rules/unique-state-ids.mdc`).
 
 ### `states.inc.php` hub keys only
 
@@ -66,12 +67,37 @@ Utilities → Notifications → Setup → OnEnteringState → OnEnteringState.dt
 
 WHY `.dt2` split: keep core High Noon UI thin; card-specific UI lives with the expansion (same as 7s `*.faf.js` / `*.cad.js`).
 
-### Dude-picker shape (Sloane Noon)
+### Dude-picker shape (Sloane Noon — single select)
 
 1. Args: `actinDudeIds` (list of ints — use `array_values` / sequential map so JSON is an array).
-2. Enter: mark selectable; click sets `_actinDudeSelectedId`.
-3. Buttons: Confirm → `actSelectActinDude` with `{ dude_id }`; Back → `actBack`.
+2. Enter (`OnEnteringState.dt2`): mark selectable; click sets `_actinDudeSelectedId`.
+3. Buttons (`OnUpdateActionButtons.dt2`): Confirm → `actSelectActinDude` with `{ dude_id }`; Back → `actBack`.
 4. Leave: clear selectable classes + selection.
+
+### Multi-step / multi-select shape (Law Dogs — `_24009`)
+
+1. Step 1: same single-select as Sloane (`actinDudeIds` → stash `TargetDudeId` → `nextState('boot')`).
+2. Step 2 args: `targetDudeId`, `targetInfluence`, `booterIds`, `booterInfluence` map (string keys for JSON object).
+3. Enter: multi-toggle `_lawDogsSelectedBooterIds`; optional reminder class on the **target** (different color from selected booters — do not reuse `dt-actin-selected` for the mark).
+4. Confirm: **always visible**; add BGA `disabled` until `sum(selected influence) > targetInfluence`. WHY visible-but-disabled vs hide: player sees the next step and that more picks are required.
+5. Submit: `dude_ids` comma-separated string (same as upkeep discard / flee).
+6. Back from step 2: `actBack` on the GameState clears pending and `nextState('back')` → step 1 — **not** `Game::actBack()`.
+
+### JS pitfall: do not re-`show*` from button updates
+
+```js
+// onUpdateActionButtons.dt2 — refresh buttons ONLY
+case 'highNoon24009Boot':
+    this.refreshHighNoon24009BootButtons();
+    break;
+
+// onEnteringState.dt2 — owns highlights / selection init
+case 'highNoon24009Boot':
+    this.showHighNoon24009Boot(stateArgs);
+    break;
+```
+
+WHY: calling `show*` from `onUpdateActionButtons` rebuilds listeners and **wipes** multi-select / single-select every time Confirm is painted. Enter handlers own setup; button handlers only add/enable/disable.
 
 ### Nightfall reward buttons
 
@@ -79,7 +105,24 @@ Args drive which buttons appear (`canGainControl`, `ghostRockAmount`). Each butt
 
 ### Notifications
 
-Reuse existing types when possible (`stash`, `dudeControlChanged`, `message`). New types need a handler in `Notifications.js`. Log card names with inject codes only.
+Reuse existing types when possible (`stash`, `dudeControlChanged`, `dudeBountyChanged`, `message`). New types need a handler in `Notifications.js`. Log card names with inject codes only.
+
+`dudeBountyChanged` must pass full `dude` props; client calls `updateDudeInPlayStats` so the Wanted strip repaints (do not only mutate `cardProperties.bounty`).
+
+### Wanted / bounty visual (framework — reuse, do not reinvent)
+
+Rulebook: bounty > 0 ⇒ Wanted. Board overlay already exists:
+
+| Piece | Where |
+|---|---|
+| Base strip | `img/tokens/wanted_base.png` (WANTED left, empty parchment right) |
+| HTML | `Utilities.createDudeWantedBadgeHtml` — shown when `bounty > 0` |
+| GR + value | `.dt-card-wanted-gr` — Ghost Rock icon with the **digit centered on the rock** (same idiom as `.dt-card-upkeep` / `.ghostrock-counter`; white text + dark shadow because the rock is dark) |
+| Paint / refresh | `createCardHtml`, `paintDudeStatBadges`, shootout art in `Setup.js` |
+| Hover | Dude tippy row `Wanted` / `Bounty: N` when bounty > 0 |
+| CSS | `doomtown.css` (`.dt-card-wanted`, shootout + mobile overrides) |
+
+Outfit Actions that add bounty only need the PHP mutate + `dudeBountyChanged` notify — do not duplicate badge HTML per card.
 
 ## Regression tests
 
@@ -93,16 +136,20 @@ php tests/run.php
 
 Cover at minimum:
 
-- Action available / unavailable (booted outfit, dude not in TS, etc.)
+- Action available / unavailable (booted outfit, no legal set, etc.)
 - Actin choose args list the Action
 - `actHighNoonActinChosen` transitions to the card state key
 - Noon resolve: boots, pending stash, Used
-- Nightfall: GR path, CP path (`BonusControl`), auto-GR when ModifiedControl > 0
-- Pending clear on discard/ace / left TS
+- Multi-step: step-1 stashes pending + `boot` transition; step-2 rejects insufficient influence / empty set
+- Nightfall (if any): GR path, CP path (`BonusControl`), auto-GR when ModifiedControl > 0
+- Pending clear on discard/ace / left TS / Back
+- Conditions Started on Noon / Ended on every clear path (if used)
+- Bounty path: `dudeBountyChanged` args include `dude.bounty`
 - `__wakeup` restores Actions when empty
+- State id uniqueness for new constants (`4024…` / `5024…` / `270…`)
 
-Use harness hosts from `tests/harness/` (`FrameworkActionsGame`, etc.) — mirror `_24012_Test.php`.
+Use harness hosts from `tests/harness/` (`FrameworkActionsGame`, etc.) — mirror `_24012_Test.php` / `_24009_Test.php`.
 
 ## Journal
 
-Before calling the outfit done: `.cursor/journal/YYYY-MM-DD-NN-<outfit-slug>.md` with WHYs (BonusControl, Actin list, EventTransition key, state ids).
+Before calling the outfit done: `.cursor/journal/YYYY-MM-DD-NN-<outfit-slug>.md` with WHYs (BonusControl, Actin list, EventTransition key, multi-step Back, state ids, Wanted visual).

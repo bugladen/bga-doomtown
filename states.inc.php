@@ -606,6 +606,7 @@ $machinestates = [
             "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE,
             "callOut" => States::HIGH_NOON_CALL_OUT_SELECT_LEADER,
             "actin" => States::HIGH_NOON_ACTIN_CHOOSE_ACTION,
+            "24009" => States::HIGH_NOON_24009,
             "24012" => States::HIGH_NOON_24012,
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
@@ -624,6 +625,7 @@ $machinestates = [
             "actBack",
         ],
         "transitions" => [
+            "24009" => States::HIGH_NOON_24009,
             "24012" => States::HIGH_NOON_24012,
             "back" => States::HIGH_NOON,
         ],

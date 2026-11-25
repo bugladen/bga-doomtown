@@ -39,14 +39,62 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         }
 
         switch (stateName) {
+            case 'highNoon24009':
+                // WHY: Only refresh buttons here — re-running show* would wipe the click selection.
+                this.refreshHighNoon24009Buttons();
+                break;
+            case 'highNoon24009Boot':
+                this.refreshHighNoon24009BootButtons();
+                break;
             case 'highNoon24012':
-                this.showHighNoon24012(args || {});
                 this.refreshHighNoon24012Buttons();
                 break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
         }
+    }
+
+    refreshHighNoon24009Buttons() {
+        ['actSelectActinDude-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectActinDude(), {
+                id: 'actSelectActinDude-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24009BootButtons() {
+        ['actConfirmLawDogsBoot-btn', 'actBack-lawdogs-boot-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selectedInfluence = typeof this.lawDogsSelectedInfluence === 'function'
+            ? this.lawDogsSelectedInfluence()
+            : 0;
+        const targetInfluence = Number(this._lawDogsTargetInfluence || 0);
+        // WHY: Keep Confirm visible; BGA `disabled` greys it out until sum(influence) > target.
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmLawDogsBoot(), {
+            id: 'actConfirmLawDogsBoot-btn',
+        });
+        if (!(selectedInfluence > targetInfluence)) {
+            document.getElementById('actConfirmLawDogsBoot-btn')?.classList.add('disabled');
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelLawDogsBoot(), {
+            id: 'actBack-lawdogs-boot-btn',
+            color: 'alert',
+        });
     }
 
     refreshHighNoon24012Buttons() {

@@ -133,7 +133,67 @@ Namespace: `Bga\Games\doomtown\States\<expansion>`
 
 Nightfall choice states: `State_nightfallBeginNNNNN`, id like `270` + code (`27024012`), transition `'events' => NIGHTFALL_BEGIN_EVENTS`, keyed from `NIGHTFALL_BEGIN_EVENTS.transitions["NNNNN"]` via Pattern A `createTransitionEvent`.
 
-### Availability traps (regression from Sloane)
+### Multi-step Noon (canonical — Law Dogs `_24009`)
+
+When the printed Action needs **two player choices** (e.g. pick target, then pick which of your dudes to boot for a threshold), use **two GameStates**, not one mega-state.
+
+| Step | Constant convention | Example |
+|---|---|---|
+| 1 (enter from Actin) | `4` + code | `HIGH_NOON_24009` = `4024009` |
+| 2 (after first confirm) | `5` + code | `HIGH_NOON_24009_BOOT` = `5024009` |
+
+WHY `5`+code for step 2: keeps step-1 `4`+code free and avoids inventing adjacent hub numbers that collide with phase constants. Grep `States.php` before shipping — see `.cursor/rules/unique-state-ids.mdc`.
+
+**Stash mid-flow on the outfit** (`TargetDudeId`, etc.), same idea as Sloane `PendingDudeId`:
+
+1. Step 1 resolve → write pending field → `gamestate->nextState('boot')`.
+2. Step 2 resolve → clear pending → boots / effect → `advanceHighNoonAfterPlay()`.
+3. Clear pending on abandon (Back from either step).
+
+**Back semantics (do not conflate):**
+
+| From | Back should | How |
+|---|---|---|
+| Step 1 (first pick) | Actin' choose list | `Game::actBack()` → `'back' => HIGH_NOON_ACTIN_CHOOSE_ACTION` |
+| Step 2 (second pick) | Re-pick step 1 **inside** Actin' | Clear pending; `$game->gamestate->nextState('back')` only — **do not** call `Game::actBack()` |
+
+WHY skip `Game::actBack` on step 2: it clears `CHOSEN_ACTION` and is meant for leaving the Actin flow entirely. Mid-flow Back must keep the player in the card Action.
+
+Hub keys: only step 1 needs `"NNNNN"` on `HIGH_NOON` / `HIGH_NOON_ACTIN_CHOOSE_ACTION`. Step 2 is reached via the step-1 GameState transition map (`'boot' => …`).
+
+### Eligibility: server is source of truth
+
+Gate `isAvailableToPlayer` on a **real legal set**, not "any dude exists":
+
+- Compare **`ModifiedInfluence` / `ModifiedControl` / `ModifiedBullets`**, never printed-only stats when goods/effects can change them.
+- When text says **"greater than"**, equal fails — reject at resolve and keep Confirm disabled until the sum clears the bar.
+- Filter useless picks in Action helpers (e.g. Law Dogs booters with `ModifiedInfluence <= 0`) so `booterIds` / highlights / zombie / resolve all agree. WHY server-side: client-only filters desync args and let cheats through.
+
+### Bounty / Wanted
+
+Rulebook (`BOUNTY & WANTED`): while a dude has bounty they are Wanted; GR from the bank sits on the dude; no upper limit; remains until leave play or an effect removes it.
+
+```php
+$dude->Bounty += 1;
+$dude->IsUpdated = true;
+$game->updateCardObjectInDb($dude);
+$game->notifyAllPlayers(
+    'dudeBountyChanged',
+    clienttranslate('… ${dude_inject_code} … (bounty: ${bounty})'),
+    [
+        // … inject codes …
+        'card_id' => $dude->Id,
+        'bounty' => $dude->Bounty,
+        'dude' => $dude->getPropertyArray($game), // required for badge refresh
+    ]
+);
+```
+
+Client: `notif_dudeBountyChanged` → `updateDudeInPlayStats` (repaints wanted strip). Do not invent a second bounty notify. Visual wiring in [wiring.md](wiring.md).
+
+Do **not** invent "opposing" when the text only says "target dude" — any in-play dude the eligibility function accepts is legal (including your own, rarely).
+
+### Availability traps (regression from Sloane / Law Dogs)
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -141,6 +201,9 @@ Nightfall choice states: `State_nightfallBeginNNNNN`, id like `270` + code (`270
 | Actin' missing after code deploy | Serialized outfit `Actions === []` | `__wakeup` restores Actions + `updateActionOwnerIds` |
 | Actin' jumps straight into card state | Short-circuit in `actActin` | Always `nextState('actin')` to choose list |
 | Action never listed | `OwnerId` 0 / wrong ControllerId | `createCardInLocation` → `updateActionOwnerIds`; ControllerId match in filters |
+| Multi-select resets every button paint | `onUpdateActionButtons` re-calls `show*` | Enter owns highlights; button handler **only** refreshes buttons |
+| Step-2 Back dumps to High Noon | Called `Game::actBack()` mid-flow | `nextState('back')` only; clear pending on the Action |
+| Confirm missing until legal | Hid the button instead of disabling | Always add Confirm; toggle BGA `disabled` class |
 
 ### Log / i18n
 
