@@ -724,11 +724,15 @@
     top: calc(12px + var(--stack-index, 0) * var(--occupant-peek));
     z-index: calc(10 - var(--stack-index, 0));
     transform: translateX(-50%);
+    /* WHY: Collapsed peeks read as tucked under the location; dim so the
+     * Outfit/deed stays the visual focus until the player opens the splay. */
+    opacity: 0.5;
     box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
     transition:
         left 0.25s ease,
         top 0.25s ease,
         transform 0.5s ease,
+        opacity 0.25s ease,
         z-index 0s linear 0.12s;
     pointer-events: none;
 }
@@ -738,11 +742,13 @@
     left: calc(50% + var(--splay-x, 0px));
     top: 28px;
     z-index: calc(21 + var(--stack-index, 0));
+    opacity: 1;
     pointer-events: auto;
     transition:
         left 0.25s ease,
         top 0.25s ease,
         transform 0.5s ease,
+        opacity 0.25s ease,
         z-index 0s;
 }
 
@@ -850,6 +856,14 @@
 /* Boot = sideways (same visual idea as 7s5s engage). Occupants keep translateX. */
 .dt-card.dt-booted:not(.dt-location-occupant) {
     transform: rotate(90deg);
+}
+
+/*
+ * WHY: A sideways location sits a bit low relative to the open fan. Nudge it
+ * up only while splayed so the collapsed tuck layout stays unchanged.
+ */
+.dt-location-stack.dt-location-stack-splayed > .dt-location-anchor.dt-booted {
+    transform: translateY(-20px) rotate(90deg);
 }
 
 .dt-location-stack > .dt-location-occupant.dt-booted {
