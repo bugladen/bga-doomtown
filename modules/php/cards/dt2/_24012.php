@@ -84,11 +84,8 @@ class _24012 extends Outfit implements IHasActions
 
     public function handleEvent(Event $event): void
     {
+        // WHY: parent::handleEvent forwards to printed Actions (Used refresh, etc.).
         parent::handleEvent($event);
-
-        foreach ($this->getActions() as $action) {
-            $action->handleEvent($event);
-        }
 
         if ($event instanceof EventCardDiscardedFromPlay
             && (int) $event->cardId === $this->PendingDudeId

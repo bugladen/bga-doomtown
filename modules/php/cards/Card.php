@@ -126,11 +126,28 @@ abstract class Card
     /** Veto illegal events by throwing; default allows everything. */
     public function eventCheck(Event $event): void
     {
+        // WHY: 7s Card::eventCheck — printed Actions are composites; World only
+        // drains events onto cards, so the card must forward veto checks.
+        if ($this instanceof IHasActions) {
+            foreach ($this->getActions() as $action) {
+                $action->eventCheck($event);
+            }
+        }
     }
 
-    /** React to a draining event; default is a no-op. */
+    /**
+     * React to a draining event.
+     * WHY: Forward to printed Actions (7s Card::handleEvent). Without this,
+     * CardAction::handleEvent never sees EventNightfallRefresh and Used sticks
+     * until the next game — only outfits that manually re-forwarded worked.
+     */
     public function handleEvent(Event $event): void
     {
+        if ($this instanceof IHasActions) {
+            foreach ($this->getActions() as $action) {
+                $action->handleEvent($event);
+            }
+        }
     }
 
     public function addCondition(string $condition): void

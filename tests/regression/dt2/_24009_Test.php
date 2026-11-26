@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\Tests\Regression\Dt2;
 
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\EventFactory;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\States;
 use Bga\Games\doomtown\Tests\Harness\Assert;
@@ -272,6 +273,31 @@ class _24009_Test extends TestCase
                 $outfit->__wakeup();
                 Assert::same(1, count($outfit->getActions()), 'restored');
                 Assert::instanceOf(Action_24009::class, $outfit->getActions()[0], 'type');
+            },
+
+            'EventNightfallRefresh clears Action Used' => function () {
+                $game = $this->game();
+                $outfit = $this->putOutfit($game, 1);
+                $action = $this->actionOf($outfit);
+                $action->Used = true;
+                $game->updateCardObjectInDb($outfit);
+                $game->world->addCardToWorld($outfit);
+
+                $game->eventRows = [];
+                $game->notify->messages = [];
+                $game->world->queueEvent(EventFactory::createNightfallRefreshEvent(1));
+                $game->world->runEvents(true);
+
+                $outfit = $game->getCardObjectFromDb($outfit->Id);
+                Assert::instanceOf(_24009::class, $outfit, 'outfit');
+                Assert::false($this->actionOf($outfit)->Used, 'refreshed');
+
+                $usedNotifs = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn($m) => ($m['type'] ?? '') === 'actionUsed'
+                ));
+                Assert::true($usedNotifs !== [], 'actionUsed notify on refresh');
+                Assert::true(($usedNotifs[0]['args']['used'] ?? true) === false, 'used cleared');
             },
 
             'getArgs boot state exposes target and booter influence' => function () {
