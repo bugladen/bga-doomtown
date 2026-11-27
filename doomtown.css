@@ -32,6 +32,20 @@
     --dt-card-height: 140px;
 }
 
+/* WHY: Jump-to "Top" target — zero footprint so scrollIntoView clamps to page top
+ * instead of centering a tall board node mid-viewport. */
+#dt-jump-page-top,
+.dt-jump-page-top {
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 /********* Main table — Weird West map *********/
 /* WHY: Prefer the parchment map over pure CSS sand so the board reads as
  * Deadlands/DT geography. Keep sand-mid as fallback while the image loads.

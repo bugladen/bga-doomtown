@@ -17,6 +17,11 @@
 const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
 /** @type {typeof globalThis.BgaCards} */
 const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
+/** @type {typeof globalThis.BgaJumpTo} */
+const BgaJumpTo = await globalThis.importEsmLib('bga-jump-to', '1.x');
+
+/** Persist fold state for the jump-to strip (per-device). */
+const LOCAL_STORAGE_JUMP_TO_FOLDED_KEY = 'doomtown-jump-to-folded';
 
 import { Notifications } from './Notifications.js';
 import { Utilities } from './Utilities.js';
@@ -91,6 +96,8 @@ export class Setup extends Notifications {
         if (this.shouldShowPlayerPileIcons(gamedatas)) {
             this.showPlayerPileIcons();
         }
+        // Streets exist before jump targets are registered.
+        this.setupJumpTo(gamedatas);
         this.setupNotifications();
         this.setupLogCardInjection();
 
@@ -567,6 +574,61 @@ export class Setup extends Notifications {
                     this.refreshLocationStackMetrics(parentStack);
                 }
             }
+        });
+    }
+
+    /**
+     * Tiny scroll anchor at the page content root.
+     * WHY: bga-jump-to uses scrollIntoView (historically block:center). Targeting
+     * a tall node like #doomtown-table centers mid-board, so the real page top
+     * stays above the viewport. A 1px sentinel near document Y≈0 clamps scroll
+     * to the top of the screen instead.
+     *
+     * @returns {string} element id
+     */
+    ensureJumpPageTopAnchor() {
+        const id = 'dt-jump-page-top';
+        let el = document.getElementById(id);
+        if (el) {
+            return id;
+        }
+        el = document.createElement('div');
+        el.id = id;
+        el.className = 'dt-jump-page-top';
+        el.setAttribute('aria-hidden', 'true');
+        const host =
+            document.getElementById('overall-content') ||
+            document.getElementById('game_play_area_wrap') ||
+            document.body;
+        host.insertAdjacentElement('afterbegin', el);
+        return id;
+    }
+
+    /**
+     * Floating jump-to strip: page top + each player street.
+     * WHY: Multi-street boards rarely fit one viewport; Studio bga-jump-to is
+     * the supported shortcut. Player order matches getStreetPlayerOrder so the
+     * strip mirrors on-table street order (viewer first), not seat order alone.
+     *
+     * @param {object} gamedatas
+     */
+    setupJumpTo(gamedatas) {
+        const topId = this.ensureJumpPageTopAnchor();
+        const entries = [
+            new BgaJumpTo.Entry(_('Top'), topId, {
+                color: '#5c3d22',
+            }),
+        ];
+        const playerOrder = this.getStreetPlayerOrder(gamedatas).map(Number);
+        entries.push(
+            ...BgaJumpTo.BgaPlayerEntries(this.bga, {
+                entryTarget: (playerId) => `player-street-${playerId}`,
+                playerOrder,
+            })
+        );
+        this.jumpToManager = new BgaJumpTo.Manager({
+            localStorageFoldedKey: LOCAL_STORAGE_JUMP_TO_FOLDED_KEY,
+            entries,
         });
     }
 
