@@ -173,6 +173,13 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    onConfirmAllieHensman() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmAllieHensman', {});
+    }
+
     onConfirmLawDogsBoot() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

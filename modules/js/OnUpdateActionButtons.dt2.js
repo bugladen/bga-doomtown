@@ -49,6 +49,10 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24012':
                 this.refreshHighNoon24012Buttons();
                 break;
+            case 'highNoon24078':
+                // WHY: Only refresh buttons here — re-running show* would wipe selection chrome.
+                this.refreshHighNoon24078Buttons();
+                break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
@@ -109,6 +113,22 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
                 id: 'actSelectActinDude-btn',
             });
         }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24078Buttons() {
+        ['actConfirmAllieHensman-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmAllieHensman(), {
+            id: 'actConfirmAllieHensman-btn',
+        });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-actin-btn',
             color: 'alert',

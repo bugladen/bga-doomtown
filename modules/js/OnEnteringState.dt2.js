@@ -45,6 +45,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24012':
                 this.showHighNoon24012(stateArgs);
                 break;
+            case 'highNoon24078':
+                this.showHighNoon24078(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -185,6 +188,29 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24012() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight Allie Hensman (self-target Noon Boot) — no pick required.
+     *
+     * @param {object} args
+     */
+    showHighNoon24078(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const dudeId = Number(args?.dudeId || 0);
+        // WHY: Confirm-only — pre-select Allie so the status bar can show Confirm immediately.
+        this._actinDudeSelectableIds = dudeId > 0 ? new Set([dudeId]) : new Set();
+        this._actinDudeSelectedId = dudeId > 0 ? dudeId : null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24078Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24078Buttons();
+    }
+
+    clearHighNoon24078() {
         this.clearActinDudeUi();
     }
 

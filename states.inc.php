@@ -608,6 +608,7 @@ $machinestates = [
             "actin" => States::HIGH_NOON_ACTIN_CHOOSE_ACTION,
             "24009" => States::HIGH_NOON_24009,
             "24012" => States::HIGH_NOON_24012,
+            "24078" => States::HIGH_NOON_24078,
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
         ],
@@ -627,6 +628,7 @@ $machinestates = [
         "transitions" => [
             "24009" => States::HIGH_NOON_24009,
             "24012" => States::HIGH_NOON_24012,
+            "24078" => States::HIGH_NOON_24078,
             "back" => States::HIGH_NOON,
         ],
     ],

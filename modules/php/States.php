@@ -189,6 +189,12 @@ class States
      */
     const HIGH_NOON_24012 = 4024012;
 
+    /**
+     * Allie Hensman (_24078) Noon Boot — confirm permanent control point.
+     * Defined by GameState class State_highNoon24078 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24078 = 4024078;
+
     /** Shootout begin: seed posses with leader + mark. */
     const SHOOTOUT_BEGIN = 250;
     /** Shootout: leader forms their posse. */

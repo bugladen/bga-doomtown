@@ -117,7 +117,7 @@ Field notes:
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
-| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>React…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). First Dude Actions not shipped yet; mirror Outfit Actin' / shootout hubs carefully. |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>React…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude: `_24078`; multi-target / Nightfall mirror Outfit Actin'. |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
 
 When in doubt: **rulebook first**, then mirror [references.md](references.md). Text without "opposing" means any legal target — do not invent faction restrictions.

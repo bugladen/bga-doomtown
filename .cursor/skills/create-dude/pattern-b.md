@@ -2,7 +2,7 @@
 
 ## Pattern B — Player-choice Actions on a Dude
 
-As of the first Dude Pattern A ship (`_24095`), **no Dude yet implements `IHasActions`**. Outfit Actin' (`_24009` / `_24012`) is the proven Action + GameState stack. When a Dude's Text needs a menu choice, reuse that stack's habits — do not invent a parallel framework.
+Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Outfit Actin' (`_24009` / `_24012`) remains the multi-target / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
 
 ### Classify the timing word
 
