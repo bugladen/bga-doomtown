@@ -213,8 +213,13 @@ class States
     const SHOOTOUT_PREPARE_HAND = 257;
     /** Shootout: reveal draw hands. */
     const SHOOTOUT_REVEAL = 258;
-    /** Shootout: Resolution abilities (pass-only interim). */
+    /** Shootout: Resolution abilities (pass / play in-play Resolutions). */
     const SHOOTOUT_RESOLUTION = 259;
+    /**
+     * Baker Andrews (_24085) Resolution — confirm bounty for +1 hand rank.
+     * Defined by GameState class State_shootoutResolution24085.
+     */
+    const SHOOTOUT_RESOLUTION_24085 = 4024085;
     /** Shootout: compare ranks and set casualties. */
     const SHOOTOUT_COMPARE = 260;
     /** Shootout: suffer casualties (discard / ace). */

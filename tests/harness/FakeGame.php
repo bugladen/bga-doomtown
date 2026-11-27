@@ -69,7 +69,10 @@ class Game
     final const SHOOTOUT_MARK_CASUALTIES = 'shootout_mark_casualties';
     final const SHOOTOUT_ACTIVE_SIDE = 'shootout_active_side';
     final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
+    final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
+    final const SHOOTOUT_HAND_RANK_MODIFIED = 'shootout_hand_rank_modified';
     final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
+    final const DEBUG_FORCE_CHEATIN_HANDS = 'debug_force_cheatin_hands';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -156,7 +159,10 @@ class Game
         $this->globals->set(self::SHOOTOUT_MARK_CASUALTIES, 0);
         $this->globals->set(self::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
+        $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
+        $this->globals->set(self::DEBUG_FORCE_CHEATIN_HANDS, '[]');
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

@@ -30,6 +30,15 @@ abstract class CardAction extends Action
         $this->initializeAbility();
     }
 
+    /**
+     * Printed Resolution Actions (shootout Resolution window). Noon Actin'
+     * scanners skip these so they never appear during High Noon.
+     */
+    public function isResolutionAction(): bool
+    {
+        return false;
+    }
+
     public function isAvailableToPlayer(int $playerId, Game $game): bool
     {
         if (!parent::isAvailableToPlayer($playerId, $game)) {

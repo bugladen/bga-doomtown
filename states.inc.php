@@ -807,7 +807,7 @@ $machinestates = [
         ],
     ],
 
-    // Resolution abilities (pass-only interim until card Resolutions).
+    // Resolution abilities (pass / play in-play Resolutions).
     States::SHOOTOUT_RESOLUTION => [
         "name" => "shootoutResolution",
         "description" => clienttranslate('${actplayer} must play a Resolution or pass'),
@@ -816,10 +816,12 @@ $machinestates = [
         "args" => "argShootoutResolution",
         "possibleactions" => [
             "actShootoutResolutionPass",
+            "actShootoutResolutionChosen",
         ],
         "transitions" => [
             "next" => States::SHOOTOUT_RESOLUTION,
             "done" => States::SHOOTOUT_COMPARE,
+            "24085" => States::SHOOTOUT_RESOLUTION_24085,
         ],
     ],
 

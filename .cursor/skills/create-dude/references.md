@@ -13,9 +13,12 @@
 | `modules/php/DeckTrait.php` (`discardTopCardsFromPlayerDeck`) | Top-N deck mill + reshuffle + notifs. |
 | `modules/js/Notifications.js` (`notif_cardDiscardedFromDeck`) | Discard chrome for mills (not hand discard). |
 | `tests/regression/dt2/_24095_Test.php` | Event mill, wrong-dude no-op, auto-join, `actJoinPosse`. |
-| `modules/php/cards/dt2/_24078.php` | **Canonical Dude Pattern B.** Noon Boot self-target → permanent CP (`BonusControl`). |
+| `modules/php/cards/dt2/_24078.php` | **Canonical Dude Pattern B (Noon).** Noon Boot self-target → permanent CP (`BonusControl`). |
 | `modules/php/cards/dt2/actions/Action_24078.php` | Confirm-only Actin'; availability = unbooted + Town Square; stackable CP. |
 | `modules/php/States/dt2/State_highNoon24078.php` | Confirm / Back GameState (`4024078`). |
+| `modules/php/cards/dt2/_24085.php` | **Canonical Dude Pattern B (Resolution).** Cheatin' hand → bounty + raise hand rank. |
+| `modules/php/cards/dt2/actions/Action_24085.php` | `isResolutionAction()`; posse + cheatin' gates; hand-rank delta globals. |
+| `modules/php/States/dt2/State_shootoutResolution24085.php` | Confirm / Back from Resolution hub (`4024085`). |
 | `modules/php/cards/dt2/_24026.php` | Stub — *When Irving joins a posse, gain 1 GR* (same event; Pattern A next). |
 | `modules/php/cards/dt2/_24093.php` | Stub — *Whenever Ramiro joins… pay 1 or discard* (Pattern A + choice GameState). |
 | `modules/php/cards/dt2/_24103.php` | Stub — mark's posse / opposing job (gate `side` / `context`). |
@@ -42,6 +45,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Kung Fu / typed keyword rating | `getKeywordRating` + `getInPlayValue` |
 | Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |
 | Noon / Shootout player choice | `_24078` (confirm self) + create-outfit `_24012` / `_24009` (pick / multi-step) |
+| Resolution (cheatin' / hand rank) | `_24085` + Resolution hub `actShootoutResolutionChosen` + `PokerHand` modified-rank compare |
 
 ## 7s structure-only exemplars (do not copy lore / recipes)
 

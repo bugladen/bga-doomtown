@@ -2403,6 +2403,76 @@ export class Setup extends Notifications {
         });
     }
 
+    /**
+     * Draw-bonus exchange: slide discarded cards to the discard pile icon, then
+     * draw replacements from the deck icon into the gambling hand.
+     *
+     * WHY not showGamblingHand: a full remove+re-add refreshes the whole fan and
+     * loses the "cards leave / cards arrive" motion the player expects.
+     *
+     * @param {object[]} discarded
+     * @param {object[]} drawn
+     * @param {object[]} [finalHand]
+     * @returns {Promise<void>}
+     */
+    exchangeGamblingHandCards(discarded, drawn, finalHand) {
+        const leave = this.asCardList(discarded);
+        const arrive = this.asCardList(drawn);
+        const wanted = Array.isArray(finalHand) ? this.asCardList(finalHand) : null;
+
+        // No live stock yet — fall back to a full mount (setup / race), not nested
+        // inside the mutation queue (showGamblingHand also queues).
+        if (!this.gamblingHand) {
+            if (wanted) {
+                return this.showGamblingHand(wanted);
+            }
+            return Promise.resolve();
+        }
+
+        return this.queueGamblingHandMutation(async () => {
+            if (!this.gamblingHand) {
+                if (wanted) {
+                    await this.rebuildGamblingHandStock(wanted);
+                }
+                return;
+            }
+
+            const playerId = this.bga.players.getCurrentPlayerId();
+            const discardEl = document.getElementById(`${playerId}-discard`);
+            const deckEl = document.getElementById(`${playerId}-deck-count`);
+
+            // Clear selection so remove/add doesn't fight multi-select chrome.
+            if (typeof this.gamblingHand.unselectAll === 'function') {
+                this.gamblingHand.unselectAll();
+            }
+            this.gamblingHand.setSelectionMode('none');
+
+            const current = this.gamblingHand.getCards() || [];
+            const leaveIds = new Set(leave.map((card) => Number(card.id)));
+            const toRemove = current.filter((card) => leaveIds.has(Number(card.id)));
+
+            if (toRemove.length > 0) {
+                const removeSettings = discardEl
+                    ? { slideTo: discardEl }
+                    : { fadeOut: true };
+                await this.gamblingHand.removeCards(toRemove, removeSettings);
+            }
+
+            arrive.forEach((card) => {
+                this.cardProperties[card.id] = card;
+            });
+
+            if (arrive.length > 0) {
+                const addSettings = deckEl ? { fromElement: deckEl } : {};
+                // Shift true = chain slides so each draw reads as a separate pull.
+                await this.gamblingHand.addCards(arrive, addSettings, true);
+            }
+
+            this.gamedatas.gamblingHand =
+                wanted || this.gamblingHand.getCards() || [];
+        });
+    }
+
     createGamblingHandStock() {
         const handEl = document.getElementById('gambling-hand');
         const mobile = this.isStartingHandMobile();
@@ -3479,9 +3549,11 @@ export class Setup extends Notifications {
 
     clearShootoutPrepareHand() {
         this._shootoutPrepareHandActive = false;
-        ['actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        ['actToggleShootoutHandSelection-btn', 'actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach(
+            (id) => {
+                document.getElementById(id)?.remove();
+            }
+        );
         if (this.gamblingHand) {
             this.gamblingHand.setSelectionMode('none');
             this.gamblingHand.onSelectionChange = () => {};
@@ -3492,26 +3564,77 @@ export class Setup extends Notifications {
         this.setPlayHandBlurred(false);
     }
 
+    /**
+     * Toggle every card in the shootout gambling row selected ↔ unselected.
+     * Client-only — no server action.
+     */
+    onToggleShootoutHandSelection() {
+        if (!this.gamblingHand || !this._shootoutPrepareHandActive) {
+            return;
+        }
+        const cards = this.gamblingHand.getCards?.() || [];
+        if (cards.length === 0) {
+            return;
+        }
+        const selected = this.gamblingHand.getSelection?.() || [];
+        const allSelected = selected.length === cards.length;
+        if (allSelected) {
+            if (typeof this.gamblingHand.unselectAll === 'function') {
+                this.gamblingHand.unselectAll();
+            }
+        } else if (typeof this.gamblingHand.selectCard === 'function') {
+            // WHY: bga-cards has no selectAll; selectCard is mode-gated and must
+            // run while setSelectionMode('multiple') is already active here.
+            cards.forEach((card) => this.gamblingHand.selectCard(card));
+        }
+        this.refreshShootoutPrepareHandButtons();
+    }
+
     refreshShootoutPrepareHandButtons() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        ['actToggleShootoutHandSelection-btn', 'actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach(
+            (id) => {
+                document.getElementById(id)?.remove();
+            }
+        );
+        const cards = this.gamblingHand?.getCards?.() || [];
         const selected = this.gamblingHand?.getSelection?.() || [];
+        const allSelected = cards.length > 0 && selected.length === cards.length;
+        // WHY: secondary = grey in BGA statusBar; keeps this helper visually quieter
+        // than Confirm (primary) / Draw Bonus (default).
+        this.bga.statusBar.addActionButton(
+            allSelected ? _('Deselect All') : _('Select All'),
+            () => this.onToggleShootoutHandSelection(),
+            {
+                id: 'actToggleShootoutHandSelection-btn',
+                color: 'secondary',
+            }
+        );
+        if (cards.length === 0) {
+            document.getElementById('actToggleShootoutHandSelection-btn')?.classList.add('disabled');
+        }
         if (this._shootoutDrawBonus > 0 && !this._shootoutDrawBonusUsed) {
             this.bga.statusBar.addActionButton(_('Use Draw Bonus'), () => this.onUseDrawBonus(), {
                 id: 'actUseDrawBonus-btn',
             });
-            if (selected.length === 0) {
+            // WHY: Disable empty or over-bonus selections so Select All cannot fire a
+            // doomed actUseDrawBonus (server still validates; this is UX only).
+            if (selected.length === 0 || selected.length > this._shootoutDrawBonus) {
                 document.getElementById('actUseDrawBonus-btn')?.classList.add('disabled');
             }
         }
-        this.bga.statusBar.addActionButton(_('Confirm Hand'), () => this.onConfirmShootoutHand(), {
-            id: 'actConfirmShootoutHand-btn',
-            color: 'primary',
-        });
+        // WHY: Live count on the button so players see progress toward the required 5
+        // without scanning the selection chrome; refresh already rebuilds on every change.
+        this.bga.statusBar.addActionButton(
+            _('Confirm Hand (${selected}/5)').replace('${selected}', String(selected.length)),
+            () => this.onConfirmShootoutHand(),
+            {
+                id: 'actConfirmShootoutHand-btn',
+                color: 'primary',
+            }
+        );
         // WHY: Final shootout hand is always five cards — keep Confirm grey until then.
         if (selected.length !== 5) {
             document.getElementById('actConfirmShootoutHand-btn')?.classList.add('disabled');
@@ -3525,12 +3648,31 @@ export class Setup extends Notifications {
         if (args?.shootout) {
             this.showShootoutPanel(args.shootout);
         }
-        // WHY: Resolution / Cheatin' Resolution cards are played from the play hand.
+        // WHY: Resolution Action cards may come from the play hand; in-play Resolutions
+        // (Baker) also use this hub. Unblur so hand Resolutions stay playable later.
         this.setPlayHandBlurred(false);
+        this.refreshShootoutResolutionButtons(args || {});
+    }
+
+    /**
+     * @param {object} args
+     */
+    refreshShootoutResolutionButtons(args) {
+        this.clearShootoutResolution();
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        document.getElementById('actShootoutResolutionPass-btn')?.remove();
+        const actions = Array.isArray(args?.actions) ? args.actions : [];
+        actions.forEach((action) => {
+            const id = String(action?.id || '');
+            if (!id) {
+                return;
+            }
+            const label = action?.name || action?.shortName || id;
+            this.bga.statusBar.addActionButton(_(label), () => this.onShootoutResolutionChosen(id), {
+                id: `actShootoutResolutionChosen-${id}-btn`,
+            });
+        });
         this.bga.statusBar.addActionButton(_('Pass'), () => this.onShootoutResolutionPass(), {
             id: 'actShootoutResolutionPass-btn',
             color: 'alert',
@@ -3538,6 +3680,7 @@ export class Setup extends Notifications {
     }
 
     clearShootoutResolution() {
+        document.querySelectorAll('[id^="actShootoutResolutionChosen-"]').forEach((el) => el.remove());
         document.getElementById('actShootoutResolutionPass-btn')?.remove();
     }
 

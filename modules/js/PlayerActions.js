@@ -349,10 +349,23 @@ export class PlayerActions extends OnUpdateActionButtons {
         if (!selected.length) {
             return;
         }
+        // WHY: Hide Use Draw Bonus immediately to block double-submit; must roll back
+        // if the server rejects (e.g. Select All discarded more than the bonus).
+        // Without the catch, Deselect All → refresh leaves the button gone forever.
         this._shootoutDrawBonusUsed = true;
-        this.bga.actions.performAction('actUseDrawBonus', {
-            card_ids: selected.map((c) => c.id).join(','),
-        });
+        if (typeof this.refreshShootoutPrepareHandButtons === 'function') {
+            this.refreshShootoutPrepareHandButtons();
+        }
+        this.bga.actions
+            .performAction('actUseDrawBonus', {
+                card_ids: selected.map((c) => c.id).join(','),
+            })
+            .catch(() => {
+                this._shootoutDrawBonusUsed = false;
+                if (typeof this.refreshShootoutPrepareHandButtons === 'function') {
+                    this.refreshShootoutPrepareHandButtons();
+                }
+            });
     }
 
     onConfirmShootoutHand() {
@@ -370,6 +383,24 @@ export class PlayerActions extends OnUpdateActionButtons {
 
     onShootoutResolutionPass() {
         this.bga.actions.performAction('actShootoutResolutionPass', {});
+    }
+
+    /**
+     * Pick one in-play Resolution Action from the Resolution hub.
+     *
+     * @param {string} actionId
+     */
+    onShootoutResolutionChosen(actionId) {
+        this.bga.actions.performAction('actShootoutResolutionChosen', {
+            actionId: String(actionId || ''),
+        });
+    }
+
+    onConfirmBakerAndrews() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmBakerAndrews', {});
     }
 
     onShootoutCasualtyDiscard() {

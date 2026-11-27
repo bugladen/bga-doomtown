@@ -283,7 +283,9 @@
 .town-square-cards {
     display: flex;
     flex-wrap: nowrap;
-    gap: 10px;
+    /* WHY: TS is an open row (no tuck/splay); 10px looked packed vs street deed
+     * columns (24–30px). Wider gap keeps dudes readable until scroll kicks in. */
+    gap: 24px;
     /* WHY: plain center + overflow clips the left edge; safe center falls back
      * to start when the row is wider than the viewport. */
     justify-content: flex-start;
@@ -323,6 +325,17 @@
 .town-square-cards > .dt-town-square-dude {
     position: relative;
     flex-shrink: 0;
+}
+
+/*
+ * WHY: Boot is rotate(90deg) only — the flex box stays --dt-card-width, so the
+ * sideways AABB (~card-height) eats the 24px gap and overlaps neighbors.
+ * Reserve (height − width) / 2 on each side so the layout footprint matches the
+ * visual width. Covers bare dudes and goods-stack wrappers (class on wrapper).
+ */
+.town-square-cards > .dt-town-square-dude.dt-booted,
+.town-square-cards > .dt-town-square-dude:has(> .dt-goods-anchor.dt-booted) {
+    margin-inline: calc((var(--dt-card-height, 140px) - var(--dt-card-width, 100px)) / 2);
 }
 
 /********* Player streets *********/
@@ -1048,7 +1061,9 @@
  */
 .dt-card-wanted {
     position: absolute;
-    z-index: 3;
+    /* WHY: Under shooter badge + control marker/CP (z-index:2) — strip spans the
+     * face and must not cover the six-gun or color chip when they overlap. */
+    z-index: 1;
     left: 55%;
     top: 75px;
     transform: translateX(-50%);
@@ -2131,13 +2146,18 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 11px;
 }
 
+/*
+ * WHY: Board Wanted strip sits at top:75px on 140px cards. Shootout art is
+ * 78×110 — scale the same relative spot (75/140) so the strip does not sit on
+ * the value box at the top of the face. Height/GR follow the same ratio.
+ */
 .dt-shootout-dude-art > .dt-card-wanted {
-    top: 2px;
-    height: 16px;
+    top: 59px; /* 75 * 110/140 */
+    height: 20px; /* 25 * 110/140 */
 }
 
 .dt-shootout-dude-art > .dt-card-wanted .dt-card-wanted-gr {
-    width: 14px;
+    width: 14px; /* ~18 * 78/100 */
     height: 14px;
     line-height: 14px;
     font-size: 9px;
@@ -2181,6 +2201,7 @@ html[data-theme='dark'] .dt-log-tooltip {
     height: 34px;
     transform: translate(-50%, -50%);
     pointer-events: none;
+    /* Above Wanted strip (z-index:1) and level with other face chips. */
     z-index: 2;
     display: flex;
     align-items: center;
@@ -2199,6 +2220,15 @@ html[data-theme='dark'] .dt-log-tooltip {
     height: 26px;
     display: block;
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+/*
+ * WHY: Boot rotates the 78×110 art in place — flex still sizes to 78px, so the
+ * sideways AABB (~110) eats the 8px posse gap. Same footprint trick as town
+ * square: reserve (art-height − art-width) / 2 each side.
+ */
+.dt-shootout-dude.dt-shootout-dude-booted {
+    margin-inline: calc((110px - 78px) / 2);
 }
 
 /* Rotate the art wrapper (not just the img) so selection outlines match. */

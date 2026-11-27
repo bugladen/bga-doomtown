@@ -741,9 +741,13 @@ trait ShootoutTrait
             }
         }
 
+        // WHY: Capture discard props before move so the private notif can animate
+        // those specific cards hand → discard, then deck → hand (not a full refresh).
+        $discardedProps = [];
         $discardPile = $this->getPlayerDiscardName($playerId);
         foreach ($discardIds as $id) {
             $card = $this->getCardObjectFromDb($id);
+            $discardedProps[] = $card->getPropertyArray($this);
             $this->moveCard($id, $discardPile, $playerId, $card);
         }
 
@@ -762,10 +766,12 @@ trait ShootoutTrait
                     $this->getPlayerDeckName($playerId)
                 ),
                 'label' => clienttranslate('Shootout'),
+                'discarded' => $discardedProps,
                 'drawn' => array_map(
                     fn($card) => $card->getPropertyArray($this),
                     $drawn
                 ),
+                'discard' => $this->getCardPropertiesInPlayerDiscard($playerId),
             ]
         );
         $this->notifyPlayerDeckCount($playerId);
@@ -859,7 +865,10 @@ trait ShootoutTrait
                 ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
                 : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
             $cards = $this->getGamblingHandCards($playerId);
-            $hand = PokerHand::fromCards($cards, false);
+            // WHY: evaluateGamblingHand applies Studio force-cheatin' — do not
+            // re-evaluate via fromCards or reveal would disagree with Resolution.
+            $hand = $this->evaluateGamblingHand($playerId)
+                ?? PokerHand::fromCards($cards, false);
             $handProps = [];
             foreach ($cards as $card) {
                 $handProps[] = $card->getPropertyArray($this);
@@ -890,11 +899,13 @@ trait ShootoutTrait
             $this->gamestate->changeActivePlayer($dealerId);
         }
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        // WHY: Hand-rank deltas are per round — clear before the Resolution window opens.
+        $this->clearShootoutHandRankMods();
         $this->gamestate->nextState('');
     }
 
     /**
-     * Resolution pass-only until Cheatin'/Resolution cards are wired.
+     * Resolution pass — sequential passes from every player → compare.
      */
     public function actShootoutResolutionPass(): void
     {
@@ -929,14 +940,53 @@ trait ShootoutTrait
     }
 
     /**
+     * Player picked an in-play Resolution Action — enter that Action's GameState.
+     */
+    public function actShootoutResolutionChosen(string $actionId): void
+    {
+        $this->checkAction('actShootoutResolutionChosen');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $actionId = trim($actionId);
+        if ($actionId === '') {
+            throw new UserException(clienttranslate('Choose a Resolution Action'));
+        }
+
+        $action = $this->findAvailableResolutionActionById($playerId, $actionId);
+        if ($action === null) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $this->globals->set(Game::CHOSEN_ACTION, $action->Id);
+        $this->transitionToChosenResolutionAction($action);
+    }
+
+    /**
+     * After a successful Resolution play: clear pass streak and advance.
+     */
+    public function advanceShootoutResolutionAfterPlay(): void
+    {
+        $this->giveExtraTime((int) $this->getActivePlayerId());
+        $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /**
      * SHOOTOUT_COMPARE — highest hand wins; set casualties; discard draw hands.
      */
     public function stShootoutCompare(): void
     {
         $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
         $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
-        $leaderHand = PokerHand::fromCards($this->getGamblingHandCards($leaderPlayerId), false);
-        $markHand = PokerHand::fromCards($this->getGamblingHandCards($markPlayerId), false);
+        $leaderHand = $this->evaluateGamblingHandWithMods($leaderPlayerId)
+            ?? PokerHand::fromCards($this->getGamblingHandCards($leaderPlayerId), false);
+        $markHand = $this->evaluateGamblingHandWithMods($markPlayerId)
+            ?? PokerHand::fromCards($this->getGamblingHandCards($markPlayerId), false);
 
         $cmp = $leaderHand->compareTo($markHand);
         $winnerId = 0;
@@ -1443,7 +1493,172 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 0);
         $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->clearShootoutHandRankMods();
         $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
+    }
+
+    public function isDudeInPlayerPosse(int $dudeId, int $playerId): bool
+    {
+        if ($dudeId <= 0 || $playerId <= 0) {
+            return false;
+        }
+        $leaderId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        if ($playerId === $leaderId) {
+            return in_array($dudeId, $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE), true);
+        }
+        if ($playerId === $markId) {
+            return in_array($dudeId, $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE), true);
+        }
+
+        return false;
+    }
+
+    /**
+     * Evaluate the player's current GamblingHand (shootout / Lowball), or null if not 5 cards.
+     * Honors Studio {@see Game::DEBUG_FORCE_CHEATIN_HANDS}.
+     */
+    public function evaluateGamblingHand(int $playerId): ?PokerHand
+    {
+        $cards = $this->getGamblingHandCards($playerId);
+        if (count($cards) !== 5) {
+            return null;
+        }
+
+        $hand = PokerHand::fromCards($cards, false);
+        if ($this->isForcedCheatinHand($playerId)) {
+            $hand = $hand->withCheatin(true);
+        }
+
+        return $hand;
+    }
+
+    /** Studio debug: treat this player's GamblingHand as cheatin' until cleared. */
+    public function isForcedCheatinHand(int $playerId): bool
+    {
+        return $playerId > 0
+            && in_array($playerId, $this->getJsonIntList(Game::DEBUG_FORCE_CHEATIN_HANDS), true);
+    }
+
+    /**
+     * Studio debug: add/remove a player from the force-cheatin' list.
+     * Sticky across availability re-evals — clear explicitly or via debug_Clear.
+     */
+    public function setForcedCheatinHand(int $playerId, bool $force): void
+    {
+        if ($playerId <= 0) {
+            return;
+        }
+        $ids = $this->getJsonIntList(Game::DEBUG_FORCE_CHEATIN_HANDS);
+        $has = in_array($playerId, $ids, true);
+        if ($force && !$has) {
+            $ids[] = $playerId;
+            $this->globals->set(Game::DEBUG_FORCE_CHEATIN_HANDS, json_encode(array_values($ids)));
+        } elseif (!$force && $has) {
+            $ids = array_values(array_filter(
+                $ids,
+                static fn(int $id): bool => $id !== $playerId
+            ));
+            $this->globals->set(Game::DEBUG_FORCE_CHEATIN_HANDS, json_encode($ids));
+        }
+    }
+
+    /** Studio debug: clear one player (or all when $playerId is 0). */
+    public function clearForcedCheatinHands(int $playerId = 0): void
+    {
+        if ($playerId <= 0) {
+            $this->globals->set(Game::DEBUG_FORCE_CHEATIN_HANDS, '[]');
+            return;
+        }
+        $this->setForcedCheatinHand($playerId, false);
+    }
+
+    /**
+     * Evaluate GamblingHand with this round's Resolution hand-rank modifiers applied.
+     */
+    public function evaluateGamblingHandWithMods(int $playerId): ?PokerHand
+    {
+        $hand = $this->evaluateGamblingHand($playerId);
+        if ($hand === null) {
+            return null;
+        }
+
+        $delta = $this->getShootoutHandRankDelta($playerId);
+        if ($delta === 0 && !$this->isShootoutHandRankModified($playerId)) {
+            return $hand;
+        }
+
+        return $hand->withHandRankDelta($delta);
+    }
+
+    /**
+     * Raise (or lower) a player's shootout hand rank for this round. Returns the
+     * resulting rank after clamping to 1–11.
+     */
+    public function raiseShootoutHandRank(int $playerId, int $delta): int
+    {
+        $hand = $this->evaluateGamblingHand($playerId);
+        $base = $hand !== null ? $hand->handRank : 1;
+        $currentDelta = $this->getShootoutHandRankDelta($playerId);
+        $newDelta = $currentDelta + $delta;
+
+        $deltas = $this->getShootoutHandRankDeltaMap();
+        $deltas[(string) $playerId] = $newDelta;
+        $this->globals->set(Game::SHOOTOUT_HAND_RANK_DELTAS, json_encode($deltas));
+
+        $modified = $this->getJsonIntList(Game::SHOOTOUT_HAND_RANK_MODIFIED);
+        if (!in_array($playerId, $modified, true)) {
+            $modified[] = $playerId;
+            $this->globals->set(Game::SHOOTOUT_HAND_RANK_MODIFIED, json_encode(array_values($modified)));
+        }
+
+        $result = $base + $newDelta;
+        if ($result < 1) {
+            $result = 1;
+        } elseif ($result > 11) {
+            $result = 11;
+        }
+
+        return $result;
+    }
+
+    public function clearShootoutHandRankMods(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_HAND_RANK_DELTAS, '{}');
+        $this->globals->set(Game::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
+    }
+
+    public function getShootoutHandRankDelta(int $playerId): int
+    {
+        $deltas = $this->getShootoutHandRankDeltaMap();
+
+        return (int) ($deltas[(string) $playerId] ?? 0);
+    }
+
+    public function isShootoutHandRankModified(int $playerId): bool
+    {
+        return in_array($playerId, $this->getJsonIntList(Game::SHOOTOUT_HAND_RANK_MODIFIED), true);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    protected function getShootoutHandRankDeltaMap(): array
+    {
+        $raw = $this->globals->get(Game::SHOOTOUT_HAND_RANK_DELTAS, '{}');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+        $out = [];
+        foreach ($decoded as $key => $value) {
+            $out[(string) $key] = (int) $value;
+        }
+
+        return $out;
     }
 
     /**

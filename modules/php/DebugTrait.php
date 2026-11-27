@@ -99,4 +99,55 @@ trait DebugTrait
         $this->world->queueEvent(EventFactory::createCardUnbootedEvent($playerId, $cardId));
         $this->world->runEvents(true);
     }
+
+    /**
+     * Mark a player's GamblingHand as cheatin' until cleared (Studio only).
+     * Use before / during a shootout so Baker-style Resolutions become available
+     * without needing duplicate suit+value from the deck.
+     */
+    #[Debug]
+    public function debug_ForceCheatinHand(int $playerId): void
+    {
+        if ($playerId <= 0) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+
+        $this->setForcedCheatinHand($playerId, true);
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('DEBUG: ${player_name} next GamblingHand forced cheatin\''),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+            ]
+        );
+    }
+
+    /**
+     * Clear Studio force-cheatin' for one player, or all players when $playerId is 0.
+     */
+    #[Debug]
+    public function debug_ClearForcedCheatinHand(int $playerId = 0): void
+    {
+        $this->clearForcedCheatinHands($playerId);
+
+        if ($playerId > 0) {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('DEBUG: cleared forced cheatin\' for ${player_name}'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $this->getPlayerNameById($playerId),
+                ]
+            );
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('DEBUG: cleared all forced cheatin\' hands'),
+            []
+        );
+    }
 }

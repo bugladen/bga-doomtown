@@ -201,7 +201,8 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this.showShootoutPrepareHand(args || {});
                 break;
             case 'shootoutResolution':
-                this.showShootoutResolution(args || {});
+                // WHY: Only refresh buttons — enter owns panel / hand blur setup.
+                this.refreshShootoutResolutionButtons(args || {});
                 break;
             case 'shootoutCasualties':
                 this.showShootoutCasualties(args || {});

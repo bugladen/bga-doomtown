@@ -48,6 +48,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24078':
                 this.showHighNoon24078(stateArgs);
                 break;
+            case 'shootoutResolution24085':
+                this.showShootoutResolution24085(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -212,6 +215,35 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearHighNoon24078() {
         this.clearActinDudeUi();
+    }
+
+    /**
+     * Baker Andrews Resolution confirm (self-target).
+     *
+     * @param {object} args
+     */
+    showShootoutResolution24085(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const dudeId = Number(args?.dudeId || 0);
+        // WHY: Confirm-only — pre-select Baker so Confirm is available immediately.
+        this._actinDudeSelectableIds = dudeId > 0 ? new Set([dudeId]) : new Set();
+        this._actinDudeSelectedId = dudeId > 0 ? dudeId : null;
+        this._actinDudeRefreshButtons = () => this.refreshShootoutResolution24085Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshShootoutResolution24085Buttons();
+    }
+
+    clearShootoutResolution24085() {
+        this.clearActinDudeUi();
+        ['actConfirmBakerAndrews-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
     }
 
     clearActinDudeUi() {

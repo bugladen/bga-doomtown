@@ -66,7 +66,8 @@ export class Notifications extends Utilities {
             ['victory', 500],
             ['playHand', 500],
             ['drawCard', 500],
-            ['gamblingHand', 500],
+            // gamblingHand: dynamic when draw-bonus exchange animates discard+draw
+            ['gamblingHand', null],
             ['lowballHandReveal', 800],
             ['lowballTie', 500],
             ['gamblingHandsDiscarded', 500],
@@ -82,6 +83,7 @@ export class Notifications extends Utilities {
             ['dudeBountyChanged', 500],
             ['shootoutShooterChosen', 500],
             ['shootoutHandReveal', 800],
+            ['shootoutHandRankChanged', 500],
             ['shootoutRoundResult', 800],
             ['cardAced', 600],
             ['bountyCollected', 500],
@@ -628,33 +630,55 @@ export class Notifications extends Utilities {
 
     /**
      * Private five-card Lowball / gambling hand (above the play hand).
+     * Draw-bonus path sends discarded+drawn so cards fly pile→hand / hand→discard
+     * instead of a full hand refresh.
      *
      * @param {{ args: object }} notif
      */
-    notif_gamblingHand(notif) {
+    async notif_gamblingHand(notif) {
         debug('notif_gamblingHand');
         debug(notif);
 
-        const args = notif.args;
+        const args = notif.args || {};
         const hand = Array.isArray(args.hand) ? args.hand : [];
+        const discarded = Array.isArray(args.discarded) ? args.discarded : [];
+        const drawn = Array.isArray(args.drawn) ? args.drawn : [];
         this.gamedatas.gamblingHand = hand;
         if (args.deckCount !== undefined) {
             const currentId = this.bga.players.getCurrentPlayerId();
             this.updateDeckCountDisplay(currentId, args.deckCount);
         }
+        if (args.discard !== undefined) {
+            const currentId = this.bga.players.getCurrentPlayerId();
+            this.updateDiscardCountDisplay(currentId, args.discard);
+        }
         if (args.label && typeof this.setGamblingHandLabel === 'function') {
             this.setGamblingHandLabel(args.label);
         }
-        if (typeof this.showGamblingHand === 'function') {
-            void this.showGamblingHand(hand).then(() => {
-                // Draw-bonus redraw mid-prepare: restore multi-select + Confirm gate.
-                if (this._shootoutPrepareHandActive && typeof this.wireShootoutPrepareHandSelection === 'function') {
-                    this.wireShootoutPrepareHandSelection();
-                    if (typeof this.refreshShootoutPrepareHandButtons === 'function') {
-                        this.refreshShootoutPrepareHandButtons();
-                    }
+
+        try {
+            if (
+                discarded.length > 0 &&
+                typeof this.exchangeGamblingHandCards === 'function' &&
+                this.gamblingHand
+            ) {
+                await this.exchangeGamblingHandCards(discarded, drawn, hand);
+            } else if (typeof this.showGamblingHand === 'function') {
+                await this.showGamblingHand(hand);
+            }
+
+            // Draw-bonus redraw mid-prepare: restore multi-select + Confirm gate.
+            if (
+                this._shootoutPrepareHandActive &&
+                typeof this.wireShootoutPrepareHandSelection === 'function'
+            ) {
+                this.wireShootoutPrepareHandSelection();
+                if (typeof this.refreshShootoutPrepareHandButtons === 'function') {
+                    this.refreshShootoutPrepareHandButtons();
                 }
-            });
+            }
+        } finally {
+            this.releaseNotifQueue(150);
         }
     }
 
@@ -1576,6 +1600,11 @@ export class Notifications extends Utilities {
         if (typeof this.showShootoutPanel === 'function') {
             this.showShootoutPanel(this.gamedatas.shootout);
         }
+    }
+
+    notif_shootoutHandRankChanged(notif) {
+        // Log-only for now — compare uses server-side deltas; no board chrome yet.
+        debug('notif_shootoutHandRankChanged', notif);
     }
 
     notif_dudeBountyChanged(notif) {

@@ -1411,6 +1411,10 @@ trait FrameworkActionsTrait
                 if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
                     continue;
                 }
+                // WHY: Resolution Actions live on the shootout Resolution hub, not Actin'.
+                if ($action->isResolutionAction()) {
+                    continue;
+                }
                 if ($action->isAvailableToPlayer($playerId, $this)) {
                     $found[] = ['card' => $card, 'action' => $action];
                 }
@@ -1418,6 +1422,70 @@ trait FrameworkActionsTrait
         }
 
         return $found;
+    }
+
+    /**
+     * @return list<array{card: \Bga\Games\doomtown\cards\Card, action: \Bga\Games\doomtown\cards\actions\CardAction}>
+     */
+    public function getAvailableResolutionActionsForPlayer(int $playerId): array
+    {
+        $found = [];
+        foreach ($this->getInPlayCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+                    continue;
+                }
+                if (!$action->isResolutionAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>
+     */
+    public function getAvailableResolutionActionPropertiesForPlayer(int $playerId): array
+    {
+        $actions = [];
+        foreach ($this->getAvailableResolutionActionsForPlayer($playerId) as $entry) {
+            $actions[] = $entry['action']->getPropertyArray($this);
+        }
+
+        return $actions;
+    }
+
+    public function findAvailableResolutionActionById(
+        int $playerId,
+        string $actionId
+    ): ?\Bga\Games\doomtown\cards\actions\CardAction {
+        foreach ($this->getAvailableResolutionActionsForPlayer($playerId) as $entry) {
+            $action = $entry['action'];
+            if ($action->Id === $actionId) {
+                return $action;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Map a chosen Resolution CardAction to its GameState transition key.
+     */
+    public function transitionToChosenResolutionAction(
+        \Bga\Games\doomtown\cards\actions\CardAction $action
+    ): void {
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24085) {
+            $this->gamestate->nextState('24085');
+            return;
+        }
+
+        throw new UserException(clienttranslate('That Action is not available'));
     }
 
     /**

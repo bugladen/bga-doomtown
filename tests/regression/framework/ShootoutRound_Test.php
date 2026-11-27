@@ -190,6 +190,75 @@ class ShootoutRound_Test extends TestCase
                 Assert::true($game->gamestate->nonMultiactive !== [], 'released multi');
             },
 
+            'draw bonus discards then redraws; private notif carries discarded+drawn' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                // Hand of 5 + 2 more in deck for the redraw.
+                $this->seedDeck($game, 1, [
+                    '24095', '24096', '24097', '24070', '24071',
+                    '24078', '24085',
+                ]);
+                $game->globals->set(Game::SHOOTOUT_LEADER_STUD_BONUS, 0);
+                $game->globals->set(Game::SHOOTOUT_LEADER_DRAW_BONUS, 2);
+                $game->globals->set(Game::SHOOTOUT_MARK_STUD_BONUS, 0);
+                $game->globals->set(Game::SHOOTOUT_MARK_DRAW_BONUS, 0);
+                $game->globals->set(Game::SHOOTOUT_DRAW_BONUS_USED, '[]');
+                $game->discardGamblingHand(1);
+                $game->drawGamblingHand(1, 5);
+
+                $handIds = [];
+                foreach ($game->cards->getCardsInLocation($game->getPlayerGamblingHandName(1)) as $row) {
+                    $handIds[] = (int) $row['id'];
+                }
+                Assert::count(5, $handIds, 'start with 5');
+                $discardIds = array_slice($handIds, 0, 2);
+
+                $game->currentPlayerId = 1;
+                $game->notify->messages = [];
+                $game->actUseDrawBonus(implode(',', $discardIds));
+
+                Assert::same(
+                    5,
+                    count($game->cards->getCardsInLocation($game->getPlayerGamblingHandName(1))),
+                    'still 5 after redraw'
+                );
+                Assert::same(
+                    2,
+                    count($game->cards->getCardsInLocation($game->getPlayerDiscardName(1))),
+                    '2 in discard'
+                );
+                $usedRaw = $game->globals->get(Game::SHOOTOUT_DRAW_BONUS_USED, '[]');
+                $used = is_string($usedRaw) ? json_decode($usedRaw, true) : [];
+                Assert::true(in_array(1, $used ?: [], true), 'marked used');
+
+                $handNotifs = $game->notifsOfType('gamblingHand');
+                Assert::count(1, $handNotifs, 'one private hand notif');
+                $args = $handNotifs[0]['args'];
+                Assert::count(2, $args['discarded'] ?? [], 'discarded props');
+                Assert::count(2, $args['drawn'] ?? [], 'drawn props');
+                Assert::count(5, $args['hand'] ?? [], 'final hand');
+                Assert::true(isset($args['discard']), 'discard pile for chrome');
+
+                $discardedIds = array_map(
+                    static fn(array $c): int => (int) $c['id'],
+                    $args['discarded']
+                );
+                sort($discardIds);
+                sort($discardedIds);
+                Assert::same($discardIds, $discardedIds, 'discarded ids match selection');
+
+                foreach ($discardIds as $id) {
+                    Assert::false(
+                        in_array($id, array_map(
+                            static fn(array $c): int => (int) $c['id'],
+                            $args['hand']
+                        ), true),
+                        "discarded {$id} not still in hand payload"
+                    );
+                }
+            },
+
             'compare: pair beats high card; loser takes 1 casualty' => function () {
                 $game = $this->highNoonGame();
                 [$leader, $mark] = $this->beginShootout($game);

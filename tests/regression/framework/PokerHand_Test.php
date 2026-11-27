@@ -224,6 +224,59 @@ class PokerHand_Test extends TestCase
                 $hand = PokerHand::fromCards($cards, false);
                 Assert::true($hand->isCheatin(), 'still cheatin\' with joker');
             },
+
+            'withHandRankDelta raises rank and marks modified' => function () {
+                $hand = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Spades'], [2, 'Hearts'], [3, 'Diams'], [4, 'Clubs'],
+                ]));
+                Assert::same(PokerHand::RANK_PAIR, $hand->handRank, 'base');
+                $raised = $hand->withHandRankDelta(1);
+                Assert::same(PokerHand::RANK_TWO_PAIR, $raised->handRank, 'raised');
+                Assert::true($raised->isRankModified, 'modified');
+                Assert::false($hand->isRankModified, 'original untouched');
+            },
+
+            'withCheatin forces illegal flag without changing rank' => function () {
+                $hand = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Spades'], [2, 'Hearts'], [3, 'Diams'], [4, 'Clubs'],
+                ]));
+                Assert::false($hand->isCheatin(), 'legal');
+                $forced = $hand->withCheatin(true);
+                Assert::true($forced->isCheatin(), 'forced');
+                Assert::same($hand->handRank, $forced->handRank, 'rank unchanged');
+                Assert::same($hand, $hand->withCheatin(false), 'same when already false');
+            },
+
+            'modified hand loses to unmodified same rank' => function () {
+                $pair = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Spades'], [2, 'Hearts'], [3, 'Diams'], [4, 'Clubs'],
+                ]));
+                $raisedHighCard = PokerHand::fromFaces($this->faces([
+                    [1, 'Clubs'], [3, 'Spades'], [5, 'Hearts'], [7, 'Diams'], [9, 'Clubs'],
+                ]))->withHandRankDelta(1);
+                Assert::same(PokerHand::RANK_PAIR, $raisedHighCard->handRank, 'mod to pair');
+                Assert::true($pair->compareTo($raisedHighCard) > 0, 'unmodified beats modified');
+            },
+
+            'two hands modified to the same rank tie' => function () {
+                $a = PokerHand::fromFaces($this->faces([
+                    [1, 'Clubs'], [3, 'Spades'], [5, 'Hearts'], [7, 'Diams'], [9, 'Clubs'],
+                ]))->withHandRankDelta(1);
+                $b = PokerHand::fromFaces($this->faces([
+                    [2, 'Clubs'], [4, 'Spades'], [6, 'Hearts'], [8, 'Diams'], [10, 'Clubs'],
+                ]))->withHandRankDelta(1);
+                Assert::same(0, $a->compareTo($b), 'both modified → tie');
+            },
+
+            'hand rank delta clamps at 11' => function () {
+                $dmh = PokerHand::fromFaces($this->faces([
+                    [1, 'Clubs'], [1, 'Spades'], [8, 'Clubs'], [8, 'Spades'], [11, 'Diams'],
+                ]));
+                // Dead Man's Hand is 11 when it matches — if this face set isn't DMH,
+                // still clamp whatever max we get +1.
+                $raised = $dmh->withHandRankDelta(20);
+                Assert::same(11, $raised->handRank, 'max 11');
+            },
         ];
     }
 }

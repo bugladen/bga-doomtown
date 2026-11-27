@@ -11,7 +11,7 @@ Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only
 | `<b>Noon…</b>` | High Noon Actin'-like choose → card GameState (mirror create-outfit Pattern B) |
 | `<b>Shootout…</b>` | Shootout Plays window (pass / play) — not yet a card-Action hub; design against `ShootoutTrait` + rulebook before coding |
 | `<b>React…</b>` | Reaction window via event queue / transition (7s Reaction shape; Doomtown react hubs TBD) |
-| `<b>Resolution…</b>` | After draw hands / casualties — shootout resolution step |
+| `<b>Resolution…</b>` | Shootout Resolution hub (`shootoutResolution`) → card GameState. Canonical: `_24085` Baker. Not Cheatin' Resolution (opponent punish). |
 
 ### Shared habits (from create-outfit)
 

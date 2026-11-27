@@ -53,10 +53,29 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
                 // WHY: Only refresh buttons here — re-running show* would wipe selection chrome.
                 this.refreshHighNoon24078Buttons();
                 break;
+            case 'shootoutResolution24085':
+                this.refreshShootoutResolution24085Buttons();
+                break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
         }
+    }
+
+    refreshShootoutResolution24085Buttons() {
+        ['actConfirmBakerAndrews-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmBakerAndrews(), {
+            id: 'actConfirmBakerAndrews-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-resolution-btn',
+            color: 'alert',
+        });
     }
 
     refreshHighNoon24009Buttons() {

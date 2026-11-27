@@ -66,15 +66,62 @@ final class PokerHand
     public bool $isCheatin;
 
     /**
+     * True when a card effect raised/lowered handRank (DT2e: worst of that rank).
+     */
+    public bool $isRankModified;
+
+    /**
      * @param list<array{suit: string, rank: int}> $faces
      * @param list<int> $tiebreakers
      */
-    private function __construct(int $handRank, array $tiebreakers, array $faces, bool $isCheatin = false)
-    {
+    private function __construct(
+        int $handRank,
+        array $tiebreakers,
+        array $faces,
+        bool $isCheatin = false,
+        bool $isRankModified = false
+    ) {
         $this->handRank = $handRank;
         $this->tiebreakers = $tiebreakers;
         $this->faces = $faces;
         $this->isCheatin = $isCheatin;
+        $this->isRankModified = $isRankModified;
+    }
+
+    /**
+     * Apply a Resolution / card hand-rank delta (clamped to 1–11). Always marks
+     * the hand modified so compare treats it as the worst of that rank.
+     */
+    public function withHandRankDelta(int $delta): self
+    {
+        $rank = $this->handRank + $delta;
+        if ($rank < 1) {
+            $rank = 1;
+        } elseif ($rank > 11) {
+            $rank = 11;
+        }
+
+        return new self($rank, $this->tiebreakers, $this->faces, $this->isCheatin, true);
+    }
+
+    /**
+     * Studio / debug: treat this hand as cheatin' (or not) without changing cards.
+     * WHY: Natural duplicate suit+value is rare from a single shuffled deck —
+     * Baker-style Resolutions need a reliable Studio trigger.
+     */
+    public function withCheatin(bool $isCheatin = true): self
+    {
+        if ($this->isCheatin === $isCheatin) {
+            return $this;
+        }
+
+        return new self(
+            $this->handRank,
+            $this->tiebreakers,
+            $this->faces,
+            $isCheatin,
+            $this->isRankModified
+        );
     }
 
     /**
@@ -166,11 +213,22 @@ final class PokerHand
     /**
      * Positive if $this is a higher (stronger) poker hand than $other.
      * Zero if identical after all Tied Hand Ranks comparisons.
+     *
+     * DT2e modifying hand ranks: a modified hand is the worst of that rank
+     * (loses to any unmodified hand of the same rank). Two hands modified to
+     * the same rank tie (no tiebreakers).
      */
     public function compareTo(self $other): int
     {
         if ($this->handRank !== $other->handRank) {
             return $this->handRank <=> $other->handRank;
+        }
+
+        if ($this->isRankModified !== $other->isRankModified) {
+            return $this->isRankModified ? -1 : 1;
+        }
+        if ($this->isRankModified && $other->isRankModified) {
+            return 0;
         }
 
         $len = max(count($this->tiebreakers), count($other->tiebreakers));
@@ -193,7 +251,13 @@ final class PokerHand
     /** Translated rank name for logs / UI. */
     public function rankLabel(): string
     {
-        return match ($this->handRank) {
+        return self::rankLabelFor($this->handRank);
+    }
+
+    /** Translated label for a DT2e hand-rank integer (1–11). */
+    public static function rankLabelFor(int $handRank): string
+    {
+        return match ($handRank) {
             self::RANK_HIGH_CARD => clienttranslate('High Card'),
             self::RANK_PAIR => clienttranslate('Pair'),
             self::RANK_TWO_PAIR => clienttranslate('Two Pair'),

@@ -57,6 +57,17 @@ php tests/run.php
 
 When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout / React hubs are separate — design before minting state ids.
 
+### Resolution Actions (first: `_24085`)
+
+| Piece | Where |
+|---|---|
+| `CardAction::isResolutionAction()` | Return true; Noon Actin scanner skips these |
+| Hub | `shootoutResolution` — `actShootoutResolutionChosen` + `actions` args |
+| Transition | `states.inc.php` key `"NNNNN"` → `States::SHOOTOUT_RESOLUTION_NNNNN` |
+| Dispatch | `FrameworkActionsTrait::transitionToChosenResolutionAction` |
+| Advance | `advanceShootoutResolutionAfterPlay` (clears pass streak) |
+| Hand rank | `raiseShootoutHandRank` + `evaluateGamblingHandWithMods` in compare |
+
 ## i18n / log
 
 - Ability announce + mill lines: `clienttranslate` + `getInjectCode()` for the Dude / milled cards.

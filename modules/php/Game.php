@@ -154,8 +154,21 @@ class Game extends Table
     final const SHOOTOUT_ACTIVE_SIDE = 'shootout_active_side';
     /** Consecutive Resolution passes this round. */
     final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
+    /**
+     * JSON map playerId => hand-rank delta applied this shootout round
+     * (Resolution abilities). Cleared each reveal / shootout end.
+     */
+    final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
+    /** JSON list of player ids whose hand rank was modified this round. */
+    final const SHOOTOUT_HAND_RANK_MODIFIED = 'shootout_hand_rank_modified';
     /** JSON list of sides that already chose flee/fight this window (leader|mark). */
     final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
+    /**
+     * Studio debug: JSON list of player ids whose next GamblingHand evaluates as
+     * cheatin' even without duplicate suit+value. Sticky until cleared — not
+     * consumed by availability checks (those re-evaluate often).
+     */
+    final const DEBUG_FORCE_CHEATIN_HANDS = 'debug_force_cheatin_hands';
 
     public World $world;
 
@@ -333,7 +346,10 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_MARK_CASUALTIES, 0);
         $this->globals->set(self::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
+        $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
+        $this->globals->set(self::DEBUG_FORCE_CHEATIN_HANDS, '[]');
 
         $this->activeNextPlayer();
     }
