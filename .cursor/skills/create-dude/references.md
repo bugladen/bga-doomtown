@@ -1,0 +1,52 @@
+> Part of **create-dude**. Open from [SKILL.md](SKILL.md) to pick an exemplar — mirror rather than invent.
+
+## Reference implementations
+
+| File | What it demonstrates |
+|---|---|
+| `modules/php/cards/Dude.php` | Base dude: Bullets/Influence/Control/`BonusControl`/Upkeep/Shooter/`Bounty`; `getInPlayValue`; `canBeInStartingGang` (Gadget). |
+| `modules/php/cards/Card.php` | `hasKeyword`, `getKeywordRating`, `Conditions`, `handleEvent` → Actions, `getInjectCode`. |
+| `modules/php/cards/dt2/_24095.php` | **Canonical Dude Pattern A.** Posse-join mill; Kung Fu 1; Corncob-shaped announce + `discardTopCardsFromPlayerDeck`. |
+| `modules/php/world/events/EventDudeJoinedPosse.php` | Shared join trigger (`dudeId`, `playerId`, `side`, `context`). |
+| `modules/php/EventFactory.php` (`createDudeJoinedPosseEvent`) | Typed constructor. |
+| `modules/php/ShootoutTrait.php` (`fireDudeJoinedPosse`, `stShootoutBegin`, `actJoinPosse`) | Fire sites for shootout joins. |
+| `modules/php/DeckTrait.php` (`discardTopCardsFromPlayerDeck`) | Top-N deck mill + reshuffle + notifs. |
+| `modules/js/Notifications.js` (`notif_cardDiscardedFromDeck`) | Discard chrome for mills (not hand discard). |
+| `tests/regression/dt2/_24095_Test.php` | Event mill, wrong-dude no-op, auto-join, `actJoinPosse`. |
+| `modules/php/cards/dt2/_24026.php` | Stub — *When Irving joins a posse, gain 1 GR* (same event; Pattern A next). |
+| `modules/php/cards/dt2/_24093.php` | Stub — *Whenever Ramiro joins… pay 1 or discard* (Pattern A + choice GameState). |
+| `modules/php/cards/dt2/_24103.php` | Stub — mark's posse / opposing job (gate `side` / `context`). |
+| `modules/php/cards/dt2/_24001.php` … | Constructor-only dude field layout when Text is not wired. |
+
+## Outfit exemplars (Action / Nightfall / Conditions)
+
+When Pattern B or Conditions are needed, mirror create-outfit — do not reinvent:
+
+| Need | Start from |
+|---|---|
+| Noon Boot Actin' + Nightfall | `_24012` + `Action_24012` |
+| Multi-step Noon | `_24009` + `State_highNoon24009*` |
+| Bounty / Wanted | `Action_24009` + Utilities wanted badge |
+| Hover pending stamp | `_24012` Conditions |
+
+## Which exemplar to mirror
+
+| You are implementing… | Start from |
+|---|---|
+| Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
+| Join with side/context gate | `_24095` gates + Jacqueline text |
+| Deck mill / look at top N | `discardTopCardsFromPlayerDeck` (+ Arnold `_24027` text later) |
+| Kung Fu / typed keyword rating | `getKeywordRating` + `getInPlayValue` |
+| Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |
+| Noon / Shootout player choice | [pattern-b.md](pattern-b.md) → create-outfit Pattern B |
+
+## 7s structure-only exemplars (do not copy lore / recipes)
+
+| 7s area | Doomtown analogue |
+|---|---|
+| Corncob end-of-Planning mill in `handleEvent` | `_24095` posse-join mill |
+| `create-character` Pattern A progressive disclosure | This skill's pattern-a / keywords / wiring / checklist |
+| Character Action + expansion JS | Dude Pattern B → Outfit Actin' / `.dt2` layers |
+| Conditions / Soline–Tomoe | `Card::$Conditions` (create-outfit) |
+
+Do **not** use 7s `create-character` ability shape tables as Doomtown rules — only skill *layout* and BGA wiring habits.

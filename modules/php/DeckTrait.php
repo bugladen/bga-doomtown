@@ -317,6 +317,62 @@ trait DeckTrait
     }
 
     /**
+     * Discard the top `$count` cards of Deck-{id} into Discard-{id}.
+     * Empty deck → shuffle discard first (same as draw). Stops early if both piles empty
+     * so forced mills cannot soft-lock the game.
+     *
+     * @return list<Card>
+     */
+    public function discardTopCardsFromPlayerDeck(int $playerId, int $count): array
+    {
+        if ($count <= 0) {
+            return [];
+        }
+
+        $deckLocation = $this->getPlayerDeckName($playerId);
+        $discardLocation = $this->getPlayerDiscardName($playerId);
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+        $discarded = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            if ($this->cards->countCardsInLocation($deckLocation) === 0) {
+                if ($this->cards->countCardsInLocation($discardLocation) === 0) {
+                    break;
+                }
+                $this->shufflePlayerDiscardIntoPlayerDeck($playerId);
+            }
+
+            $cardInfo = $this->cards->getCardOnTop($deckLocation);
+            if ($cardInfo === null) {
+                break;
+            }
+
+            $card = $this->moveCard((int) $cardInfo['id'], $discardLocation, $playerId);
+            $discarded[] = $card;
+
+            $this->notifyAllPlayers(
+                'cardDiscardedFromDeck',
+                clienttranslate('${player_name} discards ${card_inject_code} from their deck'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $card->Id,
+                    'card_inject_code' => $card->getInjectCode(),
+                    'card' => $card->getPropertyArray($this),
+                    'discard' => $this->getCardPropertiesInPlayerDiscard($playerId),
+                ]
+            );
+        }
+
+        if ($discarded !== []) {
+            $this->notifyPlayerDeckCount($playerId);
+        }
+
+        return $discarded;
+    }
+
+    /**
      * Draw one card from a player's deck into their private play hand.
      * Empty deck → shuffle Discard-{id} into Deck-{id} first (DT2e / 7s5s pattern).
      */

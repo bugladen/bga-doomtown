@@ -33,7 +33,7 @@ Outfits are starting-gang cards placed at `Home-{playerId}` during `buildDecks`.
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Future `create-dude` / `create-deed` skills will cover those types — do not treat 7s `create-character` / `create-scheme` as Doomtown recipes.
+> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dudes (`extends Dude`). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Future `create-deed` will cover deeds. Do not treat 7s `create-character` / `create-scheme` as Doomtown recipes.
 
 ## Naming (card catalog exception)
 

@@ -307,6 +307,11 @@ trait ShootoutTrait
         $this->applyPrivateShootoutBounty($leader, $location);
         $this->applyPrivateShootoutBounty($mark, $location);
 
+        // WHY: Leader + mark auto-join their posses (DT2e) — fire before the panel so
+        // join-triggered mills (Mahogany) land in the log ahead of "shootout begins".
+        $this->fireDudeJoinedPosse($leader->Id, $leaderPlayerId, 'leader');
+        $this->fireDudeJoinedPosse($mark->Id, $markPlayerId, 'mark');
+
         $players = $this->loadPlayersBasicInfos();
         $this->notifyAllPlayers(
             'shootoutStarted',
@@ -452,6 +457,10 @@ trait ShootoutTrait
                 ),
             ]
         );
+
+        // WHY: Join-triggered card abilities (Mahogany mill, Irving GR, …) run after
+        // the posse list + public join notif so clients see the join first.
+        $this->fireDudeJoinedPosse($dude->Id, $playerId, $side);
 
         // Stay in the same form-posse state so more dudes can join.
         $this->gamestate->nextState('join');
@@ -1487,6 +1496,22 @@ trait ShootoutTrait
     protected function setPosseIds(string $globalKey, array $ids): void
     {
         $this->globals->set($globalKey, json_encode(array_values($ids)));
+    }
+
+    /**
+     * Announce that a Dude entered a posse so card traits can react.
+     * WHY skipTransitions: join fires mid form-posse / shootout-begin; do not leave the state.
+     */
+    protected function fireDudeJoinedPosse(
+        int $dudeId,
+        int $playerId,
+        string $side,
+        string $context = 'shootout'
+    ): void {
+        $this->world->queueEvent(
+            EventFactory::createDudeJoinedPosseEvent($dudeId, $playerId, $side, $context)
+        );
+        $this->world->runEvents(true);
     }
 
     /**

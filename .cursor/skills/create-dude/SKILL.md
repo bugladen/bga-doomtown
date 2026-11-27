@@ -1,0 +1,134 @@
+---
+name: create-dude
+description: >-
+  Implement or finish a Doomtown Dude card (modules/php/cards/<expansion>/_NNNNN.php
+  extending Dude). Use when the user asks to implement, finish, scaffold, or wire up
+  a Dude, or references a stub whose class extends Dude (e.g. "finish _24095",
+  "implement Mahogany Jackson", "wire Whenever joins a posse"). Covers forced/passive
+  handleEvent traits, posse-join events, loaded keywords (Kung Fu, Gadget, skills),
+  deck mill helpers, and regression tests under tests/regression/<expansion>/.
+---
+
+# Creating a Dude
+
+Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**, **Upkeep**, **Shooter** (Stud/Draw), and a poker face (**Suit** / **Rank** / **Value**). Printed abilities use World events and (later) Actions — not 7s Character / Leader recipes.
+
+## How to use this skill (progressive disclosure)
+
+1. Confirm the stub `extends Dude` (not `Outfit` / `Deed` / `Goods` / `Spell`).
+2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify stats against the card JPG under `misc/Assets/…`.
+3. Classify each Text clause with **Pick the Right Ability Shape** below.
+4. **Read only the companion files that match** — do not load every pattern file.
+5. Mirror a code exemplar from [references.md](references.md) rather than inventing.
+6. Before finishing, run [checklist.md](checklist.md).
+
+### Companion files
+
+| File | Read when |
+|---|---|
+| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` (posse join, While…, When…) |
+| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>React…</b>` player-choice Actions |
+| [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
+| [wiring.md](wiring.md) | Join-event fire sites, mill helper, JS notifs, tests |
+| [references.md](references.md) | card id → what it demonstrates |
+| [checklist.md](checklist.md) | full finish / regression checklist |
+
+> **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
+
+## Naming (card catalog exception)
+
+Printed cards keep **`_NNNNN.php`** / `class _NNNNN` because `DeckTrait::getCardClassName` maps codes → `cards\{set}\_{code}`.
+
+- Card: `modules/php/cards/dt2/_24095.php` → `class _24095`
+- Action (when needed): `modules/php/cards/dt2/actions/Action_24095.php`
+- GameState (when needed): `modules/php/States/dt2/State_*.php` (Pascal `State_*` prefix)
+- Test: `tests/regression/dt2/_24095_Test.php`
+
+New **framework** classes stay Pascal Case (`Dude.php`, `EventDudeJoinedPosse.php`). See `.cursor/rules/pascal-case-names.mdc`.
+
+## Base Anatomy
+
+```php
+namespace Bga\Games\doomtown\cards\dt2;
+
+use Bga\Games\doomtown\cards\Dude;
+
+class _NNNNN extends Dude
+{
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->Code = 'NNNNN';
+        $this->Title = clienttranslate('...');
+        $this->Gang = clienttranslate('...');       // Law Dogs / Neutral / …
+        $this->GangCode = '...';                     // lawdogs / neutral / …
+        $this->GangLetter = 'x';                     // or '-' for Neutral
+        $this->Pack = clienttranslate('Weird West Edition');
+        $this->PackCode = 'DT2';
+        $this->CycleNumber = 14;
+        $this->Number = NN;                         // matches filename
+        $this->Quantity = 2;
+        $this->Text = clienttranslate('...');
+        $this->Flavor = clienttranslate('...');
+        $this->Keywords = [
+            // clienttranslate('Kung Fu 1'),
+        ];
+        $this->Illustrator = '...';
+        $this->Image = 'NNNNN.jpg';
+        $this->Suit = clienttranslate('Spades');    // Spades / Hearts / Diams / Clubs
+        $this->Rank = 5;                            // 1–13 (A=1, J=11, Q=12, K=13)
+        $this->Value = 'Spades5';                    // Suit + Rank token
+        $this->Cost = 4;
+        $this->Bullets = 1;
+        $this->Influence = 1;
+        $this->Upkeep = 1;
+        $this->Shooter = clienttranslate('Stud');   // Stud | Draw
+        // $this->Control = 0;                      // rare on dudes; usually 0
+
+        $this->resetCard();                         // syncs Modified*
+    }
+}
+```
+
+Field notes:
+
+- **`resetCard()`** syncs `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` / `ModifiedUpkeep` and clears `Bounty`.
+- **`Control` / `BonusControl`** — printed Control is rare; permanent CP from effects uses **`BonusControl`** (same as Outfit Pattern B). See create-outfit.
+- **`Bounty`** — Wanted while > 0; mutate + `dudeBountyChanged` (create-outfit `_24009`).
+- **`getInPlayValue()`** — Rank + Kung Fu rating (and later other value bonuses). Use for pulls / Techniques — not the poker-face Rank in a draw hand.
+- **Verify Title / stats / Text / Keywords against card art** before shipping.
+- All player-facing strings: `clienttranslate(...)`. Log card names use `$card->getInjectCode()` — see `.cursor/rules/game-log-card-inject.mdc`.
+
+### Dude location lifecycle
+
+- Starting gang: chosen in setup → `Home-{playerId}`.
+- Recruited: High Noon 4.1 → home unbooted (Gadgets need invent — see [keywords.md](keywords.md)).
+- Moves: Noon move / call-out / posse join / jobs → Town Square, street deeds, `Deed-{id}`, home.
+- Leave play: discard pile or Boot Hill (ace); clear pending Conditions / stashed ids on discard/ace events.
+
+## Pick the Right Ability Shape
+
+| Card phrase | Pattern |
+|---|---|
+| **Stats / Keywords / flavor only** (empty or flavor Text) | Constructor fields + [keywords.md](keywords.md). |
+| **"Whenever / When … joins a posse"** | Pattern A — `EventDudeJoinedPosse` + `handleEvent`. Reference: `_24095`. |
+| **"When … joins a mark's posse / opposing a job"** | Pattern A — same event; gate on `$event->side` / `$event->context`. Jobs must fire the event with `context: 'job'` when coded. |
+| **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
+| **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
+| **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>React…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). First Dude Actions not shipped yet; mirror Outfit Actin' / shootout hubs carefully. |
+| **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
+
+When in doubt: **rulebook first**, then mirror [references.md](references.md). Text without "opposing" means any legal target — do not invent faction restrictions.
+
+## Finish (short)
+
+1. Each Text clause → exactly one pattern; Keywords handled per [keywords.md](keywords.md).
+2. Constructor: Code/Number/Image match; stats verified against **card JPG**; `resetCard()`.
+3. Forced traits: `parent::handleEvent` first; identity gate on `$event->dudeId === $this->Id` (or scope text).
+4. New triggers: prefer a **shared World event** + fire sites over hardcoding inside `actJoinPosse` / one card.
+5. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php`.
+6. Journal under `.cursor/journal/` (WHY of non-obvious choices).
+
+**Deep checklist:** [checklist.md](checklist.md)

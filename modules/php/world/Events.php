@@ -47,6 +47,7 @@ class Events
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';
     public const DudeDiscarded = 'EventDudeDiscarded';
     public const DudeAced = 'EventDudeAced';
+    public const DudeJoinedPosse = 'EventDudeJoinedPosse';
     public const CardBooted = 'EventCardBooted';
     public const CardUnbooted = 'EventCardUnbooted';
     public const ActionUsed = 'EventActionUsed';

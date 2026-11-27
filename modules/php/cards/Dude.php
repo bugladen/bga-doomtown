@@ -60,6 +60,18 @@ abstract class Dude extends Card
     }
 
     /**
+     * Poker face value while in play (DT2e): printed Rank + Kung Fu rating.
+     * WHY: Kung Fu is not a skill — its rating adds to value for pulls / Techniques.
+     */
+    public function getInPlayValue(): int
+    {
+        $base = $this->Rank ?? 0;
+        $kungFu = $this->getKeywordRating('Kung Fu');
+
+        return $base + ($kungFu ?? 0);
+    }
+
+    /**
      * DT2e setup: Gadget dudes are illegal in the starting gang unless the card
      * explicitly allows it (override on those cards). Other dudes are allowed
      * unless a card override forbids them (e.g. Harry).
@@ -83,6 +95,7 @@ abstract class Dude extends Card
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;
         $properties['bounty'] = $this->Bounty;
+        $properties['inPlayValue'] = $this->getInPlayValue();
 
         return $properties;
     }

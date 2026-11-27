@@ -25,6 +25,7 @@ use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
+use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventHighNoonEnd;
 use Bga\Games\doomtown\world\events\EventNightfallBegin;
@@ -231,6 +232,16 @@ class EventFactory_Test extends TestCase
                 Assert::same(99, $event->dudeId, 'dude');
                 Assert::same('Town Square', $event->fromLocation, 'from');
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
+            'createDudeJoinedPosseEvent' => function () {
+                $event = EventFactory::createDudeJoinedPosseEvent(42, 7, 'leader', 'shootout');
+                Assert::instanceOf(EventDudeJoinedPosse::class, $event, 'type');
+                Assert::same(42, $event->dudeId, 'dude');
+                Assert::same(7, $event->playerId, 'player');
+                Assert::same('leader', $event->side, 'side');
+                Assert::same('shootout', $event->context, 'context');
+                Assert::false($event->runEventHubAfterCards, 'card-owned effect');
             },
 
             'createCardBootedEvent' => function () {

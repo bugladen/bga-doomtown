@@ -41,6 +41,7 @@ export class Notifications extends Utilities {
             ['upkeep', null],
             ['cardDiscardedFromPlay', 600],
             ['cardDiscardedFromHand', 500],
+            ['cardDiscardedFromDeck', 500],
             ['nightfallHandRefill', 400],
             ['cardBooted', 600],
             ['cardUnbooted', 600],
@@ -377,6 +378,22 @@ export class Notifications extends Utilities {
                 void remove();
             }
         }
+        if (args.player_id !== undefined) {
+            this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+        }
+    }
+
+    /**
+     * Top-of-deck mill (Mahogany, Arnold, …). Updates discard chrome only —
+     * deck count arrives via playerDeckCount from the PHP helper.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardDiscardedFromDeck(notif) {
+        debug('notif_cardDiscardedFromDeck');
+        debug(notif);
+
+        const args = notif.args || {};
         if (args.player_id !== undefined) {
             this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
         }

@@ -91,6 +91,31 @@ abstract class Card
     }
 
     /**
+     * Numeric rating on a typed keyword ("Kung Fu 1" → 1, "Gadget 6" → 6).
+     * Bare keyword with no number → 0. Missing keyword → null.
+     */
+    public function getKeywordRating(string $keyword): ?int
+    {
+        foreach ($this->Keywords as $printed) {
+            if ($printed === $keyword) {
+                return 0;
+            }
+            $prefix = $keyword . ' ';
+            if (!str_starts_with($printed, $prefix)) {
+                continue;
+            }
+            $rest = substr($printed, strlen($prefix));
+            if ($rest !== '' && preg_match('/^-?\d+$/', $rest) === 1) {
+                return (int) $rest;
+            }
+
+            return 0;
+        }
+
+        return null;
+    }
+
+    /**
      * DT2e: Dudes and Deeds are Unique by default; other types are not unless
      * they print Unique. Non-Unique overrides the Dude/Deed default.
      */

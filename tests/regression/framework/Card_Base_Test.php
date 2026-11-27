@@ -105,7 +105,8 @@ class Card_Base_Test extends TestCase
                         $props['shooter'],
                         $props['cost'],
                         $props['booted'],
-                        $props['conditions']
+                        $props['conditions'],
+                        $props['inPlayValue']
                     ),
                     'dude props'
                 );
@@ -113,6 +114,16 @@ class Card_Base_Test extends TestCase
                 Assert::same(0, $props['modifiedControl'], 'modified control default');
                 Assert::same(false, $props['booted'], 'unbooted by default');
                 Assert::same([], $props['conditions'], 'no conditions by default');
+                // WHY: Kung Fu 1 on Mahogany → Rank 5 + 1 = 6 (DT2e value while in play).
+                Assert::same(6, $props['inPlayValue'], 'Kung Fu adds to value');
+            },
+
+            'getKeywordRating parses typed keywords' => function () {
+                $dude = new _24095();
+                Assert::true($dude->hasKeyword('Kung Fu'), 'has Kung Fu');
+                Assert::same(1, $dude->getKeywordRating('Kung Fu'), 'rating 1');
+                Assert::same(null, $dude->getKeywordRating('Huckster'), 'missing');
+                Assert::same(6, $dude->getInPlayValue(), 'in-play value');
             },
 
             'Card Conditions add has remove are idempotent and ship in props' => function () {

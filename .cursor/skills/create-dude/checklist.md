@@ -1,0 +1,24 @@
+> Part of **create-dude**. Run before marking a Dude done.
+
+## When you finish
+
+1. **Text clauses** — each printed clause maps to exactly one pattern (constructor / Keywords / Pattern A / Pattern B). Stats are not a "pattern."
+2. **Art check** — Title, Gang, Cost, Bullets, Influence, Upkeep, Shooter, Suit/Rank, Text, Keywords match the card JPG / catalog; `Code` / `Number` / `Image` match `_NNNNN`.
+3. **`resetCard()`** called after setting printed stats.
+4. **Keywords** — Loaded keywords implemented per [keywords.md](keywords.md) (at least KF → `getInPlayValue`; Gadget → starting-gang gate already on base Dude).
+5. **i18n** — Title, Text, Gang, Keywords, Shooter, Suit, notify logs, UserExceptions use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
+6. **Pattern A** — `parent::handleEvent` first; identity + ControllerId gates; shared World event for shared triggers.
+7. **Posse join** — do not special-case inside `actJoinPosse` without `EventDudeJoinedPosse`. Job sites (when they exist) fire the same event with `context: 'job'`.
+8. **Mill / draw helpers** — use `discardTopCardsFromPlayerDeck` / `playerDrawCard`; empty-deck reshuffle; no soft-lock on forced mill.
+9. **Pattern B** (if any) — Action + availability on a real set; state ids unique; JS enter vs buttons split; see create-outfit checklist items 6–18.
+10. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join and/or `actJoinPosse`); run `php tests/run.php`.
+11. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value).
+12. **Theme** — weird west only; no 7s pirate names in player-facing strings.
+13. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php`.
+
+## Quick smoke (manual / table)
+
+- Dude in play with legal shootout: join as leader/mark or backup → ability log + expected GR / mill / stud.
+- Another dude joining does **not** fire this card's self-join text.
+- Kung Fu dude: hover / props show `inPlayValue` = Rank + KF (when UI shows it).
+- Gadget dude: cannot be selected in starting gang.

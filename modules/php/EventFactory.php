@@ -26,6 +26,7 @@ use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
+use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -325,6 +326,23 @@ class EventFactory
             $event->fromLocation = $fromLocation;
             $event->sourceId = $sourceId;
             $event->asEffect = $asEffect;
+        }
+
+        return $event;
+    }
+
+    public static function createDudeJoinedPosseEvent(
+        int $dudeId,
+        int $playerId,
+        string $side,
+        string $context = 'shootout'
+    ): EventDudeJoinedPosse {
+        $event = self::createEvent(Events::DudeJoinedPosse);
+        if ($event instanceof EventDudeJoinedPosse) {
+            $event->dudeId = $dudeId;
+            $event->playerId = $playerId;
+            $event->side = $side;
+            $event->context = $context;
         }
 
         return $event;

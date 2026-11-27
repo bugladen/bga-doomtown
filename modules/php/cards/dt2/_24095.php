@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
 
 class _24095 extends Dude
 {
@@ -48,5 +50,35 @@ class _24095 extends Dude
         $this->Shooter = clienttranslate('Stud');
 
         $this->resetCard();
+    }
+
+    public function handleEvent(Event $event): void
+    {
+        parent::handleEvent($event);
+
+        // Forced: Whenever Mahogany joins a posse, discard the top two cards of your deck.
+        // WHY card-local (7s Corncob): EventHub only mutates board; mill is printed ability text.
+        if (!($event instanceof EventDudeJoinedPosse)
+            || (int) $event->dudeId !== $this->Id
+            || $this->ControllerId <= 0
+        ) {
+            return;
+        }
+
+        $game = $event->world->game;
+        $playerId = (int) $this->ControllerId;
+        $players = $game->loadPlayersBasicInfos();
+
+        $game->notifyAllPlayers(
+            'message',
+            clienttranslate('${card_inject_code} joins a posse: discard the top two cards of ${player_name}\'s deck'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? $game->getPlayerNameById($playerId),
+                'card_inject_code' => $this->getInjectCode(),
+            ]
+        );
+
+        $game->discardTopCardsFromPlayerDeck($playerId, 2);
     }
 }

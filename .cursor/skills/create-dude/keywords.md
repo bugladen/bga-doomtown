@@ -1,0 +1,42 @@
+> Part of **create-dude**. Open from [SKILL.md](SKILL.md) whenever Keywords are non-empty — rulebook Loaded Keywords + skills first.
+
+## Keywords on Dudes
+
+Printed `Keywords[]` are `clienttranslate(...)` strings. Matching helpers:
+
+| Helper | Behavior |
+|---|---|
+| `Card::hasKeyword('Kung Fu')` | Exact **or** prefix `"Kung Fu "` (so `Kung Fu 1` matches) |
+| `Card::getKeywordRating('Kung Fu')` | `1` from `Kung Fu 1`; bare keyword → `0`; missing → `null` |
+
+Do not invent a second keyword parser per card.
+
+### Loaded keywords (rulebook glossary — implement rules, not just display)
+
+| Keyword | Rule (summary) | Code note |
+|---|---|---|
+| **Kung Fu N** | Rating adds to dude **value** while in play; enables Techniques (not a skill). | `Dude::getInPlayValue()` = Rank + KF rating; props `inPlayValue`. Techniques / pulls consume this later. |
+| **Gadget** | Invented by a Mad Scientist; illegal in starting gang unless card allows. | `Dude::canBeInStartingGang()` already returns false when `hasKeyword('Gadget')`. Recruit/buy paths must invent, not normal Noon recruit. |
+| **Harrowed** | Special casualty options (home booted covers 1, etc.). | Casualties in `ShootoutTrait` — extend there when coding Harrowed text; keyword alone is display + future gates. |
+| **Abomination** | Trait many cards target; not always "loaded" with default rules. | Prefer `hasKeyword('Abomination')` for targeting. |
+| **Non-Unique** | Overrides Dude default Unique. | `Card::isUnique()`. |
+| **Unique** | Default for Dudes — one owned in play. | Already default via `isUnique()`. |
+| **Transient** | Check rulebook / card text when implementing; do not invent. | — |
+
+### Skills (typed keywords with ratings)
+
+Mad Scientist / Huckster / Blessed / Shaman (e.g. `Huckster 2`) are **skills**. Kung Fu is **not** a skill (rulebook). Skill checks / invent / cast are separate systems — when implementing, use `getKeywordRating('Huckster')` etc.; do not treat KF as a skill target.
+
+### Attachment limit keywords (usually on Goods, gate on Dude)
+
+Attire / Horse / Weapon — one each per dude. Enforce on attach paths (`LocationTrait` / buy goods), not on every Dude constructor.
+
+### Experienced
+
+Experienced N versions replace in play under rulebook Experienced rules — do not trigger enters-play / leaves-play / discard effects on replace. Implementation TBD; do not invent from Reloaded summaries.
+
+### Do not
+
+- Assume Keywords are flavor-only — check Loaded Keywords + the card's Text.
+- Add KF to poker-hand Rank evaluation — value for **pulls / Techniques** is `getInPlayValue()`, separate from draw-hand faces.
+- Hardcode `"Kung Fu 1"` string compares — use `hasKeyword` / `getKeywordRating`.
