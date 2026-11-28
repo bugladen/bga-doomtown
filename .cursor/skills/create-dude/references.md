@@ -46,6 +46,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |
 | Noon / Shootout player choice | `_24078` (confirm self) + create-outfit `_24012` / `_24009` (pick / multi-step) |
 | Resolution (cheatin' / hand rank) | `_24085` + Resolution hub `actShootoutResolutionChosen` + `PokerHand` modified-rank compare |
+| Shootout Hex / skill-test cast (on a Spell) | [`create-spell`](../create-spell/SKILL.md) `_24181` — not a Dude Action |
 
 ## 7s structure-only exemplars (do not copy lore / recipes)
 

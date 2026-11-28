@@ -265,16 +265,6 @@ class _24009_Test extends TestCase
                 Assert::same(0, $outfit->TargetDudeId, 'cleared');
             },
 
-            '__wakeup restores Actions when empty' => function () {
-                $outfit = new _24009();
-                $outfit->Id = 99;
-                $ref = new \ReflectionProperty($outfit, 'Actions');
-                $ref->setValue($outfit, []);
-                $outfit->__wakeup();
-                Assert::same(1, count($outfit->getActions()), 'restored');
-                Assert::instanceOf(Action_24009::class, $outfit->getActions()[0], 'type');
-            },
-
             'EventNightfallRefresh clears Action Used' => function () {
                 $game = $this->game();
                 $outfit = $this->putOutfit($game, 1);

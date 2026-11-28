@@ -6,11 +6,11 @@
 |---|---|
 | `modules/php/cards/Outfit.php` | Base outfit type: Wealth, Production, `ModifiedProduction`, Gang fields. |
 | `modules/php/cards/dt2/_24001.php` | **Constructor-only / stub Text.** Gang Anarchists; Wealth 19 / Production 3; Text still has While + Noon clauses to implement later (Pattern A + B). Use for field layout when the ability is not wired yet. |
-| `modules/php/cards/dt2/_24009.php` | **Multi-step Noon Boot.** Law Dogs; `TargetDudeId`; `__wakeup`; no Nightfall. |
+| `modules/php/cards/dt2/_24009.php` | **Multi-step Noon Boot.** Law Dogs; `TargetDudeId`; no Nightfall. |
 | `modules/php/cards/dt2/actions/Action_24009.php` | Target eligibility by max unbooted `ModifiedInfluence`; booters filter (`<= 0` skipped); multi-select resolve; `Dude::$Bounty` + `dudeBountyChanged`. |
 | `modules/php/States/dt2/State_highNoon24009.php` | Step 1 target picker; `'boot'` → step 2; Back → Actin list via `Game::actBack`. |
 | `modules/php/States/dt2/State_highNoon24009Boot.php` | Step 2 multi-select; Back clears pending + `nextState('back')` **without** `Game::actBack`; `dude_ids` CSV action. |
-| `modules/php/cards/dt2/_24012.php` | **Canonical full Outfit.** Outlaws; Noon Boot Actin' + Nightfall deferred reward; `IHasActions` + `PendingDudeId`; `handleEvent` clears pending on discard/ace and gates Nightfall; auto-GR vs `EventTransition('24012')`; `__wakeup` restores Actions. |
+| `modules/php/cards/dt2/_24012.php` | **Canonical full Outfit.** Outlaws; Noon Boot Actin' + Nightfall deferred reward; `IHasActions` + `PendingDudeId`; `handleEvent` clears pending on discard/ace and gates Nightfall; auto-GR vs `EventTransition('24012')`. |
 | `modules/php/cards/dt2/actions/Action_24012.php` | **Canonical Outfit Action.** Availability (unbooted outfit + TS dudes); args for Noon + Nightfall states; boot via `EventCardBooted`; GR stash notify with `outfit_id`; permanent CP via **`BonusControl`** + `dudeControlChanged`; Condition place/clear helpers. |
 | `modules/php/States/dt2/State_highNoon24012.php` | High Noon dude picker GameState; Back → Actin choose; zombie first eligible. |
 | `modules/php/States/dt2/State_nightfallBegin24012.php` | Nightfall GR-or-CP choice; returns to `NIGHTFALL_BEGIN_EVENTS`. |
@@ -29,8 +29,8 @@
 | `modules/js/Setup.js` | Shared Actin' action list UI; shootout art includes wanted badge. |
 | `doomtown.css` | `.dt-card-wanted` / `.dt-card-wanted-gr` (digit on the rock); `.dt-lawdogs-target` reminder outline. |
 | `img/tokens/wanted_base.png` | Wanted strip art (WANTED left, parchment right for GR overlay). |
-| `tests/regression/dt2/_24012_Test.php` | Full regression (availability, Actin choose, Noon resolve, Nightfall GR/CP, Conditions, pending clear, wakeup). |
-| `tests/regression/dt2/_24009_Test.php` | Multi-step, influence threshold reject, bounty notify, zero-inf booters filtered, wakeup, state ids. |
+| `tests/regression/dt2/_24012_Test.php` | Full regression (availability, Actin choose, Noon resolve, Nightfall GR/CP, Conditions, pending clear). |
+| `tests/regression/dt2/_24009_Test.php` | Multi-step, influence threshold reject, bounty notify, zero-inf booters filtered, state ids. |
 
 ## Which exemplar to mirror
 

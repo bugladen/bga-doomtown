@@ -1,0 +1,24 @@
+---
+description: Shootout dude picks use the shootout panel only (not board seats)
+alwaysApply: true
+---
+
+# Shootout: select dudes in the panel
+
+When a player chooses a **Dude already in a posse** during a shootout (Shootout plays, Resolution, shooter, casualties, flee, Hex/Miracle/Spirit targets, etc.), make **only** the matching nodes in the shootout overlay selectable.
+
+## Do
+
+- Query `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` (see `applyShooterHighlights` / `applyShootout24181Highlights`)
+- Keep board `#card-{id}` seats inert for that pick
+- Reuse panel outline CSS (`.dt-shootout-dude.dt-*-selectable` art outline) — actin Confirm chrome may still use `dt-actin-*` **on panel nodes**
+- Include the selectable class in `goodsStackHasDudeSelection` so attachment splay stays quiet mid-pick
+
+## Do not
+
+- Call `applyActinDudeHighlights()` / `getDudeHighlightElement()` for opposing- or own-posse targets during a shootout (that lights street/home/Town Square seats)
+- Dual-highlight board + panel for the same posse pick
+
+## Out of scope
+
+- Forming posse / Call Out / Noon Actin' / Move — those correctly use board seats when the dude is not (yet) a panel posse member

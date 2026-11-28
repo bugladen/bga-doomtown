@@ -219,7 +219,8 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this.showShootoutFormPosse(args || {});
                 break;
             case 'shootoutPlays':
-                this.showShootoutPlays(args || {});
+                // WHY: Only refresh buttons — enter owns posse panel / join cleanup.
+                this.refreshShootoutPlaysButtons(args || {});
                 break;
             case 'shootoutChooseShooter':
                 this.showShootoutChooseShooter(args || {});

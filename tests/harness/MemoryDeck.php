@@ -106,6 +106,31 @@ class MemoryDeck
         return $pile[count($pile) - 1];
     }
 
+    /**
+     * Move a card to the top ($bOnTop true) or bottom of a location pile.
+     * Index 0 = bottom, last index = top — matches getCardOnTop.
+     */
+    public function insertCardOnExtremePosition($cardId, $location, $bOnTop): void
+    {
+        $cardId = (int) $cardId;
+        $location = (string) $location;
+        $this->remove($cardId);
+        if (!isset($this->piles[$location])) {
+            $this->piles[$location] = [];
+        }
+        $row = [
+            'id' => $cardId,
+            'location' => $location,
+            'location_arg' => 0,
+        ];
+        if ($bOnTop) {
+            $this->piles[$location][] = $row;
+        } else {
+            array_unshift($this->piles[$location], $row);
+        }
+        $this->reindexArgs($location);
+    }
+
     private function remove(int $cardId): void
     {
         if (!isset($this->byId[$cardId])) {

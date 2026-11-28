@@ -23,24 +23,25 @@ class _NNNNN extends Outfit implements IHasActions
         $this->resetCard();
     }
 
-    /**
-     * Older serialized outfits (pre-ActionTrait) wake with no Actions —
-     * restore so Actin' works without starting a new game.
-     */
-    public function __wakeup(): void
-    {
-        $ref = new \ReflectionProperty($this, 'Actions');
-        if (!$ref->isInitialized($this) || $this->Actions === []) {
-            $this->Actions = [new Action_NNNNN()];
-        }
-        if ($this->Id > 0) {
-            $this->updateActionOwnerIds($this->Id);
-        }
-    }
+    // No __wakeup by default — see note below.
 }
 ```
 
-WHY `__wakeup`: live BGA tables may have outfits serialized before Actions existed. Empty `Actions` → Actin' never lists this outfit. Same trap as OwnerId 0 if `createCardInLocation` skipped `updateActionOwnerIds`.
+**`__wakeup` — skip while developing / Studio testing.** There are no live BGA tables with old serializations yet; new games construct Actions in `__construct`. Add `__wakeup` only when a production deploy must revive Actions on in-flight games (empty `Actions` → Actin' never lists the card). Same OwnerId trap still applies if `createCardInLocation` skipped `updateActionOwnerIds` — that is fixed at create time, not via wakeup.
+
+```php
+// Only when migrating live tables after Actions were added to an existing card:
+public function __wakeup(): void
+{
+    $ref = new \ReflectionProperty($this, 'Actions');
+    if (!$ref->isInitialized($this) || $this->Actions === []) {
+        $this->Actions = [new Action_NNNNN()];
+    }
+    if ($this->Id > 0) {
+        $this->updateActionOwnerIds($this->Id);
+    }
+}
+```
 
 ### Action class
 
@@ -198,7 +199,7 @@ Do **not** invent "opposing" when the text only says "target dude" — any in-pl
 | Symptom | Cause | Fix |
 |---|---|---|
 | Actin' missing with unbooted TS dude | Stale `Location` on World RAM / Deck desync | `getCardObjectFromDb` syncs Location/OwnerId; `isTownSquareLocation` on Deck-backed dude |
-| Actin' missing after code deploy | Serialized outfit `Actions === []` | `__wakeup` restores Actions + `updateActionOwnerIds` |
+| Actin' missing after code deploy (live tables only) | Serialized outfit `Actions === []` | `__wakeup` restores Actions + `updateActionOwnerIds` — **N/A in Studio testing**; restart the table instead |
 | Actin' jumps straight into card state | Short-circuit in `actActin` | Always `nextState('actin')` to choose list |
 | Action never listed | `OwnerId` 0 / wrong ControllerId | `createCardInLocation` → `updateActionOwnerIds`; ControllerId match in filters |
 | Multi-select resets every button paint | `onUpdateActionButtons` re-calls `show*` | Enter owns highlights; button handler **only** refreshes buttons |

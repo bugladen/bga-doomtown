@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
+use Bga\Games\doomtown\cards\IHasActions;
 use Bga\Games\doomtown\cards\Spell;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24181;
 
-class _24181 extends Spell
+class _24181 extends Spell implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -42,6 +47,10 @@ class _24181 extends Spell
         $this->Rank = 1;
         $this->Value = 'Hearts1';
         $this->Cost = 1;
+
+        $this->Actions = [
+            new Action_24181(),
+        ];
 
         $this->resetCard();
     }

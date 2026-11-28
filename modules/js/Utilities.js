@@ -577,8 +577,11 @@ export class Utilities {
      * @param {object} goodsCard
      * @param {number} dudeId
      * @param {number} [index]
+     * @param {{ openSplay?: boolean }} [options]
+     *   openSplay — true only for the attaching player's client so they see
+     *   the new attachment; opponents keep the stack tucked.
      */
-    placeGoodsOnDude(goodsCard, dudeId, index) {
+    placeGoodsOnDude(goodsCard, dudeId, index, options = {}) {
         const dudeProps = this.cardProperties?.[dudeId] || { id: dudeId };
         const stack = this.ensureDudeGoodsStack(dudeProps);
         if (!stack) {
@@ -599,8 +602,17 @@ export class Utilities {
         this.cardProperties[goodsCard.id] = goodsCard;
         this.createTooltipForCard(goodsCard);
         this.refreshGoodsStackMetrics(stack);
-        // WHY: Newly attached goods should be visible without an extra click.
-        this.openGoodsStackSplay(stack);
+        // WHY: Auto-splay only for the actor — opponents' boards stay tucked so
+        // a Buy Goods / Learn a Spell on the other side doesn't fan open and
+        // cover neighboring dudes. Actor still gets an immediate look.
+        if (options.openSplay) {
+            this.openGoodsStackSplay(stack);
+        } else {
+            const parentStack = stack.closest('.dt-location-stack');
+            if (parentStack) {
+                this.refreshLocationStackMetrics(parentStack);
+            }
+        }
     }
 
     /**
@@ -613,7 +625,8 @@ export class Utilities {
         const styles = getComputedStyle(stack);
         const uprightW = parseFloat(styles.getPropertyValue('--dt-card-width')) || 100;
         const bootedW = parseFloat(styles.getPropertyValue('--dt-card-height')) || 140;
-        const gap = 8;
+        // WHY: Match --splay-gap — selection outline+offset needs ~14px clear between faces.
+        const gap = parseFloat(styles.getPropertyValue('--splay-gap')) || 16;
 
         const widths = occupants.map((el) =>
             el.classList.contains('dt-booted') ? bootedW : uprightW
@@ -661,8 +674,119 @@ export class Utilities {
                 el.classList.contains('dt-learn-spell-selectable') ||
                 el.classList.contains('dt-trade-selectable') ||
                 el.classList.contains('dt-callout-selectable') ||
-                el.classList.contains('dt-posse-selectable')
+                el.classList.contains('dt-posse-selectable') ||
+                // WHY: Shootout panel picks live on the posse dude (goods anchor).
+                // Selection handlers stopPropagation, but skip splay anyway so a
+                // missed stop never fans attachments mid-choose.
+                el.classList.contains('dt-shooter-selectable') ||
+                el.classList.contains('dt-casualty-selectable') ||
+                el.classList.contains('dt-flee-selectable') ||
+                el.classList.contains('dt-actin-selectable')
         );
+    }
+
+    /**
+     * Attachments known for a Dude (goods / spells from gamedatas).
+     *
+     * @param {number|string} dudeId
+     * @returns {object[]}
+     */
+    getAttachmentsForDude(dudeId) {
+        const id = Number(dudeId);
+        const list = Array.isArray(this.gamedatas?.dudeAttachments)
+            ? this.gamedatas.dudeAttachments
+            : [];
+        return list.filter((card) => Number(card.attachedToDudeId) === id);
+    }
+
+    /**
+     * Shootout-panel attachment face — same look as board goods, but a distinct
+     * DOM id so it never collides with the in-play `#card-{id}` copy.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createShootoutAttachmentHtml(card) {
+        const tippyId = `dt-shootout-attach-${card.id}`;
+        const title = _(card.title || '');
+        const gang = card.gang ? _(card.gang) : '';
+        const imageUrl = this.getCardImageUrl(card.image);
+        const faceStyle = imageUrl ? ` style="background-image:url('${imageUrl}')"` : '';
+        const gangClass = card.gangCode ? ' dt-card-gang-' + card.gangCode : '';
+        const bootedClass = card.booted ? ' dt-booted' : '';
+        let badges = '';
+        if (card.type === 'goods') {
+            badges =
+                this.createGoodsBulletsBadgeHtml(card) +
+                this.createGoodsInfluenceBadgeHtml(card) +
+                this.createGoodsControlBadgeHtml(card);
+        }
+        return (
+            `<div id="${tippyId}" class="dt-card dt-card-${card.type || 'goods'}` +
+            `${gangClass}${bootedClass} dt-goods-occupant dt-shootout-attach"` +
+            ` data-card-id="${card.id}" data-code="${card.code || ''}">` +
+            `<div class="dt-card-face" data-card-id="${card.id}"${faceStyle}>` +
+            `<div class="dt-card-fallback">` +
+            `<span class="dt-card-fallback-gang">${this.escapeHtml(gang)}</span>` +
+            `<span class="dt-card-fallback-title">${this.escapeHtml(title)}</span>` +
+            `</div></div>${badges}</div>`
+        );
+    }
+
+    /**
+     * Wrap a Shootout posse dude for left-tuck / click-to-splay attachments.
+     * Always wraps (even with zero goods) so layout + selection stay consistent.
+     *
+     * @param {HTMLElement} dudeEl
+     * @param {number} dudeId
+     * @returns {HTMLElement}
+     */
+    ensureShootoutDudeGoodsStack(dudeEl, dudeId) {
+        let stack = dudeEl.closest('.dt-goods-stack');
+        if (stack) {
+            stack.dataset.anchorId = String(dudeId);
+            dudeEl.classList.add('dt-goods-anchor');
+            this.bindGoodsStackSplay(stack);
+            this.refreshGoodsStackMetrics(stack);
+            return stack;
+        }
+        stack = document.createElement('div');
+        stack.className = 'dt-goods-stack dt-shootout-goods-stack';
+        stack.dataset.anchorId = String(dudeId);
+        dudeEl.classList.add('dt-goods-anchor');
+        dudeEl.replaceWith(stack);
+        stack.prepend(dudeEl);
+        this.bindGoodsStackSplay(stack);
+        this.refreshGoodsStackMetrics(stack);
+        return stack;
+    }
+
+    /**
+     * Place known attachments under a Shootout posse dude (tucked; click to splay).
+     *
+     * @param {number} dudeId
+     * @param {HTMLElement} stack
+     */
+    placeShootoutAttachmentsOnDude(dudeId, stack) {
+        if (!stack) {
+            return;
+        }
+        const attached = this.getAttachmentsForDude(dudeId);
+        attached.forEach((card, index) => {
+            const tippyId = `dt-shootout-attach-${card.id}`;
+            document.getElementById(tippyId)?.remove();
+            stack.insertAdjacentHTML('beforeend', this.createShootoutAttachmentHtml(card));
+            const el = document.getElementById(tippyId);
+            if (el) {
+                el.style.setProperty('--stack-index', String(index));
+            }
+            this.cardProperties[card.id] = {
+                ...(this.cardProperties?.[card.id] || {}),
+                ...card,
+            };
+            this.createTooltipForCard(card, tippyId, Utilities.CARD_TOOLTIP_DELAY);
+        });
+        this.refreshGoodsStackMetrics(stack);
     }
 
     /**
@@ -730,21 +854,9 @@ export class Utilities {
             (card) => Number(card.attachedToDudeId) === Number(dudeId)
         );
         attached.forEach((card, index) => {
+            // Setup / move refresh — keep tucked (openSplay defaults false).
             this.placeGoodsOnDude(card, dudeId, index);
         });
-        // placeGoodsOnDude opens splay; collapse after batch refresh.
-        if (attached.length > 0) {
-            const stack = document.querySelector(
-                `.dt-goods-stack[data-anchor-id="${dudeId}"]`
-            );
-            if (stack) {
-                stack.classList.remove('dt-goods-stack-splayed');
-                const parentStack = stack.closest('.dt-location-stack');
-                if (parentStack) {
-                    this.refreshLocationStackMetrics(parentStack);
-                }
-            }
-        }
     }
 
     /**
@@ -780,7 +892,8 @@ export class Utilities {
 
         if (el.classList.contains('dt-goods-stack-splayed')) {
             // Open fan is centered under the Dude — overhang splits both sides.
-            const goodsGap = 8;
+            const goodsGap =
+                parseFloat(getComputedStyle(el).getPropertyValue('--splay-gap')) || 16;
             const goodsWidths = goods.map((g) =>
                 g.classList.contains('dt-booted') ? bootedW : uprightW
             );
@@ -808,7 +921,8 @@ export class Utilities {
         const styles = getComputedStyle(stack);
         const uprightW = parseFloat(styles.getPropertyValue('--dt-card-width')) || 100;
         const bootedW = parseFloat(styles.getPropertyValue('--dt-card-height')) || 140;
-        const gap = 8;
+        // WHY: Match --splay-gap — selection outline+offset needs ~14px clear between faces.
+        const gap = parseFloat(styles.getPropertyValue('--splay-gap')) || 16;
 
         const metrics = occupants.map((el) =>
             this.getLocationOccupantSplayMetrics(el, uprightW, bootedW)
@@ -2622,6 +2736,178 @@ export class Utilities {
         }
 
         await this.animateGhostRockFlight(fromEl, toEl, value);
+    }
+
+    /**
+     * Soul Blast — blue energy bolt in the shootout panel from Hex → target Dude.
+     * Matches card art (cyan bolt). Expands a collapsed panel for the flight.
+     *
+     * @param {number|string} spellId
+     * @param {number|string} targetDudeId
+     * @returns {Promise<void>}
+     */
+    async animateSoulBlastBolt(spellId, targetDudeId) {
+        if (!this.areAnimationsActive()) {
+            return;
+        }
+
+        const spellKey = String(spellId);
+        const targetKey = String(targetDudeId);
+        if (!spellKey || spellKey === '0' || !targetKey || targetKey === '0') {
+            return;
+        }
+
+        // WHY: Collapsed body is display:none — zero rects. Open for the cast FX.
+        const wasCollapsed = !!this._shootoutPanelCollapsed;
+        if (wasCollapsed && typeof this.setShootoutPanelCollapsed === 'function') {
+            this.setShootoutPanelCollapsed(false);
+            await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        }
+
+        const overlay = document.getElementById('dt-shootout-overlay');
+        const fromEl =
+            document.getElementById(`dt-shootout-attach-${spellKey}`) ||
+            document.getElementById(`card-${spellKey}`);
+        const toEl =
+            overlay?.querySelector(`.dt-shootout-dude[data-card-id="${targetKey}"]`) ||
+            document.getElementById(`card-${targetKey}`);
+        if (!fromEl || !toEl) {
+            return;
+        }
+
+        const fromRect = fromEl.getBoundingClientRect();
+        const toRect = toEl.getBoundingClientRect();
+        if (fromRect.width <= 0 || toRect.width <= 0) {
+            return;
+        }
+
+        const x1 = fromRect.left + fromRect.width / 2;
+        const y1 = fromRect.top + fromRect.height / 2;
+        const x2 = toRect.left + toRect.width / 2;
+        const y2 = toRect.top + toRect.height / 2;
+        const pathD = this.buildSoulBlastBoltPath(x1, y1, x2, y2);
+        const length = Math.hypot(x2 - x1, y2 - y1);
+        if (length < 4) {
+            return;
+        }
+
+        const layer = document.createElement('div');
+        layer.className = 'dt-soul-blast-fx';
+        layer.setAttribute('aria-hidden', 'true');
+        layer.innerHTML =
+            `<svg class="dt-soul-blast-svg" xmlns="http://www.w3.org/2000/svg">` +
+            `<defs>` +
+            `<filter id="dt-soul-blast-glow" x="-50%" y="-50%" width="200%" height="200%">` +
+            `<feGaussianBlur stdDeviation="3.5" result="blur"/>` +
+            `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+            `</filter>` +
+            `</defs>` +
+            `<path class="dt-soul-blast-bolt-glow" d="${pathD}" pathLength="100"/>` +
+            `<path class="dt-soul-blast-bolt" d="${pathD}" pathLength="100"/>` +
+            `<circle class="dt-soul-blast-origin" cx="${x1}" cy="${y1}" r="7"/>` +
+            `<circle class="dt-soul-blast-impact" cx="${x2}" cy="${y2}" r="10"/>` +
+            `</svg>`;
+        document.body.appendChild(layer);
+
+        const bolt = layer.querySelector('.dt-soul-blast-bolt');
+        const glow = layer.querySelector('.dt-soul-blast-bolt-glow');
+        const origin = layer.querySelector('.dt-soul-blast-origin');
+        const impact = layer.querySelector('.dt-soul-blast-impact');
+        toEl.classList.add('dt-soul-blast-target-hit');
+
+        const duration = 720;
+        try {
+            const animations = [];
+            if (bolt) {
+                animations.push(
+                    bolt.animate(
+                        [
+                            { strokeDashoffset: 100, opacity: 0.2 },
+                            { strokeDashoffset: 0, opacity: 1, offset: 0.45 },
+                            { strokeDashoffset: 0, opacity: 1, offset: 0.75 },
+                            { strokeDashoffset: -20, opacity: 0 },
+                        ],
+                        { duration, easing: 'ease-out', fill: 'forwards' }
+                    ).finished
+                );
+            }
+            if (glow) {
+                animations.push(
+                    glow.animate(
+                        [
+                            { strokeDashoffset: 100, opacity: 0 },
+                            { strokeDashoffset: 0, opacity: 0.85, offset: 0.45 },
+                            { strokeDashoffset: 0, opacity: 0.7, offset: 0.75 },
+                            { strokeDashoffset: -20, opacity: 0 },
+                        ],
+                        { duration, easing: 'ease-out', fill: 'forwards' }
+                    ).finished
+                );
+            }
+            if (origin) {
+                animations.push(
+                    origin.animate(
+                        [
+                            { transform: 'scale(0.4)', opacity: 0.4 },
+                            { transform: 'scale(1.35)', opacity: 1, offset: 0.25 },
+                            { transform: 'scale(0.8)', opacity: 0 },
+                        ],
+                        { duration: Math.round(duration * 0.55), easing: 'ease-out', fill: 'forwards' }
+                    ).finished
+                );
+            }
+            if (impact) {
+                animations.push(
+                    impact.animate(
+                        [
+                            { transform: 'scale(0.2)', opacity: 0, offset: 0 },
+                            { transform: 'scale(0.2)', opacity: 0, offset: 0.42 },
+                            { transform: 'scale(1.6)', opacity: 1, offset: 0.58 },
+                            { transform: 'scale(0.6)', opacity: 0 },
+                        ],
+                        { duration, easing: 'ease-out', fill: 'forwards' }
+                    ).finished
+                );
+            }
+            await Promise.all(animations);
+        } catch (e) {
+            // Aborted on leave / replay — still clean up.
+        }
+
+        layer.remove();
+        toEl.classList.remove('dt-soul-blast-target-hit');
+    }
+
+    /**
+     * Jagged cyan bolt polyline between two viewport points (card-art style).
+     *
+     * @param {number} x1
+     * @param {number} y1
+     * @param {number} x2
+     * @param {number} y2
+     * @returns {string}
+     */
+    buildSoulBlastBoltPath(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const segments = Math.max(5, Math.min(11, Math.round(len / 42)));
+        const amp = Math.min(18, Math.max(8, len * 0.08));
+        let d = `M ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+        for (let i = 1; i < segments; i++) {
+            const t = i / segments;
+            // Alternate zig-zag; taper amplitude toward the tip.
+            const side = i % 2 === 0 ? 1 : -1;
+            const taper = Math.sin(Math.PI * t);
+            const jitter = amp * side * taper * (0.55 + ((i * 37) % 10) / 20);
+            const px = x1 + dx * t + nx * jitter;
+            const py = y1 + dy * t + ny * jitter;
+            d += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
+        }
+        d += ` L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        return d;
     }
 
     ///////////////////////////////////////////////////

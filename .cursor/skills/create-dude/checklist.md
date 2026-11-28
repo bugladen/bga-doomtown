@@ -10,7 +10,7 @@
 6. **Pattern A** — `parent::handleEvent` first; identity + ControllerId gates; shared World event for shared triggers.
 7. **Posse join** — do not special-case inside `actJoinPosse` without `EventDudeJoinedPosse`. Job sites (when they exist) fire the same event with `context: 'job'`.
 8. **Mill / draw helpers** — use `discardTopCardsFromPlayerDeck` / `playerDrawCard`; empty-deck reshuffle; no soft-lock on forced mill.
-9. **Pattern B** (if any) — Action + availability on a real set; state ids unique; JS enter vs buttons split; see create-outfit checklist items 6–18.
+9. **Pattern B** (if any) — Action + availability on a real set; state ids unique; JS enter vs buttons split; see create-outfit checklist items 6–18. Shootout/Resolution posse Dude picks → panel only (`.cursor/rules/shootout-panel-select.mdc`).
 10. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join and/or `actJoinPosse`); run `php tests/run.php`.
 11. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value).
 12. **Theme** — weird west only; no 7s pirate names in player-facing strings.

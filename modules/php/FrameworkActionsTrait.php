@@ -1640,8 +1640,8 @@ trait FrameworkActionsTrait
                 if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
                     continue;
                 }
-                // WHY: Resolution Actions live on the shootout Resolution hub, not Actin'.
-                if ($action->isResolutionAction()) {
+                // WHY: Resolution / Shootout Actions live on their shootout hubs, not Actin'.
+                if ($action->isResolutionAction() || $action->isShootoutAction()) {
                     continue;
                 }
                 if ($action->isAvailableToPlayer($playerId, $this)) {
@@ -1651,6 +1651,70 @@ trait FrameworkActionsTrait
         }
 
         return $found;
+    }
+
+    /**
+     * @return list<array{card: \Bga\Games\doomtown\cards\Card, action: \Bga\Games\doomtown\cards\actions\CardAction}>
+     */
+    public function getAvailableShootoutActionsForPlayer(int $playerId): array
+    {
+        $found = [];
+        foreach ($this->getInPlayCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+                    continue;
+                }
+                if (!$action->isShootoutAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>
+     */
+    public function getAvailableShootoutActionPropertiesForPlayer(int $playerId): array
+    {
+        $actions = [];
+        foreach ($this->getAvailableShootoutActionsForPlayer($playerId) as $entry) {
+            $actions[] = $entry['action']->getPropertyArray($this);
+        }
+
+        return $actions;
+    }
+
+    public function findAvailableShootoutActionById(
+        int $playerId,
+        string $actionId
+    ): ?\Bga\Games\doomtown\cards\actions\CardAction {
+        foreach ($this->getAvailableShootoutActionsForPlayer($playerId) as $entry) {
+            $action = $entry['action'];
+            if ($action->Id === $actionId) {
+                return $action;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Map a chosen Shootout CardAction to its GameState transition key.
+     */
+    public function transitionToChosenShootoutAction(
+        \Bga\Games\doomtown\cards\actions\CardAction $action
+    ): void {
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24181) {
+            $this->gamestate->nextState('24181');
+            return;
+        }
+
+        throw new UserException(clienttranslate('That Action is not available'));
     }
 
     /**
@@ -1779,6 +1843,7 @@ trait FrameworkActionsTrait
     {
         $locations = $this->getAllPlayLocations();
         $cards = [];
+        $seen = [];
         foreach ($locations as $location) {
             foreach ($this->cards->getCardsInLocation($location) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
@@ -1789,6 +1854,29 @@ trait FrameworkActionsTrait
                     continue;
                 }
                 $cards[] = $card;
+                $seen[$card->Id] = true;
+            }
+        }
+
+        // WHY: Spells/goods with Actions live under Dude-{id}, not street seats.
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            $attachLoc = $this->getDudeAttachmentLocationName($dude->Id);
+            foreach ($this->cards->getCardsInLocation($attachLoc) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if (!$card instanceof \Bga\Games\doomtown\cards\IHasActions) {
+                    continue;
+                }
+                if ((int) $card->ControllerId !== $playerId) {
+                    continue;
+                }
+                if (isset($seen[$card->Id])) {
+                    continue;
+                }
+                $cards[] = $card;
+                $seen[$card->Id] = true;
             }
         }
 
@@ -1841,6 +1929,8 @@ trait FrameworkActionsTrait
         $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(Game::LEARN_SPELL_CARD_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
+        $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->globals->set(Game::CHOSEN_ACTION, '');
         if ((int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0) > 0) {
             // Back from choose-goods: re-pick the second Dude.

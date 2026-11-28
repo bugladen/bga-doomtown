@@ -52,6 +52,8 @@ class Game
     final const SHOOTOUT_MARK_DUDE_ID = 'shootout_mark_dude_id';
     final const SHOOTOUT_CALLER_PLAYER_ID = 'shootout_caller_player_id';
     final const SHOOTOUT_PASS_COUNT = 'shootout_pass_count';
+    final const SHOOTOUT_ABILITY_TARGET_ID = 'shootout_ability_target_id';
+    final const PULL_CARD_ID = 'pull_card_id';
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
     final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';
@@ -143,6 +145,8 @@ class Game
         $this->globals->set(self::SHOOTOUT_MARK_DUDE_ID, 0);
         $this->globals->set(self::SHOOTOUT_CALLER_PLAYER_ID, 0);
         $this->globals->set(self::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_ABILITY_TARGET_ID, 0);
+        $this->globals->set(self::PULL_CARD_ID, 0);
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');

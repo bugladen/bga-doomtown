@@ -207,6 +207,16 @@ class States
     const SHOOTOUT_FORM_MARK_POSSE = 252;
     /** Shootout: alternate Shootout plays until sequential pass. */
     const SHOOTOUT_PLAYS = 253;
+    /**
+     * Soul Blast (_24181) Shootout Hex — choose opposing Dude target.
+     * Defined by GameState class State_shootout24181.
+     */
+    const SHOOTOUT_24181 = 4024181;
+    /**
+     * Soul Blast (_24181) — choose Joker pull value (1–13).
+     * Defined by GameState class State_shootout24181Joker.
+     */
+    const SHOOTOUT_24181_JOKER = 5024181;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

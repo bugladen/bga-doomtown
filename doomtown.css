@@ -30,6 +30,24 @@
     --outlaw-rust: #8b3a2a;
     --dt-card-width: 100px;
     --dt-card-height: 140px;
+    /* Goods fan drop under Dude; TS clip pad must match (see .town-square-cards). */
+    --goods-splay-y: 28px;
+    /*
+     * Gap between cards in a location/goods splay fan.
+     * WHY: Selection aura is outline 3px + offset 4px (~7px outside the face).
+     * Old 8px gap left adjacent auras under the neighbor's card (z-index clip).
+     * 16 clears both rims with a little breathing room; JS reads this var.
+     */
+    --splay-gap: 16px;
+    /*
+     * WHY: Selectable cues used pale gold (#e6c36a / brass) which disappeared into
+     * the parchment map. Cool cyan reads on warm sand; orange stays "chosen".
+     * White is locked-in context (e.g. Call Out leader while picking the mark).
+     */
+    --dt-select-available: #1ec8e6;
+    --dt-select-available-hot: #5ad8f0;
+    --dt-select-chosen: #e07028;
+    --dt-select-context: #ffffff;
 }
 
 /* WHY: Jump-to "Top" target — zero footprint so scrollIntoView clamps to page top
@@ -295,9 +313,21 @@
      * non-visible Y), so we keep hidden — but then a tight min-height +
      * scrollbar-gutter eats the card tops/bottoms and the player-color chip
      * (bottom:-2px). Pad like mobile .street-deeds so the full card stays
-     * inside the clip box. */
+     * inside the clip box.
+     * Bottom always reserves goods-splay drop + shadow so open doesn't grow
+     * the table (cover-center map jump).
+     * Inline: half card + shadow. Splay tweens left (-peek→50%) and
+     * translateX(none→-50%) separately; mid-frames the attachment can sit at
+     * left:50% with little/no translate yet — up to ~½ card past the stack.
+     * On a far-right Dude that briefly grows scrollWidth → scrollbar flashes
+     * (8px tall) → table height ticks → map moves. Reserve the overhang so
+     * scrollWidth never spikes. */
     min-height: var(--dt-card-height, 140px);
-    padding: 6px 4px 12px;
+    padding:
+        6px
+        calc(var(--dt-card-width, 100px) / 2 + 8px)
+        calc(12px + var(--goods-splay-y, 28px) + 8px)
+        calc(var(--dt-card-width, 100px) / 2 + 8px);
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
@@ -336,6 +366,25 @@
 .town-square-cards > .dt-town-square-dude.dt-booted,
 .town-square-cards > .dt-town-square-dude:has(> .dt-goods-anchor.dt-booted) {
     margin-inline: calc((var(--dt-card-height, 140px) - var(--dt-card-width, 100px)) / 2);
+}
+
+/*
+ * WHY: Collapsed Goods tuck left with absolute positioning; the flex item stays
+ * card-width, so peeks eat the 24px gap into the previous Dude. --goods-count
+ * is set by refreshGoodsStackMetrics. Same margin-not-width idea as booted.
+ */
+.town-square-cards > .dt-town-square-dude.dt-goods-stack-has-occupants {
+    margin-left: calc(var(--goods-count, 1) * var(--goods-peek, 19px));
+}
+
+/* Booted + attachments: left needs boot half AND the peek strip. */
+.town-square-cards > .dt-town-square-dude.dt-goods-stack-has-occupants.dt-booted,
+.town-square-cards > .dt-town-square-dude.dt-goods-stack-has-occupants:has(> .dt-goods-anchor.dt-booted) {
+    margin-left: calc(
+        (var(--dt-card-height, 140px) - var(--dt-card-width, 100px)) / 2
+            + var(--goods-count, 1) * var(--goods-peek, 19px)
+    );
+    margin-right: calc((var(--dt-card-height, 140px) - var(--dt-card-width, 100px)) / 2);
 }
 
 /********* Player streets *********/
@@ -833,7 +882,7 @@
 .dt-goods-stack.dt-goods-stack-splayed > .dt-goods-occupant {
     /* Same as Outfit: centered under Dude; multi-goods fan side-by-side. */
     left: calc(50% + var(--splay-x, 0px));
-    top: 28px;
+    top: var(--goods-splay-y, 28px);
     z-index: calc(21 + var(--stack-index, 0));
     transform: translateX(-50%);
     pointer-events: auto;
@@ -894,6 +943,16 @@
 }
 
 .dt-location-stack > .dt-location-occupant.dt-booted {
+    transform: translateX(-50%) rotate(90deg);
+}
+
+/*
+ * WHY: `.dt-card.dt-booted` and the splayed-occupant rule are equal specificity
+ * (0,3,0); boot comes later and replaces translateX(-50%) with rotate alone, so
+ * the left edge sits on the fan center instead of the visual center. Combine both
+ * only while splayed — collapsed tuck uses left peek offsets without translateX.
+ */
+.dt-goods-stack.dt-goods-stack-splayed > .dt-goods-occupant.dt-booted {
     transform: translateX(-50%) rotate(90deg);
 }
 
@@ -1249,9 +1308,9 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 /* High Noon Build a Deed: only affordable deeds are choosable. */
 .starting-hand-container .bga-cards_card.dt-hand-buildable {
-    outline: 2px solid #c4a35a;
+    outline: 2px solid var(--dt-select-available);
     outline-offset: 2px;
-    box-shadow: 0 0 0 1px rgba(196, 163, 90, 0.55);
+    box-shadow: 0 0 0 1px rgba(30, 200, 230, 0.65);
     cursor: pointer;
 }
 
@@ -1270,15 +1329,15 @@ html[data-theme='dark'] .dt-log-tooltip {
     filter:
         drop-shadow(0 0 1px #2a1a0e)
         drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #ffe566)
-        drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
-    outline: 2px solid #e07028;
+        drop-shadow(0 0 2px #ffb04a)
+        drop-shadow(0 0 6px rgba(224, 112, 40, 0.95));
+    outline: 2px solid var(--dt-select-chosen);
     outline-offset: 2px;
     cursor: default;
     pointer-events: none;
 }
 
-/* Buy Goods / Learn Spell / Trade Goods: gold/amber drop-shadow glow (staged hand card). */
+/* Buy Goods / Learn Spell / Trade Goods: cyan drop-shadow (available) / orange (chosen). */
 .dt-card.dt-buy-goods-selectable,
 .dt-goods-stack.dt-buy-goods-selectable,
 .dt-card.dt-learn-spell-selectable,
@@ -1287,10 +1346,10 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-goods-stack.dt-trade-selectable {
     cursor: pointer;
     filter:
-        drop-shadow(0 0 1px #2a1a0e)
-        drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #ffe566)
-        drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
+        drop-shadow(0 0 1px #0a2a32)
+        drop-shadow(0 0 2px #0e3a44)
+        drop-shadow(0 0 2px var(--dt-select-available))
+        drop-shadow(0 0 6px rgba(30, 200, 230, 0.95));
 }
 
 .dt-card.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
@@ -1300,10 +1359,10 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-card.dt-trade-selectable:hover:not(.dt-trade-selected),
 .dt-goods-stack.dt-trade-selectable:hover:not(.dt-trade-selected) {
     filter:
-        drop-shadow(0 0 1px #2a1a0e)
-        drop-shadow(0 0 2px #ffe566)
-        drop-shadow(0 0 6px rgba(255, 220, 80, 1))
-        drop-shadow(0 0 10px rgba(255, 200, 60, 0.75));
+        drop-shadow(0 0 1px #0a2a32)
+        drop-shadow(0 0 2px var(--dt-select-available-hot))
+        drop-shadow(0 0 6px rgba(30, 200, 230, 1))
+        drop-shadow(0 0 10px rgba(90, 216, 240, 0.75));
 }
 
 .dt-card.dt-buy-goods-selected,
@@ -1334,13 +1393,13 @@ html[data-theme='dark'] .dt-log-tooltip {
 .street-outfit.dt-move-selectable,
 #town-square-cards.dt-move-selectable,
 #town-square.dt-move-selectable {
-    outline: 3px solid #e6c36a;
+    outline: 3px solid var(--dt-select-available);
     outline-offset: 4px;
     cursor: pointer;
     box-shadow:
-        0 0 0 2px rgba(230, 195, 106, 0.85),
-        0 0 14px 4px rgba(230, 195, 106, 0.55),
-        0 0 28px 8px rgba(196, 163, 90, 0.35);
+        0 0 0 2px rgba(30, 200, 230, 0.9),
+        0 0 14px 4px rgba(30, 200, 230, 0.65),
+        0 0 28px 8px rgba(14, 120, 150, 0.4);
     animation: dt-move-target-glow 1.6s ease-in-out infinite;
 }
 
@@ -1352,11 +1411,11 @@ html[data-theme='dark'] .dt-log-tooltip {
 .street-outfit.dt-move-selectable:hover:not(.dt-move-selected),
 #town-square-cards.dt-move-selectable:hover:not(.dt-move-selected),
 #town-square.dt-move-selectable:hover:not(.dt-move-selected) {
-    outline-color: #f0d78a;
+    outline-color: var(--dt-select-available-hot);
     box-shadow:
-        0 0 0 2px rgba(240, 215, 138, 0.95),
-        0 0 18px 6px rgba(230, 195, 106, 0.7),
-        0 0 32px 10px rgba(196, 163, 90, 0.45);
+        0 0 0 2px rgba(90, 216, 240, 0.95),
+        0 0 18px 6px rgba(30, 200, 230, 0.8),
+        0 0 32px 10px rgba(14, 120, 150, 0.5);
 }
 
 .dt-card.dt-move-selected,
@@ -1373,7 +1432,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 #town-square-cards.dt-move-selected:hover,
 #town-square.dt-move-selected,
 #town-square.dt-move-selected:hover {
-    outline: 3px solid #e07028;
+    outline: 3px solid var(--dt-select-chosen);
     outline-offset: 4px;
     animation: none;
     box-shadow:
@@ -1384,7 +1443,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 /*
  * Law Dogs boot step: keep the chosen bounty target lit as a reminder.
- * WHY: Same outline weight as actin-selected so it reads next to gold booters;
+ * WHY: Same outline weight as actin-selected so it reads next to cyan booters;
  * crimson (not orange) so the mark is distinct from dudes you are selecting to boot.
  * :not(.dt-actin-selected) lets an own-dude mark that is also a chosen booter
  * keep the orange "selected to boot" cue.
@@ -1399,7 +1458,7 @@ html[data-theme='dark'] .dt-log-tooltip {
         0 0 36px 10px rgba(120, 20, 20, 0.35);
 }
 
-/* Own-dude mark that is also selectable as a booter: red outline wins over gold pulse. */
+/* Own-dude mark that is also selectable as a booter: red outline wins over cyan pulse. */
 .dt-card.dt-actin-selectable.dt-lawdogs-target:not(.dt-actin-selected) {
     outline-color: #a82222;
     box-shadow:
@@ -1414,15 +1473,15 @@ html[data-theme='dark'] .dt-log-tooltip {
     0%,
     100% {
         box-shadow:
-            0 0 0 2px rgba(230, 195, 106, 0.75),
-            0 0 12px 3px rgba(230, 195, 106, 0.45),
-            0 0 24px 6px rgba(196, 163, 90, 0.25);
+            0 0 0 2px rgba(30, 200, 230, 0.8),
+            0 0 12px 3px rgba(30, 200, 230, 0.5),
+            0 0 24px 6px rgba(14, 120, 150, 0.3);
     }
     50% {
         box-shadow:
-            0 0 0 2px rgba(240, 215, 138, 0.95),
-            0 0 20px 7px rgba(230, 195, 106, 0.75),
-            0 0 36px 12px rgba(196, 163, 90, 0.45);
+            0 0 0 2px rgba(90, 216, 240, 0.95),
+            0 0 20px 7px rgba(30, 200, 230, 0.8),
+            0 0 36px 12px rgba(14, 120, 150, 0.5);
     }
 }
 
@@ -1607,12 +1666,12 @@ html[data-theme='dark'] .dt-log-tooltip {
     /* Above resting fan neighbors (DOM order paints later cards on top) so
      * selected cards stay hoverable / Tippy-reachable without :hover first. */
     z-index: 70 !important;
-    /* Dark rim under a brighter gold so the glow pops on the sand board */
+    /* Orange "chosen" glow — same vocabulary as board .dt-*-selected */
     filter:
         drop-shadow(0 0 1px #2a1a0e)
         drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #ffe566)
-        drop-shadow(0 0 6px rgba(255, 220, 80, 0.95));
+        drop-shadow(0 0 2px #ffb04a)
+        drop-shadow(0 0 6px rgba(224, 112, 40, 0.95));
 }
 
 #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card):hover {
@@ -1974,37 +2033,51 @@ html[data-theme='dark'] .dt-log-tooltip {
 /* Call Out / posse selection highlights (board). */
 .dt-callout-selectable,
 .dt-posse-selectable {
-    outline: 2px solid #c9a227;
+    outline: 2px solid var(--dt-select-available);
     outline-offset: 2px;
+    box-shadow: 0 0 10px 2px rgba(30, 200, 230, 0.55);
     cursor: pointer;
 }
 
 .dt-callout-selected,
 .dt-posse-selected {
-    outline: 3px solid #e8c547;
+    outline: 3px solid var(--dt-select-chosen);
     outline-offset: 2px;
+    box-shadow: 0 0 12px 3px rgba(224, 112, 40, 0.55);
 }
 
-/* Shooter / casualty / flee pick: Shootout panel cards only (not board seats).
+/* Locked-in Call Out parties (leader / mark) — not click targets. */
+.dt-callout-context {
+    outline: 3px solid var(--dt-select-context);
+    outline-offset: 2px;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.45),
+        0 0 12px 3px rgba(255, 255, 255, 0.55);
+}
+
+/* Shooter / casualty / flee / Soul Blast pick: Shootout panel cards only (not board seats).
    Outline sits on the art wrapper, which also rotates when booted. */
 .dt-shootout-dude.dt-shooter-selectable,
 .dt-shootout-dude.dt-casualty-selectable,
-.dt-shootout-dude.dt-flee-selectable {
+.dt-shootout-dude.dt-flee-selectable,
+.dt-shootout-dude.dt-actin-selectable {
     cursor: pointer;
 }
 
 .dt-shootout-dude.dt-shooter-selectable .dt-shootout-dude-art,
 .dt-shootout-dude.dt-casualty-selectable .dt-shootout-dude-art,
-.dt-shootout-dude.dt-flee-selectable .dt-shootout-dude-art {
-    outline: 2px solid #c9a227;
+.dt-shootout-dude.dt-flee-selectable .dt-shootout-dude-art,
+.dt-shootout-dude.dt-actin-selectable .dt-shootout-dude-art {
+    outline: 2px solid var(--dt-select-available);
     outline-offset: 2px;
     border-radius: 6px;
 }
 
 .dt-shootout-dude.dt-shooter-selected .dt-shootout-dude-art,
 .dt-shootout-dude.dt-casualty-selected .dt-shootout-dude-art,
-.dt-shootout-dude.dt-flee-selected .dt-shootout-dude-art {
-    outline: 3px solid #e8c547;
+.dt-shootout-dude.dt-flee-selected .dt-shootout-dude-art,
+.dt-shootout-dude.dt-actin-selected .dt-shootout-dude-art {
+    outline: 3px solid var(--dt-select-chosen);
     outline-offset: 2px;
     border-radius: 6px;
 }
@@ -2054,6 +2127,15 @@ html[data-theme='dark'] .dt-log-tooltip {
     background: none;
 }
 
+/*
+ * WHY: Collapsed chip parks top-right so Town Square (top-center) stays free
+ * for posse-join clicks. Overlay remains pointer-events:none; only the chip hits.
+ */
+.dt-shootout-overlay.dt-shootout-overlay-collapsed {
+    justify-content: flex-end;
+    padding: 12px 14px 24px;
+}
+
 .dt-shootout-panel {
     pointer-events: auto;
     width: min(920px, 96%);
@@ -2067,12 +2149,86 @@ html[data-theme='dark'] .dt-log-tooltip {
     color: #2a1c10;
 }
 
+.dt-shootout-panel.dt-shootout-panel-collapsed {
+    width: auto;
+    min-width: 0;
+    margin-top: 0;
+    padding: 6px 8px 6px 14px;
+}
+
+.dt-shootout-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Room so the absolute toggle does not cover the centered title. */
+    min-height: 32px;
+    padding-right: 36px;
+}
+
+.dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-header {
+    justify-content: flex-start;
+    gap: 8px;
+    padding-right: 0;
+}
+
 .dt-shootout-title {
     font-family: "Rockwell", "Courier New", Georgia, serif;
     font-size: 22px;
     letter-spacing: 0.04em;
     text-align: center;
     text-transform: uppercase;
+}
+
+.dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-title {
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    text-align: left;
+}
+
+.dt-shootout-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(80, 52, 24, 0.55);
+    border-radius: 6px;
+    background:
+        linear-gradient(180deg, rgba(250, 236, 206, 0.95), rgba(210, 178, 130, 0.95));
+    color: #2a1c10;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-toggle {
+    position: static;
+    transform: none;
+}
+
+.dt-shootout-toggle:hover {
+    background:
+        linear-gradient(180deg, rgba(255, 244, 220, 1), rgba(220, 188, 140, 1));
+}
+
+.dt-shootout-toggle:focus-visible {
+    outline: 2px solid #6b4e2e;
+    outline-offset: 2px;
+}
+
+.dt-shootout-toggle-icon {
+    display: block;
+    transform: translateY(-1px);
+}
+
+.dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-body {
+    display: none;
 }
 
 .dt-shootout-location {
@@ -2101,24 +2257,64 @@ html[data-theme='dark'] .dt-log-tooltip {
     flex-wrap: wrap;
     gap: 8px;
     min-height: 88px;
+    /* Splayed attachments must paint over neighboring posse slots. */
+    overflow: visible;
+}
+
+/*
+ * Shootout goods stack — same tuck/splay as board, scaled to 78×110 panel art.
+ * WHY height:auto: posse dudes include a name label under the art; fixed
+ * --dt-card-height would clip it. Occupants stay top:0 against the art.
+ */
+.dt-shootout-posse > .dt-goods-stack.dt-shootout-goods-stack {
+    --dt-card-width: 78px;
+    --dt-card-height: 110px;
+    --goods-peek: 15px; /* 19 * 78/100 */
+    width: 78px;
+    height: auto;
+    text-align: center;
+    /* Room for left-hanging bullets / influence chips (same as board). */
+    margin-left: 6px;
+    overflow: visible;
+}
+
+.dt-shootout-posse > .dt-goods-stack.dt-goods-stack-has-occupants {
+    margin-left: calc(var(--goods-count, 1) * var(--goods-peek, 15px));
+}
+
+.dt-shootout-posse > .dt-goods-stack:has(> .dt-shootout-dude-booted) {
+    margin-inline: calc((110px - 78px) / 2);
+}
+
+.dt-shootout-posse > .dt-goods-stack.dt-goods-stack-has-occupants:has(> .dt-shootout-dude-booted) {
+    margin-left: calc(
+        (110px - 78px) / 2 + var(--goods-count, 1) * var(--goods-peek, 15px)
+    );
+    margin-right: calc((110px - 78px) / 2);
+}
+
+.dt-shootout-posse > .dt-goods-stack.dt-goods-stack-splayed > .dt-goods-occupant {
+    /* Scale board splay drop (28px on 140) onto 110px panel art. */
+    top: 22px;
 }
 
 .dt-shootout-dude {
     width: 78px;
     text-align: center;
     cursor: help;
-    /* Room for left-hanging bullets / influence chips (same as board). */
-    margin-left: 6px;
 }
 
 .dt-shootout-dude-art {
     position: relative;
     width: 78px;
     height: 110px;
+    /* Match .dt-card boot rotate (0.5s) — panel clones are not .dt-card. */
+    transition: transform 0.5s ease;
 }
 
-/* Scale board iconography to the smaller Shootout panel card. */
-.dt-shootout-dude-art > .dt-card-bullets {
+/* Scale board iconography to the smaller Shootout panel card (dude + attachments). */
+.dt-shootout-dude-art > .dt-card-bullets,
+.dt-shootout-posse .dt-shootout-attach > .dt-card-bullets {
     left: -8px;
     top: 1px;
     width: 34px;
@@ -2127,7 +2323,8 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 15px;
 }
 
-.dt-shootout-dude-art > .dt-card-influence {
+.dt-shootout-dude-art > .dt-card-influence,
+.dt-shootout-posse .dt-shootout-attach > .dt-card-influence {
     left: -1px;
     top: 34px;
     width: 22px;
@@ -2136,7 +2333,8 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 14px;
 }
 
-.dt-shootout-dude-art > .dt-card-control {
+.dt-shootout-dude-art > .dt-card-control,
+.dt-shootout-posse .dt-shootout-attach > .dt-card-control {
     left: -1px;
     top: 56px; /* influence top 34px + 22px height */
     width: 22px;
@@ -2208,6 +2406,8 @@ html[data-theme='dark'] .dt-log-tooltip {
     width: 34px;
     height: 34px;
     transform: translate(-50%, -50%);
+    /* Counter-rotate in sync with art boot so the six-gun stays upright. */
+    transition: transform 0.5s ease;
     pointer-events: none;
     /* Above Wanted strip (z-index:1) and level with other face chips. */
     z-index: 2;
@@ -2232,12 +2432,9 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 /*
  * WHY: Boot rotates the 78×110 art in place — flex still sizes to 78px, so the
- * sideways AABB (~110) eats the 8px posse gap. Same footprint trick as town
- * square: reserve (art-height − art-width) / 2 each side.
+ * sideways AABB (~110) eats the 8px posse gap. Footprint margin lives on the
+ * goods-stack flex item (see .dt-shootout-posse > .dt-goods-stack:has(...)).
  */
-.dt-shootout-dude.dt-shootout-dude-booted {
-    margin-inline: calc((110px - 78px) / 2);
-}
 
 /* Rotate the art wrapper (not just the img) so selection outlines match. */
 .dt-shootout-dude-booted .dt-shootout-dude-art {
@@ -2260,6 +2457,63 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 10px;
     color: #7a1f1f;
     font-weight: 700;
+}
+
+/* Soul Blast (_24181) — cyan bolt over the shootout panel (card-art energy). */
+.dt-soul-blast-fx {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.dt-soul-blast-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.dt-soul-blast-bolt,
+.dt-soul-blast-bolt-glow {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+}
+
+.dt-soul-blast-bolt-glow {
+    stroke: rgba(80, 210, 255, 0.55);
+    stroke-width: 10;
+    filter: url(#dt-soul-blast-glow);
+}
+
+.dt-soul-blast-bolt {
+    stroke: #b8f4ff;
+    stroke-width: 2.5;
+    filter: url(#dt-soul-blast-glow);
+}
+
+.dt-soul-blast-origin,
+.dt-soul-blast-impact {
+    fill: #7de8ff;
+    stroke: #e8fbff;
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+}
+
+.dt-soul-blast-impact {
+    fill: rgba(120, 230, 255, 0.85);
+}
+
+.dt-shootout-dude.dt-soul-blast-target-hit .dt-shootout-dude-art {
+    box-shadow:
+        0 0 0 2px rgba(120, 230, 255, 0.95),
+        0 0 18px 4px rgba(40, 180, 255, 0.75);
+    transition: box-shadow 0.15s ease-out;
 }
 
 @media (max-width: 740px) {

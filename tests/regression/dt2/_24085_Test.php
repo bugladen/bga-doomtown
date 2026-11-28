@@ -258,17 +258,6 @@ class _24085_Test extends TestCase
                 Assert::same(0, $baker->Bounty, 'no bounty');
             },
 
-            '__wakeup restores Actions on empty serialized dude' => function () {
-                $baker = new _24085();
-                $baker->Id = 42;
-                $ref = new \ReflectionProperty($baker, 'Actions');
-                $ref->setValue($baker, []);
-                $baker->__wakeup();
-                Assert::same(1, count($baker->getActions()), 'restored');
-                Assert::instanceOf(Action_24085::class, $baker->getActions()[0], 'type');
-                Assert::same('42_Action_24085', $baker->getActions()[0]->Id, 'owner id wired');
-            },
-
             'getPropertyArray exposes actions for hover' => function () {
                 $game = $this->game();
                 $baker = $this->putBaker($game, 1, Game::LOCATION_TOWN_SQUARE);

@@ -560,20 +560,9 @@ export class Setup extends Notifications {
         });
         byDude.forEach((cards, dudeId) => {
             cards.forEach((card, index) => {
+                // Page load — keep tucked (openSplay defaults false).
                 this.placeGoodsOnDude(card, dudeId, index);
             });
-            const stack = document.querySelector(
-                `.dt-goods-stack[data-anchor-id="${dudeId}"]`
-            );
-            if (stack) {
-                // placeGoodsOnDude opens splay (metrics use fan width); collapse
-                // and remeasure so tucked peeks reserve left overhang between Dudes.
-                stack.classList.remove('dt-goods-stack-splayed');
-                const parentStack = stack.closest('.dt-location-stack');
-                if (parentStack && typeof this.refreshLocationStackMetrics === 'function') {
-                    this.refreshLocationStackMetrics(parentStack);
-                }
-            }
         });
     }
 
@@ -3312,17 +3301,23 @@ export class Setup extends Notifications {
      */
     showHighNoonCallOutSelectMark(args) {
         this.clearCallOutUi();
-        if (!this.bga.players.isCurrentPlayerActive()) {
+        this._callOutLeaderId = Number(args?.leaderId || 0) || null;
+        // WHY: White context is public — everyone should see who is calling out.
+        // Cyan mark picks + buttons stay active-player only.
+        this._callOutContextIds = this._callOutLeaderId
+            ? new Set([this._callOutLeaderId])
+            : new Set();
+        if (this.bga.players.isCurrentPlayerActive()) {
+            const ids = Array.isArray(args?.markIds)
+                ? args.markIds.map((id) => Number(id))
+                : [];
+            this._callOutSelectableIds = new Set(ids);
+            this._callOutSelectedId = null;
+            this.applyCallOutDudeHighlights();
+            this.refreshHighNoonCallOutSelectMarkButtons();
             return;
         }
-        const ids = Array.isArray(args?.markIds)
-            ? args.markIds.map((id) => Number(id))
-            : [];
-        this._callOutSelectableIds = new Set(ids);
-        this._callOutSelectedId = null;
-        this._callOutLeaderId = Number(args?.leaderId || 0) || null;
         this.applyCallOutDudeHighlights();
-        this.refreshHighNoonCallOutSelectMarkButtons();
     }
 
     clearHighNoonCallOutSelectMark() {
@@ -3334,6 +3329,13 @@ export class Setup extends Notifications {
      */
     showHighNoonCallOutRespond(args) {
         this.clearCallOutUi();
+        const leaderId = Number(args?.leaderId || 0);
+        const markId = Number(args?.markId || 0);
+        // WHY: White context is public — caller + mark for every seat/spectator.
+        this._callOutContextIds = new Set(
+            [leaderId, markId].filter((id) => Number.isFinite(id) && id > 0)
+        );
+        this.applyCallOutDudeHighlights();
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
@@ -3342,22 +3344,29 @@ export class Setup extends Notifications {
     }
 
     clearHighNoonCallOutRespond() {
-        ['actAcceptCallOut-btn', 'actRefuseCallOut-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        this.clearCallOutUi();
     }
 
     clearCallOutUi() {
-        document.querySelectorAll('.dt-callout-selectable, .dt-callout-selected').forEach((el) => {
-            el.classList.remove('dt-callout-selectable', 'dt-callout-selected');
-            if (el._dtCallOutClick) {
-                el.removeEventListener('click', el._dtCallOutClick);
-                delete el._dtCallOutClick;
-            }
-        });
+        document
+            .querySelectorAll(
+                '.dt-callout-selectable, .dt-callout-selected, .dt-callout-context'
+            )
+            .forEach((el) => {
+                el.classList.remove(
+                    'dt-callout-selectable',
+                    'dt-callout-selected',
+                    'dt-callout-context'
+                );
+                if (el._dtCallOutClick) {
+                    el.removeEventListener('click', el._dtCallOutClick);
+                    delete el._dtCallOutClick;
+                }
+            });
         this._callOutSelectableIds = null;
         this._callOutSelectedId = null;
         this._callOutLeaderId = null;
+        this._callOutContextIds = null;
         [
             'actSelectCallOutLeader-btn',
             'actSelectCallOutMark-btn',
@@ -3368,6 +3377,14 @@ export class Setup extends Notifications {
     }
 
     applyCallOutDudeHighlights() {
+        const contextIds = this._callOutContextIds || new Set();
+        contextIds.forEach((id) => {
+            const contextEl = this.getDudeHighlightElement(id);
+            if (contextEl) {
+                contextEl.classList.add('dt-callout-context');
+            }
+        });
+
         const selectable = this._callOutSelectableIds || new Set();
         selectable.forEach((id) => {
             // Visual on the card so booted rotate is in the outline silhouette.
@@ -3470,12 +3487,27 @@ export class Setup extends Notifications {
             const table = document.getElementById('doomtown-table');
             (table || this.bga.gameArea.getElement()).appendChild(overlay);
         }
+        // WHY: Panel sits over Town Square; players collapse it to click board
+        // dudes into a posse. Keep preference across posse/notify rebuilds.
+        const collapsed = !!this._shootoutPanelCollapsed;
+        overlay.classList.toggle('dt-shootout-overlay-collapsed', collapsed);
         const leaderName = this.formatShootoutPlayerName(shootout.leaderPlayerId, _('Leader'));
         const markName = this.formatShootoutPlayerName(shootout.markPlayerId, _('Mark'));
         const locationLabel = this.escapeHtml(_(shootout.locationLabel || shootout.location || ''));
+        const toggleTitle = collapsed ? _('Show shootout panel') : _('Hide shootout panel');
+        const toggleGlyph = collapsed ? '▾' : '▴';
         overlay.innerHTML =
-            `<div class="dt-shootout-panel">` +
+            `<div class="dt-shootout-panel${collapsed ? ' dt-shootout-panel-collapsed' : ''}">` +
+            `<div class="dt-shootout-header">` +
             `<div class="dt-shootout-title">${_('Shootout')}</div>` +
+            `<button type="button" id="dt-shootout-toggle" class="dt-shootout-toggle"` +
+            ` title="${this.escapeAttr(toggleTitle)}"` +
+            ` aria-label="${this.escapeAttr(toggleTitle)}"` +
+            ` aria-expanded="${collapsed ? 'false' : 'true'}">` +
+            `<span class="dt-shootout-toggle-icon" aria-hidden="true">${toggleGlyph}</span>` +
+            `</button>` +
+            `</div>` +
+            `<div class="dt-shootout-body">` +
             `<div class="dt-shootout-location">${locationLabel}</div>` +
             `<div class="dt-shootout-columns">` +
             `<div class="dt-shootout-column dt-shootout-leader">` +
@@ -3485,6 +3517,7 @@ export class Setup extends Notifications {
             `<div class="dt-shootout-column dt-shootout-mark">` +
             `<div class="dt-shootout-side-label">${_('Mark')}: ${markName}</div>` +
             `<div id="dt-shootout-mark-posse" class="dt-shootout-posse"></div>` +
+            `</div>` +
             `</div>` +
             `</div>` +
             `</div>`;
@@ -3498,8 +3531,55 @@ export class Setup extends Notifications {
             shootout.markPosse || [],
             Number(shootout.markShooterId || 0)
         );
+        this.bindShootoutPanelToggle();
         this._shootoutState = shootout;
         this.highlightShootoutLocation(shootout.location || shootout.shootout_location || '');
+    }
+
+    /**
+     * Wire the Shootout panel show/hide control (rebound after each rebuild).
+     */
+    bindShootoutPanelToggle() {
+        const btn = document.getElementById('dt-shootout-toggle');
+        if (!btn) {
+            return;
+        }
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            this.setShootoutPanelCollapsed(!this._shootoutPanelCollapsed);
+        });
+    }
+
+    /**
+     * Collapse the Shootout panel so Town Square / streets stay clickable.
+     * Body stays in the DOM (display:none) so posse pick handlers survive.
+     *
+     * @param {boolean} collapsed
+     */
+    setShootoutPanelCollapsed(collapsed) {
+        this._shootoutPanelCollapsed = !!collapsed;
+        const overlay = document.getElementById('dt-shootout-overlay');
+        const panel = overlay?.querySelector('.dt-shootout-panel');
+        const btn = document.getElementById('dt-shootout-toggle');
+        if (!overlay || !panel) {
+            return;
+        }
+        overlay.classList.toggle('dt-shootout-overlay-collapsed', this._shootoutPanelCollapsed);
+        panel.classList.toggle('dt-shootout-panel-collapsed', this._shootoutPanelCollapsed);
+        if (!btn) {
+            return;
+        }
+        const title = this._shootoutPanelCollapsed
+            ? _('Show shootout panel')
+            : _('Hide shootout panel');
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        btn.setAttribute('aria-expanded', this._shootoutPanelCollapsed ? 'false' : 'true');
+        const icon = btn.querySelector('.dt-shootout-toggle-icon');
+        if (icon) {
+            icon.textContent = this._shootoutPanelCollapsed ? '▾' : '▴';
+        }
     }
 
     /**
@@ -3527,6 +3607,8 @@ export class Setup extends Notifications {
         document.getElementById('dt-shootout-overlay')?.remove();
         this.clearShootoutLocationHighlight();
         this._shootoutState = null;
+        // WHY: Next shootout should open expanded so posse/location updates are visible.
+        this._shootoutPanelCollapsed = false;
     }
 
     /**
@@ -3564,8 +3646,8 @@ export class Setup extends Notifications {
         if (!el) {
             return;
         }
-        // Destroy tippies on outgoing panel cards before replacing the DOM.
-        el.querySelectorAll('.dt-shootout-dude').forEach((node) => {
+        // Destroy tippies on outgoing panel cards / attachments before replace.
+        el.querySelectorAll('.dt-shootout-dude, .dt-shootout-attach').forEach((node) => {
             if (node._tippy && !node._tippy.state?.isDestroyed) {
                 node._tippy.destroy();
             }
@@ -3617,6 +3699,10 @@ export class Setup extends Notifications {
                 `<div class="dt-shootout-dude-name">${title}</div>`;
             el.appendChild(card);
             this.createTooltipForCard(props, tippyId, Utilities.CARD_TOOLTIP_DELAY);
+            // WHY: Panel dudes are copies, not `#card-{id}` — wrap + place a
+            // shootout-sized attachment stack so board ids never collide.
+            const stack = this.ensureShootoutDudeGoodsStack(card, dudeId);
+            this.placeShootoutAttachmentsOnDude(dudeId, stack);
         });
     }
 
@@ -3651,13 +3737,11 @@ export class Setup extends Notifications {
         if (args?.shootout) {
             this.showShootoutPanel(args.shootout);
         }
-        if (!this.bga.players.isCurrentPlayerActive()) {
-            return;
-        }
-        this.refreshShootoutPlaysButtons();
+        this.refreshShootoutPlaysButtons(args || {});
     }
 
     clearShootoutPlays() {
+        document.querySelectorAll('[id^="actShootoutPlayChosen-"]').forEach((el) => el.remove());
         document.getElementById('actShootoutPass-btn')?.remove();
     }
 
@@ -3730,11 +3814,25 @@ export class Setup extends Notifications {
         }
     }
 
-    refreshShootoutPlaysButtons() {
+    /**
+     * @param {object} [args]
+     */
+    refreshShootoutPlaysButtons(args) {
+        this.clearShootoutPlays();
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        document.getElementById('actShootoutPass-btn')?.remove();
+        const actions = Array.isArray(args?.actions) ? args.actions : [];
+        actions.forEach((action) => {
+            const id = String(action?.id || '');
+            if (!id) {
+                return;
+            }
+            const label = action?.name || action?.shortName || id;
+            this.bga.statusBar.addActionButton(_(label), () => this.onShootoutPlayChosen(id), {
+                id: `actShootoutPlayChosen-${id}-btn`,
+            });
+        });
         this.bga.statusBar.addActionButton(_('Pass'), () => this.onShootoutPass(), {
             id: 'actShootoutPass-btn',
             color: 'alert',

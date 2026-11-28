@@ -57,21 +57,4 @@ class _24009 extends Outfit implements IHasActions
 
         $this->resetCard();
     }
-
-    /**
-     * Older serialized outfits (pre-ActionTrait) wake with no Actions — restore
-     * the printed Noon Action so Actin' works without starting a new game.
-     */
-    public function __wakeup(): void
-    {
-        $ref = new \ReflectionProperty($this, 'Actions');
-        if (!$ref->isInitialized($this) || $this->Actions === []) {
-            $this->Actions = [
-                new Action_24009(),
-            ];
-        }
-        if ($this->Id > 0) {
-            $this->updateActionOwnerIds($this->Id);
-        }
-    }
 }

@@ -8,7 +8,7 @@
 4. **`GangCode`** matches faction helpers (`anarchists` / `lawdogs` / `outlaws` / …) used by starter-deck / dude filters.
 5. **i18n** — Title, Text, Gang, Action `Name`, state descriptions, UserException messages, notify logs use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Noon Actions** — `implements IHasActions` + `ActionTrait` + `Action_NNNNN` in `$this->Actions`. Boot/Pay costs gated in `isAvailableToPlayer` on a **real legal set**.
-7. **`__wakeup`** — if the outfit gained Actions after games may already be serialized, restore empty Actions + `updateActionOwnerIds`.
+7. **`__wakeup`** — **skip while pre-production / Studio testing** (no live tables with old serializations). Only add later if a deploy must revive Actions on in-flight BGA games: empty Actions → restore + `updateActionOwnerIds`. Do not add wakeup or wakeup tests by default.
 8. **Actin' hub** — never short-circuit `actActin` into the card state; list must appear. Add `instanceof` branch in `transitionToChosenNoonAction`.
 9. **Hub keys** — `"NNNNN"` on `HIGH_NOON`, `HIGH_NOON_ACTIN_CHOOSE_ACTION`, and (if Nightfall transition) `NIGHTFALL_BEGIN_EVENTS` in `states.inc.php`. Multi-step step 2 is **not** a hub key — only a GameState transition from step 1.
 10. **GameState class** — file under `States/<expansion>/`, constant in `States.php` (grep uniqueness), `zombie()` implemented, named transitions only (no `""` + `'back'` together). Multi-step: `4`+code and `5`+code.
@@ -20,7 +20,7 @@
 16. **Pending / deferred effects** — clear on discard, ace, failed Nightfall gate, and Back; auto-resolve when only one legal choice.
 17. **Conditions** — if hover must show pending Dude: stamp Condition on place; Ended on **every** clear path; clear Condition before wiping pending id.
 18. **Location / availability** — eligibility uses Deck-synced Location (`getCardObjectFromDb` / in-play helpers); Town Square via `isTownSquareLocation`; filter useless picks server-side (e.g. 0-influence booters).
-19. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, rejection paths, Actin list, multi-step, Nightfall branches, Conditions, bounty notify, wakeup, state ids; run `php tests/run.php`.
+19. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, rejection paths, Actin list, multi-step, Nightfall branches, Conditions, bounty notify, state ids; run `php tests/run.php`. (Skip wakeup coverage unless a wakeup was deliberately added for live-table migration.)
 20. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (BonusControl, Actin list, EventTransition, multi-step Back, state ids, Wanted).
 21. **Theme** — weird west only; no 7s pirate names in player-facing strings.
 22. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php` (DeckTrait routing exception documented in SKILL.md).

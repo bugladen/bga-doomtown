@@ -84,11 +84,16 @@ trait CardAbilityTrait
         $owner = $this->getOwningCard($game);
         $shortName = $this->Name !== '' ? $this->Name : $this->ClassId;
         $ownerTitle = $owner !== null ? $owner->Title : '';
+        // WHY: Hex/spell Actions often reuse the card Title as Name ("Soul Blast").
+        // Prefixing would yield "Soul Blast: Soul Blast" on shootout/Noon hubs.
+        $name = $ownerTitle !== '' && $ownerTitle !== $shortName
+            ? ($ownerTitle . ': ' . $shortName)
+            : ($shortName !== '' ? $shortName : $ownerTitle);
 
         return [
             'id' => $this->Id,
             'sourceId' => $owner !== null ? $owner->Id : 0,
-            'name' => $ownerTitle !== '' ? ($ownerTitle . ': ' . $shortName) : $shortName,
+            'name' => $name,
             'shortName' => $shortName,
             'available' => $this->isAvailable(),
         ];

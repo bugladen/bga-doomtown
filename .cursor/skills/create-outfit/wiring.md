@@ -145,8 +145,8 @@ Cover at minimum:
 - Pending clear on discard/ace / left TS / Back
 - Conditions Started on Noon / Ended on every clear path (if used)
 - Bounty path: `dudeBountyChanged` args include `dude.bounty`
-- `__wakeup` restores Actions when empty
 - State id uniqueness for new constants (`4024…` / `5024…` / `270…`)
+- Skip `__wakeup` / wakeup tests unless deliberately adding live-table migration
 
 Use harness hosts from `tests/harness/` (`FrameworkActionsGame`, etc.) — mirror `_24012_Test.php` / `_24009_Test.php`.
 

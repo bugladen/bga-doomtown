@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards;
 
+use Bga\Games\doomtown\Game;
+
 abstract class Spell extends Card
 {
     public function __construct()
@@ -47,5 +49,16 @@ abstract class Spell extends Card
         }
 
         return null;
+    }
+
+    public function getPropertyArray(Game $game): array
+    {
+        $properties = parent::getPropertyArray($game);
+        // WHY: Attached Hex/Miracle/Spirit Actions need Used state on hover / client.
+        if ($this instanceof IHasActions) {
+            $this->addActionProperties($game, $properties);
+        }
+
+        return $properties;
     }
 }

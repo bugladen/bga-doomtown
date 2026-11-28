@@ -69,6 +69,36 @@ trait DebugTrait
     }
 
     /**
+     * Create a card by printed code and put it on top of a player's draw pile.
+     * Studio use: seed the next pull / draw / Lowball card without reshuffling.
+     */
+    #[Debug]
+    public function debug_AddCardToTopOfDeck(string $cardCode, int $playerId): void
+    {
+        $className = $this->getCardClassName($cardCode);
+        if (!class_exists($className)) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+
+        $deck = $this->getPlayerDeckName($playerId);
+        $card = $this->createCardInLocation($cardCode, $deck, $playerId, $playerId);
+        // WHY: createCardInLocation seats by raw INSERT; extreme-position makes it
+        // the next getCardOnTop (same pattern as 7s5s debug_AddCardToTopOfFactionDeck).
+        $this->cards->insertCardOnExtremePosition($card->Id, $deck, true);
+        $this->notifyPlayerDeckCount($playerId);
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('DEBUG: ${card_inject_code} added to top of ${player_name}\'s draw pile'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'card_inject_code' => $card->getInjectCode(),
+            ]
+        );
+    }
+
+    /**
      * Boot a card in play (same mechanism as 7s5s engage).
      */
     #[Debug]

@@ -56,9 +56,52 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootoutResolution24085':
                 this.refreshShootoutResolution24085Buttons();
                 break;
+            case 'shootout24181':
+                this.refreshShootout24181Buttons();
+                break;
+            case 'shootout24181Joker':
+                this.refreshShootout24181JokerButtons();
+                break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
+        }
+    }
+
+    refreshShootout24181Buttons() {
+        ['actConfirmSoulBlast-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmSoulBlast(), {
+                id: 'actConfirmSoulBlast-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-shootout-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootout24181JokerButtons() {
+        document.querySelectorAll('[id^="actSoulBlastJoker-"]').forEach((el) => el.remove());
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const labels = {
+            1: _('A'),
+            11: _('J'),
+            12: _('Q'),
+            13: _('K'),
+        };
+        for (let v = 1; v <= 13; v++) {
+            const label = labels[v] || String(v);
+            this.bga.statusBar.addActionButton(label, () => this.onChooseSoulBlastJokerValue(v), {
+                id: `actSoulBlastJoker-${v}-btn`,
+            });
         }
     }
 

@@ -42,6 +42,7 @@ export class Notifications extends Utilities {
             ['cardDiscardedFromPlay', 600],
             ['cardDiscardedFromHand', 500],
             ['cardDiscardedFromDeck', 500],
+            ['cardPulled', 600],
             ['nightfallHandRefill', 400],
             ['cardBooted', 600],
             ['cardUnbooted', 600],
@@ -88,6 +89,8 @@ export class Notifications extends Utilities {
             ['shootoutRoundResult', 800],
             ['cardAced', 600],
             ['bountyCollected', 500],
+            // soulBlastCast: dynamic (shootout-panel bolt animation)
+            ['soulBlastCast', null],
         ];
 
         const queue = this.notifqueue || this.bga?.gameui?.notifqueue;
@@ -403,6 +406,16 @@ export class Notifications extends Utilities {
     }
 
     /**
+     * Skill-test / pull reveal (still on top of deck until finishPull).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardPulled(notif) {
+        debug('notif_cardPulled');
+        debug(notif);
+    }
+
+    /**
      * Public Nightfall refill log (draws use private drawCard for the owner).
      *
      * @param {{ args: object }} notif
@@ -482,6 +495,9 @@ export class Notifications extends Utilities {
                 this.refreshLocationStackMetrics(stack);
             }
         }
+
+        // WHY: Shootout posse / attach faces are DOM copies, not `#card-{id}`.
+        this.syncShootoutPanelBooted(cardId, true);
     }
 
     /**
@@ -506,6 +522,56 @@ export class Notifications extends Utilities {
             const stack = cardElement.closest?.('.dt-location-stack');
             if (stack && typeof this.refreshLocationStackMetrics === 'function') {
                 this.refreshLocationStackMetrics(stack);
+            }
+        }
+
+        this.syncShootoutPanelBooted(cardId, false);
+    }
+
+    /**
+     * Keep Shootout panel clones + gamedatas.shootout booted flags in sync.
+     * No-op when there is no active shootout / no matching panel node.
+     *
+     * @param {number|string} cardId
+     * @param {boolean} booted
+     */
+    syncShootoutPanelBooted(cardId, booted) {
+        const id = Number(cardId);
+        if (!id) {
+            return;
+        }
+
+        const markBooted = (list) => {
+            if (!Array.isArray(list)) {
+                return list;
+            }
+            return list.map((d) => (Number(d.id) === id ? { ...d, booted: !!booted } : d));
+        };
+
+        if (this.gamedatas?.shootout) {
+            this.gamedatas.shootout.leaderPosse = markBooted(this.gamedatas.shootout.leaderPosse);
+            this.gamedatas.shootout.markPosse = markBooted(this.gamedatas.shootout.markPosse);
+        }
+
+        if (Array.isArray(this.gamedatas?.dudeAttachments)) {
+            this.gamedatas.dudeAttachments = this.gamedatas.dudeAttachments.map((c) =>
+                Number(c.id) === id ? { ...c, booted: !!booted } : c
+            );
+        }
+
+        const posseDude = document.querySelector(
+            `#dt-shootout-overlay .dt-shootout-dude[data-card-id="${id}"]`
+        );
+        if (posseDude) {
+            posseDude.classList.toggle('dt-shootout-dude-booted', !!booted);
+        }
+
+        const attach = document.getElementById(`dt-shootout-attach-${id}`);
+        if (attach) {
+            attach.classList.toggle('dt-booted', !!booted);
+            const stack = attach.closest?.('.dt-goods-stack');
+            if (stack && typeof this.refreshGoodsStackMetrics === 'function') {
+                this.refreshGoodsStackMetrics(stack);
             }
         }
     }
@@ -1150,7 +1216,9 @@ export class Notifications extends Utilities {
             this.gamedatas.dudeAttachments.push(goods);
         }
 
-        this.placeGoodsOnDude(goods, dudeId);
+        const isActor =
+            Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
+        this.placeGoodsOnDude(goods, dudeId, undefined, { openSplay: isActor });
 
         if (Array.isArray(this.gamedatas.hand)) {
             this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== goodsId);
@@ -1226,7 +1294,9 @@ export class Notifications extends Utilities {
             this.gamedatas.dudeAttachments.push(spell);
         }
 
-        this.placeGoodsOnDude(spell, dudeId);
+        const isActor =
+            Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
+        this.placeGoodsOnDude(spell, dudeId, undefined, { openSplay: isActor });
 
         if (Array.isArray(this.gamedatas.hand)) {
             this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== spellId);
@@ -1306,7 +1376,9 @@ export class Notifications extends Utilities {
             this.gamedatas.dudeAttachments.push(goods);
         }
 
-        this.placeGoodsOnDude(goods, dudeId);
+        const isActor =
+            Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
+        this.placeGoodsOnDude(goods, dudeId, undefined, { openSplay: isActor });
 
         if (typeof this.refreshHighNoonTradeMoveGoodsButtons === 'function') {
             this.refreshHighNoonTradeMoveGoodsButtons();
@@ -1649,11 +1721,18 @@ export class Notifications extends Utilities {
 
     notif_posseJoined(notif) {
         debug('notif_posseJoined', notif);
+        // WHY: Panel may be collapsed so board dudes stay clickable during form-
+        // posse; reopen when someone joins so the new member is visible. Set the
+        // flag before applyPosseNotif — showShootoutPanel rebuilds from it.
+        this._shootoutPanelCollapsed = false;
         this.applyPosseNotif(notif.args || {});
     }
 
     notif_posseFormed(notif) {
         debug('notif_posseFormed', notif);
+        // WHY: Same as posseJoined — after Done Forming Posse, show the final
+        // posse composition even if the panel was collapsed for board picking.
+        this._shootoutPanelCollapsed = false;
         this.applyPosseNotif(notif.args || {});
     }
 
@@ -1712,5 +1791,30 @@ export class Notifications extends Utilities {
             this.gamedatas.shootout.markPosse = sync(this.gamedatas.shootout.markPosse);
             this.showShootoutPanel(this.gamedatas.shootout);
         }
+    }
+
+    /**
+     * Soul Blast cast — log line + cyan bolt from Hex attach → target in panel.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_soulBlastCast(notif) {
+        debug('notif_soulBlastCast');
+        debug(notif);
+
+        const args = notif.args || {};
+        const spellId = Number(args.spell_id || 0);
+        const dudeId = Number(args.dude_id || 0);
+        let played = false;
+        if (
+            spellId > 0 &&
+            dudeId > 0 &&
+            typeof this.animateSoulBlastBolt === 'function' &&
+            this.areAnimationsActive?.() !== false
+        ) {
+            await this.animateSoulBlastBolt(spellId, dudeId);
+            played = true;
+        }
+        this.releaseNotifQueue(played ? 120 : 1);
     }
 }

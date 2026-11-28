@@ -458,22 +458,6 @@ class _24012_Test extends TestCase
                 Assert::true($game->argHighNoon()['canActin'] === true, 'can actin');
             },
 
-            'canActin after empty Actions wakeup on outfit' => function () {
-                $game = $this->game();
-                $outfit = $this->putOutfit($game, 1);
-                $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
-
-                $ref = new \ReflectionProperty($outfit, 'Actions');
-                $ref->setAccessible(true);
-                $ref->setValue($outfit, []);
-                $game->updateCardObjectInDb($outfit);
-
-                $reloaded = $game->getCardObjectFromDb($outfit->Id);
-                Assert::instanceOf(_24012::class, $reloaded, 'outfit');
-                Assert::true($reloaded->getActions() !== [], 'actions restored');
-                Assert::true($game->argHighNoon()['canActin'] === true, 'can actin');
-            },
-
             'canActin after OwnerId 0 repair' => function () {
                 $game = $this->game();
                 $outfit = $this->putOutfit($game, 1);

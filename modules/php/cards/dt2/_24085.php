@@ -56,21 +56,4 @@ class _24085 extends Dude implements IHasActions
 
         $this->resetCard();
     }
-
-    /**
-     * Older serialized dudes (pre-ActionTrait) wake with no Actions — restore
-     * the printed Resolution Action so Resolution works without a new game.
-     */
-    public function __wakeup(): void
-    {
-        $ref = new \ReflectionProperty($this, 'Actions');
-        if (!$ref->isInitialized($this) || $this->Actions === []) {
-            $this->Actions = [
-                new Action_24085(),
-            ];
-        }
-        if ($this->Id > 0) {
-            $this->updateActionOwnerIds($this->Id);
-        }
-    }
 }

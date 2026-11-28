@@ -72,6 +72,22 @@ abstract class Dude extends Card
     }
 
     /**
+     * DT2e grit: current value + bullets + influence (with min/max applied).
+     * Value is clamped 1–13; bullets/influence floor at 0.
+     */
+    public function getGrit(): int
+    {
+        $value = $this->getInPlayValue();
+        if ($value < 1) {
+            $value = 1;
+        } elseif ($value > 13) {
+            $value = 13;
+        }
+
+        return $value + max(0, $this->ModifiedBullets) + max(0, $this->ModifiedInfluence);
+    }
+
+    /**
      * DT2e setup: Gadget dudes are illegal in the starting gang unless the card
      * explicitly allows it (override on those cards). Other dudes are allowed
      * unless a card override forbids them (e.g. Harry).

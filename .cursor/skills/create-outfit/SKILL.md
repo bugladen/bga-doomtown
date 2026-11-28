@@ -33,7 +33,7 @@ Outfits are starting-gang cards placed at `Home-{playerId}` during `buildDecks`.
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dudes (`extends Dude`). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Future `create-deed` will cover deeds. Do not treat 7s `create-character` / `create-scheme` as Doomtown recipes.
+> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dudes (`extends Dude`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit (`extends Spell`). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Future `create-deed` will cover deeds. Do not treat 7s `create-character` / `create-scheme` as Doomtown recipes.
 
 ## Naming (card catalog exception)
 
@@ -124,7 +124,7 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md). T
 
 1. Each Text clause → exactly one pattern.
 2. Constructor: Code/Number/Image match; Wealth/Production verified against **card JPG**; `resetCard()`.
-3. Noon Actions: `Action_NNNNN`, Actin' dispatch in `transitionToChosenNoonAction`, `__wakeup` if Actions must survive older serializations.
+3. Noon Actions: `Action_NNNNN`, Actin' dispatch in `transitionToChosenNoonAction`. Skip `__wakeup` while pre-production / testing (no live tables); add only for live-table Action revival after deploy.
 4. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons.
 5. Regression suite `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php`.
 6. Journal under `.cursor/journal/` (WHY of non-obvious choices).

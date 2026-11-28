@@ -79,6 +79,42 @@ class DebugTrait_Test extends TestCase
                 Assert::same(0, $game->cards->countCardsInLocation('Hand-1'), 'no card');
             },
 
+            'debug_AddCardToTopOfDeck puts card on top of Deck-{id} and notifies' => function () {
+                $game = new DebugTraitHost();
+                $under = $game->createCardInLocation('24095', 'Deck-1', 1, 1);
+                $game->cards->insertCardOnExtremePosition($under->Id, 'Deck-1', true);
+
+                $game->notify->messages = [];
+                $game->debug_AddCardToTopOfDeck('24070', 1);
+
+                Assert::same(2, $game->cards->countCardsInLocation('Deck-1'), 'deck size');
+                $top = $game->cards->getCardOnTop('Deck-1');
+                Assert::true($top !== null, 'has top');
+                $card = $game->getCardObjectFromDb((int) $top['id']);
+                Assert::same('24070', $card->Code, 'seeded code on top');
+                Assert::same(1, $card->OwnerId, 'owner');
+                Assert::same('Deck-1', $card->Location, 'location');
+
+                $counts = $game->notifsOfType('playerDeckCount');
+                Assert::count(1, $counts, 'deck count notif');
+                Assert::same(2, (int) $counts[0]['args']['deckCount'], 'count arg');
+
+                $msgs = $game->notifsOfType('message');
+                Assert::count(1, $msgs, 'debug message');
+                Assert::same($card->getInjectCode(), $msgs[0]['args']['card_inject_code'], 'inject');
+            },
+
+            'debug_AddCardToTopOfDeck throws when card code unknown' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_AddCardToTopOfDeck('99999', 1);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Card not found', $e->getMessage(), 'message');
+                }
+                Assert::same(0, $game->cards->countCardsInLocation('Deck-1'), 'no card');
+            },
+
             'debug_BootCard boots a dude and notifies' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);

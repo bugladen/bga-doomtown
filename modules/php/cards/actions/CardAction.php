@@ -39,6 +39,15 @@ abstract class CardAction extends Action
         return false;
     }
 
+    /**
+     * Printed Shootout Actions (shootout Plays window). Noon / Resolution
+     * scanners skip these so they never appear outside Shootout plays.
+     */
+    public function isShootoutAction(): bool
+    {
+        return false;
+    }
+
     public function isAvailableToPlayer(int $playerId, Game $game): bool
     {
         if (!parent::isAvailableToPlayer($playerId, $game)) {

@@ -690,13 +690,20 @@ trait ArgumentsTrait
     }
 
     /**
-     * @return array{shootout: array<string, mixed>, passCount: int}
+     * @return array{
+     *   shootout: array<string, mixed>,
+     *   passCount: int,
+     *   actions: list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>
+     * }
      */
     public function argShootoutPlays(): array
     {
+        $activeId = (int) $this->getActivePlayerId();
+
         return [
             'shootout' => $this->getShootoutClientState(),
             'passCount' => (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0),
+            'actions' => $this->getAvailableShootoutActionPropertiesForPlayer($activeId),
         ];
     }
 

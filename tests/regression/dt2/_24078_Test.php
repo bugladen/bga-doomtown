@@ -233,17 +233,6 @@ class _24078_Test extends TestCase
                 Assert::false($allie->Booted, 'not booted');
             },
 
-            '__wakeup restores Actions on empty serialized dude' => function () {
-                $allie = new _24078();
-                $allie->Id = 42;
-                $ref = new \ReflectionProperty($allie, 'Actions');
-                $ref->setValue($allie, []);
-                $allie->__wakeup();
-                Assert::same(1, count($allie->getActions()), 'restored');
-                Assert::instanceOf(Action_24078::class, $allie->getActions()[0], 'type');
-                Assert::same('42_Action_24078', $allie->getActions()[0]->Id, 'owner id wired');
-            },
-
             'Attachment rebuild preserves BonusControl' => function () {
                 $game = $this->game();
                 $allie = $this->putAllie($game, 1, Game::LOCATION_TOWN_SQUARE);

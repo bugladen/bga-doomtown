@@ -27,3 +27,17 @@ margin-inline: calc((var(--dt-card-height) - var(--dt-card-width)) / 2);
 ```
 
 WHY margin not width: changing `.dt-card` width would stretch the face before rotate. Margin keeps art aspect and expands the flex footprint to match the rotated AABB so the 24px gap is real again. Same pattern as location/goods splay JS using `bootedW = card-height`.
+
+## Follow-up: attachments need left gap
+
+Ask: dudes with attachments at town-square need a bit more gap to the left between dudes.
+
+**Cause:** Collapsed Goods are `position: absolute; left: -(index+1)*peek` on a flex item that stays `--dt-card-width`. Peeks overflow into the previous neighbor / eat the 24px gap. Location stacks already reserve this via `getLocationOccupantSplayMetrics`; TS is a plain flex row and never did.
+
+**Fix:** CSS on TS goods stacks with occupants:
+
+```css
+margin-left: calc(var(--goods-count) * var(--goods-peek));
+```
+
+Combined with booted: left = boot-half + peek-strip, right = boot-half. WHY not bump flex `gap`: only stacks with attachments need the extra footprint; bare dudes stay at 24px. `--goods-count` already set by `refreshGoodsStackMetrics`.

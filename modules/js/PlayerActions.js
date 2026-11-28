@@ -363,6 +363,38 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actShootoutPass', {});
     }
 
+    /**
+     * Pick one in-play Shootout Action from the Shootout plays hub.
+     *
+     * @param {string} actionId
+     */
+    onShootoutPlayChosen(actionId) {
+        this.bga.actions.performAction('actShootoutPlayChosen', {
+            actionId: String(actionId || ''),
+        });
+    }
+
+    onConfirmSoulBlast() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmSoulBlast', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    /**
+     * @param {number} value
+     */
+    onChooseSoulBlastJokerValue(value) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actChooseSoulBlastJokerValue', {
+            value: Number(value),
+        });
+    }
+
     onChooseShooter() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._shooterSelectedId) {
             return;

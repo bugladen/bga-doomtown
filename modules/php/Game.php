@@ -122,6 +122,15 @@ class Game extends Table
     final const SHOOTOUT_CALLER_PLAYER_ID = 'shootout_caller_player_id';
     /** Consecutive Shootout-play passes (same idea as High Noon PASS_COUNT). */
     final const SHOOTOUT_PASS_COUNT = 'shootout_pass_count';
+    /**
+     * Target Dude id for the active Shootout card Action (e.g. Soul Blast).
+     * 0 = none.
+     */
+    final const SHOOTOUT_ABILITY_TARGET_ID = 'shootout_ability_target_id';
+    /**
+     * Card id currently revealed as a pull awaiting finishPull (0 = none).
+     */
+    final const PULL_CARD_ID = 'pull_card_id';
     /** JSON list of Dude ids in the leader's posse. */
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     /** JSON list of Dude ids in the mark's posse. */
@@ -333,6 +342,8 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_MARK_DUDE_ID, 0);
         $this->globals->set(self::SHOOTOUT_CALLER_PLAYER_ID, 0);
         $this->globals->set(self::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_ABILITY_TARGET_ID, 0);
+        $this->globals->set(self::PULL_CARD_ID, 0);
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');

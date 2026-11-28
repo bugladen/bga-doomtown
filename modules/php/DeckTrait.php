@@ -317,6 +317,113 @@ trait DeckTrait
     }
 
     /**
+     * Pull the top card of Deck-{id} for a skill test / pull effect (DT2e).
+     * Empty deck → shuffle discard first. Reveals publicly via `cardPulled`.
+     * Caller must {@see finishPull()} after resolving the pull's effect.
+     */
+    public function pullTopCardFromPlayerDeck(int $playerId): Card
+    {
+        $deckLocation = $this->getPlayerDeckName($playerId);
+        if ($this->cards->countCardsInLocation($deckLocation) === 0) {
+            $this->shufflePlayerDiscardIntoPlayerDeck($playerId);
+        }
+
+        $cardInfo = $this->cards->getCardOnTop($deckLocation);
+        if ($cardInfo === null) {
+            throw new SystemException("Player {$playerId} has no cards left to pull");
+        }
+
+        $card = $this->getCardObjectFromDb((int) $cardInfo['id']);
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+
+        // WHY: Pulls resolve by suit/value (rulebook §Pulls) — log the face next to
+        // the card name so spectators see the result without opening the badge.
+        // Jokers have no printed face until chosen; keep the name-only message.
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => $playerName,
+            'card_id' => $card->Id,
+            'card_inject_code' => $card->getInjectCode(),
+            'card' => $card->getPropertyArray($this),
+        ];
+        $message = clienttranslate('${player_name} pulls ${card_inject_code}');
+        if ($card->Suit !== null && $card->Rank !== null) {
+            $args['card_face'] = PokerHand::formatFace((int) $card->Rank, (string) $card->Suit);
+            $message = clienttranslate('${player_name} pulls ${card_inject_code} (${card_face})');
+        }
+
+        $this->notifyAllPlayers('cardPulled', $message, $args);
+
+        return $card;
+    }
+
+    /**
+     * After a pull resolves: discard normally, or ace a Joker (printed "Ace the joker after use").
+     */
+    public function finishPull(int $playerId, Card $card): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+        $ownerId = $card->OwnerId > 0 ? $card->OwnerId : $playerId;
+
+        if ($card instanceof \Bga\Games\doomtown\cards\Joker) {
+            $bootHill = $this->getPlayerBootHillName($ownerId);
+            $this->moveCard($card->Id, $bootHill, $ownerId, $card);
+            $this->notifyAllPlayers(
+                'cardAced',
+                clienttranslate('${player_name} aces ${card_inject_code} after the pull'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $card->Id,
+                    'card_inject_code' => $card->getInjectCode(),
+                    'card' => $card->getPropertyArray($this),
+                    'bootHill' => $this->getCardPropertiesInPlayerBootHill($ownerId),
+                ]
+            );
+            $this->notifyPlayerDeckCount($playerId);
+
+            return;
+        }
+
+        $discardLocation = $this->getPlayerDiscardName($playerId);
+        $this->moveCard($card->Id, $discardLocation, $playerId, $card);
+        $this->notifyAllPlayers(
+            'cardDiscardedFromDeck',
+            clienttranslate('${player_name} discards ${card_inject_code} from their deck'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $card->Id,
+                'card_inject_code' => $card->getInjectCode(),
+                'card' => $card->getPropertyArray($this),
+                'discard' => $this->getCardPropertiesInPlayerDiscard($playerId),
+            ]
+        );
+        $this->notifyPlayerDeckCount($playerId);
+    }
+
+    /**
+     * DT2e skill test: pull value + skill rating vs difficulty.
+     * Rating missing → treat as 0 (caller should gate on skill presence).
+     *
+     * @return array{total: int, success: bool, margin: int}
+     */
+    public function resolveSkillTest(Dude $caster, string $skill, int $difficulty, int $pullValue): array
+    {
+        $rating = $caster->getKeywordRating($skill) ?? 0;
+        $total = $pullValue + $rating;
+        $margin = $total - $difficulty;
+
+        return [
+            'total' => $total,
+            'success' => $total >= $difficulty,
+            'margin' => $margin,
+        ];
+    }
+
+    /**
      * Discard the top `$count` cards of Deck-{id} into Discard-{id}.
      * Empty deck → shuffle discard first (same as draw). Stops early if both piles empty
      * so forced mills cannot soft-lock the game.

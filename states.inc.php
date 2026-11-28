@@ -736,7 +736,7 @@ $machinestates = [
         ],
     ],
 
-    // Shootout plays (pass-only interim until card Shootout abilities).
+    // Shootout plays (pass / play in-play Shootout Actions).
     States::SHOOTOUT_PLAYS => [
         "name" => "shootoutPlays",
         "description" => clienttranslate('${actplayer} must make a Shootout play or pass'),
@@ -745,10 +745,13 @@ $machinestates = [
         "args" => "argShootoutPlays",
         "possibleactions" => [
             "actShootoutPass",
+            "actShootoutPlayChosen",
         ],
         "transitions" => [
             "next" => States::SHOOTOUT_PLAYS,
             "done" => States::SHOOTOUT_CHOOSE_SHOOTER,
+            "end" => States::SHOOTOUT_END,
+            "24181" => States::SHOOTOUT_24181,
         ],
     ],
 

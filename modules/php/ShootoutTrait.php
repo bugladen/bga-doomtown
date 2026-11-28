@@ -523,8 +523,7 @@ trait ShootoutTrait
     }
 
     /**
-     * Shootout plays are pass-only until card Shootout abilities are wired.
-     * Sequential passes from every player → choose shooters.
+     * Pass on Shootout plays. Sequential passes from every player → choose shooters.
      */
     public function actShootoutPass(): void
     {
@@ -1475,6 +1474,8 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_MARK_DUDE_ID, 0);
         $this->globals->set(Game::SHOOTOUT_CALLER_PLAYER_ID, 0);
         $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+        $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
+        $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
@@ -1512,6 +1513,116 @@ trait ShootoutTrait
         }
 
         return false;
+    }
+
+    /**
+     * Dude ids in the opposing posse for $playerId (leader↔mark). Empty if not a shootout side.
+     *
+     * @return list<int>
+     */
+    public function getOpposingPosseDudeIds(int $playerId): array
+    {
+        $side = $this->getShootoutSideForPlayer($playerId);
+        if ($side === 'leader') {
+            return $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE);
+        }
+        if ($side === 'mark') {
+            return $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE);
+        }
+
+        return [];
+    }
+
+    /**
+     * Send an opposing Dude home booted via a Shootout ability (not a casualty).
+     * Returns true if a posse emptied and the shootout should end (no flee).
+     */
+    public function sendOpposingDudeHomeBootedByAbility(Dude $dude, string $reasonPhrase): bool
+    {
+        $side = $this->getPosseSideForDude($dude->Id);
+        if ($side === null) {
+            throw new UserException(clienttranslate('That Dude is not in a posse'));
+        }
+
+        $this->sendDudeHomeBootedFromPosse($dude, $side, $reasonPhrase);
+
+        return $this->isAnyPosseEmpty();
+    }
+
+    /**
+     * Ace an opposing Dude via a Shootout ability (not a casualty). Awards bounty.
+     * Returns true if a posse emptied and the shootout should end (no flee).
+     */
+    public function aceOpposingDudeByAbility(Dude $dude): bool
+    {
+        $side = $this->getPosseSideForDude($dude->Id);
+        if ($side === null) {
+            throw new UserException(clienttranslate('That Dude is not in a posse'));
+        }
+
+        $this->aceDudeFromPosseAsCasualty($dude, $side);
+
+        return $this->isAnyPosseEmpty();
+    }
+
+    /** @return 'leader'|'mark'|null */
+    public function getPosseSideForDude(int $dudeId): ?string
+    {
+        if (in_array($dudeId, $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE), true)) {
+            return 'leader';
+        }
+        if (in_array($dudeId, $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE), true)) {
+            return 'mark';
+        }
+
+        return null;
+    }
+
+    /**
+     * After a successful Shootout play: clear pass streak and advance, or end
+     * the shootout if a posse was emptied by the ability (no flee window).
+     */
+    public function advanceShootoutPlaysAfterPlay(bool $endedByAbility = false): void
+    {
+        $this->giveExtraTime((int) $this->getActivePlayerId());
+        $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
+        $this->globals->set(Game::PULL_CARD_ID, 0);
+        $this->globals->set(Game::CHOSEN_ACTION, '');
+
+        if ($endedByAbility || $this->isAnyPosseEmpty()) {
+            $this->gamestate->nextState('end');
+            return;
+        }
+
+        $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /**
+     * Player picked an in-play Shootout Action — enter that Action's GameState.
+     */
+    public function actShootoutPlayChosen(string $actionId): void
+    {
+        $this->checkAction('actShootoutPlayChosen');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $actionId = trim($actionId);
+        if ($actionId === '') {
+            throw new UserException(clienttranslate('Choose a Shootout Action'));
+        }
+
+        $action = $this->findAvailableShootoutActionById($playerId, $actionId);
+        if ($action === null) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $this->globals->set(Game::CHOSEN_ACTION, $action->Id);
+        $this->transitionToChosenShootoutAction($action);
     }
 
     /**

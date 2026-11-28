@@ -51,6 +51,12 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootoutResolution24085':
                 this.showShootoutResolution24085(stateArgs);
                 break;
+            case 'shootout24181':
+                this.showShootout24181(stateArgs);
+                break;
+            case 'shootout24181Joker':
+                this.showShootout24181Joker(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -244,6 +250,93 @@ export class OnEnteringState extends OnEnteringStateCore {
         ['actConfirmBakerAndrews-btn', 'actBack-resolution-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
+    }
+
+    /**
+     * Soul Blast — pick opposing Dude (grit = Hex difficulty).
+     *
+     * @param {object} args
+     */
+    showShootout24181(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.opposingDudeIds)
+            ? args.opposingDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24181Buttons();
+        // WHY: Opposing posse targets live in the overlay — board seats stay inert
+        // (same as shooter / casualty / flee picks).
+        this.applyShootout24181Highlights();
+        this.refreshShootout24181Buttons();
+    }
+
+    clearShootout24181() {
+        this.clearActinDudeUi();
+        ['actConfirmSoulBlast-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Highlight opposing posse Dudes inside the shootout panel only.
+     */
+    applyShootout24181Highlights() {
+        const selectable = this._actinDudeSelectableIds || new Set();
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (!panel) {
+            return;
+        }
+        selectable.forEach((id) => {
+            const target = panel.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-actin-selectable');
+            if (this._actinDudeSelectedId === id) {
+                target.classList.add('dt-actin-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._actinDudeSelectedId = id;
+                panel.querySelectorAll('.dt-actin-selected').forEach((node) => {
+                    node.classList.remove('dt-actin-selected');
+                });
+                target.classList.add('dt-actin-selected');
+                if (typeof this._actinDudeRefreshButtons === 'function') {
+                    this._actinDudeRefreshButtons();
+                }
+            };
+            target._dtActinClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    /**
+     * Soul Blast — choose Joker pull value 1–13.
+     *
+     * @param {object} args
+     */
+    showShootout24181Joker(args) {
+        this.clearShootout24181Joker();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootout24181JokerButtons();
+    }
+
+    clearShootout24181Joker() {
+        document.querySelectorAll('[id^="actSoulBlastJoker-"]').forEach((el) => el.remove());
     }
 
     clearActinDudeUi() {

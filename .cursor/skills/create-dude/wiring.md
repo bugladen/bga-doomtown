@@ -55,7 +55,7 @@ php tests/run.php
 
 ## Pattern B wiring
 
-When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout / React hubs are separate — design before minting state ids.
+When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md).
 
 ### Resolution Actions (first: `_24085`)
 
@@ -67,6 +67,17 @@ When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-
 | Dispatch | `FrameworkActionsTrait::transitionToChosenResolutionAction` |
 | Advance | `advanceShootoutResolutionAfterPlay` (clears pass streak) |
 | Hand rank | `raiseShootoutHandRank` + `evaluateGamblingHandWithMods` in compare |
+
+### Shootout Plays Actions (first spell: `_24181`)
+
+| Piece | Where |
+|---|---|
+| `CardAction::isShootoutAction()` | Return true; Noon + Resolution scanners skip |
+| Hub | `shootoutPlays` — `actShootoutPlayChosen` + `actions` args |
+| Dispatch | `transitionToChosenShootoutAction` |
+| Advance | `advanceShootoutPlaysAfterPlay` (empty posse → end, no flee) |
+| Full cast / skill test | [`../create-spell/`](../create-spell/SKILL.md) |
+| Dude pick UI | Overlay posse only — `.cursor/rules/shootout-panel-select.mdc`; mirror `applyShootout24181Highlights` |
 
 ## i18n / log
 
