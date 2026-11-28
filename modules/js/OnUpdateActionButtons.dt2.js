@@ -72,31 +72,31 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
     }
 
     refreshShootout24086Buttons() {
-        ['actConfirmDaveGormanReact-btn', 'actDeclineDaveGormanReact-btn'].forEach((id) => {
+        ['actConfirm24086-btn', 'actDecline24086-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.statusBar.addActionButton(_('Discard Hex'), () => this.onConfirmDaveGormanReact(), {
-            id: 'actConfirmDaveGormanReact-btn',
+        this.bga.statusBar.addActionButton(_('Discard Hex'), () => this.onConfirm24086(), {
+            id: 'actConfirm24086-btn',
         });
-        this.bga.statusBar.addActionButton(_('Decline'), () => this.onDeclineDaveGormanReact(), {
-            id: 'actDeclineDaveGormanReact-btn',
+        this.bga.statusBar.addActionButton(_('Decline'), () => this.onDecline24086(), {
+            id: 'actDecline24086-btn',
             color: 'alert',
         });
     }
 
     refreshShootout24181Buttons() {
-        ['actConfirmSoulBlast-btn', 'actBack-shootout-btn'].forEach((id) => {
+        ['actConfirm24181-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
         if (this._actinDudeSelectedId) {
-            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmSoulBlast(), {
-                id: 'actConfirmSoulBlast-btn',
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24181(), {
+                id: 'actConfirm24181-btn',
             });
         }
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
@@ -106,7 +106,7 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
     }
 
     refreshShootout24181JokerButtons() {
-        document.querySelectorAll('[id^="actSoulBlastJoker-"]').forEach((el) => el.remove());
+        document.querySelectorAll('[id^="act24181Joker-"]').forEach((el) => el.remove());
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
@@ -118,21 +118,21 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         };
         for (let v = 1; v <= 13; v++) {
             const label = labels[v] || String(v);
-            this.bga.statusBar.addActionButton(label, () => this.onChooseSoulBlastJokerValue(v), {
-                id: `actSoulBlastJoker-${v}-btn`,
+            this.bga.statusBar.addActionButton(label, () => this.onChoose24181JokerValue(v), {
+                id: `act24181Joker-${v}-btn`,
             });
         }
     }
 
     refreshShootoutResolution24085Buttons() {
-        ['actConfirmBakerAndrews-btn', 'actBack-resolution-btn'].forEach((id) => {
+        ['actConfirm24085-btn', 'actBack-resolution-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmBakerAndrews(), {
-            id: 'actConfirmBakerAndrews-btn',
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24085(), {
+            id: 'actConfirm24085-btn',
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-resolution-btn',
@@ -159,25 +159,25 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
     }
 
     refreshHighNoon24009BootButtons() {
-        ['actConfirmLawDogsBoot-btn', 'actBack-lawdogs-boot-btn'].forEach((id) => {
+        ['actConfirm24009Boot-btn', 'actBack-24009-boot-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        const selectedInfluence = typeof this.lawDogsSelectedInfluence === 'function'
-            ? this.lawDogsSelectedInfluence()
+        const selectedInfluence = typeof this.selected24009BootInfluence === 'function'
+            ? this.selected24009BootInfluence()
             : 0;
-        const targetInfluence = Number(this._lawDogsTargetInfluence || 0);
+        const targetInfluence = Number(this._24009TargetInfluence || 0);
         // WHY: Keep Confirm visible; BGA `disabled` greys it out until sum(influence) > target.
-        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmLawDogsBoot(), {
-            id: 'actConfirmLawDogsBoot-btn',
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24009Boot(), {
+            id: 'actConfirm24009Boot-btn',
         });
         if (!(selectedInfluence > targetInfluence)) {
-            document.getElementById('actConfirmLawDogsBoot-btn')?.classList.add('disabled');
+            document.getElementById('actConfirm24009Boot-btn')?.classList.add('disabled');
         }
-        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelLawDogsBoot(), {
-            id: 'actBack-lawdogs-boot-btn',
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24009Boot(), {
+            id: 'actBack-24009-boot-btn',
             color: 'alert',
         });
     }
@@ -201,14 +201,14 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
     }
 
     refreshHighNoon24078Buttons() {
-        ['actConfirmAllieHensman-btn', 'actBack-actin-btn'].forEach((id) => {
+        ['actConfirm24078-btn', 'actBack-actin-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmAllieHensman(), {
-            id: 'actConfirmAllieHensman-btn',
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24078(), {
+            id: 'actConfirm24078-btn',
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-actin-btn',
@@ -229,14 +229,14 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             amount > 0
                 ? _('Gain ${amount} Ghost Rock').replace('${amount}', String(amount))
                 : _('Gain Ghost Rock');
-        this.bga.statusBar.addActionButton(grLabel, () => this.onSloaneGangGainGhostRock(), {
-            id: 'actSloaneGangGainGhostRock-btn',
+        this.bga.statusBar.addActionButton(grLabel, () => this.onGainGhostRock24012(), {
+            id: 'actGainGhostRock24012-btn',
         });
         if (args?.canGainControl === true || args?.canGainControl === 1) {
             this.bga.statusBar.addActionButton(
                 _('Gain permanent control point'),
-                () => this.onSloaneGangGainControlPoint(),
-                { id: 'actSloaneGangGainControlPoint-btn' }
+                () => this.onGainControlPoint24012(),
+                { id: 'actGainControlPoint24012-btn' }
             );
         }
     }

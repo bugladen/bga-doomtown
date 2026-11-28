@@ -68,7 +68,7 @@ class State_shootout24181 extends GameState
     }
 
     #[PossibleAction]
-    public function actConfirmSoulBlast(int $dude_id): void
+    public function actConfirm24181(int $dude_id): void
     {
         $action = $this->findAction();
         if ($action === null) {

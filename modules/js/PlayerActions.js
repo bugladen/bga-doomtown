@@ -204,43 +204,43 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
-    onConfirmAllieHensman() {
+    onConfirm24078() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.actions.performAction('actConfirmAllieHensman', {});
+        this.bga.actions.performAction('actConfirm24078', {});
     }
 
-    onConfirmLawDogsBoot() {
+    onConfirm24009Boot() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        const selected = this._lawDogsSelectedBooterIds;
+        const selected = this._24009SelectedBooterIds;
         if (!(selected instanceof Set) || selected.size === 0) {
             return;
         }
         const selectedInfluence =
-            typeof this.lawDogsSelectedInfluence === 'function'
-                ? this.lawDogsSelectedInfluence()
+            typeof this.selected24009BootInfluence === 'function'
+                ? this.selected24009BootInfluence()
                 : 0;
-        if (selectedInfluence <= Number(this._lawDogsTargetInfluence || 0)) {
+        if (selectedInfluence <= Number(this._24009TargetInfluence || 0)) {
             return;
         }
-        this.bga.actions.performAction('actConfirmLawDogsBoot', {
+        this.bga.actions.performAction('actConfirm24009Boot', {
             dude_ids: Array.from(selected).join(','),
         });
     }
 
-    onCancelLawDogsBoot() {
+    onCancel24009Boot() {
         this.bga.actions.performAction('actBack', {});
     }
 
-    onSloaneGangGainGhostRock() {
-        this.bga.actions.performAction('actSloaneGangGainGhostRock', {});
+    onGainGhostRock24012() {
+        this.bga.actions.performAction('actGainGhostRock24012', {});
     }
 
-    onSloaneGangGainControlPoint() {
-        this.bga.actions.performAction('actSloaneGangGainControlPoint', {});
+    onGainControlPoint24012() {
+        this.bga.actions.performAction('actGainControlPoint24012', {});
     }
 
     /** Enter High Noon Move Your Dude — select Dude. */
@@ -374,11 +374,11 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
-    onConfirmSoulBlast() {
+    onConfirm24181() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
             return;
         }
-        this.bga.actions.performAction('actConfirmSoulBlast', {
+        this.bga.actions.performAction('actConfirm24181', {
             dude_id: Number(this._actinDudeSelectedId),
         });
     }
@@ -386,11 +386,11 @@ export class PlayerActions extends OnUpdateActionButtons {
     /**
      * @param {number} value
      */
-    onChooseSoulBlastJokerValue(value) {
+    onChoose24181JokerValue(value) {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.actions.performAction('actChooseSoulBlastJokerValue', {
+        this.bga.actions.performAction('actChoose24181JokerValue', {
             value: Number(value),
         });
     }
@@ -459,25 +459,25 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
-    onConfirmBakerAndrews() {
+    onConfirm24085() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.actions.performAction('actConfirmBakerAndrews', {});
+        this.bga.actions.performAction('actConfirm24085', {});
     }
 
-    onConfirmDaveGormanReact() {
+    onConfirm24086() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.actions.performAction('actConfirmDaveGormanReact', {});
+        this.bga.actions.performAction('actConfirm24086', {});
     }
 
-    onDeclineDaveGormanReact() {
+    onDecline24086() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        this.bga.actions.performAction('actDeclineDaveGormanReact', {});
+        this.bga.actions.performAction('actDecline24086', {});
     }
 
     onShootoutCasualtyDiscard() {

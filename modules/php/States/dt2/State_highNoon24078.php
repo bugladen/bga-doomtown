@@ -61,7 +61,7 @@ class State_highNoon24078 extends GameState
     }
 
     #[PossibleAction]
-    public function actConfirmAllieHensman(): void
+    public function actConfirm24078(): void
     {
         $action = $this->findAction();
         if ($action === null) {

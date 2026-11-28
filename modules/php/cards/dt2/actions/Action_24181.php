@@ -135,7 +135,7 @@ class Action_24181 extends CardAction
         // WHY: Dedicated notif (not plain message) so clients can sync a
         // shootout-panel bolt FX from the Hex attach face to the target Dude.
         $game->notifyAllPlayers(
-            'soulBlastCast',
+            'cast24181',
             clienttranslate('${player_name} casts ${spell_inject_code} at ${dude_inject_code} (grit ${grit})'),
             [
                 'player_id' => $playerId,

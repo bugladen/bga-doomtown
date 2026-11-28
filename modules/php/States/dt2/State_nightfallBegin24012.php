@@ -63,7 +63,7 @@ class State_nightfallBegin24012 extends GameState
     }
 
     #[PossibleAction]
-    public function actSloaneGangGainGhostRock(): void
+    public function actGainGhostRock24012(): void
     {
         $action = $this->findAction();
         if ($action === null) {
@@ -74,7 +74,7 @@ class State_nightfallBegin24012 extends GameState
     }
 
     #[PossibleAction]
-    public function actSloaneGangGainControlPoint(): void
+    public function actGainControlPoint24012(): void
     {
         $action = $this->findAction();
         if ($action === null) {

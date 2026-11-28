@@ -17,6 +17,7 @@
 13. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value, React vs Action).
 14. **Theme** — weird west only; no 7s pirate names in player-facing strings.
 15. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php`.
+16. **Card-number identifiers** — JS/PHP actions, notifs, and helpers use `_NNNNN` / `NNNNN`, not titles (`.cursor/rules/card-number-identifiers.mdc`).
 
 ## Quick smoke (manual / table)
 

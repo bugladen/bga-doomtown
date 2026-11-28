@@ -67,7 +67,7 @@ class State_shootout24181Joker extends GameState
     }
 
     #[PossibleAction]
-    public function actChooseSoulBlastJokerValue(int $value): void
+    public function actChoose24181JokerValue(int $value): void
     {
         $action = $this->findAction();
         if ($action === null) {

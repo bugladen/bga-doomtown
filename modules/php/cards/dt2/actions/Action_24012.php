@@ -192,7 +192,7 @@ class Action_24012 extends CardAction
         // (PendingDudeId lives on the outfit — clients never see it).
         $dude = $game->getCardObjectFromDb($dude->Id);
         if ($dude instanceof Dude) {
-            self::placeSloaneGangCondition($game, $dude);
+            self::placeCondition24012($game, $dude);
         }
 
         $game->advanceHighNoonAfterPlay();
@@ -201,7 +201,7 @@ class Action_24012 extends CardAction
     /**
      * Stamp the Dude for hover until Nightfall clears PendingDudeId.
      */
-    public static function placeSloaneGangCondition(Game $game, Dude $dude): void
+    public static function placeCondition24012(Game $game, Dude $dude): void
     {
         if ($dude->hasCondition(Game::SLOANE_GANG_CONDITION)) {
             return;
@@ -209,7 +209,7 @@ class Action_24012 extends CardAction
         $dude->addCondition(Game::SLOANE_GANG_CONDITION);
         $game->updateCardObjectInDb($dude);
         $game->world->addCardToWorld($dude);
-        $game->notifyAllPlayers('sloaneGangConditionStarted', '', [
+        $game->notifyAllPlayers('condition24012Started', '', [
             'cardId' => $dude->Id,
         ]);
     }
@@ -217,7 +217,7 @@ class Action_24012 extends CardAction
     /**
      * Clear the Nightfall-pending Condition (idempotent).
      */
-    public static function clearSloaneGangCondition(Game $game, Dude $dude): void
+    public static function clearCondition24012(Game $game, Dude $dude): void
     {
         if (!$dude->hasCondition(Game::SLOANE_GANG_CONDITION)) {
             return;
@@ -225,7 +225,7 @@ class Action_24012 extends CardAction
         $dude->removeCondition(Game::SLOANE_GANG_CONDITION);
         $game->updateCardObjectInDb($dude);
         $game->world->addCardToWorld($dude);
-        $game->notifyAllPlayers('sloaneGangConditionEnded', '', [
+        $game->notifyAllPlayers('condition24012Ended', '', [
             'cardId' => $dude->Id,
         ]);
     }
@@ -233,7 +233,7 @@ class Action_24012 extends CardAction
     /**
      * Clear Condition on the pending Dude if still loadable.
      */
-    public static function clearSloaneGangConditionByDudeId(Game $game, int $dudeId): void
+    public static function clearCondition24012ByDudeId(Game $game, int $dudeId): void
     {
         if ($dudeId <= 0) {
             return;
@@ -244,7 +244,7 @@ class Action_24012 extends CardAction
             return;
         }
         if ($dude instanceof Dude) {
-            self::clearSloaneGangCondition($game, $dude);
+            self::clearCondition24012($game, $dude);
         }
     }
 
@@ -260,7 +260,7 @@ class Action_24012 extends CardAction
 
         $playerId = (int) $owner->ControllerId;
         $pendingId = (int) $owner->PendingDudeId;
-        self::clearSloaneGangConditionByDudeId($game, $pendingId);
+        self::clearCondition24012ByDudeId($game, $pendingId);
         $owner->PendingDudeId = 0;
         $owner->IsUpdated = true;
         $game->updateCardObjectInDb($owner);
@@ -312,7 +312,7 @@ class Action_24012 extends CardAction
 
         $playerId = (int) $owner->ControllerId;
         $pendingId = (int) $owner->PendingDudeId;
-        self::clearSloaneGangConditionByDudeId($game, $pendingId);
+        self::clearCondition24012ByDudeId($game, $pendingId);
         $owner->PendingDudeId = 0;
         $owner->IsUpdated = true;
         $game->updateCardObjectInDb($owner);

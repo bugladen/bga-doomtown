@@ -294,8 +294,8 @@ class _24181_Test extends TestCase
                 $this->actionOf($spell)->resolveConfirmTarget($game, $target->Id);
                 $this->declineDaveReactIfOffered($game);
 
-                $castNotifs = $game->notifsOfType('soulBlastCast');
-                Assert::same(1, count($castNotifs), 'soulBlastCast notif');
+                $castNotifs = $game->notifsOfType('cast24181');
+                Assert::same(1, count($castNotifs), 'cast24181 notif');
                 Assert::same($spell->Id, (int) ($castNotifs[0]['args']['spell_id'] ?? 0), 'spell id');
                 Assert::same($target->Id, (int) ($castNotifs[0]['args']['dude_id'] ?? 0), 'target id');
 

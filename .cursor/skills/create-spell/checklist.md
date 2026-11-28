@@ -19,6 +19,7 @@
 15. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php`; run `php tests/run.php`.
 16. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs.
 17. **Pascal Case** — framework Pascal; printed card files stay `_NNNNN.php`.
+18. **Card-number identifiers** — JS/PHP actions, notifs, and helpers use `NNNNN`, not titles (`.cursor/rules/card-number-identifiers.mdc`).
 
 ## Quick smoke (manual / table)
 

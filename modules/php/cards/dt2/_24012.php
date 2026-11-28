@@ -136,6 +136,6 @@ class _24012 extends Outfit implements IHasActions
         $pendingId = (int) $this->PendingDudeId;
         $this->PendingDudeId = 0;
         $this->IsUpdated = true;
-        Action_24012::clearSloaneGangConditionByDudeId($game, $pendingId);
+        Action_24012::clearCondition24012ByDudeId($game, $pendingId);
     }
 }

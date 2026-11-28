@@ -1448,7 +1448,7 @@ html[data-theme='dark'] .dt-log-tooltip {
  * :not(.dt-actin-selected) lets an own-dude mark that is also a chosen booter
  * keep the orange "selected to boot" cue.
  */
-.dt-card.dt-lawdogs-target:not(.dt-actin-selected) {
+.dt-card.dt-24009-target:not(.dt-actin-selected) {
     outline: 3px solid #a82222;
     outline-offset: 4px;
     animation: none;
@@ -1459,7 +1459,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 }
 
 /* Own-dude mark that is also selectable as a booter: red outline wins over cyan pulse. */
-.dt-card.dt-actin-selectable.dt-lawdogs-target:not(.dt-actin-selected) {
+.dt-card.dt-actin-selectable.dt-24009-target:not(.dt-actin-selected) {
     outline-color: #a82222;
     box-shadow:
         0 0 0 3px rgba(168, 34, 34, 0.95),

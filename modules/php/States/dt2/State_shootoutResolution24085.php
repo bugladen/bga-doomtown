@@ -64,7 +64,7 @@ class State_shootoutResolution24085 extends GameState
     }
 
     #[PossibleAction]
-    public function actConfirmBakerAndrews(): void
+    public function actConfirm24085(): void
     {
         $action = $this->findAction();
         if ($action === null) {

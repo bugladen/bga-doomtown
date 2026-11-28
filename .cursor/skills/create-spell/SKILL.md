@@ -48,6 +48,8 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` because `DeckTrait::getCard
 
 New **framework** classes stay Pascal Case (`Spell.php`, pull helpers on `DeckTrait`). See `.cursor/rules/pascal-case-names.mdc`.
 
+**Actions / JS / notifs use the card number, never the title** (`actConfirm24181`, `notif_cast24181`, `animate24181Bolt` — not SoulBlast). See `.cursor/rules/card-number-identifiers.mdc`.
+
 ## Base Anatomy
 
 ```php

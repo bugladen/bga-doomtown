@@ -73,7 +73,7 @@ export class OnEnteringState extends OnEnteringStateCore {
      */
     showHighNoon24009(args) {
         this.clearActinDudeUi();
-        this.clearLawDogsBootUi();
+        this.clear24009BootUi();
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
@@ -98,45 +98,45 @@ export class OnEnteringState extends OnEnteringStateCore {
      */
     showHighNoon24009Boot(args) {
         this.clearActinDudeUi();
-        this.clearLawDogsBootUi();
+        this.clear24009BootUi();
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
         const ids = Array.isArray(args?.booterIds) ? args.booterIds.map((id) => Number(id)) : [];
-        this._lawDogsBooterIds = new Set(ids);
-        this._lawDogsBooterInfluence = args?.booterInfluence || {};
-        this._lawDogsTargetInfluence = Number(args?.targetInfluence || 0);
-        this._lawDogsTargetDudeId = Number(args?.targetDudeId || 0) || null;
-        this._lawDogsSelectedBooterIds = new Set();
-        this.applyLawDogsBootHighlights();
+        this._24009BooterIds = new Set(ids);
+        this._24009BooterInfluence = args?.booterInfluence || {};
+        this._24009TargetInfluence = Number(args?.targetInfluence || 0);
+        this._24009TargetDudeId = Number(args?.targetDudeId || 0) || null;
+        this._24009SelectedBooterIds = new Set();
+        this.apply24009BootHighlights();
         this.refreshHighNoon24009BootButtons();
     }
 
     clearHighNoon24009Boot() {
-        this.clearLawDogsBootUi();
+        this.clear24009BootUi();
     }
 
-    clearLawDogsBootUi() {
+    clear24009BootUi() {
         document.querySelectorAll('.dt-actin-selectable, .dt-actin-selected').forEach((el) => {
             el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
-            if (el._dtLawDogsBootClick) {
-                el.removeEventListener('click', el._dtLawDogsBootClick);
-                delete el._dtLawDogsBootClick;
+            if (el._dt24009BootClick) {
+                el.removeEventListener('click', el._dt24009BootClick);
+                delete el._dt24009BootClick;
             }
         });
-        document.querySelectorAll('.dt-lawdogs-target').forEach((el) => {
-            el.classList.remove('dt-lawdogs-target');
+        document.querySelectorAll('.dt-24009-target').forEach((el) => {
+            el.classList.remove('dt-24009-target');
         });
-        this._lawDogsBooterIds = null;
-        this._lawDogsBooterInfluence = null;
-        this._lawDogsTargetInfluence = null;
-        this._lawDogsTargetDudeId = null;
-        this._lawDogsSelectedBooterIds = null;
+        this._24009BooterIds = null;
+        this._24009BooterInfluence = null;
+        this._24009TargetInfluence = null;
+        this._24009TargetDudeId = null;
+        this._24009SelectedBooterIds = null;
     }
 
-    applyLawDogsBootHighlights() {
-        const selectable = this._lawDogsBooterIds || new Set();
-        const selected = this._lawDogsSelectedBooterIds || new Set();
+    apply24009BootHighlights() {
+        const selectable = this._24009BooterIds || new Set();
+        const selected = this._24009SelectedBooterIds || new Set();
         selectable.forEach((id) => {
             const target = this.getDudeHighlightElement(id);
             if (!target) {
@@ -158,20 +158,20 @@ export class OnEnteringState extends OnEnteringStateCore {
                 }
                 this.refreshHighNoon24009BootButtons();
             };
-            target._dtLawDogsBootClick = handler;
+            target._dt24009BootClick = handler;
             target.addEventListener('click', handler);
         });
 
         // WHY: Crimson reminder on the step-1 mark so it stays visible next to gold booters.
-        if (this._lawDogsTargetDudeId) {
-            const mark = this.getDudeHighlightElement(this._lawDogsTargetDudeId);
-            mark?.classList.add('dt-lawdogs-target');
+        if (this._24009TargetDudeId) {
+            const mark = this.getDudeHighlightElement(this._24009TargetDudeId);
+            mark?.classList.add('dt-24009-target');
         }
     }
 
-    lawDogsSelectedInfluence() {
-        const selected = this._lawDogsSelectedBooterIds || new Set();
-        const influenceMap = this._lawDogsBooterInfluence || {};
+    selected24009BootInfluence() {
+        const selected = this._24009SelectedBooterIds || new Set();
+        const influenceMap = this._24009BooterInfluence || {};
         let total = 0;
         selected.forEach((id) => {
             total += Number(influenceMap[String(id)] ?? influenceMap[id] ?? 0);
@@ -250,7 +250,7 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootoutResolution24085() {
         this.clearActinDudeUi();
-        ['actConfirmBakerAndrews-btn', 'actBack-resolution-btn'].forEach((id) => {
+        ['actConfirm24085-btn', 'actBack-resolution-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }
@@ -282,7 +282,7 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24181() {
         this.clearActinDudeUi();
-        ['actConfirmSoulBlast-btn', 'actBack-shootout-btn'].forEach((id) => {
+        ['actConfirm24181-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }
@@ -339,7 +339,7 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearShootout24181Joker() {
-        document.querySelectorAll('[id^="actSoulBlastJoker-"]').forEach((el) => el.remove());
+        document.querySelectorAll('[id^="act24181Joker-"]').forEach((el) => el.remove());
     }
 
     /**
@@ -359,7 +359,7 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearShootout24086() {
-        ['actConfirmDaveGormanReact-btn', 'actDeclineDaveGormanReact-btn'].forEach((id) => {
+        ['actConfirm24086-btn', 'actDecline24086-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }
@@ -372,8 +372,8 @@ export class OnEnteringState extends OnEnteringStateCore {
                 delete el._dtActinClick;
             }
         });
-        document.querySelectorAll('.dt-lawdogs-target').forEach((el) => {
-            el.classList.remove('dt-lawdogs-target');
+        document.querySelectorAll('.dt-24009-target').forEach((el) => {
+            el.classList.remove('dt-24009-target');
         });
         this._actinDudeSelectableIds = null;
         this._actinDudeSelectedId = null;
@@ -421,7 +421,7 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearNightfallBegin24012() {
-        ['actSloaneGangGainGhostRock-btn', 'actSloaneGangGainControlPoint-btn'].forEach((id) => {
+        ['actGainGhostRock24012-btn', 'actGainControlPoint24012-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

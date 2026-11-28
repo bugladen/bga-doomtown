@@ -199,7 +199,7 @@ class _24012_Test extends TestCase
 
                 $startedNotifs = array_values(array_filter(
                     $game->notify->messages,
-                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionStarted'
+                    static fn($m) => ($m['type'] ?? '') === 'condition24012Started'
                 ));
                 Assert::true($startedNotifs !== [], 'conditionStarted notify');
                 Assert::same(
@@ -242,7 +242,7 @@ class _24012_Test extends TestCase
 
                 $endedNotifs = array_values(array_filter(
                     $game->notify->messages,
-                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionEnded'
+                    static fn($m) => ($m['type'] ?? '') === 'condition24012Ended'
                 ));
                 Assert::true($endedNotifs !== [], 'conditionEnded notify');
             },
@@ -325,7 +325,7 @@ class _24012_Test extends TestCase
 
                 $endedNotifs = array_values(array_filter(
                     $game->notify->messages,
-                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionEnded'
+                    static fn($m) => ($m['type'] ?? '') === 'condition24012Ended'
                 ));
                 Assert::true($endedNotifs !== [], 'conditionEnded on CP');
             },
@@ -367,7 +367,7 @@ class _24012_Test extends TestCase
 
                 $endedNotifs = array_values(array_filter(
                     $game->notify->messages,
-                    static fn($m) => ($m['type'] ?? '') === 'sloaneGangConditionEnded'
+                    static fn($m) => ($m['type'] ?? '') === 'condition24012Ended'
                 ));
                 Assert::true($endedNotifs !== [], 'conditionEnded on GR');
             },

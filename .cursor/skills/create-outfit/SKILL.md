@@ -47,6 +47,8 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 
 New **framework** classes stay Pascal Case (`Outfit.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
+**Actions / JS / notifs use the card number, never the title** (`actConfirm24009Boot`, `actGainGhostRock24012` — not LawDogs / SloaneGang). See `.cursor/rules/card-number-identifiers.mdc`.
+
 ## Base Anatomy
 
 ```php

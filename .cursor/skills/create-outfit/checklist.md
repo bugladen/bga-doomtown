@@ -24,6 +24,7 @@
 20. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (BonusControl, Actin list, EventTransition, multi-step Back, state ids, Wanted).
 21. **Theme** — weird west only; no 7s pirate names in player-facing strings.
 22. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php` (DeckTrait routing exception documented in SKILL.md).
+23. **Card-number identifiers** — JS/PHP actions, notifs, and helpers use `NNNNN`, not titles (`.cursor/rules/card-number-identifiers.mdc`).
 
 ## Quick smoke (manual / table)
 

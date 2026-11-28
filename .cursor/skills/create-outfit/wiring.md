@@ -78,7 +78,7 @@ WHY `.dt2` split: keep core High Noon UI thin; card-specific UI lives with the e
 
 1. Step 1: same single-select as Sloane (`actinDudeIds` → stash `TargetDudeId` → `nextState('boot')`).
 2. Step 2 args: `targetDudeId`, `targetInfluence`, `booterIds`, `booterInfluence` map (string keys for JSON object).
-3. Enter: multi-toggle `_lawDogsSelectedBooterIds`; optional reminder class on the **target** (different color from selected booters — do not reuse `dt-actin-selected` for the mark).
+3. Enter: multi-toggle `_24009SelectedBooterIds`; optional reminder class on the **target** (different color from selected booters — do not reuse `dt-actin-selected` for the mark).
 4. Confirm: **always visible**; add BGA `disabled` until `sum(selected influence) > targetInfluence`. WHY visible-but-disabled vs hide: player sees the next step and that more picks are required.
 5. Submit: `dude_ids` comma-separated string (same as upkeep discard / flee).
 6. Back from step 2: `actBack` on the GameState clears pending and `nextState('back')` → step 1 — **not** `Game::actBack()`.

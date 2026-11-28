@@ -23,11 +23,11 @@
 | `modules/js/OnEnteringState.dt2.js` | DT2 enter hooks: Sloane single-select; Law Dogs multi-select + target reminder class. |
 | `modules/js/OnUpdateActionButtons.dt2.js` | Confirm / disabled Confirm / Nightfall reward buttons — **refresh only**, no re-`show*`. |
 | `modules/js/OnLeavingState.dt2.js` | Clear Sloane / Law Dogs selection UI. |
-| `modules/js/PlayerActions.js` | `onSelectActinDude`, `onConfirmLawDogsBoot`, `onSloaneGangGain*`. |
+| `modules/js/PlayerActions.js` | `onSelectActinDude`, `onConfirm24009Boot`, `onGainGhostRock24012` / `onGainControlPoint24012`. |
 | `modules/js/Utilities.js` | `createDudeWantedBadgeHtml`, `paintDudeStatBadges`, tippy Wanted row + Conditions row. |
 | `modules/js/Notifications.js` | `notif_dudeBountyChanged` → `updateDudeInPlayStats`; Condition Started/Ended. |
 | `modules/js/Setup.js` | Shared Actin' action list UI; shootout art includes wanted badge. |
-| `doomtown.css` | `.dt-card-wanted` / `.dt-card-wanted-gr` (digit on the rock); `.dt-lawdogs-target` reminder outline. |
+| `doomtown.css` | `.dt-card-wanted` / `.dt-card-wanted-gr` (digit on the rock); `.dt-24009-target` reminder outline. |
 | `img/tokens/wanted_base.png` | Wanted strip art (WANTED left, parchment right for GR overlay). |
 | `tests/regression/dt2/_24012_Test.php` | Full regression (availability, Actin choose, Noon resolve, Nightfall GR/CP, Conditions, pending clear). |
 | `tests/regression/dt2/_24009_Test.php` | Multi-step, influence threshold reject, bounty notify, zero-inf booters filtered, state ids. |

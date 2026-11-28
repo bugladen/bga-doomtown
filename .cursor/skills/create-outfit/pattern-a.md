@@ -93,10 +93,10 @@ Outfit pending fields (`PendingDudeId`, …) are **server-only** — clients nev
 final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
 
 $dude->addCondition(Game::SLOANE_GANG_CONDITION);
-$game->notifyAllPlayers('sloaneGangConditionStarted', '', ['cardId' => $dude->Id]);
+$game->notifyAllPlayers('condition24012Started', '', ['cardId' => $dude->Id]);
 // … later …
 $dude->removeCondition(Game::SLOANE_GANG_CONDITION);
-$game->notifyAllPlayers('sloaneGangConditionEnded', '', ['cardId' => $dude->Id]);
+$game->notifyAllPlayers('condition24012Ended', '', ['cardId' => $dude->Id]);
 ```
 
 Client: `appendConditionsRow` in Tippy (`attachImageTextTooltip`); Started/Ended handlers call `refreshTooltipForCard`. Empty log string — UI-only, like 7s Tomoe.
@@ -107,7 +107,7 @@ Client: `appendConditionsRow` in Tippy (`attachImageTextTooltip`); Started/Ended
 |---|---|
 | Something that **starts and ends** in the same day (Noon boot → Nightfall clear) | Forever "has permanent CP from X" — CP already shows on the control badge; a forever stamp never fires Ended |
 
-WHY clear Condition **before** wiping `PendingDudeId` (or load the dude from the pending id first): once the id is 0 you cannot find the Dude to remove the stamp. Outfit `handleEvent` clear paths (left TS / discard / ace / missing Action) must notify Ended too — not only zero the pending field. Helper: `_24012::clearPendingDude` + `Action_24012::clearSloaneGangCondition*`.
+WHY clear Condition **before** wiping `PendingDudeId` (or load the dude from the pending id first): once the id is 0 you cannot find the Dude to remove the stamp. Outfit `handleEvent` clear paths (left TS / discard / ace / missing Action) must notify Ended too — not only zero the pending field. Helper: `_24012::clearPendingDude` + `Action_24012::clearCondition24012*`.
 
 ### Passive "While …" clauses
 

@@ -57,38 +57,38 @@ class State_shootout24086 extends GameState
     }
 
     #[PossibleAction]
-    public function actConfirmDaveGormanReact(): void
+    public function actConfirm24086(): void
     {
-        $dave = $this->findDave();
-        if ($dave === null) {
+        $dude = $this->find24086();
+        if ($dude === null) {
             throw new UserException(clienttranslate('That Action is not available'));
         }
-        $dave->resolveReactConfirm($this->game);
+        $dude->resolveReactConfirm($this->game);
     }
 
     #[PossibleAction]
-    public function actDeclineDaveGormanReact(): void
+    public function actDecline24086(): void
     {
-        $dave = $this->findDave();
-        if ($dave === null) {
+        $dude = $this->find24086();
+        if ($dude === null) {
             throw new UserException(clienttranslate('That Action is not available'));
         }
-        $dave->resolveReactDecline($this->game);
+        $dude->resolveReactDecline($this->game);
     }
 
     public function zombie(int $playerId): void
     {
-        $dave = $this->findDave();
-        if ($dave === null) {
+        $dude = $this->find24086();
+        if ($dude === null) {
             $this->game->clearHexCastReactPending();
             $this->game->advanceShootoutPlaysAfterPlay(false);
             return;
         }
         // WHY: Optional React — zombie declines rather than discarding the Hex.
-        $dave->resolveReactDecline($this->game);
+        $dude->resolveReactDecline($this->game);
     }
 
-    private function findDave(): ?_24086
+    private function find24086(): ?_24086
     {
         $dudeId = (int) $this->game->globals->get(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
         if ($dudeId <= 0) {

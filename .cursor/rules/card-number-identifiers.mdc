@@ -1,0 +1,21 @@
+# Card identifiers: use numbers, not titles
+
+Later expansions reprint titles with **different card numbers**. Code that keys off a name (DaveGorman, BakerAndrews, SoulBlast, …) silently collides or binds the wrong print.
+
+## Do
+
+- Prefer the catalog number in **methods, actions, notifs, button ids, CSS hooks, and state helpers**: `actConfirm24086`, `onConfirm24181`, `notif_cast24181`, `animate24181Bolt`, `refreshShootout24086Buttons`, `dt-24009-target`
+- Mirror JS `performAction('act…')` names to the PHP `#[PossibleAction]` methods on the card’s GameState
+- Keep printed titles in **player-facing copy only** (`clienttranslate` / `_()`, status descriptions, log inject titles)
+
+## Do not
+
+- Name JS/PHP actions or helpers after a card title (`actConfirmDaveGormanReact`, `onConfirmBakerAndrews`, `animateSoulBlastBolt`, `notif_sloaneGangConditionStarted`)
+- Assume two cards with the same Title share identity, art, or implementation
+
+## OK as-is
+
+- Card class / file `_NNNNN` (already number-based)
+- Starter deck catalog ids (`SDLawDogs`, …) until those are revisited
+- Condition **display strings** that quote printed ability text (e.g. `Game::SLOANE_GANG_CONDITION`) — still stamp/clear via the card number’s Action/helpers
+- Comments that mention the title for human orientation next to a number (`// Dave _24086`)

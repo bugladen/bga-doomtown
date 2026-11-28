@@ -3030,7 +3030,7 @@ export class Utilities {
      * @param {number|string} targetDudeId
      * @returns {Promise<void>}
      */
-    async animateSoulBlastBolt(spellId, targetDudeId) {
+    async animate24181Bolt(spellId, targetDudeId) {
         if (!this.areAnimationsActive()) {
             return;
         }
@@ -3069,7 +3069,7 @@ export class Utilities {
         const y1 = fromRect.top + fromRect.height / 2;
         const x2 = toRect.left + toRect.width / 2;
         const y2 = toRect.top + toRect.height / 2;
-        const pathD = this.buildSoulBlastBoltPath(x1, y1, x2, y2);
+        const pathD = this.build24181BoltPath(x1, y1, x2, y2);
         const length = Math.hypot(x2 - x1, y2 - y1);
         if (length < 4) {
             return;
@@ -3171,7 +3171,7 @@ export class Utilities {
      * @param {number} y2
      * @returns {string}
      */
-    buildSoulBlastBoltPath(x1, y1, x2, y2) {
+    build24181BoltPath(x1, y1, x2, y2) {
         const dx = x2 - x1;
         const dy = y2 - y1;
         const len = Math.hypot(dx, dy) || 1;

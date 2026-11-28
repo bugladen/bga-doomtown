@@ -50,8 +50,8 @@ export class Notifications extends Utilities {
             ['actionUsed', 1],
             ['actionAdded', 1],
             ['actionRemoved', 1],
-            ['sloaneGangConditionStarted', 1],
-            ['sloaneGangConditionEnded', 1],
+            ['condition24012Started', 1],
+            ['condition24012Ended', 1],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -92,8 +92,8 @@ export class Notifications extends Utilities {
             ['shootoutPanelBulletTypes', 650],
             ['cardAced', 600],
             ['bountyCollected', 500],
-            // soulBlastCast: dynamic (shootout-panel bolt animation)
-            ['soulBlastCast', null],
+            // cast24181: dynamic (shootout-panel bolt animation)
+            ['cast24181', null],
         ];
 
         const queue = this.notifqueue || this.bga?.gameui?.notifqueue;
@@ -767,8 +767,8 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    notif_sloaneGangConditionStarted(notif) {
-        debug('notif_sloaneGangConditionStarted');
+    notif_condition24012Started(notif) {
+        debug('notif_condition24012Started');
         debug(notif);
 
         const args = notif.args || {};
@@ -788,8 +788,8 @@ export class Notifications extends Utilities {
     /**
      * @param {{ args: object }} notif
      */
-    notif_sloaneGangConditionEnded(notif) {
-        debug('notif_sloaneGangConditionEnded');
+    notif_condition24012Ended(notif) {
+        debug('notif_condition24012Ended');
         debug(notif);
 
         const args = notif.args || {};
@@ -1968,8 +1968,8 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    async notif_soulBlastCast(notif) {
-        debug('notif_soulBlastCast');
+    async notif_cast24181(notif) {
+        debug('notif_cast24181');
         debug(notif);
 
         const args = notif.args || {};
@@ -1979,10 +1979,10 @@ export class Notifications extends Utilities {
         if (
             spellId > 0 &&
             dudeId > 0 &&
-            typeof this.animateSoulBlastBolt === 'function' &&
+            typeof this.animate24181Bolt === 'function' &&
             this.areAnimationsActive?.() !== false
         ) {
-            await this.animateSoulBlastBolt(spellId, dudeId);
+            await this.animate24181Bolt(spellId, dudeId);
             played = true;
         }
         this.releaseNotifQueue(played ? 120 : 1);

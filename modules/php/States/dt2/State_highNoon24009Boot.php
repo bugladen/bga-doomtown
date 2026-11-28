@@ -70,7 +70,7 @@ class State_highNoon24009Boot extends GameState
      * @param string $dude_ids Comma-separated Dude instance ids
      */
     #[PossibleAction]
-    public function actConfirmLawDogsBoot(string $dude_ids = ''): void
+    public function actConfirm24009Boot(string $dude_ids = ''): void
     {
         $action = $this->findAction();
         if ($action === null) {
