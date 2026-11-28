@@ -67,7 +67,7 @@ Treat these as the backbone every feature must fit:
 
 ## Project conventions
 
-- **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. **Exception:** printed card catalog files stay `_NNNNN.php` / `Action_NNNNN.php` because `DeckTrait` routes by code — see [`create-outfit`](../create-outfit/SKILL.md) and `.cursor/rules/pascal-case-names.mdc`.
+- **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`, `CardReact.php`. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. **Exception:** printed card catalog files stay `_NNNNN.php` / `Action_NNNNN.php` / `React_NNNNN.php` because `DeckTrait` routes by code — see [`create-outfit`](../create-outfit/SKILL.md) / [`create-dude`](../create-dude/SKILL.md) and `.cursor/rules/pascal-case-names.mdc`. **Printed Reacts** live in their own `React_*` classes (`IHasReacts`), mirroring 7s `Reaction_*` — never as methods on the card class or as hub `Action_*`.
 - Backend: PHP (PSR-12 style, strict types when matching Studio/7s5s practice).
 - Frontend: `modules/js/Game.js` thin hub (`export class Game`) composing `Setup` / `OnEnteringState` / `OnLeavingState` / `OnUpdateActionButtons` / `PlayerActions` (7s5s mixin split, ES classes); build UI in `setup` via `this.bga.gameArea` — do not use `.tpl` / `view.php` / `.action.php` (deprecated for new projects).
 - Deploy: SFTP to BGA Studio (no local npm build required unless this repo later adds one).

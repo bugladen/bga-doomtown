@@ -29,14 +29,16 @@ ShootoutTrait (setPosseIds)
 4. Prefer `runEventHubAfterCards = false` when the card owns the effect; hub-after only when EventHub must mutate board after cards react.
 5. Journal WHY the event exists (shared triggers beat one-off branches).
 
-## Hex-cast React pipeline (Dave `_24086`)
+## Hex-cast React pipeline (Dave `_24086` / `React_24086`)
+
+**File layout:** `IHasReacts` + `ReactTrait` on `_24086`; logic in `modules/php/cards/dt2/reacts/React_24086.php`. State / tests call `$react->resolveConfirm` / `resolveDecline` — not methods on the Dude.
 
 ```
 Spell Action::finishCast (effects + Used)
   → ShootoutTrait::finishShootoutHexCast(...)
   → EventFactory::createHexCastResolvedEvent
   → World::queueEvent → runEvents(true)
-  → Dude::handleEvent may set SHOOTOUT_HEX_CAST_REACT_* globals
+  → React_24086::handleEvent may set SHOOTOUT_HEX_CAST_REACT_* globals
   → nextState('NNNNN') OR advanceShootoutPlaysAfterPlay($ended)
 ```
 
@@ -49,6 +51,7 @@ Spell Action::finishCast (effects + Used)
 | Fire site today | `Action_24181::finishCast` (every future Shootout Hex finishCast must call the helper) |
 | Pending globals | `SHOOTOUT_HEX_CAST_REACT_DUDE_ID`, `SHOOTOUT_HEX_CAST_REACT_HEX_ID` |
 | Round Draw flag | `SHOOTOUT_ALL_DRAW_ROUND` → `getEffectiveBulletType` |
+| React class | `cards/dt2/reacts/React_24086.php` (`IHasReacts` on `_24086`) |
 | Card GameState | `States/dt2/State_shootout24086.php` (`4024086`); Hex states need `'24086'` transition |
 | JS | `.dt2` enter / leave / buttons: Discard Hex + Decline (not Back) |
 | Clear flag | Chamber next round + `clearShootoutState`; re-notify panel |
@@ -81,7 +84,7 @@ php tests/run.php
 
 ## Pattern B wiring
 
-When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md). Post-cast Dude Reacts: Pattern A + section above (not Pattern B).
+When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md). Post-cast Dude Reacts: Pattern A + `React_NNNNN` + section above (not Pattern B / not on the Dude class).
 
 ### Resolution Actions (first: `_24085`)
 

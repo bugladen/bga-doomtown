@@ -50,6 +50,8 @@ export class Notifications extends Utilities {
             ['actionUsed', 1],
             ['actionAdded', 1],
             ['actionRemoved', 1],
+            ['reactAdded', 1],
+            ['reactRemoved', 1],
             ['condition24012Started', 1],
             ['condition24012Ended', 1],
             ['startingChoiceHand', 500],
@@ -704,7 +706,8 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Printed Action used/refreshed — update hover strikethrough (7s5s actionUsed).
+     * Printed Action/React used/refreshed — update hover strikethrough (7s5s actionUsed).
+     * Reacts reuse the same notif until a dedicated reactUsed is needed.
      *
      * @param {{ args: object }} notif
      */
@@ -714,14 +717,20 @@ export class Notifications extends Utilities {
 
         const args = notif.args || {};
         const card = this.cardProperties?.[args.ownerId];
-        if (!card?.actions) {
+        if (!card) {
             return;
         }
-        const action = card.actions.find((a) => a.id === args.actionId);
-        if (!action) {
+        const ability =
+            (Array.isArray(card.actions)
+                ? card.actions.find((a) => a.id === args.actionId)
+                : null) ||
+            (Array.isArray(card.reacts)
+                ? card.reacts.find((r) => r.id === args.actionId)
+                : null);
+        if (!ability) {
             return;
         }
-        action.available = !args.used;
+        ability.available = !args.used;
         this.createTooltipForCard(card);
     }
 
@@ -759,6 +768,43 @@ export class Notifications extends Utilities {
         }
         card.actions = card.actions.filter((a) => a.id !== args.actionId);
         card.numberofActions = card.actions.length;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_reactAdded(notif) {
+        debug('notif_reactAdded');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.cardId];
+        if (!card || !args.react) {
+            return;
+        }
+        if (!Array.isArray(card.reacts)) {
+            card.reacts = [];
+        }
+        card.reacts.push(args.react);
+        card.numberofReacts = card.reacts.length;
+        this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_reactRemoved(notif) {
+        debug('notif_reactRemoved');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[args.cardId];
+        if (!card?.reacts) {
+            return;
+        }
+        card.reacts = card.reacts.filter((r) => r.id !== args.reactId);
+        card.numberofReacts = card.reacts.length;
         this.createTooltipForCard(card);
     }
 

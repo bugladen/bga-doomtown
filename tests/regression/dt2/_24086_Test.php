@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\Tests\Regression\Dt2;
 
+use Bga\Games\doomtown\EventFactory;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\States;
 use Bga\Games\doomtown\Tests\Harness\Assert;
@@ -13,6 +14,7 @@ use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\dt2\_24086;
 use Bga\Games\doomtown\cards\dt2\_24181;
 use Bga\Games\doomtown\cards\dt2\actions\Action_24181;
+use Bga\Games\doomtown\cards\dt2\reacts\React_24086;
 
 /**
  * Dave "Slim" Gorman (_24086) — React after casting a Shootout Hex.
@@ -110,6 +112,17 @@ class _24086_Test extends TestCase
         throw new \RuntimeException('unreachable');
     }
 
+    private function reactOf(_24086 $dude): React_24086
+    {
+        foreach ($dude->getReacts() as $react) {
+            if ($react instanceof React_24086) {
+                return $react;
+            }
+        }
+        Assert::true(false, 'React_24086 missing');
+        throw new \RuntimeException('unreachable');
+    }
+
     private function seedPull(FrameworkActionsGame $game, int $playerId, int $rank): void
     {
         $deck = $game->getPlayerDeckName($playerId);
@@ -160,6 +173,18 @@ class _24086_Test extends TestCase
                 );
             },
 
+            'React lives on React_24086 composite' => function () {
+                $game = $this->game();
+                $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $react = $this->reactOf($dave);
+                Assert::instanceOf(React_24086::class, $react, 'type');
+                Assert::same($dave->Id, $react->OwnerId, 'owner id wired');
+                Assert::true(
+                    !method_exists($dave, 'resolveReactConfirm'),
+                    'resolve not on Dude'
+                );
+            },
+
             'Cast by Dave offers React window' => function () {
                 $game = $this->game();
                 $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
@@ -200,7 +225,7 @@ class _24086_Test extends TestCase
 
                 $dave = $game->getCardObjectFromDb($dave->Id);
                 Assert::instanceOf(_24086::class, $dave, 'dave');
-                $dave->resolveReactDecline($game);
+                $this->reactOf($dave)->resolveDecline($game);
 
                 Assert::same(['next'], $game->gamestate->transitions, 'advance');
                 Assert::same(0, (int) $game->globals->get(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0), 'cleared');
@@ -225,7 +250,7 @@ class _24086_Test extends TestCase
                 $dave = $game->getCardObjectFromDb($dave->Id);
                 Assert::instanceOf(_24086::class, $dave, 'dave');
                 $game->notify->messages = [];
-                $dave->resolveReactConfirm($game);
+                $this->reactOf($dave)->resolveConfirm($game);
 
                 $spell = $game->getCardObjectFromDb($spell->Id);
                 Assert::same($game->getPlayerDiscardName(1), $spell->Location, 'hex discarded');
@@ -253,6 +278,77 @@ class _24086_Test extends TestCase
                 $client = $game->getShootoutClientState();
                 Assert::true((bool) $client['allDrawRound'], 'client allDrawRound');
                 Assert::same('Draw', $client['panelBulletTypes'][(string) $dave->Id] ?? null, 'client map');
+
+                // WHY: Once-per-turn — Used + actionUsed so hover strikethrough stays in sync.
+                $dave = $game->getCardObjectFromDb($dave->Id);
+                Assert::instanceOf(_24086::class, $dave, 'dave after');
+                Assert::true($this->reactOf($dave)->Used, 'used');
+                $usedNotifs = $game->notifsOfType('actionUsed');
+                Assert::true($usedNotifs !== [], 'actionUsed notify');
+                Assert::same($dave->Id, (int) ($usedNotifs[0]['args']['ownerId'] ?? 0), 'ownerId');
+                Assert::true(($usedNotifs[0]['args']['used'] ?? false) === true, 'used flag');
+                $reactProps = $dave->getReactsArray($game);
+                Assert::true($reactProps !== [], 'react props');
+                Assert::false((bool) ($reactProps[0]['available'] ?? true), 'hover unavailable');
+            },
+
+            'Decline does not mark React Used' => function () {
+                $game = $this->game();
+                $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $target = $this->putOpposing($game, 2, Game::LOCATION_TOWN_SQUARE);
+                $spell = $this->attachSoulBlast($game, $dave);
+                $this->setupShootout($game, $dave, $target);
+                $this->castSoulBlastHome($game, $dave, $target, $spell);
+
+                $dave = $game->getCardObjectFromDb($dave->Id);
+                Assert::instanceOf(_24086::class, $dave, 'dave');
+                $this->reactOf($dave)->resolveDecline($game);
+
+                $dave = $game->getCardObjectFromDb($dave->Id);
+                Assert::instanceOf(_24086::class, $dave, 'dave after');
+                Assert::false($this->reactOf($dave)->Used, 'still available');
+            },
+
+            'Used React does not offer a second window' => function () {
+                $game = $this->game();
+                $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $target = $this->putOpposing($game, 2, Game::LOCATION_TOWN_SQUARE);
+                $spell = $this->attachSoulBlast($game, $dave);
+                $this->setupShootout($game, $dave, $target);
+
+                $react = $this->reactOf($dave);
+                $react->Used = true;
+                $game->updateCardObjectInDb($dave);
+                $game->world->addCardToWorld($dave);
+
+                $this->castSoulBlastHome($game, $dave, $target, $spell);
+
+                Assert::same(['next'], $game->gamestate->transitions, 'no react');
+                Assert::same(0, (int) $game->globals->get(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0), 'cleared');
+            },
+
+            'EventNightfallRefresh clears React Used' => function () {
+                $game = $this->game();
+                $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $react = $this->reactOf($dave);
+                $react->Used = true;
+                $game->updateCardObjectInDb($dave);
+                $game->world->addCardToWorld($dave);
+
+                $game->eventRows = [];
+                $game->notify->messages = [];
+                $game->world->queueEvent(EventFactory::createNightfallRefreshEvent(1));
+                $game->world->runEvents(true);
+
+                $dave = $game->getCardObjectFromDb($dave->Id);
+                Assert::instanceOf(_24086::class, $dave, 'dave');
+                Assert::false($this->reactOf($dave)->Used, 'refreshed');
+
+                $usedNotifs = $game->notifsOfType('actionUsed');
+                Assert::true($usedNotifs !== [], 'actionUsed notify on refresh');
+                Assert::true(($usedNotifs[0]['args']['used'] ?? true) === false, 'used cleared');
+                $reactProps = $dave->getReactsArray($game);
+                Assert::true((bool) ($reactProps[0]['available'] ?? false), 'hover available');
             },
 
             'All-Draw flag forces Draw bullet type' => function () {

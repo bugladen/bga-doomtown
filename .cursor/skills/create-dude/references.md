@@ -13,7 +13,8 @@
 | `modules/php/DeckTrait.php` (`discardTopCardsFromPlayerDeck`) | Top-N deck mill + reshuffle + notifs. |
 | `modules/js/Notifications.js` (`notif_cardDiscardedFromDeck`) | Discard chrome for mills (not hand discard). |
 | `tests/regression/dt2/_24095_Test.php` | Event mill, wrong-dude no-op, auto-join, `actJoinPosse`. |
-| `modules/php/cards/dt2/_24086.php` | **Canonical Dude Pattern A (React after Hex cast).** No Action class; `handleEvent` on `EventHexCastResolved` → confirm/decline `State_shootout24086` (`4024086`); discard Hex; `SHOOTOUT_ALL_DRAW_ROUND` via `getEffectiveBulletType` + `notifyShootoutPanelBulletTypes` (panel Draw badges only). |
+| `modules/php/cards/dt2/_24086.php` | **Canonical Dude with printed React.** `IHasReacts` + `ReactTrait`; thin card shell — logic in `React_24086`. |
+| `modules/php/cards/dt2/reacts/React_24086.php` | **Canonical React class (7s Reaction_*).** `handleEvent` on `EventHexCastResolved` → confirm/decline `State_shootout24086` (`4024086`); discard Hex; `SHOOTOUT_ALL_DRAW_ROUND` via `getEffectiveBulletType` + `notifyShootoutPanelBulletTypes` (panel Draw badges only). |
 | `modules/php/world/events/EventHexCastResolved.php` | Shared after-cast trigger (`playerId`, `dudeId`, `hexId`, `success`, `margin`). |
 | `modules/php/ShootoutTrait.php` (`finishShootoutHexCast`, `notifyShootoutPanelBulletTypes`, `getEffectiveBulletType`) | Hex-cast React offer + round Draw flag + panel badge push. |
 | `modules/php/States/dt2/State_shootout24086.php` | Confirm (Discard Hex) / Decline; zombie declines. |
@@ -52,7 +53,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Noon / Shootout player choice | `_24078` (confirm self) + create-outfit `_24012` / `_24009` (pick / multi-step) |
 | Resolution (cheatin' / hand rank) | `_24085` + Resolution hub `actShootoutResolutionChosen` + `PokerHand` modified-rank compare |
 | Shootout Hex / skill-test cast (on a Spell) | [`create-spell`](../create-spell/SKILL.md) `_24181` — not a Dude Action |
-| React after casting a Shootout Hex | `_24086` + `EventHexCastResolved` + `finishShootoutHexCast` |
+| React after casting a Shootout Hex | `_24086` + `React_24086` + `EventHexCastResolved` + `finishShootoutHexCast` |
 | Shootout ability changes Stud/Draw | `_24086` + `notifyShootoutPanelBulletTypes` (panel only; see wiring) |
 
 ## 7s structure-only exemplars (do not copy lore / recipes)

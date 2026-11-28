@@ -1,0 +1,44 @@
+---
+description: Printed abilities (Noon/Shootout/Resolution/React) must setUsed on use and refresh at Nightfall for hover
+alwaysApply: true
+---
+
+# Abilities: mark Used (once per turn)
+
+Every printed **ability** (Noon, Shootout, Resolution, Cheatin' Resolution, **React**) is usable **once per turn** unless its timing line includes **Repeat** (DT2e rulebook § Abilities). Mark it Used when resolved; Nightfall refreshes it; hover must show Used as strikethrough.
+
+## Do (on successful use)
+
+1. **Call `setUsed($game, true)`** on the `CardAction` / `CardReact` composite after the ability resolves — not `$ability->Used = true` alone.
+2. **`runEvents(true)`** after `setUsed` so `EventActionUsed` drains and clients get `notif_actionUsed` (hover strikethrough via `available: false`).
+3. **Gate availability** with `!$this->Used` (`isAvailableToPlayer` / React `handleEvent` early-return when Used).
+4. **Regression** — assert `Used`, `actionUsed` notify (`used: true`), and `getActionsArray` / `getReactsArray` → `available: false`; plus Nightfall refresh → `Used` false / `available: true`.
+
+## Nightfall refresh
+
+`CardAction` / `CardReact` already clear Used on `EventNightfallRefresh` via `setUsed(false)`. Do not invent a parallel refresh path. Ensure card `handleEvent` still calls `parent::handleEvent` so composites receive the refresh.
+
+## Hover
+
+- Property arrays ship `available: !$Used` (`CardAbilityTrait::getPropertyArray`).
+- Client: `notif_actionUsed` updates **both** `card.actions[]` and `card.reacts[]` by ability id; `appendAbilityRows` strikethroughs `!available`.
+- Reacts reuse the `actionUsed` notif shape until a dedicated `reactUsed` exists — still call `setUsed`.
+
+## Do not
+
+- Ship an Action/React resolve path that mutates the game but never calls `setUsed` (Dave `_24086` regression — confirm without Used left hover lying).
+- Treat **decline / pass** on an optional React as use — only mark Used when the ability is actually used.
+- Skip Used on failed casts when the ability was still activated (e.g. Hex cast fail still Uses the Shootout Action).
+- Use `$ability->Used = true` without `setUsed` when you need client hover sync (DB-only flag leaves Tippy stale mid-turn).
+
+## Exemplars
+
+| Kind | setUsed on resolve |
+|---|---|
+| Outfit Noon | `Action_24012` / `Action_24009` |
+| Dude Noon | `Action_24078` |
+| Shootout Hex | `Action_24181` (incl. fail) |
+| Resolution | `Action_24085` |
+| React confirm | `React_24086` |
+
+See also: create-dude / create-spell / create-outfit checklists (Used item).

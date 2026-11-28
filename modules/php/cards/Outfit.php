@@ -47,6 +47,9 @@ abstract class Outfit extends Card
         if ($this instanceof IHasActions) {
             $this->addActionProperties($game, $properties);
         }
+        if ($this instanceof IHasReacts) {
+            $this->addReactProperties($game, $properties);
+        }
 
         return $properties;
     }

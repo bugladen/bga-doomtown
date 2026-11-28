@@ -86,7 +86,7 @@ $game->world->queueEvent(
 $game->world->runEvents(true);
 ```
 
-Mark `$action->Used = true`, set any pending fields, `updateCardObjectInDb` + `world->addCardToWorld`, then `$game->advanceHighNoonAfterPlay()`.
+Call `$action->setUsed($game, true)` (not bare `$action->Used = true` — that skips hover `actionUsed`), set any pending fields, ensure World/DB are in sync, `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`. See `.cursor/rules/ability-used.mdc`.
 
 ### Permanent control points
 

@@ -14,6 +14,7 @@ use Bga\Games\doomtown\cards\Joker;
 use Bga\Games\doomtown\cards\dt2\_24086;
 use Bga\Games\doomtown\cards\dt2\_24181;
 use Bga\Games\doomtown\cards\dt2\actions\Action_24181;
+use Bga\Games\doomtown\cards\dt2\reacts\React_24086;
 
 /**
  * Soul Blast (_24181) Shootout Hex X — grit skill test, home/ace/fail-boot.
@@ -140,7 +141,15 @@ class _24181_Test extends TestCase
         $game->gamestate->transitions = [];
         $dave = $game->getCardObjectFromDb($dudeId);
         Assert::instanceOf(_24086::class, $dave, 'dave');
-        $dave->resolveReactDecline($game);
+        $react = null;
+        foreach ($dave->getReacts() as $r) {
+            if ($r instanceof React_24086) {
+                $react = $r;
+                break;
+            }
+        }
+        Assert::true($react !== null, 'React_24086');
+        $react->resolveDecline($game);
     }
 
     public function tests(): array

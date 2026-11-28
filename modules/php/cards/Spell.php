@@ -54,9 +54,12 @@ abstract class Spell extends Card
     public function getPropertyArray(Game $game): array
     {
         $properties = parent::getPropertyArray($game);
-        // WHY: Attached Hex/Miracle/Spirit Actions need Used state on hover / client.
+        // WHY: Attached Hex/Miracle/Spirit Actions / Reacts need Used state on hover / client.
         if ($this instanceof IHasActions) {
             $this->addActionProperties($game, $properties);
+        }
+        if ($this instanceof IHasReacts) {
+            $this->addReactProperties($game, $properties);
         }
 
         return $properties;

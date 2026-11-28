@@ -8,6 +8,8 @@
 4. **`GangCode`** matches faction helpers (`anarchists` / `lawdogs` / `outlaws` / …) used by starter-deck / dude filters.
 5. **i18n** — Title, Text, Gang, Action `Name`, state descriptions, UserException messages, notify logs use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Noon Actions** — `implements IHasActions` + `ActionTrait` + `Action_NNNNN` in `$this->Actions`. Boot/Pay costs gated in `isAvailableToPlayer` on a **real legal set**.
+6b. **Reacts** (if any) — `implements IHasReacts` + `ReactTrait` + `reacts/React_NNNNN.php`. Do **not** put React logic on the Outfit class or as `Action_NNNNN` (7s Reaction class split; exemplar `React_24086`).
+6c. **Used** — resolve paths call `setUsed($game, true)` + `runEvents` (not bare `$action->Used = true` when hover must update); Nightfall refresh is on `CardAction`/`CardReact`. `.cursor/rules/ability-used.mdc`.
 7. **`__wakeup`** — **skip while pre-production / Studio testing** (no live tables with old serializations). Only add later if a deploy must revive Actions on in-flight BGA games: empty Actions → restore + `updateActionOwnerIds`. Do not add wakeup or wakeup tests by default.
 8. **Actin' hub** — never short-circuit `actActin` into the card state; list must appear. Add `instanceof` branch in `transitionToChosenNoonAction`.
 9. **Hub keys** — `"NNNNN"` on `HIGH_NOON`, `HIGH_NOON_ACTIN_CHOOSE_ACTION`, and (if Nightfall transition) `NIGHTFALL_BEGIN_EVENTS` in `states.inc.php`. Multi-step step 2 is **not** a hub key — only a GameState transition from step 1.

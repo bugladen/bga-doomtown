@@ -6,8 +6,9 @@ description: >-
   a Dude, or references a stub whose class extends Dude (e.g. "finish _24095",
   "implement Mahogany Jackson", "wire Whenever joins a posse", "Dave React after Hex").
   Covers forced/passive handleEvent traits, posse-join events, post-cast Reacts
-  (EventHexCastResolved), Stud/Draw round effects, loaded keywords (Kung Fu, Gadget,
-  skills), deck mill helpers, and regression tests under tests/regression/<expansion>/.
+  (IHasReacts + React_NNNNN, EventHexCastResolved), Stud/Draw round effects, loaded
+  keywords (Kung Fu, Gadget, skills), deck mill helpers, and regression tests under
+  tests/regression/<expansion>/.
 ---
 
 # Creating a Dude
@@ -41,13 +42,14 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 Printed cards keep **`_NNNNN.php`** / `class _NNNNN` because `DeckTrait::getCardClassName` maps codes → `cards\{set}\_{code}`.
 
 - Card: `modules/php/cards/dt2/_24095.php` → `class _24095`
-- Action (when needed): `modules/php/cards/dt2/actions/Action_24095.php`
+- Action (when needed): `modules/php/cards/dt2/actions/Action_NNNNN.php`
+- **React (when needed): `modules/php/cards/dt2/reacts/React_NNNNN.php`** — never put printed React resolve/`handleEvent` on the Dude class (7s `Reaction_*` exemplar; Doomtown text = React). Canonical: `React_24086`
 - GameState (when needed): `modules/php/States/dt2/State_*.php` (Pascal `State_*` prefix)
 - Test: `tests/regression/dt2/_24095_Test.php`
 
-New **framework** classes stay Pascal Case (`Dude.php`, `EventDudeJoinedPosse.php`). See `.cursor/rules/pascal-case-names.mdc`.
+New **framework** classes stay Pascal Case (`Dude.php`, `EventDudeJoinedPosse.php`, `CardReact.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
-**Actions / JS / notifs use the card number, never the title** (`actConfirm24086`, not `actConfirmDaveGormanReact`). Later expansions reprint names. See `.cursor/rules/card-number-identifiers.mdc`.
+**Actions / Reacts / JS / notifs use the card number, never the title** (`actConfirm24086`, not `actConfirmDaveGormanReact`). Later expansions reprint names. See `.cursor/rules/card-number-identifiers.mdc`.
 
 ## Base Anatomy
 
@@ -120,7 +122,7 @@ Field notes:
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
-| **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action. Canonical: `_24086`. See [pattern-a.md](pattern-a.md). |
+| **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
 | **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon: `_24078`; Resolution: `_24085`. |
 | **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
@@ -132,7 +134,7 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md). T
 
 1. Each Text clause → exactly one pattern; Keywords handled per [keywords.md](keywords.md).
 2. Constructor: Code/Number/Image match; stats verified against **card JPG**; `resetCard()`.
-3. Forced / React traits: `parent::handleEvent` first; identity gate on `$event->dudeId === $this->Id` (or scope text).
+3. Forced traits: `parent::handleEvent` first; identity gate on `$event->dudeId === $this->Id` (or scope text). **Printed Reacts:** put `handleEvent` / resolve on `React_NNNNN` (`IHasReacts` + `ReactTrait`); card `handleEvent` forwards via `Card`.
 4. New triggers: prefer a **shared World event** + fire sites over hardcoding inside `actJoinPosse` / Hex `finishCast` / one card.
 5. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php`.
 6. Journal under `.cursor/journal/` (WHY of non-obvious choices).

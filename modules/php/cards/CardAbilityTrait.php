@@ -8,7 +8,7 @@
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
  *
- * Shared identity / Used flag for Actions (7s5s CardAbilityTrait pattern).
+ * Shared identity / Used flag for Actions and Reacts (7s5s CardAbilityTrait pattern).
  */
 
 declare(strict_types=1);
@@ -18,6 +18,7 @@ namespace Bga\Games\doomtown\cards;
 use Bga\Games\doomtown\EventFactory;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\cards\actions\CardAction;
+use Bga\Games\doomtown\cards\reacts\CardReact;
 
 trait CardAbilityTrait
 {
@@ -117,7 +118,9 @@ trait CardAbilityTrait
 
         // WHY: Queue EventActionUsed so clients can strike used abilities in hover
         // without reloading cardProperties from the full gamedatas blob.
-        if ($this instanceof CardAction) {
+        // Reacts reuse the same notif shape (ability id + available) until a
+        // dedicated EventReactUsed is needed for client branching.
+        if ($this instanceof CardAction || $this instanceof CardReact) {
             $game->world->queueEvent(
                 EventFactory::createActionUsedEvent(
                     (int) $owner->ControllerId,

@@ -8,7 +8,8 @@
 4. **School Keyword** — Hex / Miracle / Spirit / Totem correct; Totem not learnable via 4.4.
 5. **i18n** — Title, Text, Keywords, notify logs, UserExceptions use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Action Name** — avoid `Title: Title` hub doubling (Name === Title is OK).
-7. **Cast order** — targets → Boot spell → pull / skill test → effects; Used on fail.
+6b. **Reacts** (if the Spell prints a React) — `IHasReacts` + `reacts/React_NNNNN.php`; never methods on the Spell or as `Action_NNNNN`.
+7. **Cast order** — targets → Boot spell → pull / skill test → effects; **`setUsed` on success and fail** (+ `runEvents` for hover). `.cursor/rules/ability-used.mdc`.
 8. **Host gates** — skill rating present; Shootout ⇒ in posse; spell unbooted.
 9. **Joker** — value GameState if pull can be joker; `finishPull` aces jokers; no Back after boot.
 10. **State ids** — unique (`40NNNNN` / `50NNNNN`); grepped in `States.php`; transition from hub; integrity test green.

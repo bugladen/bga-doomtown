@@ -254,6 +254,18 @@ trait DeckTrait
                 }
             }
         }
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasReacts && $card->Id > 0) {
+            foreach ($card->getReacts() as $react) {
+                if (
+                    $react instanceof \Bga\Games\doomtown\cards\reacts\CardReact
+                    && $react->OwnerId <= 0
+                ) {
+                    $card->updateReactOwnerIds($card->Id);
+                    $dirty = true;
+                    break;
+                }
+            }
+        }
 
         if ($dirty) {
             $this->updateCardObjectInDb($card);
@@ -288,6 +300,9 @@ trait DeckTrait
         $card->Location = $location;
         if ($card instanceof \Bga\Games\doomtown\cards\IHasActions) {
             $card->updateActionOwnerIds($id);
+        }
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasReacts) {
+            $card->updateReactOwnerIds($id);
         }
         $this->updateCardObjectInDb($card);
 

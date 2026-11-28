@@ -41,13 +41,14 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 
 - Card: `modules/php/cards/dt2/_24012.php` → `class _24012`
 - Action: `modules/php/cards/dt2/actions/Action_24012.php`
+- **React (when printed):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve/`handleEvent` on the Outfit class or as `Action_NNNNN` (7s `Reaction_*`; Doomtown = React). Exemplar: Dude Dave `React_24086`.
 - GameState: `modules/php/States/dt2/State_highNoon24012.php` (Pascal `State_*` prefix)
 - Multi-step GameState: `State_highNoon24009.php` + `State_highNoon24009Boot.php` (step 2 keeps the same card code)
 - Test: `tests/regression/dt2/_24012_Test.php` / `_24009_Test.php`
 
-New **framework** classes stay Pascal Case (`Outfit.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
+New **framework** classes stay Pascal Case (`Outfit.php`, `CardAction.php`, `CardReact.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
-**Actions / JS / notifs use the card number, never the title** (`actConfirm24009Boot`, `actGainGhostRock24012` — not LawDogs / SloaneGang). See `.cursor/rules/card-number-identifiers.mdc`.
+**Actions / Reacts / JS / notifs use the card number, never the title** (`actConfirm24009Boot`, `actGainGhostRock24012` — not LawDogs / SloaneGang). See `.cursor/rules/card-number-identifiers.mdc`.
 
 ## Base Anatomy
 
@@ -110,6 +111,7 @@ Field notes:
 | **Stats / flavor / Keywords only** (no ability body) | Constructor fields only. Reference: `_24001` through `_24011` stubs without Actions (except outfits already wired). |
 | **"While …"** / **"Your dudes …"** passive with no player choice | Pattern A — `handleEvent` / `eventCheck` on the outfit class. |
 | **"<b>Noon…</b>" / "<b>Noon, Boot:</b>" / "<b>Noon, Pay N:</b>"** on the outfit | Pattern B — `IHasActions` + `Action_NNNNN` + Actin' choose list + GameState steps as needed. |
+| **"<b>React:</b> …"** (optional response to an event) | `IHasReacts` + `React_NNNNN` (own class, 7s `Reaction_*`) — **not** `Action_NNNNN` and not methods on the Outfit. See create-dude Pattern A / `React_24086`. |
 | **"… at Nightfall …"** deferred check after a Noon Action | Pattern A on the outfit (listen `EventNightfallBegin`) **and** Pattern B for the Noon setup that stashes pending state. Reference: `_24012`. |
 | **"permanent control point"** / durable CP that survives attachment rebuild | Pattern B — mutate **`Dude::$BonusControl`**, never printed `Control`. `ModifiedControl = Control + BonusControl + goods`. |
 | **"gain N ghost rock per other player"** | Pattern B / A — `addGhostRockToStash` + `stash` notify. |

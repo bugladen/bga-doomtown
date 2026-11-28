@@ -1915,8 +1915,8 @@ export class Utilities {
     }
 
     /**
-     * Append Actions to the hover table (7s5s Available Actions pattern).
-     * Used abilities render with <s> strikethrough via action.available === false.
+     * Append Actions + Reacts to the hover table (7s5s Available Actions pattern).
+     * Used abilities render with <s> strikethrough via .available === false.
      *
      * @param {object} card
      * @param {string[]} rows
@@ -1926,26 +1926,23 @@ export class Utilities {
             return;
         }
         const actions = Array.isArray(card.actions) ? card.actions : [];
-        if (!actions.length) {
+        const reacts = Array.isArray(card.reacts) ? card.reacts : [];
+        if (!actions.length && !reacts.length) {
             return;
         }
 
         const strikeIf = (used, text) => (used ? `<s>${text}</s>` : text);
         const row = (label, value, vtop) =>
             `<tr><td style="padding-right:10px;${vtop ? 'vertical-align:top;' : ''}">${label}</td><td>${value}</td></tr>`;
+        const labelOf = (a) => _(a.shortName || a.name || '');
+
+        const lines = [
+            ...actions.map((a) => strikeIf(!a.available, labelOf(a))),
+            ...reacts.map((r) => strikeIf(!r.available, labelOf(r))),
+        ];
 
         rows.push('<tr><td colspan="2"><hr></td></tr>');
-        rows.push(
-            row(
-                _('Abilities'),
-                actions
-                    .map((a) =>
-                        strikeIf(!a.available, _(a.shortName || a.name || ''))
-                    )
-                    .join('<br>'),
-                true
-            )
-        );
+        rows.push(row(_('Abilities'), lines.join('<br>'), true));
     }
 
     /**

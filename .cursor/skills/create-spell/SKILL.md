@@ -29,7 +29,7 @@ Spells attach to skilled Dudes (or locations for Totems) and cast via printed **
 | [keywords.md](keywords.md) | Hex / Miracle / Spirit / Totem; caster skill schools |
 | [casting.md](casting.md) | Skill tests, pulls, grit, Boot-as-cost order, jokers |
 | [pattern-b.md](pattern-b.md) | `<b>Shootout Hex…</b>` / `<b>Noon Hex…</b>` player-choice cast Actions |
-| [pattern-a.md](pattern-a.md) | Passive / Forced on spells (rare); post-cast React hooks |
+| [pattern-a.md](pattern-a.md) | Passive / Forced on spells (rare); post-cast React hooks (`React_NNNNN` on the listening card — never on the Spell Action) |
 | [wiring.md](wiring.md) | Shootout hub, attachment scanner, FakeGame constants, panel JS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
@@ -42,13 +42,14 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` because `DeckTrait::getCard
 
 - Card: `modules/php/cards/dt2/_24181.php` → `class _24181`
 - Action: `modules/php/cards/dt2/actions/Action_24181.php`
+- **React (when the Spell prints a React):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` — never put React resolve/`handleEvent` on the Spell class or as `Action_NNNNN` (7s `Reaction_*`; Doomtown = React)
 - GameState: `modules/php/States/dt2/State_shootout24181.php` (Pascal `State_*` prefix)
 - Sub-step (joker / multi-step): `State_shootout24181Joker` with id `50NNNNN` (mirror Law Dogs `5024009`)
 - Test: `tests/regression/dt2/_24181_Test.php`
 
-New **framework** classes stay Pascal Case (`Spell.php`, pull helpers on `DeckTrait`). See `.cursor/rules/pascal-case-names.mdc`.
+New **framework** classes stay Pascal Case (`Spell.php`, `CardReact.php`, pull helpers on `DeckTrait`). See `.cursor/rules/pascal-case-names.mdc`.
 
-**Actions / JS / notifs use the card number, never the title** (`actConfirm24181`, `notif_cast24181`, `animate24181Bolt` — not SoulBlast). See `.cursor/rules/card-number-identifiers.mdc`.
+**Actions / Reacts / JS / notifs use the card number, never the title** (`actConfirm24181`, `notif_cast24181`, `animate24181Bolt` — not SoulBlast). See `.cursor/rules/card-number-identifiers.mdc`.
 
 ## Base Anatomy
 
@@ -110,7 +111,7 @@ High Noon **4.4 Learn a Spell** pays GR and attaches Hex/Miracle/Spirit to a mat
 | **`<b>Shootout Hex N, Boot:</b>`** / **`Spirit N`** / **`Miracle N`** | Pattern B + [casting.md](casting.md). Canonical: `_24181` Soul Blast. |
 | **`<b>Shootout Hex X, Boot:</b>`** (X = grit / other computed) | Same; difficulty from target at confirm (`Dude::getGrit()`). |
 | **`<b>Noon Hex N, Boot:</b>`** | Pattern B on Actin' hub (create-outfit habits) + skill test costs. |
-| **`<b>React … Hex …</b>`** | Pattern A/B TBD — react hubs incomplete; design against rulebook before coding. |
+| **`<b>React … Hex …</b>`** | Printed React → own `React_NNNNN` class (`IHasReacts`), not methods on the card and not `Action_NNNNN`. React hubs incomplete for menu-style windows — design against rulebook; Dave-style after-cast uses Pattern A + confirm/decline GameState (create-dude). |
 | **"If successful / unsuccessful / by N or more"** | [casting.md](casting.md) — skill test margin; ability still **Used** on fail. |
 | **"If unsuccessful, boot this Huckster/Blessed/Shaman"** | Fail effect boots the **host Dude**, not only the spell (spell often already Booted as cost). |
 | **"Totem"** | Keywords only for attach mapping (null skill). Plant is a separate Noon play — do not route through Learn a Spell. |

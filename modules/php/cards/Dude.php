@@ -112,9 +112,12 @@ abstract class Dude extends Card
         $properties['shooter'] = $this->Shooter;
         $properties['bounty'] = $this->Bounty;
         $properties['inPlayValue'] = $this->getInPlayValue();
-        // WHY: Same as Outfit — hover / client need printed Action Used state.
+        // WHY: Same as Outfit — hover / client need printed Action / React Used state.
         if ($this instanceof IHasActions) {
             $this->addActionProperties($game, $properties);
+        }
+        if ($this instanceof IHasReacts) {
+            $this->addReactProperties($game, $properties);
         }
 
         return $properties;
