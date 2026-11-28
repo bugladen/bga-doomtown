@@ -591,6 +591,7 @@ $machinestates = [
         "possibleactions" => [
             "actPlayDeed",
             "actBuyGoods",
+            "actLearnSpell",
             "actRecruitDude",
             "actMoveDude",
             "actTradeGoods",
@@ -601,6 +602,7 @@ $machinestates = [
         "transitions" => [
             "buildDeed" => States::HIGH_NOON_BUILD_DEED,
             "buyGoods" => States::HIGH_NOON_BUY_GOODS_SELECT_GOODS,
+            "learnSpell" => States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL,
             "recruitDude" => States::HIGH_NOON_RECRUIT_DUDE,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE,
@@ -989,6 +991,41 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON_BUY_GOODS_SELECT_GOODS,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e 4.4: choose an affordable spell from the play hand.
+    States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL => [
+        "name" => "highNoonLearnSpellSelectSpell",
+        "description" => clienttranslate('${actplayer} must choose a spell to learn'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a spell to learn'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonLearnSpellSelectSpell",
+        "possibleactions" => [
+            "actSelectLearnSpell",
+            "actBack",
+        ],
+        "transitions" => [
+            "selectDude" => States::HIGH_NOON_LEARN_SPELL_SELECT_DUDE,
+            "back" => States::HIGH_NOON,
+        ],
+    ],
+
+    // DT2e 4.4: choose an unbooted matching spellcaster at a controlled location.
+    States::HIGH_NOON_LEARN_SPELL_SELECT_DUDE => [
+        "name" => "highNoonLearnSpellSelectDude",
+        "description" => clienttranslate('${actplayer} must choose a Dude to learn the spell'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to learn the spell'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonLearnSpellSelectDude",
+        "possibleactions" => [
+            "actAttachLearnSpell",
+            "actBack",
+        ],
+        "transitions" => [
+            "next" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL,
             "done" => States::HIGH_NOON_END,
         ],
     ],

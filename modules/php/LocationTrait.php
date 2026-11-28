@@ -18,6 +18,7 @@ namespace Bga\Games\doomtown;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\Spell;
 
 trait LocationTrait
 {
@@ -109,6 +110,57 @@ trait LocationTrait
         }
 
         return $goods;
+    }
+
+    /**
+     * Spells currently attached to a Dude (location Dude-{id}).
+     * Totems attach to locations, not Dudes — they never appear here via 4.4.
+     *
+     * @return list<Spell>
+     */
+    public function getSpellsAttachedToDude(int $dudeId): array
+    {
+        $spells = [];
+        $location = $this->getDudeAttachmentLocationName($dudeId);
+        foreach ($this->cards->getCardsInLocation($location) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Spell) {
+                $spells[] = $card;
+            }
+        }
+
+        return $spells;
+    }
+
+    /**
+     * Whether $dude has the skill keyword required to attach $spell (DT2e 4.4).
+     * Rating 0 still counts (e.g. Blessed 0).
+     */
+    public function dudeCanAttachSpell(Dude $dude, Spell $spell): bool
+    {
+        $skill = $spell->getRequiredSpellcasterSkill();
+        if ($skill === null) {
+            return false;
+        }
+
+        return $dude->getKeywordRating($skill) !== null;
+    }
+
+    /**
+     * Unbooted Dudes at controlled locations who can attach this specific spell.
+     *
+     * @return list<Dude>
+     */
+    public function getSpellAttachableDudesForPlayer(int $playerId, Spell $spell): array
+    {
+        $eligible = [];
+        foreach ($this->getGoodsAttachableDudesForPlayer($playerId) as $dude) {
+            if ($this->dudeCanAttachSpell($dude, $spell)) {
+                $eligible[] = $dude;
+            }
+        }
+
+        return $eligible;
     }
 
     /**

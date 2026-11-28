@@ -87,9 +87,11 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 const resolved = this.resolveHighNoonArgs(noonArgs);
                 this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
                 this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+                this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
                 this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
                 this._highNoonCanPlayDeed = resolved.canPlayDeed;
                 this._highNoonCanBuyGoods = resolved.canBuyGoods;
+                this._highNoonCanLearnSpell = resolved.canLearnSpell;
                 this._highNoonCanRecruitDude = resolved.canRecruitDude;
                 this._highNoonCanTradeGoods = resolved.canTradeGoods;
                 this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
@@ -143,6 +145,31 @@ export class OnUpdateActionButtons extends OnLeavingState {
                         // Hand may remount after paint; re-stage glow only (dude binds are once).
                         this.applyHandStagedBuyGoodsHighlight();
                         this.refreshHighNoonBuyGoodsSelectDudeButtons();
+                    }
+                });
+                break;
+            }
+            case 'highNoonLearnSpellSelectSpell': {
+                const learnArgs = args || {};
+                this._highNoonArgs = learnArgs;
+                const resolved = this.resolveHighNoonArgs(learnArgs);
+                this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
+                this._highNoonCanLearnSpell = resolved.canLearnSpell;
+                this.refreshHighNoonLearnSpellSelectSpellButtons();
+                void this.showHighNoonLearnSpellHand(learnArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        this.applyHandLearnSpellHighlights();
+                        this.refreshHighNoonLearnSpellSelectSpellButtons();
+                    }
+                });
+                break;
+            }
+            case 'highNoonLearnSpellSelectDude': {
+                const dudeArgs = args || {};
+                void this.showHighNoonLearnSpellSelectDude(dudeArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        this.applyHandStagedLearnSpellHighlight();
+                        this.refreshHighNoonLearnSpellSelectDudeButtons();
                     }
                 });
                 break;

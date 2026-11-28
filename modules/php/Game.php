@@ -90,6 +90,10 @@ class Game extends Table
      */
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
     /**
+     * Spell card id chosen during HIGH_NOON_LEARN_SPELL_SELECT_SPELL (0 = none).
+     */
+    final const LEARN_SPELL_CARD_ID = 'learn_spell_card_id';
+    /**
      * First Dude id during HIGH_NOON_TRADE_* (0 = none).
      */
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
@@ -315,6 +319,7 @@ class Game extends Table
         $this->globals->set(self::CHOSEN_ACTION, '');
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
+        $this->globals->set(self::LEARN_SPELL_CARD_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
         $this->globals->set(self::TRADE_DUDE_B_ID, 0);
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');

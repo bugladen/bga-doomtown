@@ -62,6 +62,12 @@ export class OnLeavingState extends OnEnteringState {
             case 'highNoonBuyGoodsSelectDude':
                 this.clearHighNoonBuyGoodsSelectDude();
                 break;
+            case 'highNoonLearnSpellSelectSpell':
+                this.clearHighNoonLearnSpellHand();
+                break;
+            case 'highNoonLearnSpellSelectDude':
+                this.clearHighNoonLearnSpellSelectDude();
+                break;
             case 'highNoonRecruitDude':
                 this.clearHighNoonRecruitDudeHand();
                 break;

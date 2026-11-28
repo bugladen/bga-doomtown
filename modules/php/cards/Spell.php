@@ -25,4 +25,27 @@ abstract class Spell extends Card
         $this->Type = clienttranslate('Spell');
         $this->TypeCode = 'spell';
     }
+
+    /**
+     * DT2e 4.4 / Skills glossary: skill keyword a Dude needs to attach this spell.
+     * Totems plant at locations (separate Noon play) — not learnable on a Dude.
+     * Hex→Huckster, Miracle→Blessed, Spirit→Shaman.
+     */
+    public function getRequiredSpellcasterSkill(): ?string
+    {
+        if ($this->hasKeyword('Totem')) {
+            return null;
+        }
+        if ($this->hasKeyword('Hex')) {
+            return 'Huckster';
+        }
+        if ($this->hasKeyword('Miracle')) {
+            return 'Blessed';
+        }
+        if ($this->hasKeyword('Spirit')) {
+            return 'Shaman';
+        }
+
+        return null;
+    }
 }

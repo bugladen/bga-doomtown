@@ -100,6 +100,13 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonLearnSpellSelectSpell':
+                case 'highNoonLearnSpellSelectDude':
+                    // Abort learn rather than inventing an attachment.
+                    $this->globals->set(Game::LEARN_SPELL_CARD_ID, 0);
+                    $this->gamestate->nextState('back');
+                    break;
+
                 case 'highNoonRecruitDude':
                     // Abort recruit rather than inventing a hire.
                     $this->gamestate->nextState('back');

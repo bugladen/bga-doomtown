@@ -21,6 +21,7 @@ use Bga\GameFramework\UserException;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\Spell;
 use Bga\Games\doomtown\EventFactory;
 
 trait FrameworkActionsTrait
@@ -599,6 +600,197 @@ trait FrameworkActionsTrait
         );
 
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * Enter DT2e 4.4 Learn a Spell — only if an affordable learnable spell is in
+     * hand and a matching unbooted spellcaster can attach it.
+     */
+    public function actLearnSpell(): void
+    {
+        $this->checkAction('actLearnSpell');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $hasLearnable = false;
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if (
+                $card instanceof Spell
+                && $this->canLearnSpell($card, $playerId, $stash)
+                && $this->getSpellAttachableDudesForPlayer($playerId, $card) !== []
+            ) {
+                $hasLearnable = true;
+                break;
+            }
+        }
+        if (!$hasLearnable) {
+            throw new UserException(clienttranslate('You have no spell you can learn right now'));
+        }
+
+        $this->globals->set(Game::LEARN_SPELL_CARD_ID, 0);
+        $this->gamestate->nextState('learnSpell');
+    }
+
+    /**
+     * DT2e 4.4 — lock in which affordable spell will be learned, then pick a Dude.
+     */
+    public function actSelectLearnSpell(int $card_id): void
+    {
+        $this->checkAction('actSelectLearnSpell');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($card_id <= 0) {
+            throw new UserException(clienttranslate('Choose a spell from your hand'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $spell = $this->getCardObjectFromDb($card_id);
+        if (!$spell instanceof Spell || $spell->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That spell is not in your hand'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canLearnSpell($spell, $playerId, $stash)) {
+            if ($spell->hasKeyword('Totem')) {
+                throw new UserException(clienttranslate('Totems are planted at locations, not learned by Dudes'));
+            }
+            if ($spell->getRequiredSpellcasterSkill() === null) {
+                throw new UserException(clienttranslate('That spell cannot be learned as a Noon play'));
+            }
+            $cost = (int) ($spell->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id)) {
+                throw new UserException(clienttranslate('That Unique spell is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot learn that spell'));
+        }
+
+        if ($this->getSpellAttachableDudesForPlayer($playerId, $spell) === []) {
+            throw new UserException(clienttranslate('You have no unbooted spellcaster who can learn that spell'));
+        }
+
+        $this->globals->set(Game::LEARN_SPELL_CARD_ID, $card_id);
+        $this->gamestate->nextState('selectDude');
+    }
+
+    /**
+     * DT2e 4.4 — pay Ghost Rock and attach the staged spell to an eligible Dude.
+     */
+    public function actAttachLearnSpell(int $dude_id): void
+    {
+        $this->checkAction('actAttachLearnSpell');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $spellId = (int) $this->globals->get(Game::LEARN_SPELL_CARD_ID, 0);
+        if ($spellId <= 0) {
+            throw new UserException(clienttranslate('Choose a spell from your hand'));
+        }
+        if ($dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to learn the spell'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $spell = $this->getCardObjectFromDb($spellId);
+        if (!$spell instanceof Spell || $spell->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That spell is not in your hand'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dude_id);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude is not yours'));
+        }
+        if ($dude->Booted) {
+            throw new UserException(clienttranslate('That Dude is booted and cannot learn a spell'));
+        }
+        if (!$this->isValidPlayLocation($dude->Location)) {
+            throw new UserException(clienttranslate('That Dude is not in play'));
+        }
+        if (!$this->playerControlsLocation($playerId, $dude->Location)) {
+            throw new UserException(clienttranslate('That Dude is not at a location you control'));
+        }
+        if (!$this->dudeCanAttachSpell($dude, $spell)) {
+            throw new UserException(clienttranslate('That Dude cannot learn that type of spell'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canLearnSpell($spell, $playerId, $stash)) {
+            if ($spell->hasKeyword('Totem')) {
+                throw new UserException(clienttranslate('Totems are planted at locations, not learned by Dudes'));
+            }
+            $cost = (int) ($spell->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id)) {
+                throw new UserException(clienttranslate('That Unique spell is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot learn that spell'));
+        }
+
+        $cost = (int) ($spell->Cost ?? 0);
+        $remaining = $stash - $cost;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        $this->attachSpellToDude($spell, $dude, $playerId);
+
+        $props = $spell->getPropertyArray($this);
+        $props['attachedToDudeId'] = $dude->Id;
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $dudeProps = $dude->getPropertyArray($this);
+        $dudeProps['ownerId'] = $playerId;
+        $dudeProps['controllerId'] = $playerId;
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $influence = $this->getTotalInfluenceForPlayer($playerId);
+        $control = $this->getTotalControlForPlayer($playerId);
+
+        $this->notifyAllPlayers(
+            'attachSpell',
+            clienttranslate('${player_name} has ${dude_inject_code} learn ${spell_inject_code} (pays ${cost} Ghost Rock)'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'spell_inject_code' => $spell->getInjectCode(),
+                'dude_inject_code' => $dude->getInjectCode(),
+                'spell' => $props,
+                'dude' => $dudeProps,
+                'dude_id' => $dude->Id,
+                'stash' => $remaining,
+                'cost' => $cost,
+                'influence' => $influence,
+                'control' => $control,
+            ]
+        );
+
+        $this->globals->set(Game::LEARN_SPELL_CARD_ID, 0);
         $this->advanceHighNoonAfterPlay();
     }
 
@@ -1217,6 +1409,28 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Whether $spell in hand can be learned as a Noon play with the given stash.
+     * Totems are planted at locations; other non-Hex/Miracle/Spirit spells are excluded.
+     * Caller still must verify a matching spellcaster Dude is available.
+     */
+    public function canLearnSpell(Spell $spell, int $playerId, int $stash): bool
+    {
+        unset($playerId);
+        if ($spell->getRequiredSpellcasterSkill() === null) {
+            return false;
+        }
+        $cost = (int) ($spell->Cost ?? 0);
+        if ($cost > $stash) {
+            return false;
+        }
+        if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Whether $dude in hand can be recruited as a Noon play with the given stash.
      * Gadgets must be invented (DT2e inventing rules), not recruited.
      */
@@ -1251,6 +1465,21 @@ trait FrameworkActionsTrait
         $this->moveCard($goods->Id, $location, $order, $goods);
         $this->updateCardObjectInDb($goods);
         $this->refreshDudeAttachmentBonuses($dude);
+    }
+
+    /**
+     * Move a paid-for spell from hand onto a Dude (location Dude-{id}), unbooted.
+     * Spells do not print goods-style bullet bonuses; stack shares Dude-{id} with goods.
+     */
+    protected function attachSpellToDude(Spell $spell, Dude $dude, int $playerId): void
+    {
+        $location = $this->getDudeAttachmentLocationName($dude->Id);
+        $order = (int) $this->cards->countCardsInLocation($location) + 1;
+        $spell->OwnerId = $playerId;
+        $spell->ControllerId = $playerId;
+        $spell->Booted = false;
+        $this->moveCard($spell->Id, $location, $order, $spell);
+        $this->updateCardObjectInDb($spell);
     }
 
     /**
@@ -1611,6 +1840,7 @@ trait FrameworkActionsTrait
         // WHY: Leaving sub-flows clears staged picks so a later play starts clean.
         $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
+        $this->globals->set(Game::LEARN_SPELL_CARD_ID, 0);
         $this->globals->set(Game::CHOSEN_ACTION, '');
         if ((int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0) > 0) {
             // Back from choose-goods: re-pick the second Dude.

@@ -962,9 +962,11 @@ export class Setup extends Notifications {
      *   stash: number,
      *   buildableDeedIds: number[],
      *   buyableGoodsIds: number[],
+     *   learnableSpellIds: number[],
      *   recruitableDudeIds: number[],
      *   canPlayDeed: boolean,
      *   canBuyGoods: boolean,
+     *   canLearnSpell: boolean,
      *   canRecruitDude: boolean,
      *   canMoveDude: boolean,
      *   canTradeGoods: boolean,
@@ -988,6 +990,7 @@ export class Setup extends Notifications {
         let stash;
         let buildableDeedIds;
         let buyableGoodsIds;
+        let learnableSpellIds;
         let recruitableDudeIds;
         let movableDudeIds;
         let tradeDudeIds;
@@ -1016,6 +1019,12 @@ export class Setup extends Notifications {
                 Array.isArray(bucket.buyableGoodsIds)
             ) {
                 buyableGoodsIds = bucket.buyableGoodsIds.map((id) => Number(id));
+            }
+            if (
+                learnableSpellIds === undefined &&
+                Array.isArray(bucket.learnableSpellIds)
+            ) {
+                learnableSpellIds = bucket.learnableSpellIds.map((id) => Number(id));
             }
             if (
                 recruitableDudeIds === undefined &&
@@ -1070,6 +1079,15 @@ export class Setup extends Notifications {
                 )
                 .map((card) => Number(card.id));
         }
+        if (!Array.isArray(learnableSpellIds)) {
+            learnableSpellIds = hand
+                .filter(
+                    (card) =>
+                        card?.type === 'spell' &&
+                        Number(card.cost ?? 0) <= stash
+                )
+                .map((card) => Number(card.id));
+        }
         if (!Array.isArray(recruitableDudeIds)) {
             recruitableDudeIds = hand
                 .filter(
@@ -1099,6 +1117,7 @@ export class Setup extends Notifications {
         tradeDudeIds = tradeDudeIds.filter((id) => Number.isFinite(id) && id > 0);
         callOutLeaderIds = callOutLeaderIds.filter((id) => Number.isFinite(id) && id > 0);
         buyableGoodsIds = buyableGoodsIds.filter((id) => Number.isFinite(id) && id > 0);
+        learnableSpellIds = learnableSpellIds.filter((id) => Number.isFinite(id) && id > 0);
         recruitableDudeIds = recruitableDudeIds.filter((id) => Number.isFinite(id) && id > 0);
 
         const canPlayDeed =
@@ -1109,6 +1128,10 @@ export class Setup extends Notifications {
         const canBuyGoods =
             (args?.canBuyGoods === true || args?.canBuyGoods === 1) &&
             buyableGoodsIds.length > 0;
+        // WHY: Require the server flag — need a matching spellcaster, not just stash.
+        const canLearnSpell =
+            (args?.canLearnSpell === true || args?.canLearnSpell === 1) &&
+            learnableSpellIds.length > 0;
         // WHY: Prefer the server flag; fall back to a non-empty recruitable list.
         const canRecruitDude =
             args?.canRecruitDude === true ||
@@ -1132,9 +1155,11 @@ export class Setup extends Notifications {
             stash,
             buildableDeedIds,
             buyableGoodsIds,
+            learnableSpellIds,
             recruitableDudeIds,
             canPlayDeed,
             canBuyGoods,
+            canLearnSpell,
             canRecruitDude,
             canMoveDude,
             canTradeGoods,
@@ -1157,9 +1182,11 @@ export class Setup extends Notifications {
         this._highNoonArgs = args || {};
         this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
         this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+        this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
         this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
         this._highNoonCanPlayDeed = resolved.canPlayDeed;
         this._highNoonCanBuyGoods = resolved.canBuyGoods;
+        this._highNoonCanLearnSpell = resolved.canLearnSpell;
         this._highNoonCanRecruitDude = resolved.canRecruitDude;
         this._highNoonCanMoveDude = resolved.canMoveDude;
         this._highNoonCanTradeGoods = resolved.canTradeGoods;
@@ -1174,6 +1201,7 @@ export class Setup extends Notifications {
         }
         this.clearHandBuildDeedHighlights();
         this.clearHandBuyGoodsHighlights();
+        this.clearHandLearnSpellHighlights();
         this.clearHandRecruitDudeHighlights();
         this.startingHand.setSelectionMode('none');
         this.startingHand.onSelectionChange = () => {
@@ -1185,12 +1213,14 @@ export class Setup extends Notifications {
         this._highNoonArgs = null;
         this._highNoonCanPlayDeed = false;
         this._highNoonCanBuyGoods = false;
+        this._highNoonCanLearnSpell = false;
         this._highNoonCanRecruitDude = false;
         this._highNoonCanMoveDude = false;
         this._highNoonCanTradeGoods = false;
         this._highNoonCanActin = false;
         this.clearHandBuildDeedHighlights();
         this.clearHandBuyGoodsHighlights();
+        this.clearHandLearnSpellHighlights();
         this.clearHandRecruitDudeHighlights();
         if (this.startingHand) {
             this.startingHand.setSelectionMode('none');
@@ -1203,6 +1233,7 @@ export class Setup extends Notifications {
         }
         this._highNoonBuildableIds = null;
         this._highNoonBuyableGoodsIds = null;
+        this._highNoonLearnableSpellIds = null;
         this._highNoonRecruitableDudeIds = null;
         this._highNoonMovableDudeIds = null;
         this._highNoonTradeDudeIds = null;
@@ -1733,6 +1764,277 @@ export class Setup extends Notifications {
     }
 
     /**
+     * highNoonLearnSpellSelectSpell: highlight learnable spells; disable the rest.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showHighNoonLearnSpellHand(args) {
+        const resolved = this.resolveHighNoonArgs(args || {});
+        await this.showPlayHand(resolved.hand);
+        if (!this.startingHand) {
+            return;
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHandLearnSpellHighlights();
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            this._highNoonArgs = args || {};
+            this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
+            this._highNoonCanLearnSpell = false;
+            return;
+        }
+
+        this._highNoonArgs = args || {};
+        this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
+        this._highNoonCanLearnSpell = resolved.canLearnSpell;
+        this.startingHand.setSelectionMode('single');
+        this.applyHandLearnSpellHighlights();
+        this.startingHand.onSelectionChange = () => {
+            const selected = this.startingHand.getSelection?.() || [];
+            if (
+                selected.length === 1 &&
+                this._highNoonLearnableSpellIds &&
+                !this._highNoonLearnableSpellIds.has(Number(selected[0].id))
+            ) {
+                if (typeof this.startingHand.unselectCard === 'function') {
+                    this.startingHand.unselectCard(selected[0]);
+                } else if (typeof this.startingHand.unselectAll === 'function') {
+                    this.startingHand.unselectAll();
+                }
+                return;
+            }
+            this.refreshHighNoonLearnSpellSelectSpellButtons();
+        };
+    }
+
+    clearHighNoonLearnSpellHand() {
+        this.clearHandLearnSpellHighlights();
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {
+                this.updateStartingDudesTitle();
+            };
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        this._highNoonArgs = null;
+        this._highNoonLearnableSpellIds = null;
+        this._highNoonCanLearnSpell = false;
+    }
+
+    applyHandLearnSpellHighlights() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const learnable = this._highNoonLearnableSpellIds || new Set();
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            const ok = learnable.has(Number(card.id));
+            el.classList.toggle('dt-hand-buildable', ok);
+            el.classList.toggle('dt-hand-disabled', !ok);
+            if (ok) {
+                el.removeAttribute('aria-disabled');
+            } else {
+                el.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    clearHandLearnSpellHighlights() {
+        if (!this.startingHand) {
+            return;
+        }
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            el.classList.remove('dt-hand-buildable', 'dt-hand-disabled', 'dt-hand-staged');
+            el.removeAttribute('aria-disabled');
+        });
+    }
+
+    /**
+     * Cancel + Confirm once a learnable spell is selected.
+     */
+    refreshHighNoonLearnSpellSelectSpellButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        ['actSelectLearnSpell-btn', 'actCancelLearnSpell-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelLearnSpell(), {
+            id: 'actCancelLearnSpell-btn',
+            color: 'alert',
+        });
+
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        const card = selected[0];
+        if (card.type !== 'spell') {
+            return;
+        }
+        if (
+            this._highNoonLearnableSpellIds &&
+            !this._highNoonLearnableSpellIds.has(Number(card.id))
+        ) {
+            return;
+        }
+
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectLearnSpell(), {
+            id: 'actSelectLearnSpell-btn',
+        });
+    }
+
+    /**
+     * Highlight matching spellcasters; keep the staged hand spell selected-looking.
+     *
+     * @param {object} args
+     * @returns {Promise<void>}
+     */
+    async showHighNoonLearnSpellSelectDude(args) {
+        this.clearLearnSpellDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHandStagedLearnSpellHighlight();
+            return;
+        }
+
+        const hand = this.asCardList(this.gamedatas?.hand);
+        if (hand.length > 0) {
+            await this.showPlayHand(hand);
+        }
+
+        const ids = Array.isArray(args?.attachableDudeIds)
+            ? args.attachableDudeIds.map((id) => Number(id))
+            : [];
+        this._learnSpellAttachableIds = new Set(ids);
+        this._learnSpellSelectedDudeId = null;
+        this._learnSpellStagedSpellId = Number(args?.spellId || 0) || null;
+        this.applyHandStagedLearnSpellHighlight();
+        this.applyLearnSpellDudeHighlights();
+        this.refreshHighNoonLearnSpellSelectDudeButtons();
+    }
+
+    clearHighNoonLearnSpellSelectDude() {
+        this.clearLearnSpellDudeUi();
+        this.clearHandStagedLearnSpellHighlight();
+    }
+
+    clearLearnSpellDudeUi() {
+        document.querySelectorAll('.dt-learn-spell-selectable, .dt-learn-spell-selected').forEach((el) => {
+            el.classList.remove('dt-learn-spell-selectable', 'dt-learn-spell-selected');
+            if (el._dtLearnSpellClick) {
+                el.removeEventListener('click', el._dtLearnSpellClick);
+                delete el._dtLearnSpellClick;
+            }
+        });
+        this._learnSpellAttachableIds = null;
+        this._learnSpellSelectedDudeId = null;
+        this._learnSpellStagedSpellId = null;
+    }
+
+    applyHandStagedLearnSpellHighlight() {
+        if (!this.startingHand || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const stagedId = Number(this._learnSpellStagedSpellId || 0);
+        if (stagedId <= 0) {
+            this.clearHandStagedLearnSpellHighlight();
+            return;
+        }
+        this.startingHand.setSelectionMode('none');
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            const isStaged = Number(card.id) === stagedId;
+            el.classList.toggle('dt-hand-staged', isStaged);
+            el.classList.toggle('dt-hand-disabled', !isStaged);
+            el.classList.remove('dt-hand-buildable');
+            if (isStaged) {
+                el.removeAttribute('aria-disabled');
+            } else {
+                el.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    clearHandStagedLearnSpellHighlight() {
+        if (!this.startingHand) {
+            return;
+        }
+        const cards = this.startingHand.getCards?.() || [];
+        cards.forEach((card) => {
+            const el = this.getHandCardElement(card);
+            if (!el) {
+                return;
+            }
+            el.classList.remove('dt-hand-staged', 'dt-hand-disabled', 'dt-hand-buildable');
+            el.removeAttribute('aria-disabled');
+        });
+    }
+
+    applyLearnSpellDudeHighlights() {
+        const selectable = this._learnSpellAttachableIds || new Set();
+        selectable.forEach((id) => {
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-learn-spell-selectable');
+            if (this._learnSpellSelectedDudeId === id) {
+                target.classList.add('dt-learn-spell-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._learnSpellSelectedDudeId = id;
+                document.querySelectorAll('.dt-learn-spell-selected').forEach((node) => {
+                    node.classList.remove('dt-learn-spell-selected');
+                });
+                target.classList.add('dt-learn-spell-selected');
+                this.refreshHighNoonLearnSpellSelectDudeButtons();
+            };
+            target._dtLearnSpellClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
+    refreshHighNoonLearnSpellSelectDudeButtons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        ['actAttachLearnSpell-btn', 'actCancelLearnSpellDude-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelLearnSpell(), {
+            id: 'actCancelLearnSpellDude-btn',
+            color: 'alert',
+        });
+        if (this._learnSpellSelectedDudeId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onAttachLearnSpell(), {
+                id: 'actAttachLearnSpell-btn',
+            });
+        }
+    }
+
+    /**
      * @param {object} card
      * @returns {HTMLElement|null}
      */
@@ -1770,6 +2072,7 @@ export class Setup extends Notifications {
         [
             'actPlayDeed-btn',
             'actBuyGoods-btn',
+            'actLearnSpell-btn',
             'actRecruitDude-btn',
             'actMoveDude-btn',
             'actTradeGoods-btn',
@@ -1784,9 +2087,11 @@ export class Setup extends Notifications {
             const resolved = this.resolveHighNoonArgs(this._highNoonArgs);
             this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
             this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
+            this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
             this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
             this._highNoonCanPlayDeed = resolved.canPlayDeed;
             this._highNoonCanBuyGoods = resolved.canBuyGoods;
+            this._highNoonCanLearnSpell = resolved.canLearnSpell;
             this._highNoonCanRecruitDude = resolved.canRecruitDude;
             this._highNoonCanMoveDude = resolved.canMoveDude;
             this._highNoonCanTradeGoods = resolved.canTradeGoods;
@@ -1804,6 +2109,10 @@ export class Setup extends Notifications {
         const canBuyGoods =
             this._highNoonCanBuyGoods === true &&
             (this._highNoonBuyableGoodsIds?.size ?? 0) > 0;
+        // WHY: Require both the server flag and a non-empty learnable list.
+        const canLearnSpell =
+            this._highNoonCanLearnSpell === true &&
+            (this._highNoonLearnableSpellIds?.size ?? 0) > 0;
         // WHY: Require both the server flag and a non-empty recruitable list.
         const canRecruitDude =
             this._highNoonCanRecruitDude === true &&
@@ -1829,6 +2138,11 @@ export class Setup extends Notifications {
         if (canBuyGoods) {
             this.bga.statusBar.addActionButton(_('Buy Goods'), () => this.onBuyGoods(), {
                 id: 'actBuyGoods-btn',
+            });
+        }
+        if (canLearnSpell) {
+            this.bga.statusBar.addActionButton(_('Learn Spell'), () => this.onLearnSpell(), {
+                id: 'actLearnSpell-btn',
             });
         }
         if (canRecruitDude) {

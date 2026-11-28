@@ -658,6 +658,7 @@ export class Utilities {
             (el) =>
                 el.classList.contains('dt-move-selectable') ||
                 el.classList.contains('dt-buy-goods-selectable') ||
+                el.classList.contains('dt-learn-spell-selectable') ||
                 el.classList.contains('dt-trade-selectable') ||
                 el.classList.contains('dt-callout-selectable') ||
                 el.classList.contains('dt-posse-selectable')

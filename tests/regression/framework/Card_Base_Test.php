@@ -21,7 +21,10 @@ use Bga\Games\doomtown\cards\dt2\_24095;
 use Bga\Games\doomtown\cards\dt2\_24113;
 use Bga\Games\doomtown\cards\dt2\_24151;
 use Bga\Games\doomtown\cards\dt2\_24180;
+use Bga\Games\doomtown\cards\dt2\_24183;
 use Bga\Games\doomtown\cards\dt2\_24196;
+use Bga\Games\doomtown\cards\dt2\_24203;
+use Bga\Games\doomtown\cards\dt2\_24208;
 use Bga\Games\doomtown\cards\dt2\_24230;
 use Bga\Games\doomtown\cards\dt2\_24258;
 use Bga\Games\doomtown\world\events\EventTableSetup;
@@ -254,6 +257,13 @@ class Card_Base_Test extends TestCase
                 $props = $spell->getPropertyArray(new Game());
                 Assert::same('spell', $props['type'], 'type');
                 Assert::true(isset($props['cost'], $props['keywords'], $props['text']), 'spell props');
+            },
+
+            'Spell getRequiredSpellcasterSkill maps Hex/Miracle/Spirit; Totem null' => function () {
+                Assert::same('Huckster', (new _24183())->getRequiredSpellcasterSkill(), 'hex');
+                Assert::same('Blessed', (new _24196())->getRequiredSpellcasterSkill(), 'miracle');
+                Assert::same('Shaman', (new _24208())->getRequiredSpellcasterSkill(), 'spirit');
+                Assert::same(null, (new _24203())->getRequiredSpellcasterSkill(), 'totem');
             },
 
             'Action getPropertyArray exposes cost and keywords' => function () {

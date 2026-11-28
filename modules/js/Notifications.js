@@ -55,6 +55,7 @@ export class Notifications extends Utilities {
             ['startingGang', 1000],
             ['playDeed', 500],
             ['attachGoods', 500],
+            ['attachSpell', 500],
             ['tradeGoods', 500],
             ['recruitDude', 500],
             // moveDude: dynamic duration (flight animation)
@@ -1174,6 +1175,82 @@ export class Notifications extends Utilities {
 
         if (typeof this.clearHandBuyGoodsHighlights === 'function') {
             this.clearHandBuyGoodsHighlights();
+        }
+    }
+
+    /**
+     * Public: attach a learned spell under the Dude (same left tuck / splay as goods).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_attachSpell(notif) {
+        debug('notif_attachSpell');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (!args.spell || !args.dude_id) {
+            return;
+        }
+
+        const spell = {
+            ...args.spell,
+            attachedToDudeId: Number(args.dude_id),
+            ownerId: Number(args.spell.ownerId || args.player_id || 0),
+            controllerId: Number(args.spell.controllerId || args.player_id || 0),
+        };
+        const spellId = Number(spell.id);
+        const dudeId = Number(args.dude_id);
+
+        if (args.player_id !== undefined && args.stash !== undefined) {
+            this.updateStash(args.player_id, args.stash);
+        }
+
+        if (args.influence !== undefined || args.control !== undefined) {
+            const playerId = Number(args.player_id);
+            const player = this.gamedatas.players?.[playerId] || {};
+            this.updateControlInfluence(
+                playerId,
+                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+            );
+        }
+
+        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.dude);
+        }
+
+        if (!Array.isArray(this.gamedatas.dudeAttachments)) {
+            this.gamedatas.dudeAttachments = [];
+        }
+        if (!this.gamedatas.dudeAttachments.some((c) => Number(c.id) === spellId)) {
+            this.gamedatas.dudeAttachments.push(spell);
+        }
+
+        this.placeGoodsOnDude(spell, dudeId);
+
+        if (Array.isArray(this.gamedatas.hand)) {
+            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== spellId);
+        }
+        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+            const inHand = (this.startingHand.getCards() || []).find(
+                (c) => Number(c.id) === spellId
+            );
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                const remove = async () => {
+                    if (typeof this.queueStartingHandMutation === 'function') {
+                        await this.queueStartingHandMutation(async () => {
+                            await this.startingHand.removeCards([inHand]);
+                        });
+                    } else {
+                        await this.startingHand.removeCards([inHand]);
+                    }
+                };
+                void remove();
+            }
+        }
+
+        if (typeof this.clearHandLearnSpellHighlights === 'function') {
+            this.clearHandLearnSpellHighlights();
         }
     }
 

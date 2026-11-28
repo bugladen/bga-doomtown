@@ -96,6 +96,11 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBuyGoods', {});
     }
 
+    /** Enter High Noon Learn a Spell — select spell from hand. */
+    onLearnSpell() {
+        this.bga.actions.performAction('actLearnSpell', {});
+    }
+
     /** Enter High Noon Recruit a Dude — select Dude from hand. */
     onRecruitDude() {
         this.bga.actions.performAction('actRecruitDude', {});
@@ -141,6 +146,32 @@ export class PlayerActions extends OnUpdateActionButtons {
     }
 
     onCancelBuyGoods() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
+    onSelectLearnSpell() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1 || selected[0]?.type !== 'spell') {
+            return;
+        }
+        this.bga.actions.performAction('actSelectLearnSpell', {
+            card_id: Number(selected[0].id),
+        });
+    }
+
+    onAttachLearnSpell() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._learnSpellSelectedDudeId) {
+            return;
+        }
+        this.bga.actions.performAction('actAttachLearnSpell', {
+            dude_id: Number(this._learnSpellSelectedDudeId),
+        });
+    }
+
+    onCancelLearnSpell() {
         this.bga.actions.performAction('actBack', {});
     }
 

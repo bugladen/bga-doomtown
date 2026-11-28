@@ -170,6 +170,10 @@ class States
      * from machinestates (later array key wins) so Actin' never showed the action list.
      */
     const HIGH_NOON_ACTIN_CHOOSE_ACTION = 225;
+    /** High Noon: choose a spell from hand to learn (DT2e 4.4). */
+    const HIGH_NOON_LEARN_SPELL_SELECT_SPELL = 226;
+    /** High Noon: choose an eligible spellcaster Dude to attach the spell (DT2e 4.4). */
+    const HIGH_NOON_LEARN_SPELL_SELECT_DUDE = 227;
 
     /**
      * Law Dogs (_24009) Noon Boot — choose a Dude to put a bounty on.

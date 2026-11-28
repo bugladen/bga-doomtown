@@ -1278,9 +1278,11 @@ html[data-theme='dark'] .dt-log-tooltip {
     pointer-events: none;
 }
 
-/* Buy Goods / Trade Goods: simple gold/amber drop-shadow glow (matches staged hand goods). */
+/* Buy Goods / Learn Spell / Trade Goods: gold/amber drop-shadow glow (staged hand card). */
 .dt-card.dt-buy-goods-selectable,
 .dt-goods-stack.dt-buy-goods-selectable,
+.dt-card.dt-learn-spell-selectable,
+.dt-goods-stack.dt-learn-spell-selectable,
 .dt-card.dt-trade-selectable,
 .dt-goods-stack.dt-trade-selectable {
     cursor: pointer;
@@ -1293,6 +1295,8 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 .dt-card.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
 .dt-goods-stack.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
+.dt-card.dt-learn-spell-selectable:hover:not(.dt-learn-spell-selected),
+.dt-goods-stack.dt-learn-spell-selectable:hover:not(.dt-learn-spell-selected),
 .dt-card.dt-trade-selectable:hover:not(.dt-trade-selected),
 .dt-goods-stack.dt-trade-selectable:hover:not(.dt-trade-selected) {
     filter:
@@ -1306,6 +1310,10 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-card.dt-buy-goods-selected:hover,
 .dt-goods-stack.dt-buy-goods-selected,
 .dt-goods-stack.dt-buy-goods-selected:hover,
+.dt-card.dt-learn-spell-selected,
+.dt-card.dt-learn-spell-selected:hover,
+.dt-goods-stack.dt-learn-spell-selected,
+.dt-goods-stack.dt-learn-spell-selected:hover,
 .dt-card.dt-trade-selected,
 .dt-card.dt-trade-selected:hover,
 .dt-goods-stack.dt-trade-selected,

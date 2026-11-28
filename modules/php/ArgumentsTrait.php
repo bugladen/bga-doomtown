@@ -20,6 +20,7 @@ namespace Bga\Games\doomtown;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\Spell;
 
 trait ArgumentsTrait
 {
@@ -181,13 +182,14 @@ trait ArgumentsTrait
 
     /**
      * High Noon: private play hand + stash, plus deed/goods/dude ids that can be played now.
-     * Public canPlayDeed / canBuyGoods / canRecruitDude require an affordable legal card
-     * (and for goods, an eligible Dude to attach to).
+     * Public canPlayDeed / canBuyGoods / canLearnSpell / canRecruitDude require an
+     * affordable legal card (and for goods/spells, an eligible Dude to attach to).
      *
      * @return array{
      *   passCount: int,
      *   canPlayDeed: bool,
      *   canBuyGoods: bool,
+     *   canLearnSpell: bool,
      *   canRecruitDude: bool,
      *   canMoveDude: bool,
      *   canTradeGoods: bool,
@@ -200,6 +202,7 @@ trait ArgumentsTrait
      *     hand: list<array<string, mixed>>,
      *     buildableDeedIds: list<int>,
      *     buyableGoodsIds: list<int>,
+     *     learnableSpellIds: list<int>,
      *     recruitableDudeIds: list<int>
      *   }>
      * }
@@ -210,6 +213,7 @@ trait ArgumentsTrait
         $private = [];
         $activeBuildable = [];
         $activeBuyable = [];
+        $activeLearnable = [];
         $activeRecruitable = [];
         $attachableDudes = $this->getGoodsAttachableDudesForPlayer($activeId);
         foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
@@ -220,6 +224,7 @@ trait ArgumentsTrait
             $hand = $this->getCardPropertiesInPlayerHand($playerId);
             $buildable = [];
             $buyable = [];
+            $learnable = [];
             $recruitable = [];
             foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
@@ -229,6 +234,13 @@ trait ArgumentsTrait
                 if ($card instanceof Goods && $this->canBuyGoods($card, $playerId, $stash)) {
                     $buyable[] = $card->Id;
                 }
+                if (
+                    $card instanceof Spell
+                    && $this->canLearnSpell($card, $playerId, $stash)
+                    && $this->getSpellAttachableDudesForPlayer($playerId, $card) !== []
+                ) {
+                    $learnable[] = $card->Id;
+                }
                 if ($card instanceof Dude && $this->canRecruitDude($card, $playerId, $stash)) {
                     $recruitable[] = $card->Id;
                 }
@@ -236,6 +248,7 @@ trait ArgumentsTrait
             if ($playerId === $activeId) {
                 $activeBuildable = $buildable;
                 $activeBuyable = $buyable;
+                $activeLearnable = $learnable;
                 $activeRecruitable = $recruitable;
             }
             $private[$playerId] = [
@@ -243,6 +256,7 @@ trait ArgumentsTrait
                 'hand' => $hand,
                 'buildableDeedIds' => $buildable,
                 'buyableGoodsIds' => $buyable,
+                'learnableSpellIds' => $learnable,
                 'recruitableDudeIds' => $recruitable,
             ];
         }
@@ -267,6 +281,8 @@ trait ArgumentsTrait
             'canPlayDeed' => $activeBuildable !== [],
             // WHY: DT2e 4.2 — affordable goods in hand AND an eligible Dude to attach to.
             'canBuyGoods' => $activeBuyable !== [] && $attachableDudes !== [],
+            // WHY: DT2e 4.4 — affordable Hex/Miracle/Spirit with a matching unbooted caster.
+            'canLearnSpell' => $activeLearnable !== [],
             // WHY: DT2e 4.1 — affordable (non-Gadget) Dude in the play hand.
             'canRecruitDude' => $activeRecruitable !== [],
             // WHY: DT2e 4.6 — Noon Move requires an unbooted controlled Dude.
@@ -314,6 +330,14 @@ trait ArgumentsTrait
      * Same as High Noon while choosing which goods to buy.
      */
     public function argHighNoonBuyGoodsSelectGoods(): array
+    {
+        return $this->argHighNoon();
+    }
+
+    /**
+     * Same private hand / learnable list as High Noon while choosing a spell.
+     */
+    public function argHighNoonLearnSpellSelectSpell(): array
     {
         return $this->argHighNoon();
     }
@@ -465,6 +489,39 @@ trait ArgumentsTrait
         return [
             'goodsId' => $goodsId,
             'goods' => $goods,
+            'attachableDudeIds' => $attachableIds,
+        ];
+    }
+
+    /**
+     * DT2e 4.4 — staged spell plus matching spellcaster Dudes that may attach it.
+     *
+     * @return array{
+     *   spellId: int,
+     *   spell: array<string, mixed>|null,
+     *   attachableDudeIds: list<int>
+     * }
+     */
+    public function argHighNoonLearnSpellSelectDude(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $spellId = (int) $this->globals->get(Game::LEARN_SPELL_CARD_ID, 0);
+        $spell = null;
+        $attachableIds = [];
+        if ($spellId > 0) {
+            $card = $this->getCardObjectFromDb($spellId);
+            if ($card instanceof Spell) {
+                $spell = $card->getPropertyArray($this);
+                $attachableIds = array_map(
+                    static fn($dude) => $dude->Id,
+                    $this->getSpellAttachableDudesForPlayer($activeId, $card)
+                );
+            }
+        }
+
+        return [
+            'spellId' => $spellId,
+            'spell' => $spell,
             'attachableDudeIds' => $attachableIds,
         ];
     }

@@ -74,6 +74,12 @@ export class OnEnteringState extends Setup {
             case 'highNoonBuyGoodsSelectDude':
                 void this.showHighNoonBuyGoodsSelectDude(args?.args ?? args ?? {});
                 break;
+            case 'highNoonLearnSpellSelectSpell':
+                void this.showHighNoonLearnSpellHand(args?.args ?? args ?? {});
+                break;
+            case 'highNoonLearnSpellSelectDude':
+                void this.showHighNoonLearnSpellSelectDude(args?.args ?? args ?? {});
+                break;
             case 'highNoonRecruitDude':
                 void this.showHighNoonRecruitDudeHand(args?.args ?? args ?? {});
                 break;
