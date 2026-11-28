@@ -1179,6 +1179,10 @@ trait ShootoutTrait
             $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
             $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
             $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+            // WHY: Dave all-Draw is per round — clear before the next chamber.
+            $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
+            // WHY: Panel badges must revert to printed Stud/Draw for the new round.
+            $this->notifyShootoutPanelBulletTypes();
             $dealerId = (int) $this->globals->get(Game::DEALER, 0);
             if ($dealerId > 0) {
                 $this->gamestate->changeActivePlayer($dealerId);
@@ -1433,6 +1437,9 @@ trait ShootoutTrait
                 'markShooterId' => 0,
                 'leaderPosse' => [],
                 'markPosse' => [],
+                // WHY: Panel-only Stud/Draw reminders (Dave _24086); board seats stay printed.
+                'allDrawRound' => false,
+                'panelBulletTypes' => [],
             ];
         }
 
@@ -1455,6 +1462,8 @@ trait ShootoutTrait
             'markPosse' => $this->getPossePropertyArrays(
                 $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
             ),
+            'allDrawRound' => (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1,
+            'panelBulletTypes' => $this->getShootoutPanelBulletTypeOverrides(),
         ];
     }
 
@@ -1476,6 +1485,8 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
         $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(Game::PULL_CARD_ID, 0);
+        $this->clearHexCastReactPending();
+        $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
@@ -1923,6 +1934,11 @@ trait ShootoutTrait
      */
     public function getEffectiveBulletType(Dude $dude): string
     {
+        // WHY: Dave (_24086) React — all posse dudes count as Draw for this round only.
+        if ((int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1) {
+            return 'Draw';
+        }
+
         $type = $this->normalizeBulletType($dude->Shooter);
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
             $goodsType = $this->normalizeBulletType($goods->Shooter);
@@ -1932,6 +1948,87 @@ trait ShootoutTrait
         }
 
         return $type;
+    }
+
+    /**
+     * Temporary Stud/Draw overrides for Shootout *panel* badges only (not board seats).
+     * Keys are string dude ids → "Stud" | "Draw". Empty when no round effect is active.
+     *
+     * WHY: Future shootout abilities that change bullet type must call
+     * notifyShootoutPanelBulletTypes() after mutating the source of truth
+     * (globals / getEffectiveBulletType) so posse clones remind players.
+     *
+     * @return array<string, string>
+     */
+    public function getShootoutPanelBulletTypeOverrides(): array
+    {
+        if ((int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) !== 1) {
+            return [];
+        }
+
+        $overrides = [];
+        foreach (
+            [
+                ...$this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE),
+                ...$this->getPosseIds(Game::SHOOTOUT_MARK_POSSE),
+            ] as $id
+        ) {
+            $overrides[(string) (int) $id] = 'Draw';
+        }
+
+        return $overrides;
+    }
+
+    /**
+     * Push panel-only bullet-type reminders to clients (board seats unchanged).
+     * Call whenever a shootout ability changes effective Stud/Draw for posse dudes.
+     */
+    public function notifyShootoutPanelBulletTypes(): void
+    {
+        if ((int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) !== 1) {
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'shootoutPanelBulletTypes',
+            '',
+            [
+                'all_draw_round' => (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1,
+                'bullet_types' => $this->getShootoutPanelBulletTypeOverrides(),
+            ]
+        );
+    }
+
+    /**
+     * After a Shootout Hex cast resolves: offer card Reacts, or advance plays.
+     * WHY: Shared so every Hex finishCast offers the same window (Dave first).
+     */
+    public function finishShootoutHexCast(int $playerId, int $dudeId, int $hexId, bool $success, int $margin, bool $ended): void
+    {
+        $this->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
+
+        // WHY: Emptied posse ends the shootout — Draw-for-round is moot; skip React.
+        if (!$ended) {
+            $this->world->queueEvent(
+                EventFactory::createHexCastResolvedEvent($playerId, $dudeId, $hexId, $success, $margin)
+            );
+            $this->world->runEvents(true);
+
+            $reactDudeId = (int) $this->globals->get(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
+            if ($reactDudeId > 0) {
+                $this->gamestate->nextState('24086');
+                return;
+            }
+        }
+
+        $this->advanceShootoutPlaysAfterPlay($ended);
+    }
+
+    public function clearHexCastReactPending(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
+        $this->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
     }
 
     protected function normalizeBulletType(string $shooter): string

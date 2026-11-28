@@ -1,4 +1,4 @@
-> Part of **create-dude**. Open from [SKILL.md](SKILL.md) when Text has player-choice Noon / Shootout / React / Resolution plays.
+> Part of **create-dude**. Open from [SKILL.md](SKILL.md) when Text has player-choice Noon / Shootout / Resolution **hub** plays.
 
 ## Pattern B — Player-choice Actions on a Dude
 
@@ -10,8 +10,13 @@ Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only
 |---|---|
 | `<b>Noon…</b>` | High Noon Actin'-like choose → card GameState (mirror create-outfit Pattern B) |
 | `<b>Shootout…</b>` | Shootout Plays hub — `isShootoutAction()` (canonical Dude Resolutions use Resolution hub; **spell** Shootout Hexes → [`create-spell`](../create-spell/SKILL.md) `_24181`) |
-| `<b>React…</b>` | Reaction window via event queue / transition (7s Reaction shape; Doomtown react hubs TBD) |
+| `<b>React…</b> After … casts a Shootout Hex` | **Not Pattern B** — Pattern A + `EventHexCastResolved` + confirm/decline GameState. Canonical: `_24086`. See [pattern-a.md](pattern-a.md). |
+| `<b>React…</b>` other windows | Prefer Pattern A (shared World event + short GameState). Full `playerReaction` suite is still a scaffold — do not invent a parallel hub. |
 | `<b>Resolution…</b>` | Shootout Resolution hub (`shootoutResolution`) → card GameState. Canonical: `_24085` Baker. Not Cheatin' Resolution (opponent punish). |
+
+### React vs Pattern B (WHY)
+
+Dave-style Reacts are **optional responses to an event**, not plays chosen from Shootout/Noon/Resolution hubs. Putting them on `IHasActions` would show fake Actions on hover and force hub scanners to filter them out. Keep resolve methods on the Dude; use Decline (not Back) when the preceding play already paid costs.
 
 ### Shared habits (from create-outfit)
 
@@ -38,3 +43,4 @@ Read [`../create-outfit/pattern-b.md`](../create-outfit/pattern-b.md) and [`../c
 - Short-circuit Actin' into the card state without the choose-action list (outfit WHYs apply).
 - Claim Shootout card-Actions are "just Actin' with a different phase" without reading shootout play rules and existing `ShootoutTrait` pass loop.
 - Reuse `applyActinDudeHighlights()` for posse targets during a shootout (board seats light up; wrong UX).
+- Implement **"React: After … casts a Shootout Hex"** as a Shootout Action — that belongs in [pattern-a.md](pattern-a.md).

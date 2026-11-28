@@ -48,6 +48,7 @@ shootoutPlays (args.actions)
 | `cardAced` | Joker after pull; aced dudes |
 | `cardBooted` / `moveDude` | Costs + send home |
 | `attachSpell` | Learn a Spell (framework) |
+| `shootoutPanelBulletTypes` | Panel Stud/Draw reminders only (e.g. Dave after Hex React) — see create-dude wiring |
 
 ## JS file map (dt2)
 

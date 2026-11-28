@@ -2323,6 +2323,25 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 15px;
 }
 
+/* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes. */
+.dt-shootout-dude-art > .dt-card-bullets.dt-shootout-bullet-type-pop {
+    z-index: 4;
+    transform-origin: center center;
+    animation: dt-shootout-bullet-type-pop 0.55s ease-out;
+}
+
+@keyframes dt-shootout-bullet-type-pop {
+    0% {
+        transform: scale(1);
+    }
+    35% {
+        transform: scale(1.55);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
 .dt-shootout-dude-art > .dt-card-influence,
 .dt-shootout-posse .dt-shootout-attach > .dt-card-influence {
     left: -1px;

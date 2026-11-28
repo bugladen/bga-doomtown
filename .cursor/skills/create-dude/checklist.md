@@ -10,11 +10,13 @@
 6. **Pattern A** — `parent::handleEvent` first; identity + ControllerId gates; shared World event for shared triggers.
 7. **Posse join** — do not special-case inside `actJoinPosse` without `EventDudeJoinedPosse`. Job sites (when they exist) fire the same event with `context: 'job'`.
 8. **Mill / draw helpers** — use `discardTopCardsFromPlayerDeck` / `playerDrawCard`; empty-deck reshuffle; no soft-lock on forced mill.
-9. **Pattern B** (if any) — Action + availability on a real set; state ids unique; JS enter vs buttons split; see create-outfit checklist items 6–18. Shootout/Resolution posse Dude picks → panel only (`.cursor/rules/shootout-panel-select.mdc`).
-10. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join and/or `actJoinPosse`); run `php tests/run.php`.
-11. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value).
-12. **Theme** — weird west only; no 7s pirate names in player-facing strings.
-13. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php`.
+9. **React after Hex cast** (if any) — `EventHexCastResolved` via `finishShootoutHexCast`; no `IHasActions` for the React; confirm/decline GameState (Decline ≠ Back); fire success+fail; skip when `$ended`; Hex states have `'NNNNN'` transition; FakeGame globals mirrored. See [pattern-a.md](pattern-a.md).
+10. **Pattern B** (if any) — Action + availability on a real set; state ids unique; JS enter vs buttons split; see create-outfit checklist items 6–18. Shootout/Resolution posse Dude picks → panel only (`.cursor/rules/shootout-panel-select.mdc`). Do **not** use Pattern B for post-cast Reacts.
+11. **Shootout bullet-type change** (if any) — `getEffectiveBulletType` / round global; `notifyShootoutPanelBulletTypes` on start/end; panel badges only (never board seats); pulse-old-then-swap anim. See [wiring.md](wiring.md) § Shootout bullet-type changes.
+12. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join, `actJoinPosse`, and/or Hex cast); run `php tests/run.php`.
+13. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value, React vs Action).
+14. **Theme** — weird west only; no 7s pirate names in player-facing strings.
+15. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php`.
 
 ## Quick smoke (manual / table)
 
@@ -22,3 +24,4 @@
 - Another dude joining does **not** fire this card's self-join text.
 - Kung Fu dude: hover / props show `inPlayValue` = Rank + KF (when UI shows it).
 - Gadget dude: cannot be selected in starting gang.
+- Hex-cast React Dude: after Shootout Hex cast → Discard Hex / Decline; confirm → Hex in discard + panel Draw badges; other Huckster cast does not offer this Dude's React.

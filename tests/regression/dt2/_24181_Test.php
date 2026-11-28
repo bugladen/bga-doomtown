@@ -40,6 +40,9 @@ class _24181_Test extends TestCase
         $game->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
         $game->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $game->globals->set(Game::PULL_CARD_ID, 0);
+        $game->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
+        $game->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
+        $game->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $game->globals->set(Game::CHOSEN_ACTION, '');
         $game->activePlayerId = 1;
         $game->currentPlayerId = 1;
@@ -121,6 +124,23 @@ class _24181_Test extends TestCase
         $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, json_encode([$host->Id]));
         $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$target->Id]));
         $game->globals->set(Game::SHOOTOUT_LOCATION, Game::LOCATION_TOWN_SQUARE);
+    }
+
+    /**
+     * Dave (_24086) is the Soul Blast host — decline his post-cast React so
+     * Hex-cast assertions can check advanceShootoutPlaysAfterPlay.
+     */
+    private function declineDaveReactIfOffered(FrameworkActionsGame $game): void
+    {
+        $dudeId = (int) $game->globals->get(Game::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
+        if ($dudeId <= 0) {
+            return;
+        }
+        Assert::same(['24086'], $game->gamestate->transitions, 'dave react offered');
+        $game->gamestate->transitions = [];
+        $dave = $game->getCardObjectFromDb($dudeId);
+        Assert::instanceOf(_24086::class, $dave, 'dave');
+        $dave->resolveReactDecline($game);
     }
 
     public function tests(): array
@@ -272,6 +292,7 @@ class _24181_Test extends TestCase
                 );
 
                 $this->actionOf($spell)->resolveConfirmTarget($game, $target->Id);
+                $this->declineDaveReactIfOffered($game);
 
                 $castNotifs = $game->notifsOfType('soulBlastCast');
                 Assert::same(1, count($castNotifs), 'soulBlastCast notif');
@@ -308,6 +329,7 @@ class _24181_Test extends TestCase
                 );
 
                 $this->actionOf($spell)->resolveConfirmTarget($game, $target->Id);
+                $this->declineDaveReactIfOffered($game);
 
                 $target = $game->getCardObjectFromDb($target->Id);
                 Assert::same($game->getPlayerBootHillName(2), $target->Location, 'aced');
@@ -328,6 +350,7 @@ class _24181_Test extends TestCase
                 $this->seedPull($game, 1, 1);
 
                 $this->actionOf($spell)->resolveConfirmTarget($game, $target->Id);
+                $this->declineDaveReactIfOffered($game);
 
                 $spell = $game->getCardObjectFromDb($spell->Id);
                 Assert::true($spell->Booted, 'hex booted');
@@ -390,6 +413,7 @@ class _24181_Test extends TestCase
 
                 // Value 13 + Huckster 1 = 14 vs grit 8 → margin 6 → ace
                 $this->actionOf($spell)->resolveJokerValue($game, 13);
+                $this->declineDaveReactIfOffered($game);
 
                 $joker = $game->getCardObjectFromDb($joker->Id);
                 Assert::same($game->getPlayerBootHillName(1), $joker->Location, 'joker aced');

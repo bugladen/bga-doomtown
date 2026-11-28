@@ -27,6 +27,7 @@ use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
+use Bga\Games\doomtown\world\events\EventHexCastResolved;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -343,6 +344,25 @@ class EventFactory
             $event->playerId = $playerId;
             $event->side = $side;
             $event->context = $context;
+        }
+
+        return $event;
+    }
+
+    public static function createHexCastResolvedEvent(
+        int $playerId,
+        int $dudeId,
+        int $hexId,
+        bool $success,
+        int $margin = 0
+    ): EventHexCastResolved {
+        $event = self::createEvent(Events::HexCastResolved);
+        if ($event instanceof EventHexCastResolved) {
+            $event->playerId = $playerId;
+            $event->dudeId = $dudeId;
+            $event->hexId = $hexId;
+            $event->success = $success;
+            $event->margin = $margin;
         }
 
         return $event;

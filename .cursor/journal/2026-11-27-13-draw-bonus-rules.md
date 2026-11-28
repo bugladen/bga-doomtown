@@ -17,3 +17,9 @@ Same structure for stud, mirrored. Stud shooter → 0 from shooter toward draw; 
 ## Context
 
 Recent journal was draw-bonus *UI* bug (optimistic `_shootoutDrawBonusUsed`). This Q is rules, not that bug.
+
+## Follow-up (2026-11-28): exchange count
+
+User asked what determines how many cards can be *exchanged* via draw bonus.
+
+Rulebook: discard up to draw bonus, then draw that many; one opportunity only. Cap = the draw bonus value itself (shooter-if-draw full rating + 1 per backup draw), not a separate formula.

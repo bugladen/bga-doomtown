@@ -19,6 +19,15 @@ When a player chooses a **Dude already in a posse** during a shootout (Shootout 
 - Call `applyActinDudeHighlights()` / `getDudeHighlightElement()` for opposing- or own-posse targets during a shootout (that lights street/home/Town Square seats)
 - Dual-highlight board + panel for the same posse pick
 
+## Bullet type reminders (Stud / Draw)
+
+When a shootout ability changes effective bullet type for posse dudes (e.g. Dave `_24086` all-Draw this round):
+
+- Update **panel** badges only via `ShootoutTrait::notifyShootoutPanelBulletTypes()` + client `notif_shootoutPanelBulletTypes` / `withShootoutPanelBulletType`
+- Do **not** mutate board-seat `shooter` / call `updateDudeInPlayStats` for that temporary effect
+- Include `allDrawRound` / `panelBulletTypes` in `getShootoutClientState` so reconnect + state args stay consistent
+- Clear / re-notify when the effect ends (next round / shootout end)
+
 ## Out of scope
 
 - Forming posse / Call Out / Noon Actin' / Move — those correctly use board seats when the dude is not (yet) a panel posse member

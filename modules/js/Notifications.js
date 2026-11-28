@@ -39,9 +39,10 @@ export class Notifications extends Utilities {
             ['ante', null],
             ['production', null],
             ['upkeep', null],
-            ['cardDiscardedFromPlay', 600],
-            ['cardDiscardedFromHand', 500],
-            ['cardDiscardedFromDeck', 500],
+            // discard-from-*: dynamic when a card flies into the pile icon
+            ['cardDiscardedFromPlay', null],
+            ['cardDiscardedFromHand', null],
+            ['cardDiscardedFromDeck', null],
             ['cardPulled', 600],
             ['nightfallHandRefill', 400],
             ['cardBooted', 600],
@@ -87,6 +88,8 @@ export class Notifications extends Utilities {
             ['shootoutHandReveal', 800],
             ['shootoutHandRankChanged', 500],
             ['shootoutRoundResult', 800],
+            // Panel-only Stud/Draw reminder — covers pulse-then-swap (~0.55s)
+            ['shootoutPanelBulletTypes', 650],
             ['cardAced', 600],
             ['bountyCollected', 500],
             // soulBlastCast: dynamic (shootout-panel bolt animation)
@@ -346,62 +349,81 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Dude upkeep: fly Ghost Rock from Stash onto the Dude.
-     *
-     * @param {{ args: object }} notif
-     */
-    /**
-     * Card left play into the owner's discard pile (upkeep unpaid, effects, etc.).
-     *
-     * @param {{ args: object }} notif
-     */
-    /**
      * Play-hand card moved to discard (Nightfall optional / discard-down).
+     * Slides into the discard-pile icon when HandStock + pile chrome are live.
      *
      * @param {{ args: object }} notif
      */
-    notif_cardDiscardedFromHand(notif) {
+    async notif_cardDiscardedFromHand(notif) {
         debug('notif_cardDiscardedFromHand');
         debug(notif);
 
         const args = notif.args || {};
         const cardId = Number(args.card_id);
-        if (Array.isArray(this.gamedatas.hand)) {
-            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== cardId);
-        }
-        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
-            const inHand = (this.startingHand.getCards() || []).find((c) => Number(c.id) === cardId);
-            if (inHand && typeof this.startingHand.removeCards === 'function') {
-                const remove = async () => {
+        let played = false;
+        try {
+            if (Array.isArray(this.gamedatas.hand)) {
+                this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== cardId);
+            }
+            if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+                const inHand = (this.startingHand.getCards() || []).find(
+                    (c) => Number(c.id) === cardId
+                );
+                if (inHand && typeof this.startingHand.removeCards === 'function') {
+                    const discardEl =
+                        args.player_id !== undefined
+                            ? document.getElementById(`${args.player_id}-discard`)
+                            : null;
+                    const removeSettings = discardEl
+                        ? { slideTo: discardEl }
+                        : { fadeOut: true };
                     if (typeof this.queueStartingHandMutation === 'function') {
                         await this.queueStartingHandMutation(async () => {
-                            await this.startingHand.removeCards([inHand]);
+                            await this.startingHand.removeCards([inHand], removeSettings);
                         });
                     } else {
-                        await this.startingHand.removeCards([inHand]);
+                        await this.startingHand.removeCards([inHand], removeSettings);
                     }
-                };
-                void remove();
+                    played = !!discardEl && this.areAnimationsActive?.() !== false;
+                }
             }
-        }
-        if (args.player_id !== undefined) {
-            this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+            if (args.player_id !== undefined) {
+                this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
     /**
-     * Top-of-deck mill (Mahogany, Arnold, …). Updates discard chrome only —
-     * deck count arrives via playerDeckCount from the PHP helper.
+     * Top-of-deck mill (Mahogany, Arnold, …). Flies the revealed face from the
+     * deck count glyph into the discard pile; deck count arrives via playerDeckCount.
      *
      * @param {{ args: object }} notif
      */
-    notif_cardDiscardedFromDeck(notif) {
+    async notif_cardDiscardedFromDeck(notif) {
         debug('notif_cardDiscardedFromDeck');
         debug(notif);
 
         const args = notif.args || {};
-        if (args.player_id !== undefined) {
-            this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+        let played = false;
+        try {
+            if (args.player_id !== undefined) {
+                this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+            }
+            const card = args.card;
+            const playerId = args.player_id;
+            if (card && playerId !== undefined && typeof this.animateCardToDiscardPile === 'function') {
+                const deckEl =
+                    document.getElementById(`${playerId}-deck-count`) ||
+                    document.getElementById(`${String(playerId)}-deck-count`);
+                const fromRect = deckEl?.getBoundingClientRect?.();
+                if (fromRect && fromRect.width > 0) {
+                    played = await this.animateCardToDiscardPile(card, fromRect, playerId);
+                }
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
@@ -425,49 +447,125 @@ export class Notifications extends Utilities {
         debug(notif);
     }
 
+    /**
+     * Card left play into the owner's discard pile (upkeep unpaid, effects, Hex
+     * React, sidekick casualty, …). Flies the face into the pile icon.
+     *
+     * @param {{ args: object }} notif
+     */
     async notif_cardDiscardedFromPlay(notif) {
         debug('notif_cardDiscardedFromPlay');
         debug(notif);
 
         const args = notif.args || {};
         const cardId = args.card_id;
-        if (cardId !== undefined && typeof this.removeCardNode === 'function') {
-            const stack = document.getElementById('card-' + cardId)?.closest?.('.dt-location-stack');
-            this.removeCardNode(cardId);
-            if (stack && typeof this.refreshLocationStackMetrics === 'function') {
-                this.refreshLocationStackMetrics(stack);
+        const card =
+            args.card ||
+            (cardId !== undefined ? this.cardProperties?.[cardId] : null) ||
+            null;
+        const boardCard =
+            cardId !== undefined ? document.getElementById('card-' + cardId) : null;
+        const shootoutAttach =
+            cardId !== undefined
+                ? document.getElementById(`dt-shootout-attach-${cardId}`)
+                : null;
+        const goodsStack = boardCard?.closest?.('.dt-goods-stack') || null;
+        const locationStack = boardCard?.closest?.('.dt-location-stack') || null;
+
+        // WHY: Prefer the shootout-panel clone as flight origin when it's on-
+        // screen — that's where the player is looking mid-shootout (Dave Hex).
+        // Collapsed panel / Noon discard → board seat / goods face instead.
+        const shootoutRect = shootoutAttach?.getBoundingClientRect?.();
+        const boardRect = boardCard?.getBoundingClientRect?.();
+        const fromRect =
+            shootoutRect && shootoutRect.width > 0
+                ? shootoutRect
+                : boardRect && boardRect.width > 0
+                  ? boardRect
+                  : null;
+        const wasBooted = !!(
+            card?.booted ||
+            shootoutAttach?.classList?.contains('dt-booted') ||
+            boardCard?.classList?.contains('dt-booted')
+        );
+
+        let played = false;
+        try {
+            if (cardId !== undefined && typeof this.removeCardNode === 'function') {
+                this.removeCardNode(cardId);
+                // WHY: Goods/spells live in a .dt-goods-stack, not a location stack —
+                // refresh tuck metrics so remaining attachments re-pack after remove.
+                if (goodsStack?.isConnected && typeof this.refreshGoodsStackMetrics === 'function') {
+                    this.refreshGoodsStackMetrics(goodsStack);
+                }
+                if (
+                    locationStack?.isConnected &&
+                    typeof this.refreshLocationStackMetrics === 'function'
+                ) {
+                    this.refreshLocationStackMetrics(locationStack);
+                }
             }
-        }
 
-        if (Array.isArray(this.gamedatas.homeCards)) {
-            this.gamedatas.homeCards = this.gamedatas.homeCards.filter(
-                (c) => Number(c.id) !== Number(cardId)
-            );
-        }
-        if (Array.isArray(this.gamedatas.streetCards)) {
-            this.gamedatas.streetCards = this.gamedatas.streetCards.filter(
-                (c) => Number(c.id) !== Number(cardId)
-            );
-        }
-        if (this.cardProperties && cardId !== undefined) {
-            delete this.cardProperties[cardId];
-        }
-
-        if (args.player_id !== undefined) {
-            this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
-        }
-
-        // WHY: Casualty / leave-play must refresh panel Influence and Control.
-        if (args.influence !== undefined || args.control !== undefined) {
-            const panelPlayerId = Number(args.controller_id ?? args.player_id);
-            const player = this.gamedatas.players?.[panelPlayerId] || {};
-            if (typeof this.updateControlInfluence === 'function') {
-                this.updateControlInfluence(
-                    panelPlayerId,
-                    args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
-                    args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+            if (Array.isArray(this.gamedatas.homeCards)) {
+                this.gamedatas.homeCards = this.gamedatas.homeCards.filter(
+                    (c) => Number(c.id) !== Number(cardId)
                 );
             }
+            if (Array.isArray(this.gamedatas.streetCards)) {
+                this.gamedatas.streetCards = this.gamedatas.streetCards.filter(
+                    (c) => Number(c.id) !== Number(cardId)
+                );
+            }
+            // WHY: Attachments (goods/spells) are listed here for board + shootout
+            // rebuilds. Drop them so a later showShootoutPanel doesn't resurrect a
+            // discarded Hex/goods on the posse clone.
+            if (Array.isArray(this.gamedatas?.dudeAttachments)) {
+                this.gamedatas.dudeAttachments = this.gamedatas.dudeAttachments.filter(
+                    (c) => Number(c.id) !== Number(cardId)
+                );
+            }
+            if (this.cardProperties && cardId !== undefined) {
+                delete this.cardProperties[cardId];
+            }
+
+            // WHY: Shootout attach faces are DOM copies (`dt-shootout-attach-{id}`),
+            // not `#card-{id}` — same split as boot sync. Discard must peel the
+            // panel clone or Dave's Hex / sidekick casualties leave a ghost face.
+            this.syncShootoutPanelAttachmentRemoved(cardId);
+
+            if (args.player_id !== undefined) {
+                this.updateDiscardCountDisplay(args.player_id, args.discard ?? []);
+            }
+
+            // WHY: Casualty / leave-play must refresh panel Influence and Control.
+            if (args.influence !== undefined || args.control !== undefined) {
+                const panelPlayerId = Number(args.controller_id ?? args.player_id);
+                const player = this.gamedatas.players?.[panelPlayerId] || {};
+                if (typeof this.updateControlInfluence === 'function') {
+                    this.updateControlInfluence(
+                        panelPlayerId,
+                        args.control !== undefined
+                            ? Number(args.control)
+                            : Number(player.control ?? 0),
+                        args.influence !== undefined
+                            ? Number(args.influence)
+                            : Number(player.influence ?? 0)
+                    );
+                }
+            }
+
+            if (
+                card &&
+                fromRect &&
+                args.player_id !== undefined &&
+                typeof this.animateCardToDiscardPile === 'function'
+            ) {
+                played = await this.animateCardToDiscardPile(card, fromRect, args.player_id, {
+                    wasBooted,
+                });
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
@@ -577,6 +675,35 @@ export class Notifications extends Utilities {
     }
 
     /**
+     * Remove a discarded goods/spell from the Shootout panel attach clone.
+     * No-op when there is no matching `#dt-shootout-attach-{id}` (Noon discard,
+     * or Dude not in posse). Avoids a full panel rebuild so shooter/casualty
+     * selection handlers stay alive — same WHY as syncShootoutPanelBooted.
+     *
+     * @param {number|string} cardId
+     */
+    syncShootoutPanelAttachmentRemoved(cardId) {
+        const id = Number(cardId);
+        if (!id) {
+            return;
+        }
+
+        const attach = document.getElementById(`dt-shootout-attach-${id}`);
+        if (!attach) {
+            return;
+        }
+
+        if (attach._tippy && !attach._tippy.state?.isDestroyed) {
+            attach._tippy.destroy();
+        }
+        const stack = attach.closest?.('.dt-goods-stack');
+        attach.remove();
+        if (stack && typeof this.refreshGoodsStackMetrics === 'function') {
+            this.refreshGoodsStackMetrics(stack);
+        }
+    }
+
+    /**
      * Printed Action used/refreshed — update hover strikethrough (7s5s actionUsed).
      *
      * @param {{ args: object }} notif
@@ -676,6 +803,11 @@ export class Notifications extends Utilities {
         this.refreshTooltipForCard(card);
     }
 
+    /**
+     * Dude upkeep: fly Ghost Rock from Stash onto the Dude.
+     *
+     * @param {{ args: object }} notif
+     */
     async notif_upkeep(notif) {
         debug('notif_upkeep');
         debug(notif);
@@ -1761,6 +1893,44 @@ export class Notifications extends Utilities {
     notif_shootoutHandRankChanged(notif) {
         // Log-only for now — compare uses server-side deltas; no board chrome yet.
         debug('notif_shootoutHandRankChanged', notif);
+    }
+
+    /**
+     * Temporary Stud/Draw for Shootout panel posse clones only — never board seats.
+     * Server: ShootoutTrait::notifyShootoutPanelBulletTypes after effective-type changes.
+     *
+     * Sequence: pulse the *current* icon, then swap type (visual hold during pulse).
+     * showShootoutPanel restarts the transition if it rebuilds mid-anim.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_shootoutPanelBulletTypes(notif) {
+        debug('notif_shootoutPanelBulletTypes', notif);
+        const args = notif.args || {};
+        if (!this.gamedatas) {
+            this.gamedatas = {};
+        }
+        if (!this.gamedatas.shootout) {
+            this.gamedatas.shootout = { active: true };
+        }
+        const prevAllDraw = !!this.gamedatas.shootout.allDrawRound;
+        const prevTypes = JSON.stringify(this.gamedatas.shootout.panelBulletTypes || {});
+        const nextAllDraw = !!args.all_draw_round;
+        const nextTypes = args.bullet_types || {};
+        const changed =
+            prevAllDraw !== nextAllDraw || prevTypes !== JSON.stringify(nextTypes);
+
+        this.gamedatas.shootout.allDrawRound = nextAllDraw;
+        this.gamedatas.shootout.panelBulletTypes = nextTypes;
+
+        if (!changed) {
+            return;
+        }
+        if (typeof this.beginShootoutPanelBulletTypeTransition === 'function') {
+            this.beginShootoutPanelBulletTypeTransition();
+        } else if (typeof this.applyShootoutPanelBulletTypes === 'function') {
+            this.applyShootoutPanelBulletTypes();
+        }
     }
 
     notif_dudeBountyChanged(notif) {

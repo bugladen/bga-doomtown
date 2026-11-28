@@ -54,6 +54,9 @@ class Game
     final const SHOOTOUT_PASS_COUNT = 'shootout_pass_count';
     final const SHOOTOUT_ABILITY_TARGET_ID = 'shootout_ability_target_id';
     final const PULL_CARD_ID = 'pull_card_id';
+    final const SHOOTOUT_HEX_CAST_REACT_DUDE_ID = 'shootout_hex_cast_react_dude_id';
+    final const SHOOTOUT_HEX_CAST_REACT_HEX_ID = 'shootout_hex_cast_react_hex_id';
+    final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
     final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';

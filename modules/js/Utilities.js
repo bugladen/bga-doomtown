@@ -352,6 +352,104 @@ export class Utilities {
     }
 
     /**
+     * Fly a card face into a player's discard-pile icon (WAAPI).
+     * Caller removes the source node first and passes its pre-remove rect.
+     *
+     * @param {object} card
+     * @param {DOMRect|{left:number,top:number,width:number,height:number}} fromRect
+     * @param {number|string} playerId
+     * @param {{ wasBooted?: boolean }} [options]
+     * @returns {Promise<boolean>} true when a flight ran
+     */
+    async animateCardToDiscardPile(card, fromRect, playerId, options = {}) {
+        if (!card || !fromRect || !this.areAnimationsActive()) {
+            return false;
+        }
+        if (fromRect.width <= 0 || fromRect.height <= 0) {
+            return false;
+        }
+
+        const id = String(playerId);
+        const toEl =
+            document.getElementById(`${id}-discard`) ||
+            document.getElementById(`${playerId}-discard`);
+        if (!toEl) {
+            return false;
+        }
+
+        const toRect = toEl.getBoundingClientRect();
+        if (toRect.width <= 0 || toRect.height <= 0) {
+            return false;
+        }
+
+        const wasBooted = !!options.wasBooted;
+        const cardW = fromRect.width;
+        const cardH = fromRect.height;
+
+        const flyer = document.createElement('div');
+        flyer.className = 'dt-card-move-flyer' + (wasBooted ? ' dt-booted' : '');
+        flyer.setAttribute('aria-hidden', 'true');
+        flyer.style.width = cardW + 'px';
+        flyer.style.height = cardH + 'px';
+
+        const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
+        const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
+        const endX = toRect.left + toRect.width / 2 - cardW / 2;
+        const endY = toRect.top + toRect.height / 2 - cardH / 2;
+        flyer.style.left = startX + 'px';
+        flyer.style.top = startY + 'px';
+
+        const flyerCard = { ...card, id: 'flyer-discard-' + (card.id || 'x') };
+        flyer.insertAdjacentHTML('afterbegin', this.createCardHtml(flyerCard));
+        const inner = flyer.firstElementChild;
+        if (inner) {
+            inner.style.width = '100%';
+            inner.style.height = '100%';
+            inner.style.transform = 'none';
+            inner.classList.remove(
+                'dt-location-occupant',
+                'dt-goods-occupant',
+                'dt-booted',
+                'dt-shootout-attach'
+            );
+        }
+        document.body.appendChild(flyer);
+
+        // WHY: Shrink + fade into the pile glyph so the icon "receives" the card
+        // (dude-move keeps full size; discard pile is a small count badge).
+        const endScale = Math.min(toRect.width / cardW, toRect.height / cardH, 0.35);
+        try {
+            await flyer.animate(
+                [
+                    {
+                        transform: wasBooted ? 'rotate(90deg) scale(1)' : 'rotate(0deg) scale(1)',
+                        opacity: 1,
+                        offset: 0,
+                    },
+                    {
+                        transform:
+                            `translate(${endX - startX}px, ${endY - startY}px) ` +
+                            (wasBooted
+                                ? `rotate(90deg) scale(${endScale})`
+                                : `rotate(0deg) scale(${endScale})`),
+                        opacity: 0.25,
+                    },
+                ],
+                {
+                    duration: 550,
+                    easing: 'ease-in',
+                    fill: 'forwards',
+                }
+            ).finished;
+        } catch (e) {
+            // Aborted on leave / replay — still clean up the flyer.
+        }
+
+        flyer.remove();
+        return true;
+    }
+
+    /**
      * Deed on the street — wrapped in a location stack so dudes can tuck under
      * it later with the same click-to-splay pattern as the Outfit.
      *
@@ -1212,6 +1310,49 @@ export class Utilities {
     }
 
     /**
+     * Apply temporary shootout Stud/Draw overrides for *panel* badges only.
+     * Board seats always keep printed/goods shooter from card props.
+     *
+     * WHY: Abilities like Dave (_24086) change effective bullet type for the
+     * round without mutating the Dude on the street — panel reminders only.
+     * While `_shootoutPanelBulletVisualHold` is set, keep the *previous* icon
+     * on screen so the pulse plays before the Stud/Draw swap.
+     *
+     * @param {object} card
+     * @returns {object}
+     */
+    withShootoutPanelBulletType(card) {
+        if (!card?.id) {
+            return card;
+        }
+        // During pulse-then-swap, keep the icon that was on screen when the
+        // transition started (survives showShootoutPanel rebuilds).
+        if (this._shootoutPanelBulletVisualHold) {
+            const held =
+                this._shootoutPanelBulletHoldTypes?.[card.id]
+                ?? this._shootoutPanelBulletHoldTypes?.[String(card.id)];
+            if (held) {
+                return { ...card, shooter: held };
+            }
+            return card;
+        }
+        const shootout = this.gamedatas?.shootout;
+        if (!shootout?.active) {
+            return card;
+        }
+        if (shootout.allDrawRound) {
+            return { ...card, shooter: 'Draw' };
+        }
+        const id = Number(card.id);
+        const types = shootout.panelBulletTypes || {};
+        const override = types[id] ?? types[String(id)];
+        if (!override) {
+            return card;
+        }
+        return { ...card, shooter: override };
+    }
+
+    /**
      * Rebuild bullets / influence / control / upkeep / wanted badges on an in-play Dude node
      * (board seat and Shootout panel copy, when present).
      *
@@ -1223,14 +1364,157 @@ export class Utilities {
         }
         const boardHost = document.getElementById('card-' + card.id);
         if (boardHost) {
+            // Board always uses printed/goods shooter — never panel overrides.
             this.paintDudeStatBadges(boardHost, card);
         }
         const shootoutArt = document.querySelector(
             `.dt-shootout-dude[data-card-id="${card.id}"] .dt-shootout-dude-art`
         );
         if (shootoutArt) {
-            this.paintDudeStatBadges(shootoutArt, card);
+            this.paintDudeStatBadges(shootoutArt, this.withShootoutPanelBulletType(card));
         }
+    }
+
+    /**
+     * Repaint Stud/Draw badges on every Shootout panel Dude from gamedatas overrides.
+     * No-op when the overlay is absent. Does not touch board `#card-{id}` seats.
+     */
+    applyShootoutPanelBulletTypes() {
+        const overlay = document.getElementById('dt-shootout-overlay');
+        if (!overlay) {
+            return;
+        }
+        overlay.querySelectorAll('.dt-shootout-dude').forEach((node) => {
+            const dudeId = Number(node.dataset.cardId || 0);
+            if (!dudeId) {
+                return;
+            }
+            const art = node.querySelector('.dt-shootout-dude-art');
+            if (!art) {
+                return;
+            }
+            const props = {
+                ...(this.cardProperties?.[dudeId] || {}),
+                id: dudeId,
+                type: 'dude',
+            };
+            this.paintDudeStatBadges(art, this.withShootoutPanelBulletType(props));
+        });
+    }
+
+    /**
+     * Brief scale pop on a Shootout panel bullet badge (old type still showing).
+     *
+     * @param {HTMLElement} badge
+     * @param {() => void} [onDone]
+     */
+    pulseShootoutPanelBulletBadge(badge, onDone) {
+        if (!badge) {
+            if (typeof onDone === 'function') {
+                onDone();
+            }
+            return;
+        }
+        badge.classList.remove('dt-shootout-bullet-type-pop');
+        // WHY: Force reflow so re-adding the class restarts the keyframes.
+        void badge.offsetWidth;
+        badge.classList.add('dt-shootout-bullet-type-pop');
+        let finished = false;
+        const finish = () => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            badge.classList.remove('dt-shootout-bullet-type-pop');
+            if (typeof onDone === 'function') {
+                onDone();
+            }
+        };
+        badge.addEventListener('animationend', finish, { once: true });
+        // Safety if the node is detached mid-anim (panel rebuild).
+        setTimeout(finish, 700);
+    }
+
+    /**
+     * Snapshot the Stud/Draw currently painted on panel dudes (pre-swap).
+     *
+     * @returns {Record<string, string>}
+     */
+    snapshotShootoutPanelBulletHoldTypes() {
+        const holdTypes = { ...(this._shootoutPanelBulletHoldTypes || {}) };
+        document
+            .querySelectorAll('#dt-shootout-overlay .dt-shootout-dude')
+            .forEach((node) => {
+                const id = String(node.dataset.cardId || '');
+                if (!id || holdTypes[id]) {
+                    return;
+                }
+                const badge = node.querySelector(
+                    '.dt-shootout-dude-art > .dt-card-bullets'
+                );
+                if (!badge?.classList) {
+                    return;
+                }
+                if (badge.classList.contains('dt-card-bullets-stud')) {
+                    holdTypes[id] = 'Stud';
+                } else if (badge.classList.contains('dt-card-bullets-draw')) {
+                    holdTypes[id] = 'Draw';
+                }
+            });
+        return holdTypes;
+    }
+
+    /**
+     * Pulse current (pre-change) panel bullet badges, then swap Stud/Draw.
+     * WHY: Telegraph the change on the old icon; apply overrides only after the pop.
+     */
+    beginShootoutPanelBulletTypeTransition() {
+        const gen = (this._shootoutPanelBulletTransitionGen || 0) + 1;
+        this._shootoutPanelBulletTransitionGen = gen;
+        this._shootoutPanelBulletTypePending = true;
+        // Snapshot once; rebuilds reuse it so the old icon survives innerHTML replace.
+        this._shootoutPanelBulletHoldTypes = this.snapshotShootoutPanelBulletHoldTypes();
+        this._shootoutPanelBulletVisualHold = true;
+
+        const start = () => {
+            if (gen !== this._shootoutPanelBulletTransitionGen) {
+                return;
+            }
+            const badges = [
+                ...document.querySelectorAll(
+                    '#dt-shootout-overlay .dt-shootout-dude-art > .dt-card-bullets'
+                ),
+            ];
+            if (badges.length === 0) {
+                this.finishShootoutPanelBulletTypeTransition(gen);
+                return;
+            }
+            let remaining = badges.length;
+            const oneDone = () => {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    this.finishShootoutPanelBulletTypeTransition(gen);
+                }
+            };
+            badges.forEach((badge) => this.pulseShootoutPanelBulletBadge(badge, oneDone));
+        };
+
+        requestAnimationFrame(() => requestAnimationFrame(start));
+    }
+
+    /**
+     * Release the visual hold and paint the new Stud/Draw icons.
+     *
+     * @param {number} gen
+     */
+    finishShootoutPanelBulletTypeTransition(gen) {
+        if (gen !== this._shootoutPanelBulletTransitionGen) {
+            return;
+        }
+        this._shootoutPanelBulletVisualHold = false;
+        this._shootoutPanelBulletTypePending = false;
+        this._shootoutPanelBulletHoldTypes = null;
+        this.applyShootoutPanelBulletTypes();
     }
 
     /**

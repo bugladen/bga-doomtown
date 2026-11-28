@@ -40,6 +40,8 @@ class State_shootout24181 extends GameState
                 'next' => States::SHOOTOUT_PLAYS,
                 'end' => States::SHOOTOUT_END,
                 'joker' => States::SHOOTOUT_24181_JOKER,
+                // WHY: Dave (_24086) optional React after Hex cast resolves.
+                '24086' => States::SHOOTOUT_24086,
             ],
             updateGameProgression: false,
             initialPrivate: null,

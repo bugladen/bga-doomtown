@@ -3479,6 +3479,26 @@ export class Setup extends Notifications {
             this.hideShootoutPanel();
             return;
         }
+        // WHY: posseJoined / bounty syncs omit allDrawRound — preserve panel-only
+        // Stud/Draw reminders until the server explicitly clears them.
+        if (!this.gamedatas) {
+            this.gamedatas = {};
+        }
+        const prev = this.gamedatas.shootout || {};
+        const merged = { ...prev, ...shootout };
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'allDrawRound')
+            && Object.prototype.hasOwnProperty.call(prev, 'allDrawRound')
+        ) {
+            merged.allDrawRound = prev.allDrawRound;
+        }
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'panelBulletTypes')
+            && Object.prototype.hasOwnProperty.call(prev, 'panelBulletTypes')
+        ) {
+            merged.panelBulletTypes = prev.panelBulletTypes;
+        }
+        this.gamedatas.shootout = merged;
+        shootout = merged;
+
         let overlay = document.getElementById('dt-shootout-overlay');
         if (!overlay) {
             overlay = document.createElement('div');
@@ -3534,6 +3554,14 @@ export class Setup extends Notifications {
         this.bindShootoutPanelToggle();
         this._shootoutState = shootout;
         this.highlightShootoutLocation(shootout.location || shootout.shootout_location || '');
+        // WHY: Rebuild mid-transition detaches pulsing nodes — restart pulse-then-swap
+        // on the fresh badges while visual hold still suppresses the new type.
+        if (
+            this._shootoutPanelBulletTypePending
+            && typeof this.beginShootoutPanelBulletTypeTransition === 'function'
+        ) {
+            this.beginShootoutPanelBulletTypeTransition();
+        }
     }
 
     /**
@@ -3675,8 +3703,10 @@ export class Setup extends Notifications {
                 type: dude.type || this.cardProperties?.[dudeId]?.type || 'dude',
             };
             this.cardProperties[dudeId] = props;
+            // WHY: Panel may show temporary Stud/Draw (Dave all-Draw); board seats do not.
+            const panelProps = this.withShootoutPanelBulletType(props);
             const badges =
-                this.createDudeBulletsBadgeHtml(props) +
+                this.createDudeBulletsBadgeHtml(panelProps) +
                 this.createDudeInfluenceBadgeHtml(props) +
                 this.createDudeControlBadgeHtml(props) +
                 this.createDudeUpkeepBadgeHtml(props) +

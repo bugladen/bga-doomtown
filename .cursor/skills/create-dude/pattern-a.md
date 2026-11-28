@@ -77,9 +77,70 @@ Still Pattern A — listen for events that change the condition (join/leave poss
 
 Do **not** put player menus inside `handleEvent`. Queue `EventFactory::createTransitionEvent` into a short GameState (Outfit Nightfall choice pattern) so `stRunEvents` can re-enter an activeplayer state.
 
+### React after Shootout Hex cast (canonical — Dave `_24086`)
+
+Printed: *React: After Dave casts a Shootout Hex, you may discard the Hex to have all dudes currently in the shootout become a draw for this round.*
+
+This is still **Pattern A** (event → `handleEvent`), **not** Pattern B hub Action. Hex casting lives on the **Spell** ([`create-spell`](../create-spell/SKILL.md)); the Dude only listens.
+
+**WHY shared `EventHexCastResolved`, not a Dave branch in `Action_24181::finishCast`:** every Shootout Hex needs the same after-window. Hex Actions call `ShootoutTrait::finishShootoutHexCast(...)` once; cards react. Do not hardcode Dude ids inside spell Actions.
+
+**WHY confirm/decline GameState (not `playerReaction` suite):** the shared React hub is still a scaffold. Optional "you may" mirrors Sloane Nightfall: `handleEvent` stashes pending ids in globals → caller transitions to a card GameState. Decline ≠ Back — Back would imply aborting the cast (costs already paid).
+
+**WHY no `IHasActions` / `Action_24086`:** the React is not a Noon/Shootout/Resolution play from a hub. Methods live on the Dude (`resolveReactConfirm` / `resolveReactDecline`). Avoids hover Action chrome for a non-playable Action.
+
+#### Timing (rulebook)
+
+| Rule | Code |
+|---|---|
+| **"After"** = event completed | Fire *after* skill test + printed success/fail effects + Used |
+| **"Casts"** (not "successfully casts") | Fire on **success and fail** — fail still Used the ability; Hex stays attached/booted |
+| Emptied posse ends shootout | Skip React when `$ended` — Draw-for-round is moot; do not trap the player into discarding |
+
+#### Pipeline
+
+```
+Hex Action finishCast (effects + Used)
+  → finishShootoutHexCast(playerId, dudeId, hexId, success, margin, ended)
+  → (if !ended) EventHexCastResolved + runEvents(true)
+  → Dude handleEvent may set SHOOTOUT_HEX_CAST_REACT_DUDE_ID / _HEX_ID
+  → nextState('24086')  OR  advanceShootoutPlaysAfterPlay($ended)
+```
+
+Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOOTOUT_NNNNN` transition (Soul Blast: `'24086'` on `State_shootout24181` + Joker).
+
+#### `handleEvent` gates (Dave)
+
+1. `instanceof EventHexCastResolved`
+2. `$event->dudeId === $this->Id` (Dave must be the **caster**)
+3. Hex still attached: `Spell` + `hasKeyword('Hex')` + Location === `Dude-{daveId}`
+4. Set globals; do **not** `nextState` from the card — `finishShootoutHexCast` reads the globals
+
+#### Round Stud/Draw effect
+
+- Source of truth: `Game::SHOOTOUT_ALL_DRAW_ROUND` (or future per-dude map)
+- Rules choke: `getEffectiveBulletType()` — do **not** rewrite every Dude's `Shooter` string (fights goods bullets + cleanup)
+- Clear on chamber-next-round **and** `clearShootoutState`
+- Panel reminder: `notifyShootoutPanelBulletTypes()` on start/end — board seats stay printed ([wiring.md](wiring.md) § bullet-type)
+
+#### Discard the Hex
+
+`EventFactory::createCardDiscardedFromPlayEvent` (attachment → owner discard). Announce the round effect separately if the discard notif already logged the Hex.
+
+#### Tests
+
+- Cast by this Dude → React offered (`['24086']`)
+- Cast by **other** Huckster while Dude in play → no React
+- Confirm → Hex discarded + flag / panel; Decline → Hex stays + advance
+- Fail cast still offers React; emptied posse skips React → `['end']`
+- Coupled Hex suite (e.g. `_24181`): host may be this Dude — decline React before asserting `['next']`
+
 ### Do not
 
-- Special-case one Dude inside `actJoinPosse` / `stShootoutBegin` without an event.
+- Special-case one Dude inside `actJoinPosse` / `stShootoutBegin` / Hex `finishCast` without an event.
 - Put deck mill / GR gain in EventHub for printed text.
 - Invent phase events — use existing World events; add a new `Event*` only when no existing event means the trigger.
 - Forget `parent::handleEvent` (breaks Action Used refresh when Pattern B is added later).
+- Route **"React: After … casts a Shootout Hex"** through Pattern B / `IHasActions` — that is Pattern A + GameState.
+- Offer a post-cast React when the shootout already ended (`$ended`) if the effect only matters for this round's Draw.
+- Mutate board-seat `shooter` for temporary shootout-only Stud/Draw changes.

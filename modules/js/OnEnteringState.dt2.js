@@ -57,6 +57,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24181Joker':
                 this.showShootout24181Joker(stateArgs);
                 break;
+            case 'shootout24086':
+                this.showShootout24086(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -337,6 +340,28 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24181Joker() {
         document.querySelectorAll('[id^="actSoulBlastJoker-"]').forEach((el) => el.remove());
+    }
+
+    /**
+     * Dave Gorman React — discard Hex → all Draw this round (confirm / decline).
+     *
+     * @param {object} args
+     */
+    showShootout24086(args) {
+        this.clearShootout24086();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootout24086Buttons();
+    }
+
+    clearShootout24086() {
+        ['actConfirmDaveGormanReact-btn', 'actDeclineDaveGormanReact-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
     }
 
     clearActinDudeUi() {

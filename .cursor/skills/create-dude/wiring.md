@@ -29,6 +29,32 @@ ShootoutTrait (setPosseIds)
 4. Prefer `runEventHubAfterCards = false` when the card owns the effect; hub-after only when EventHub must mutate board after cards react.
 5. Journal WHY the event exists (shared triggers beat one-off branches).
 
+## Hex-cast React pipeline (Dave `_24086`)
+
+```
+Spell Action::finishCast (effects + Used)
+  → ShootoutTrait::finishShootoutHexCast(...)
+  → EventFactory::createHexCastResolvedEvent
+  → World::queueEvent → runEvents(true)
+  → Dude::handleEvent may set SHOOTOUT_HEX_CAST_REACT_* globals
+  → nextState('NNNNN') OR advanceShootoutPlaysAfterPlay($ended)
+```
+
+| Piece | Path |
+|---|---|
+| Constant | `Events.php` → `HexCastResolved` |
+| Event class | `world/events/EventHexCastResolved.php` (`playerId`, `dudeId`, `hexId`, `success`, `margin`) |
+| Factory | `EventFactory::createHexCastResolvedEvent` |
+| Fire helper | `ShootoutTrait::finishShootoutHexCast` |
+| Fire site today | `Action_24181::finishCast` (every future Shootout Hex finishCast must call the helper) |
+| Pending globals | `SHOOTOUT_HEX_CAST_REACT_DUDE_ID`, `SHOOTOUT_HEX_CAST_REACT_HEX_ID` |
+| Round Draw flag | `SHOOTOUT_ALL_DRAW_ROUND` → `getEffectiveBulletType` |
+| Card GameState | `States/dt2/State_shootout24086.php` (`4024086`); Hex states need `'24086'` transition |
+| JS | `.dt2` enter / leave / buttons: Discard Hex + Decline (not Back) |
+| Clear flag | Chamber next round + `clearShootoutState`; re-notify panel |
+
+**Coupled Hex tests:** if the Hex suite hosts on a React Dude (Soul Blast uses Dave), decline the React before asserting `['next']`, or assert `['24086']` then resolve.
+
 ## Deck mill helper
 
 `DeckTrait::discardTopCardsFromPlayerDeck(int $playerId, int $count): array`
@@ -39,12 +65,12 @@ Client: `Notifications.js` → `notif_cardDiscardedFromDeck` updates discard chr
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Card behavior (join → mill, wrong dude, auto-join, actJoin) |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Card behavior (join → mill, Hex-cast React, wrong dude, auto-join, actJoin) |
 | `tests/regression/framework/EventFactory_Test.php` | New factory methods |
 | `tests/regression/framework/DeckTrait_Draw_Test.php` | Mill / reshuffle helpers |
 | `tests/regression/framework/Card_Base_Test.php` | Keyword rating / `inPlayValue` when changing Dude/Card |
 
-Harness: `FrameworkActionsGame` + `world->addCardToWorld` for event delivery; seed deck with `createCardInLocation` into `Deck-{id}`.
+Harness: `FrameworkActionsGame` + `world->addCardToWorld` for event delivery; seed deck with `createCardInLocation` into `Deck-{id}`. Mirror new `Game::` shootout globals on `FakeGame`.
 
 Run:
 
@@ -55,7 +81,7 @@ php tests/run.php
 
 ## Pattern B wiring
 
-When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md).
+When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md). Post-cast Dude Reacts: Pattern A + section above (not Pattern B).
 
 ### Resolution Actions (first: `_24085`)
 
@@ -78,6 +104,20 @@ When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-
 | Advance | `advanceShootoutPlaysAfterPlay` (empty posse → end, no flee) |
 | Full cast / skill test | [`../create-spell/`](../create-spell/SKILL.md) |
 | Dude pick UI | Overlay posse only — `.cursor/rules/shootout-panel-select.mdc`; mirror `applyShootout24181Highlights` |
+
+### Shootout bullet-type changes (panel reminder — `_24086`)
+
+Any ability that changes Stud/Draw for dudes **in the shootout** must refresh the Shootout panel badges so players see the effective type. Board street/home seats stay printed (same rule as `.cursor/rules/shootout-panel-select.mdc` § Bullet type reminders).
+
+| Piece | Where |
+|---|---|
+| Rules choke point | Prefer `getEffectiveBulletType` / round globals (Dave: `SHOOTOUT_ALL_DRAW_ROUND`) — do not rewrite every Dude's `Shooter` |
+| Client push | `ShootoutTrait::notifyShootoutPanelBulletTypes()` after the effect starts **and** when it ends |
+| Overrides map | `getShootoutPanelBulletTypeOverrides()` — extend for per-dude future effects; blanket uses `allDrawRound` |
+| Client state | `getShootoutClientState()` → `allDrawRound` + `panelBulletTypes` |
+| Notif / paint | `notif_shootoutPanelBulletTypes` → `applyShootoutPanelBulletTypes`; render via `withShootoutPanelBulletType` |
+| Swap anim | Pulse **old** icon first (`beginShootoutPanelBulletTypeTransition`), then apply overrides — do not snap-swap |
+| Do not | `updateDudeInPlayStats` / mutate board `cardProperties.shooter` for temporary shootout-only type changes |
 
 ## i18n / log
 

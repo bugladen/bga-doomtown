@@ -131,6 +131,18 @@ class Game extends Table
      * Card id currently revealed as a pull awaiting finishPull (0 = none).
      */
     final const PULL_CARD_ID = 'pull_card_id';
+    /**
+     * Dude id offered a post-Hex-cast React (e.g. Dave _24086). 0 = none.
+     */
+    final const SHOOTOUT_HEX_CAST_REACT_DUDE_ID = 'shootout_hex_cast_react_dude_id';
+    /**
+     * Hex id pending discard for the post-cast React. 0 = none.
+     */
+    final const SHOOTOUT_HEX_CAST_REACT_HEX_ID = 'shootout_hex_cast_react_hex_id';
+    /**
+     * 1 = all dudes in the shootout count as Draw for this round (Dave React).
+     */
+    final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
     /** JSON list of Dude ids in the leader's posse. */
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     /** JSON list of Dude ids in the mark's posse. */
@@ -344,6 +356,9 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_PASS_COUNT, 0);
         $this->globals->set(self::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(self::PULL_CARD_ID, 0);
+        $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
+        $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
+        $this->globals->set(self::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');

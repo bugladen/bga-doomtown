@@ -39,6 +39,8 @@ class State_shootout24181Joker extends GameState
                 // WHY: Costs already paid — no Back; only finish into plays or end.
                 'next' => States::SHOOTOUT_PLAYS,
                 'end' => States::SHOOTOUT_END,
+                // WHY: Dave (_24086) optional React after Hex cast resolves.
+                '24086' => States::SHOOTOUT_24086,
             ],
             updateGameProgression: false,
             initialPrivate: null,

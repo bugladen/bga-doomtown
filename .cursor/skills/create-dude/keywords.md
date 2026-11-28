@@ -27,6 +27,8 @@ Do not invent a second keyword parser per card.
 
 Mad Scientist / Huckster / Blessed / Shaman (e.g. `Huckster 2`) are **skills**. Kung Fu is **not** a skill (rulebook). Skill checks / invent / cast are separate systems — when implementing, use `getKeywordRating('Huckster')` etc.; do not treat KF as a skill target.
 
+**Dude with only `Huckster N` (no cast Text on the Dude):** constructor Keywords are enough for attach gates + skill tests on **Spell** cards. Casting is implemented on the Hex/Miracle/Spirit ([`create-spell`](../create-spell/SKILL.md)). If the Dude *also* has React/Noon text about Hexes (Dave `_24086`), that clause is Pattern A / B on the Dude — still do not put cast logic on the Dude.
+
 ### Attachment limit keywords (usually on Goods, gate on Dude)
 
 Attire / Horse / Weapon — one each per dude. Enforce on attach paths (`LocationTrait` / buy goods), not on every Dude constructor.

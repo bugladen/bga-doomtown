@@ -4,9 +4,10 @@ description: >-
   Implement or finish a Doomtown Dude card (modules/php/cards/<expansion>/_NNNNN.php
   extending Dude). Use when the user asks to implement, finish, scaffold, or wire up
   a Dude, or references a stub whose class extends Dude (e.g. "finish _24095",
-  "implement Mahogany Jackson", "wire Whenever joins a posse"). Covers forced/passive
-  handleEvent traits, posse-join events, loaded keywords (Kung Fu, Gadget, skills),
-  deck mill helpers, and regression tests under tests/regression/<expansion>/.
+  "implement Mahogany Jackson", "wire Whenever joins a posse", "Dave React after Hex").
+  Covers forced/passive handleEvent traits, posse-join events, post-cast Reacts
+  (EventHexCastResolved), Stud/Draw round effects, loaded keywords (Kung Fu, Gadget,
+  skills), deck mill helpers, and regression tests under tests/regression/<expansion>/.
 ---
 
 # Creating a Dude
@@ -26,10 +27,10 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 
 | File | Read when |
 |---|---|
-| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` (posse join, While…, When…) |
-| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>React…</b>` player-choice Actions |
+| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` (posse join, While…, When…, **React after Hex cast**) |
+| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
-| [wiring.md](wiring.md) | Join-event fire sites, mill helper, JS notifs, tests |
+| [wiring.md](wiring.md) | Join / Hex-cast events, mill helper, Stud/Draw panel notifs, JS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
@@ -117,8 +118,11 @@ Field notes:
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
-| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>React…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude: `_24078`; multi-target / Nightfall mirror Outfit Actin'. |
+| **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action. Canonical: `_24086`. See [pattern-a.md](pattern-a.md). |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon: `_24078`; Resolution: `_24085`. |
+| **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
+| **"Huckster N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex casts on **Spell** cards; Dude Text may still be Pattern A React. |
 
 When in doubt: **rulebook first**, then mirror [references.md](references.md). Text without "opposing" means any legal target — do not invent faction restrictions.
 
@@ -126,8 +130,8 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md). T
 
 1. Each Text clause → exactly one pattern; Keywords handled per [keywords.md](keywords.md).
 2. Constructor: Code/Number/Image match; stats verified against **card JPG**; `resetCard()`.
-3. Forced traits: `parent::handleEvent` first; identity gate on `$event->dudeId === $this->Id` (or scope text).
-4. New triggers: prefer a **shared World event** + fire sites over hardcoding inside `actJoinPosse` / one card.
+3. Forced / React traits: `parent::handleEvent` first; identity gate on `$event->dudeId === $this->Id` (or scope text).
+4. New triggers: prefer a **shared World event** + fire sites over hardcoding inside `actJoinPosse` / Hex `finishCast` / one card.
 5. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php`.
 6. Journal under `.cursor/journal/` (WHY of non-obvious choices).
 

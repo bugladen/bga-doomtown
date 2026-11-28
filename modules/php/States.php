@@ -217,6 +217,11 @@ class States
      * Defined by GameState class State_shootout24181Joker.
      */
     const SHOOTOUT_24181_JOKER = 5024181;
+    /**
+     * Dave "Slim" Gorman (_24086) React — discard Hex → all Draw this round.
+     * Defined by GameState class State_shootout24086.
+     */
+    const SHOOTOUT_24086 = 4024086;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

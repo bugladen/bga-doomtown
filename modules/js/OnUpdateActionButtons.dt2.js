@@ -62,10 +62,29 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24181Joker':
                 this.refreshShootout24181JokerButtons();
                 break;
+            case 'shootout24086':
+                this.refreshShootout24086Buttons();
+                break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
         }
+    }
+
+    refreshShootout24086Buttons() {
+        ['actConfirmDaveGormanReact-btn', 'actDeclineDaveGormanReact-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Discard Hex'), () => this.onConfirmDaveGormanReact(), {
+            id: 'actConfirmDaveGormanReact-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Decline'), () => this.onDeclineDaveGormanReact(), {
+            id: 'actDeclineDaveGormanReact-btn',
+            color: 'alert',
+        });
     }
 
     refreshShootout24181Buttons() {

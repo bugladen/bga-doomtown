@@ -244,6 +244,17 @@ class EventFactory_Test extends TestCase
                 Assert::false($event->runEventHubAfterCards, 'card-owned effect');
             },
 
+            'createHexCastResolvedEvent' => function () {
+                $event = EventFactory::createHexCastResolvedEvent(3, 86, 181, true, 6);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventHexCastResolved::class, $event, 'type');
+                Assert::same(3, $event->playerId, 'player');
+                Assert::same(86, $event->dudeId, 'dude');
+                Assert::same(181, $event->hexId, 'hex');
+                Assert::true($event->success, 'success');
+                Assert::same(6, $event->margin, 'margin');
+                Assert::false($event->runEventHubAfterCards, 'card-owned react');
+            },
+
             'createCardBootedEvent' => function () {
                 $event = EventFactory::createCardBootedEvent(3, 88, 9, 'ability');
                 Assert::instanceOf(EventCardBooted::class, $event, 'type');

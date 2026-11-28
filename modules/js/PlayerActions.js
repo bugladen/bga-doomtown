@@ -466,6 +466,20 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirmBakerAndrews', {});
     }
 
+    onConfirmDaveGormanReact() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmDaveGormanReact', {});
+    }
+
+    onDeclineDaveGormanReact() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actDeclineDaveGormanReact', {});
+    }
+
     onShootoutCasualtyDiscard() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._casualtySelectedId) {
             return;

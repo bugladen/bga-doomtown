@@ -18,7 +18,7 @@
 | `tests/regression/framework/LearnSpell_Test.php` | 4.4 attach; Totem excluded; school matching |
 | `modules/php/cards/dt2/_24182.php` … | Stub Shootout Hex texts (next Pattern B consumers) |
 | `modules/php/cards/dt2/_24206.php` | Stub Spirit X / grit send-home (same grit + cast shape) |
-| `modules/php/cards/dt2/_24086.php` | Stub React after casting a Shootout Hex (needs cast event) |
+| `modules/php/cards/dt2/_24086.php` | **Canonical post-cast React.** `EventHexCastResolved` → `State_shootout24086` (see create-dude) |
 
 ## Framework exemplars (reuse, do not reinvent)
 

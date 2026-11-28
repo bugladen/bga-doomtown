@@ -296,7 +296,15 @@ class Action_24181 extends CardAction
         }
         $game->world->runEvents(true);
 
-        $game->advanceShootoutPlaysAfterPlay($ended);
+        // WHY: Shared Hex-cast event so Dude Reacts (Dave) are not hard-coded here.
+        $game->finishShootoutHexCast(
+            $playerId,
+            $host->Id,
+            $owner->Id,
+            (bool) $result['success'],
+            (int) $result['margin'],
+            $ended
+        );
     }
 
     public function getHostDude(Game $game): ?Dude
