@@ -48,6 +48,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24078':
                 this.showHighNoon24078(stateArgs);
                 break;
+            case 'highNoon24079':
+                this.showHighNoon24079(stateArgs);
+                break;
             case 'shootoutResolution24085':
                 this.showShootoutResolution24085(stateArgs);
                 break;
@@ -224,6 +227,71 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearHighNoon24078() {
         this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight deeds Ike can make Rowdy (single-select).
+     *
+     * @param {object} args
+     */
+    showHighNoon24079(args) {
+        this.clearActinDeedUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDeedIds)
+            ? args.actinDeedIds.map((id) => Number(id))
+            : [];
+        this._actinDeedSelectableIds = new Set(ids);
+        this._actinDeedSelectedId = null;
+        this._actinDeedRefreshButtons = () => this.refreshHighNoon24079Buttons();
+        this.applyActinDeedHighlights();
+        this.refreshHighNoon24079Buttons();
+    }
+
+    clearHighNoon24079() {
+        this.clearActinDeedUi();
+    }
+
+    clearActinDeedUi() {
+        document.querySelectorAll('.dt-actin-deed-selectable, .dt-actin-deed-selected').forEach((el) => {
+            el.classList.remove('dt-actin-deed-selectable', 'dt-actin-deed-selected');
+            if (el._dtActinDeedClick) {
+                el.removeEventListener('click', el._dtActinDeedClick);
+                delete el._dtActinDeedClick;
+            }
+        });
+        this._actinDeedSelectableIds = null;
+        this._actinDeedSelectedId = null;
+        this._actinDeedRefreshButtons = null;
+    }
+
+    applyActinDeedHighlights() {
+        const selectable = this._actinDeedSelectableIds || new Set();
+        selectable.forEach((id) => {
+            const target = document.getElementById('card-' + id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-actin-deed-selectable');
+            if (this._actinDeedSelectedId === id) {
+                target.classList.add('dt-actin-deed-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._actinDeedSelectedId = id;
+                document.querySelectorAll('.dt-actin-deed-selected').forEach((node) => {
+                    node.classList.remove('dt-actin-deed-selected');
+                });
+                target.classList.add('dt-actin-deed-selected');
+                if (typeof this._actinDeedRefreshButtons === 'function') {
+                    this._actinDeedRefreshButtons();
+                }
+            };
+            target._dtActinDeedClick = handler;
+            target.addEventListener('click', handler);
+        });
     }
 
     /**

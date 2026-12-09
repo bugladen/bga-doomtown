@@ -1155,6 +1155,26 @@
     background-position: center;
 }
 
+/*
+ * Rowdy token on deeds (keyword or Condition): control contested with bullets.
+ * Art: img/tokens/rowdy.png — top-right, clear of mid-left Control and GR production.
+ */
+.dt-card-rowdy {
+    position: absolute;
+    z-index: 2;
+    right: -6px;
+    top: 2px;
+    width: 32px;
+    height: 32px;
+    background-image: url('img/tokens/rowdy.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    /* WHY: Gold/red token needs a slight lift so it reads on parchment deed art. */
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 3px rgba(255, 180, 40, 0.45));
+    pointer-events: none;
+}
+
 /* Controller color chip — bottom-left of Dude / Deed (control marker). */
 .dt-card-player-color {
     position: absolute;
@@ -1388,6 +1408,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 /* High Noon Move Your Dude / Actin' target selection: glowing selectable targets. */
 .dt-card.dt-move-selectable,
 .dt-card.dt-actin-selectable,
+.dt-card.dt-actin-deed-selectable,
 .dt-location-stack.dt-move-selectable,
 .dt-goods-stack.dt-move-selectable,
 .street-outfit.dt-move-selectable,
@@ -1406,6 +1427,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 /* Hover only when not selected — :hover beats .selected on specificity otherwise. */
 .dt-card.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-card.dt-actin-selectable:hover:not(.dt-actin-selected),
+.dt-card.dt-actin-deed-selectable:hover:not(.dt-actin-deed-selected),
 .dt-location-stack.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-goods-stack.dt-move-selectable:hover:not(.dt-move-selected),
 .street-outfit.dt-move-selectable:hover:not(.dt-move-selected),
@@ -1422,6 +1444,8 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-card.dt-move-selected:hover,
 .dt-card.dt-actin-selected,
 .dt-card.dt-actin-selected:hover,
+.dt-card.dt-actin-deed-selected,
+.dt-card.dt-actin-deed-selected:hover,
 .dt-location-stack.dt-move-selected,
 .dt-location-stack.dt-move-selected:hover,
 .dt-goods-stack.dt-move-selected,

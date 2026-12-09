@@ -779,7 +779,8 @@ export class Utilities {
                 el.classList.contains('dt-shooter-selectable') ||
                 el.classList.contains('dt-casualty-selectable') ||
                 el.classList.contains('dt-flee-selectable') ||
-                el.classList.contains('dt-actin-selectable')
+                el.classList.contains('dt-actin-selectable') ||
+                el.classList.contains('dt-actin-deed-selectable')
         );
     }
 
@@ -1201,6 +1202,7 @@ export class Utilities {
             badges =
                 this.createDeedControlBadgeHtml(card) +
                 this.createProductionBadgeHtml(card) +
+                this.createDeedRowdyBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'outfit') {
             badges = this.createProductionBadgeHtml(card);
@@ -1766,6 +1768,62 @@ export class Utilities {
         const control = Number(card.modifiedControl ?? card.control ?? 0);
         const label = _('Control');
         return `<div class="dt-card-control" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${control}`)}">${control}</div>`;
+    }
+
+    /**
+     * True when the deed contests control with bullets (printed keyword or Condition).
+     *
+     * @param {object} card
+     * @returns {boolean}
+     */
+    isDeedRowdy(card) {
+        if (!card) {
+            return false;
+        }
+        const condition = this.ROWDY_CONDITION || 'Rowdy';
+        if (Array.isArray(card.conditions) && card.conditions.includes(condition)) {
+            return true;
+        }
+        const keywords = Array.isArray(card.keywords) ? card.keywords : [];
+        return keywords.some(
+            (kw) => kw === 'Rowdy' || String(kw).startsWith('Rowdy ')
+        );
+    }
+
+    /**
+     * Rowdy token on in-play deeds (control contested with bullets).
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDeedRowdyBadgeHtml(card) {
+        if (!this.isDeedRowdy(card)) {
+            return '';
+        }
+        const label = _('Rowdy');
+        return `<div class="dt-card-rowdy" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(label)}"></div>`;
+    }
+
+    /**
+     * Add or remove the Rowdy board icon after Condition / keyword changes.
+     *
+     * @param {object} card
+     */
+    updateDeedRowdyBadge(card) {
+        if (!card?.id || card.type !== 'deed') {
+            return;
+        }
+        const host = document.getElementById('card-' + card.id);
+        if (!host) {
+            return;
+        }
+        const existing = host.querySelector(':scope > .dt-card-rowdy');
+        const shouldShow = this.isDeedRowdy(card);
+        if (shouldShow && !existing) {
+            host.insertAdjacentHTML('beforeend', this.createDeedRowdyBadgeHtml(card));
+        } else if (!shouldShow && existing) {
+            existing.remove();
+        }
     }
 
     /**

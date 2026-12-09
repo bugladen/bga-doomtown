@@ -54,6 +54,8 @@ export class Notifications extends Utilities {
             ['reactRemoved', 1],
             ['condition24012Started', 1],
             ['condition24012Ended', 1],
+            ['condition24079Started', 1],
+            ['condition24079Ended', 1],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -846,6 +848,67 @@ export class Notifications extends Utilities {
         card.conditions = (card.conditions || []).filter(
             (c) => c !== this.SLOANE_GANG_CONDITION
         );
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * Ike Clanton (_24079): temporary Rowdy Condition on a deed + board icon.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_condition24079Started(notif) {
+        debug('notif_condition24079Started');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = Number(args.cardId || args.deed?.id || 0);
+        let card = this.cardProperties?.[cardId];
+        if (!card && args.deed) {
+            card = { ...args.deed };
+            this.cardProperties[cardId] = card;
+        }
+        if (!card) {
+            return;
+        }
+        if (!Array.isArray(card.conditions)) {
+            card.conditions = [];
+        }
+        if (!card.conditions.includes(this.ROWDY_CONDITION)) {
+            card.conditions.push(this.ROWDY_CONDITION);
+        }
+        if (args.deed) {
+            Object.assign(card, args.deed);
+            card.conditions = Array.isArray(args.deed.conditions)
+                ? [...args.deed.conditions]
+                : card.conditions;
+        }
+        this.updateDeedRowdyBadge(card);
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24079Ended(notif) {
+        debug('notif_condition24079Ended');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = Number(args.cardId || args.deed?.id || 0);
+        const card = this.cardProperties?.[cardId];
+        if (!card) {
+            return;
+        }
+        card.conditions = (card.conditions || []).filter(
+            (c) => c !== this.ROWDY_CONDITION
+        );
+        if (args.deed) {
+            Object.assign(card, args.deed);
+            card.conditions = Array.isArray(args.deed.conditions)
+                ? [...args.deed.conditions]
+                : card.conditions;
+        }
+        this.updateDeedRowdyBadge(card);
         this.refreshTooltipForCard(card);
     }
 

@@ -22,6 +22,13 @@
 | `modules/php/cards/dt2/_24078.php` | **Canonical Dude Pattern B (Noon).** Noon Boot self-target → permanent CP (`BonusControl`). |
 | `modules/php/cards/dt2/actions/Action_24078.php` | Confirm-only Actin'; availability = unbooted + Town Square; stackable CP. |
 | `modules/php/States/dt2/State_highNoon24078.php` | Confirm / Back GameState (`4024078`). |
+| `modules/php/cards/dt2/_24079.php` | **Dude Pattern B + deed target.** Noon Boot → temporary Condition `Rowdy` until after next Production. |
+| `modules/php/cards/dt2/actions/Action_24079.php` | Deed pick; Condition + board icon; `addCardToWorld` before `setUsed`; Production-end clear via EventHub. |
+| `modules/php/States/dt2/State_highNoon24079.php` | Select deed / Back GameState (`4024079`). |
+| `modules/php/LocationTrait.php` (`isDeedRowdy`, `getControlContestTotalsAtDeed`) | Rowdy control = bullets; shared keyword OR Condition. |
+| `modules/php/world/EventHub.php` (`EventProductionPhaseEnd`) | Framework sweep for temporary Rowdy Conditions. |
+| `img/tokens/rowdy.png` + `.dt-card-rowdy` | Board badge for Rowdy deeds (Condition or printed keyword). |
+| `tests/regression/dt2/_24079_Test.php` | Deed Actin', bullets contest, Production clear, keyword preserved. |
 | `modules/php/cards/dt2/_24085.php` | **Canonical Dude Pattern B (Resolution).** Cheatin' hand → bounty + raise hand rank. |
 | `modules/php/cards/dt2/actions/Action_24085.php` | `isResolutionAction()`; posse + cheatin' gates; hand-rank delta globals. |
 | `modules/php/States/dt2/State_shootoutResolution24085.php` | Confirm / Back from Resolution hub (`4024085`). |
@@ -40,6 +47,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Multi-step Noon | `_24009` + `State_highNoon24009*` |
 | Bounty / Wanted | `Action_24009` + Utilities wanted badge |
 | Hover pending stamp | `_24012` Conditions |
+| Temporary Condition + board icon + Production clear | `_24079` Ike (Rowdy) |
 
 ## Which exemplar to mirror
 
@@ -51,6 +59,9 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Kung Fu / typed keyword rating | `getKeywordRating` + `getInPlayValue` |
 | Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |
 | Noon / Shootout player choice | `_24078` (confirm self) + create-outfit `_24012` / `_24009` (pick / multi-step) |
+| Noon Boot that targets a **deed** | `_24079` + `actinDeedIds` / `actSelectActinDeed` |
+| Temporary stamp until after next Production | `_24079` Condition + EventHub `EventProductionPhaseEnd` sweep |
+| Give / check **Rowdy** (bullets for deed control) | `isDeedRowdy` + board `.dt-card-rowdy` ([keywords.md](keywords.md)) |
 | Resolution (cheatin' / hand rank) | `_24085` + Resolution hub `actShootoutResolutionChosen` + `PokerHand` modified-rank compare |
 | Shootout Hex / skill-test cast (on a Spell) | [`create-spell`](../create-spell/SKILL.md) `_24181` — not a Dude Action |
 | React after casting a Shootout Hex | `_24086` + `React_24086` + `EventHexCastResolved` + `finishShootoutHexCast` |

@@ -54,5 +54,6 @@ export class Game extends PlayerActions {
 
         // Conditions — must match Game::…_CONDITION PHP string constants
         this.SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
+        this.ROWDY_CONDITION = 'Rowdy';
     }
 }

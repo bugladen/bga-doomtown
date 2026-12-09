@@ -42,6 +42,8 @@ class Game extends Table
     // Conditions (7s5s pattern — hover stamps on cards, not Condition Action cards)
     // WHY: Surfaces The Sloane Gang Noon boot on the Dude until Nightfall resolves.
     final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
+    // WHY: Same word as the printed Rowdy keyword — control uses bullets; Ike clears after Production.
+    final const ROWDY_CONDITION = 'Rowdy';
 
     // Globals
     final const DEALER = 'dealer';

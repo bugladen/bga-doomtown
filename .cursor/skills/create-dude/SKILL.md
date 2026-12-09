@@ -7,7 +7,8 @@ description: >-
   "implement Mahogany Jackson", "wire Whenever joins a posse", "Dave React after Hex").
   Covers forced/passive handleEvent traits, posse-join events, post-cast Reacts
   (IHasReacts + React_NNNNN, EventHexCastResolved), Stud/Draw round effects, loaded
-  keywords (Kung Fu, Gadget, skills), deck mill helpers, and regression tests under
+  keywords (Kung Fu, Gadget, skills), Noon Actin' (self / deed / Conditions),
+  temporary Rowdy-style stamps, deck mill helpers, and regression tests under
   tests/regression/<expansion>/.
 ---
 
@@ -123,10 +124,12 @@ Field notes:
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
-| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon: `_24078`; Resolution: `_24085`. |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; Resolution: `_24085`. |
+| **"Give a deed / card … until after the next Production"** (temporary stamp) | Pattern B place `Card::$Conditions` (or keyword-named Condition); clear on `EventProductionPhaseEnd` via **EventHub sweep** — not the Dude's `handleEvent` (source may leave play). See [pattern-b.md](pattern-b.md) § Timed Conditions + [keywords.md](keywords.md) **Rowdy**. |
 | **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
 | **"Huckster N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex casts on **Spell** cards; Dude Text may still be Pattern A React. |
+| **"Rowdy"** on a deed (printed or given by a Dude) | [keywords.md](keywords.md) — control contested with **bullets**; board icon + Condition/`hasKeyword`. Not a shootout combat modifier. |
 
 When in doubt: **rulebook first**, then mirror [references.md](references.md). Text without "opposing" means any legal target — do not invent faction restrictions.
 

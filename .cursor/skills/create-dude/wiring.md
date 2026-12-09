@@ -86,6 +86,31 @@ php tests/run.php
 
 When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md). Post-cast Dude Reacts: Pattern A + `React_NNNNN` + section above (not Pattern B / not on the Dude class).
 
+### Noon deed-target Actin' (`_24079` Ike)
+
+| Piece | Where |
+|---|---|
+| Availability | Unbooted dude + `getAllInPlayDeeds() !== []` |
+| Args | `actinDeedIds` (+ `dudeId` for chrome if useful) |
+| State | `State_highNoon24079` — `actSelectActinDeed(int $deed_id)` / `actBack` |
+| Hub | `transitionToChosenNoonAction` → `'24079'`; `states.inc.php` HIGH_NOON + ACTIN_CHOOSE |
+| JS enter | `showHighNoon24079` → highlight `#card-{id}` with `dt-actin-deed-selectable` |
+| JS buttons | Confirm only when selected → `actSelectActinDeed`; Back → `actBack` |
+| Resolve | Boot via `EventCardBooted` → `addCardToWorld` → `setUsed` → place Condition → `applyDeedControlCheck` → `advanceHighNoonAfterPlay` |
+
+### Temporary Conditions + board icons
+
+| Piece | Habit |
+|---|---|
+| Constant | `Game::ROWDY_CONDITION = 'Rowdy'` (+ `FakeGame` + `Game.js` mirror) |
+| Place / clear | `Action_NNNNN::place…` / `clear…` — DB + World + empty-log Started/Ended notifs |
+| Hover | props `conditions` → Tippy `appendConditionsRow` |
+| Board | `createDeedRowdyBadgeHtml` / `updateDeedRowdyBadge` on createCard + Started/Ended |
+| Expiry | `EventHub` case `EventProductionPhaseEnd` → sweep helpers (not Dude-local `handleEvent`) |
+| Control | `isDeedRowdy` in `resolveDeedControllerId` path; recheck after place/clear |
+
+Sloane `_24012` remains the hover-only Condition exemplar (no board token). Ike `_24079` is the exemplar when the stamp must be visible on the board.
+
 ### Resolution Actions (first: `_24085`)
 
 | Piece | Where |

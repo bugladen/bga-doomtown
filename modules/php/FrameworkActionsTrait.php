@@ -1828,6 +1828,10 @@ trait FrameworkActionsTrait
             $this->gamestate->nextState('24078');
             return;
         }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24079) {
+            $this->gamestate->nextState('24079');
+            return;
+        }
 
         throw new UserException(clienttranslate('That Action is not available'));
     }

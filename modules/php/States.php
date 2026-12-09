@@ -198,6 +198,11 @@ class States
      * Defined by GameState class State_highNoon24078 (not a states.inc.php body).
      */
     const HIGH_NOON_24078 = 4024078;
+    /**
+     * Ike Clanton (_24079) Noon Boot — choose a deed to make Rowdy.
+     * Defined by GameState class State_highNoon24079 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24079 = 4024079;
 
     /** Shootout begin: seed posses with leader + mark. */
     const SHOOTOUT_BEGIN = 250;

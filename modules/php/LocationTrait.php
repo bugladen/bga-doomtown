@@ -690,12 +690,35 @@ trait LocationTrait
     }
 
     /**
+     * Printed keyword or temporary Condition — control is contested with bullets.
+     */
+    public function isDeedRowdy(Deed $deed): bool
+    {
+        return $deed->hasKeyword('Rowdy') || $deed->hasCondition(Game::ROWDY_CONDITION);
+    }
+
+    /**
      * Sum of ModifiedInfluence on each player's Dudes at a deed seat.
      *
      * @return array<int, int> playerId => influence
      */
     public function getInfluenceTotalsAtDeed(int $deedId): array
     {
+        return $this->getControlContestTotalsAtDeed($deedId, false);
+    }
+
+    /**
+     * Sum of the control-contest metric at a deed (influence, or bullets when Rowdy).
+     *
+     * @return array<int, int> playerId => total
+     */
+    public function getControlContestTotalsAtDeed(int $deedId, ?bool $useBullets = null): array
+    {
+        if ($useBullets === null) {
+            $deed = $this->getCardObjectFromDb($deedId);
+            $useBullets = $deed instanceof Deed && $this->isDeedRowdy($deed);
+        }
+
         $totals = [];
         $location = $this->getDeedLocationName($deedId);
         foreach ($this->cards->getCardsInLocation($location) as $row) {
@@ -707,28 +730,32 @@ trait LocationTrait
             if ($playerId <= 0) {
                 continue;
             }
-            $totals[$playerId] = ($totals[$playerId] ?? 0) + $card->ModifiedInfluence;
+            $amount = $useBullets
+                ? (int) $card->ModifiedBullets
+                : (int) $card->ModifiedInfluence;
+            $totals[$playerId] = ($totals[$playerId] ?? 0) + $amount;
         }
 
         return $totals;
     }
 
     /**
-     * DT2e: highest influence at a deed controls it. Tie or zero influence → owner.
+     * DT2e: highest influence at a deed controls it (bullets when Rowdy).
+     * Tie or zero contest total → owner.
      */
     public function resolveDeedControllerId(Deed $deed): int
     {
         $ownerId = (int) $deed->OwnerId;
-        $totals = $this->getInfluenceTotalsAtDeed($deed->Id);
+        $totals = $this->getControlContestTotalsAtDeed($deed->Id);
         $max = $totals === [] ? 0 : max($totals);
-        // WHY: Zero influence (empty or all-zero) always leaves control with the owner.
+        // WHY: Zero contest (empty or all-zero) always leaves control with the owner.
         if ($max <= 0) {
             return $ownerId;
         }
 
         $leaders = [];
-        foreach ($totals as $playerId => $influence) {
-            if ($influence === $max) {
+        foreach ($totals as $playerId => $amount) {
+            if ($amount === $max) {
                 $leaders[] = (int) $playerId;
             }
         }

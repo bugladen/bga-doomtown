@@ -53,6 +53,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
                 // WHY: Only refresh buttons here — re-running show* would wipe selection chrome.
                 this.refreshHighNoon24078Buttons();
                 break;
+            case 'highNoon24079':
+                this.refreshHighNoon24079Buttons();
+                break;
             case 'shootoutResolution24085':
                 this.refreshShootoutResolution24085Buttons();
                 break;
@@ -210,6 +213,24 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24078(), {
             id: 'actConfirm24078-btn',
         });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24079Buttons() {
+        ['actSelectActinDeed-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDeedSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectActinDeed(), {
+                id: 'actSelectActinDeed-btn',
+            });
+        }
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-actin-btn',
             color: 'alert',

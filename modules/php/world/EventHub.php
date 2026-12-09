@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\world;
 
+use Bga\Games\doomtown\cards\dt2\actions\Action_24079;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
@@ -23,6 +24,7 @@ use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
+use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 
 trait EventHub
 {
@@ -55,6 +57,12 @@ trait EventHub
 
             case $event instanceof EventActionUsed:
                 $this->handleActionUsed($event);
+                break;
+
+            case $event instanceof EventProductionPhaseEnd:
+                // WHY: Ike (_24079) Rowdy lasts until after next Production — sweep here so
+                // expiry does not depend on Ike still being in play.
+                Action_24079::clearExpiredRowdyConditions($this->game);
                 break;
 
             default:

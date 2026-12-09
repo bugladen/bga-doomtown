@@ -2,7 +2,7 @@
 
 ## Pattern B — Player-choice Actions on a Dude
 
-Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Outfit Actin' (`_24009` / `_24012`) remains the multi-target / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
+Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
 
 ### Classify the timing word
 
@@ -29,12 +29,38 @@ Read [`../create-outfit/pattern-b.md`](../create-outfit/pattern-b.md) and [`../c
 - Boot cost via `EventCardBooted`; permanent CP via `BonusControl`
 - JS `.dt2` layers: enter owns highlights; button updates **only** refresh buttons
 
+### Pick the right Noon UX
+
+| Printed shape | Exemplar | JS |
+|---|---|---|
+| Self-boot / confirm only (no pick) | `_24078` Allie | Pre-select dude; Confirm / Back |
+| Pick a **Dude** | Outfit `_24012` / `_24009` | `actinDudeIds` + `applyActinDudeHighlights` / `actSelectActinDude` |
+| Pick a **Deed** | `_24079` Ike | `actinDeedIds` + `#card-{deedId}` + `actSelectActinDeed` (do **not** reuse dude-seat helpers) |
+
+### Timed Conditions ("until after the next Production")
+
+Ike `_24079`: **Noon, Boot:** Give a deed Rowdy until after the next Production phase.
+
+| Piece | Habit |
+|---|---|
+| Stamp | `Card::addCondition(Game::ROWDY_CONDITION)` — Condition **display string** may equal the keyword word (`'Rowdy'`); duration is lifecycle, not the string |
+| Hover | Tippy `conditions` row (same as Sloane `_24012`) |
+| Board cue | When players must see the stamp without hover (Rowdy control metric), add a badge + `conditionNNNNNStarted` / `Ended` notifs that call `updateDeedRowdyBadge` (or equivalent) |
+| Effect | Rules code keys off `hasKeyword('…') \|\| hasCondition(…)` — printed keyword deeds and temporary stamps share one helper (`isDeedRowdy`) |
+| Expiry | **`EventHub` on `EventProductionPhaseEnd`** sweeps all in-play cards with the Condition. WHY: the Dude that applied it may have left play; card-local `handleEvent` on Ike would orphan the stamp |
+| Clear | Remove Condition only — never strip printed `Keywords[]` |
+| Recheck | After place/clear, call `applyDeedControlCheck` (or the relevant recompute) — metric flips can change controller immediately |
+
+Same "until after next Production" wording appears on other cards (e.g. `_24111` stub) — reuse the EventHub sweep pattern rather than inventing per-card timers.
+
 ### Dude-specific traps
 
 - **Location** — eligibility must use Deck-synced Location (`getCardObjectFromDb`); dudes move.
 - **Booted** — many Noon/Shootout abilities require unbooted; "does not boot to join" React text does **not** let a booted dude join.
 - **In posse / nearby** — shootout abilities usually require the dude (or attachment) to be in the posse or at the shootout location; gate in `isAvailableToPlayer`.
 - **Shootout dude picks (JS)** — if the target is already in a posse, highlight **`#dt-shootout-overlay .dt-shootout-dude` only** — never board `#card-{id}` actin seats. Same rule for Resolution / Shootout plays / own or opposing posse. Exemplars: `applyShooterHighlights`, `applyShootout24181Highlights`. See `.cursor/rules/shootout-panel-select.mdc`.
+- **`addCardToWorld` before `setUsed`** — `setUsed` loads the owner from World RAM and writes it back. After boot events, re-load from DB **and** `addCardToWorld($owner)` before `setUsed`, or Used / BonusControl / pending fields get wiped (Allie `_24078`, Ike `_24079`).
+- **Validate eligible ids before `getCardObjectFromDb`** — bogus target ids must fail against the legal set first; otherwise unserialize(null) warns and soft-fails.
 - **`__wakeup`** — **skip in pre-production / Studio testing.** Only needed later for live-table deploys that must revive Actions on already-serialized cards (same as outfits).
 
 ### Do not
@@ -43,4 +69,7 @@ Read [`../create-outfit/pattern-b.md`](../create-outfit/pattern-b.md) and [`../c
 - Short-circuit Actin' into the card state without the choose-action list (outfit WHYs apply).
 - Claim Shootout card-Actions are "just Actin' with a different phase" without reading shootout play rules and existing `ShootoutTrait` pass loop.
 - Reuse `applyActinDudeHighlights()` for posse targets during a shootout (board seats light up; wrong UX).
+- Reuse dude-highlight helpers for **deed** picks — deeds are `#card-{id}` faces / stacks, not actin dude seats (`_24079`).
+- Clear temporary Conditions from the source Dude's `handleEvent` only — prefer framework phase-end sweeps when text says "until after next Production / Nightfall" and the stamp lives on another card.
+- Treat Rowdy (or similar) as a shootout combat modifier — it only changes **deed control** contest metric; moves onto/off the deed already recheck via `refreshDeedControlAfterMove`.
 - Implement **"React: After … casts a Shootout Hex"** as a Shootout Action — that belongs in [pattern-a.md](pattern-a.md).

@@ -211,6 +211,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24078', {});
     }
 
+    onSelectActinDeed() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDeedSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectActinDeed', {
+            deed_id: Number(this._actinDeedSelectedId),
+        });
+    }
+
     onConfirm24009Boot() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

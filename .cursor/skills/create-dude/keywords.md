@@ -23,6 +23,14 @@ Do not invent a second keyword parser per card.
 | **Unique** | Default for Dudes — one owned in play. | Already default via `isUnique()`. |
 | **Transient** | Check rulebook / card text when implementing; do not invent. | — |
 
+### Loaded keywords on Deeds (Dude abilities often apply them)
+
+| Keyword | Rule (summary) | Code note |
+|---|---|---|
+| **Rowdy** | Control of a Rowdy deed is determined by total **bullets** rather than influence. | `LocationTrait::isDeedRowdy` = `hasKeyword('Rowdy') \|\| hasCondition(Game::ROWDY_CONDITION)`. Contest via `getControlContestTotalsAtDeed` → `resolveDeedControllerId`. Board icon `.dt-card-rowdy` / `img/tokens/rowdy.png`. Temporary grants (Ike `_24079`) stamp Condition `'Rowdy'` and clear after next Production (EventHub) — do not strip printed Keywords. |
+
+**Rowdy is not a shootout effect.** Control rechecks already run when dudes move to/from a deed (`refreshDeedControlAfterMove`, including posse join into a deed seat). No separate "shootout at Rowdy deed" combat rule.
+
 ### Skills (typed keywords with ratings)
 
 Mad Scientist / Huckster / Blessed / Shaman (e.g. `Huckster 2`) are **skills**. Kung Fu is **not** a skill (rulebook). Skill checks / invent / cast are separate systems — when implementing, use `getKeywordRating('Huckster')` etc.; do not treat KF as a skill target.

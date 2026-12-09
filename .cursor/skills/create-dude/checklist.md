@@ -13,9 +13,14 @@
 9. **React after Hex cast** (if any) — `IHasReacts` + `ReactTrait` + `reacts/React_NNNNN.php` (not methods on the Dude; not `Action_NNNNN`); `EventHexCastResolved` via `finishShootoutHexCast`; confirm/decline GameState (Decline ≠ Back); fire success+fail; skip when `$ended`; Hex states have `'NNNNN'` transition; FakeGame globals mirrored. See [pattern-a.md](pattern-a.md).
 9b. **Used** — every Action/React resolve calls `setUsed($game, true)` + `runEvents` (hover strikethrough); decline/pass does **not**; Nightfall refreshes via `CardAction`/`CardReact`. `.cursor/rules/ability-used.mdc`.
 10. **Pattern B** (if any) — Action + availability on a real set; state ids unique; JS enter vs buttons split; see create-outfit checklist items 6–18. Shootout/Resolution posse Dude picks → panel only (`.cursor/rules/shootout-panel-select.mdc`). Do **not** use Pattern B for post-cast Reacts.
+10b. **Deed-target Noon** (if any) — `actinDeedIds` + `#card-{deedId}` highlights + `actSelectActinDeed`; do not reuse dude-seat actin helpers. Exemplar: `_24079`.
+10c. **`setUsed` World sync** — after boot/events, `getCardObjectFromDb` + `addCardToWorld($owner)` **before** `setUsed` (Allie/Ike wipe trap).
+10d. **Target validation** — reject against the eligible id set **before** `getCardObjectFromDb` (bogus ids → null unserialize warnings).
 11. **Shootout bullet-type change** (if any) — `getEffectiveBulletType` / round global; `notifyShootoutPanelBulletTypes` on start/end; panel badges only (never board seats); pulse-old-then-swap anim. See [wiring.md](wiring.md) § Shootout bullet-type changes.
-12. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join, `actJoinPosse`, and/or Hex cast); run `php tests/run.php`.
-13. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value, React vs Action).
+11b. **Timed Conditions** (if any) — place/clear helpers + Started/Ended notifs; expiry via **EventHub** phase-end sweep when stamp lives on another card; do not strip printed Keywords; recheck control/metrics after place/clear. Board icon when hover alone is insufficient (`_24079` Rowdy).
+11c. **Rowdy / control-metric keywords** — shared `isDeedRowdy`-style helper (keyword OR Condition); bullets vs influence only for **deed control**, not shootout combat.
+12. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join, `actJoinPosse`, and/or Hex cast); for timed stamps also assert Production/Nightfall clear + keyword preserved; run `php tests/run.php`.
+13. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (shared event vs branch, card-local mill, keyword value, React vs Action, EventHub expiry vs card-local).
 14. **Theme** — weird west only; no 7s pirate names in player-facing strings.
 15. **Pascal Case** — framework classes Pascal; printed card files stay `_NNNNN.php`.
 16. **Card-number identifiers** — JS/PHP actions, notifs, and helpers use `_NNNNN` / `NNNNN`, not titles (`.cursor/rules/card-number-identifiers.mdc`).
@@ -27,3 +32,4 @@
 - Kung Fu dude: hover / props show `inPlayValue` = Rank + KF (when UI shows it).
 - Gadget dude: cannot be selected in starting gang.
 - Hex-cast React Dude: after Shootout Hex cast → Discard Hex / Decline; confirm → Hex in discard + panel Draw badges; other Huckster cast does not offer this Dude's React.
+- Deed-target Noon (Ike-style): Actin' → pick deed → Confirm → dude booted, Condition + board icon, Used strikethrough; next Production clears Condition; printed Rowdy deeds keep keyword + icon.
