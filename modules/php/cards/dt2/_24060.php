@@ -32,7 +32,7 @@ class _24060 extends Dude
         $this->Number = 60;
         $this->Quantity = 2;
         $this->Text = clienttranslate('<p>While in Town Square, Zachary gets +1 Influence.</p>
-<p>If you are <img src="/web/bundles/dtdbbuilder/images/1stpeoples-20.png" title="First Peoples">, Zachary has a bullet bonus equal to the highest influence among your dudes at his location <i>(including himself).</i></p>');
+<p>If you are [First Peoples], Zachary has a bullet bonus equal to the highest influence among your dudes at his location <i>(including himself).</i></p>');
         $this->Flavor = clienttranslate('"An erstwhile friend." -Enapay');
         $this->Keywords = [];
         $this->Illustrator = 'Biagio D\'Alessandro';

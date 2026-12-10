@@ -31,7 +31,7 @@ class _24013 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 13;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<b>React:</b> After Daomei enters play during High Noon, move one of your other <img src="/web/bundles/dtdbbuilder/images/anarchists-20.png" title="Anarchists"> dudes <i>(without booting).</i>');
+        $this->Text = clienttranslate('<b>React:</b> After Daomei enters play during High Noon, move one of your other [Anarchists] dudes <i>(without booting).</i>');
         $this->Flavor = clienttranslate('"I need you Righteous Bandits to find out who\'s doing Farnum\'s dirty work." - Huang Li');
         $this->Keywords = [
             clienttranslate('Transient'),

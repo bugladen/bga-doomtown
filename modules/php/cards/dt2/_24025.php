@@ -31,7 +31,7 @@ class _24025 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 25;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<p>If you are <img src="/web/bundles/dtdbbuilder/images/anarchists-20.png" title="Anarchists">, reduce the cost to play Hao-T\'e Zui by the number of different locations with at least one of your dudes.</p>
+        $this->Text = clienttranslate('<p>If you are [Anarchists], reduce the cost to play Hao-T\'e Zui by the number of different locations with at least one of your dudes.</p>
 <p><b>Shootout, Boot:</b> Discard an opposing goods.</p>');
         $this->Flavor = '';
         $this->Keywords = [

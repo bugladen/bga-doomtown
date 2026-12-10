@@ -31,7 +31,7 @@ class _24038 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 38;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<p>If you are <img src="/web/bundles/dtdbbuilder/images/entrepreneurs-20.png" title="Entrepreneurs">, you may boot any number of your dudes to reduce the cost to play Farnum by the total influence of the dudes booted.</p>
+        $this->Text = clienttranslate('<p>If you are [Entrepreneurs], you may boot any number of your dudes to reduce the cost to play Farnum by the total influence of the dudes booted.</p>
 <p><b>Noon:</b> Give a dude at this location -1 influence.</p>');
         $this->Flavor = clienttranslate('"We built this town from nothing. No one will take it from us."');
         $this->Keywords = [];

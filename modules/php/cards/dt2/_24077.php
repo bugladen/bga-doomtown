@@ -31,7 +31,7 @@ class _24077 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 77;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<p>If you are <img src="/web/bundles/dtdbbuilder/images/lawdogs-20.png" title="Law Dogs">, reduce the cost to play Bass by 1 for each opposing wanted dude.</p>
+        $this->Text = clienttranslate('<p>If you are [Law Dogs], reduce the cost to play Bass by 1 for each opposing wanted dude.</p>
 <p>If your opponent in Bass\' shootout reveals a cheatin\' hand and yours is legal, raise your hand rank by 1.</p>
 <p><b>Noon:</b> If Bass is unbooted, cal out or boot a nearby wanted dude. If a call out is accepted by a dude at an adjacent location, boot Bass and move him to that location.</p>');
         $this->Flavor = '';
