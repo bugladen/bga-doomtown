@@ -34,7 +34,7 @@ Spells attach to skilled Dudes (or locations for Totems) and cast via printed **
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for casters / host gates. [`create-outfit`](../create-outfit/SKILL.md) for Actin' / multi-step Action habits (Noon Hex). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s Sorcerer / create-character tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
+> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for casters / host gates. [`create-outfit`](../create-outfit/SKILL.md) for Actin' / multi-step Action habits (Noon Hex). [`create-action`](../create-action/SKILL.md) for hand Action cards / Noon Jobs. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s Sorcerer / create-character tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
 ## Naming (card catalog exception)
 

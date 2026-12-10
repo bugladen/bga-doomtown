@@ -52,4 +52,5 @@ class Events
     public const CardBooted = 'EventCardBooted';
     public const CardUnbooted = 'EventCardUnbooted';
     public const ActionUsed = 'EventActionUsed';
+    public const ActionTriggered = 'EventActionTriggered';
 }

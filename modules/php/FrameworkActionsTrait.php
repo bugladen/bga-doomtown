@@ -1604,7 +1604,8 @@ trait FrameworkActionsTrait
     }
 
     /**
-     * Player picked one Action from the Actin' list — enter that Action's GameState.
+     * Player picked one Action from the Actin' list — enter that Action's GameState
+     * (in-play) or leader/pay pipeline (hand Action).
      */
     public function actHighNoonActinChosen(string $actionId): void
     {
@@ -1626,7 +1627,128 @@ trait FrameworkActionsTrait
         }
 
         $this->globals->set(Game::CHOSEN_ACTION, $action->Id);
+
+        if ($action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+            $owner = $action->getOwningCard($this);
+            $this->globals->set(Game::JOB_CARD_ID, $owner !== null ? $owner->Id : 0);
+            $this->globals->set(Game::JOB_ACTION_ID, $action->Id);
+            if ($action->RequiresLeaderSelected || $action->isJob()) {
+                $this->gamestate->nextState('chooseLeader');
+                return;
+            }
+            // WHY: No dedicated pay seat — stash deduct is atomic (Hire/Build shape),
+            // not 7s Wealth-chip picking. Pay+announce+trigger here.
+            $this->payAndTriggerInHandAction($action);
+            return;
+        }
+
         $this->transitionToChosenNoonAction($action);
+    }
+
+    /**
+     * Hand Action: pick the Job / ability leader, then pay + trigger (no pay seat).
+     */
+    public function actSelectInHandActionLeader(int $dude_id): void
+    {
+        $this->checkAction('actSelectInHandActionLeader');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $actionId = (string) $this->globals->get(Game::CHOSEN_ACTION, '');
+        $action = $this->findAvailableNoonActionById($playerId, $actionId);
+        if (!$action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $leaders = $action->getLeadersForAction($playerId, $this);
+        $leader = null;
+        foreach ($leaders as $dude) {
+            if ($dude->Id === $dude_id) {
+                $leader = $dude;
+                break;
+            }
+        }
+        if ($leader === null) {
+            throw new UserException(clienttranslate('That Dude cannot lead this Action'));
+        }
+
+        $this->globals->set(Game::JOB_LEADER_ID, $leader->Id);
+        $this->globals->set(Game::JOB_LEADER_PLAYER_ID, $playerId);
+        $this->payAndTriggerInHandAction($action);
+    }
+
+    /**
+     * Deduct Action Ghost Rock from stash, announce, mark Used, queue ActionTriggered.
+     * WHY: Collapsed former highNoonInHandActionPay — DT cost is stash GR (Hire/Build),
+     * not a 7s Wealth-pay interactive seat. HandAction already gates affordability.
+     */
+    private function payAndTriggerInHandAction(
+        \Bga\Games\doomtown\cards\actions\HandAction $action
+    ): void {
+        $playerId = (int) $this->getActivePlayerId();
+
+        $owner = $action->getOwningCard($this);
+        if ($owner === null) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $cost = (int) ($owner->Cost ?? 0);
+        $stash = $this->getPlayerStash($playerId);
+        if ($stash < $cost) {
+            throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+        }
+
+        if ($cost > 0) {
+            $remaining = $stash - $cost;
+            $this->DbQuery(
+                "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+            );
+        }
+
+        $leaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
+        $this->globals->set(Game::JOB_CARD_ID, $owner->Id);
+        $this->globals->set(Game::JOB_ACTION_ID, $action->Id);
+        $this->globals->set(Game::JOB_LEADER_PLAYER_ID, $playerId);
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'actionCardPlayed',
+            clienttranslate('${player_name} plays ${card_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? '',
+                'card_id' => $owner->Id,
+                'card_inject_code' => $owner->getInjectCode(),
+                'card' => $owner->getPropertyArray($this),
+                'cost' => $cost,
+                'stash' => $cost > 0 ? $stash - $cost : $stash,
+            ]
+        );
+
+        // WHY: Seat the hand card in World, then setUsed on *that* instance. findAvailable
+        // / getOwningCard return fresh DB clones; setUsed on an orphan never reaches the
+        // World copy ActionTriggered broadcasts to.
+        $this->world->addCardToWorld($owner);
+        $worldAction = $owner instanceof \Bga\Games\doomtown\cards\IHasActions
+            ? $owner->getActionById($action->Id)
+            : null;
+        if (!$worldAction instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+        $worldAction->setUsed($this, true);
+        $this->world->queueEvent(
+            EventFactory::createActionTriggeredEvent(
+                $playerId,
+                $leaderId,
+                $owner->Id,
+                $worldAction->Id
+            )
+        );
+        // Transition to card GameState (e.g. 24216) via EventActionTriggered → EventTransition.
+        $this->world->runEvents(false);
     }
 
     /**
@@ -1650,7 +1772,46 @@ trait FrameworkActionsTrait
             }
         }
 
+        // WHY: DT2e 4.8 — Actin' also lists Noon abilities on Action cards in hand.
+        foreach ($this->getHandCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+                    continue;
+                }
+                if ($action->isResolutionAction() || $action->isShootoutAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+
         return $found;
+    }
+
+    /**
+     * Action cards in the player's play hand that expose IHasActions.
+     *
+     * @return list<\Bga\Games\doomtown\cards\IHasActions>
+     */
+    public function getHandCardsWithActionsForPlayer(int $playerId): array
+    {
+        $hand = $this->getPlayerHandName($playerId);
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($hand) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if (!$card instanceof \Bga\Games\doomtown\cards\IHasActions) {
+                continue;
+            }
+            // WHY: Hand cards use OwnerId; ControllerId may still be 0 until played.
+            if ((int) $card->OwnerId !== $playerId) {
+                continue;
+            }
+            $cards[] = $card;
+        }
+
+        return $cards;
     }
 
     /**
@@ -1830,6 +1991,10 @@ trait FrameworkActionsTrait
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24079) {
             $this->gamestate->nextState('24079');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24216) {
+            $this->gamestate->nextState('24216');
             return;
         }
 

@@ -107,6 +107,13 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'highNoonActinChooseAction':
                 this.refreshHighNoonActinChooseActionButtons(args || {});
                 break;
+            case 'highNoonInHandActionChooseLeader':
+                this.showHighNoonInHandActionChooseLeader(args || {});
+                break;
+            case 'jobFormLeaderPosse':
+            case 'jobFormMarkPosse':
+                this.showJobFormPosse(args || {});
+                break;
             case 'highNoonBuildDeed': {
                 // onUpdateActionButtons already gated to current active player.
                 const buildArgs = args || {};

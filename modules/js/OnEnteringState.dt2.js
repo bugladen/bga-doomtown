@@ -51,6 +51,15 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24079':
                 this.showHighNoon24079(stateArgs);
                 break;
+            case 'highNoon24216':
+                this.showHighNoon24216(stateArgs);
+                break;
+            case 'highNoon24216Boot':
+                this.showHighNoon24216Boot(stateArgs);
+                break;
+            case 'highNoon24216Ace':
+                this.showHighNoon24216Ace(stateArgs);
+                break;
             case 'shootoutResolution24085':
                 this.showShootoutResolution24085(stateArgs);
                 break;
@@ -446,6 +455,131 @@ export class OnEnteringState extends OnEnteringStateCore {
         this._actinDudeSelectableIds = null;
         this._actinDudeSelectedId = null;
         this._actinDudeRefreshButtons = null;
+    }
+
+    /**
+     * Mugging — pick opposing Dude mark.
+     *
+     * @param {object} args
+     */
+    showHighNoon24216(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.markIds) ? args.markIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24216Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24216Buttons();
+    }
+
+    clearHighNoon24216() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Mugging — multi-select up to 2 attachments to boot.
+     *
+     * @param {object} args
+     */
+    showHighNoon24216Boot(args) {
+        this.clearMuggingAttachmentUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.attachmentIds)
+            ? args.attachmentIds.map((id) => Number(id))
+            : [];
+        this._muggingAttachmentIds = new Set(ids);
+        this._muggingSelectedAttachmentIds = new Set();
+        this._muggingMaxAttachments = Number(args?.maxAttachments || 2);
+        this._muggingAttachmentMode = 'boot';
+        this.applyMuggingAttachmentHighlights();
+        this.refreshHighNoon24216BootButtons();
+    }
+
+    clearHighNoon24216Boot() {
+        this.clearMuggingAttachmentUi();
+    }
+
+    /**
+     * Mugging — multi-select up to 2 booted attachments to ace.
+     *
+     * @param {object} args
+     */
+    showHighNoon24216Ace(args) {
+        this.clearMuggingAttachmentUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.attachmentIds)
+            ? args.attachmentIds.map((id) => Number(id))
+            : [];
+        this._muggingAttachmentIds = new Set(ids);
+        this._muggingSelectedAttachmentIds = new Set();
+        this._muggingMaxAttachments = Number(args?.maxAttachments || 2);
+        this._muggingAttachmentMode = 'ace';
+        this.applyMuggingAttachmentHighlights();
+        this.refreshHighNoon24216AceButtons();
+    }
+
+    clearHighNoon24216Ace() {
+        this.clearMuggingAttachmentUi();
+    }
+
+    clearMuggingAttachmentUi() {
+        document.querySelectorAll('.dt-mugging-att-selectable, .dt-mugging-att-selected').forEach((el) => {
+            el.classList.remove('dt-mugging-att-selectable', 'dt-mugging-att-selected');
+            if (el._dtMuggingAttClick) {
+                el.removeEventListener('click', el._dtMuggingAttClick);
+                delete el._dtMuggingAttClick;
+            }
+        });
+        this._muggingAttachmentIds = null;
+        this._muggingSelectedAttachmentIds = null;
+        this._muggingMaxAttachments = 2;
+        this._muggingAttachmentMode = null;
+    }
+
+    applyMuggingAttachmentHighlights() {
+        const selectable = this._muggingAttachmentIds || new Set();
+        const selected = this._muggingSelectedAttachmentIds || new Set();
+        const max = this._muggingMaxAttachments || 2;
+        selectable.forEach((id) => {
+            const target = document.getElementById(`card-${id}`);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-mugging-att-selectable');
+            if (selected.has(id)) {
+                target.classList.add('dt-mugging-att-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (selected.has(id)) {
+                    selected.delete(id);
+                } else if (selected.size < max) {
+                    selected.add(id);
+                }
+                this._muggingSelectedAttachmentIds = selected;
+                document.querySelectorAll('.dt-mugging-att-selected').forEach((node) => {
+                    node.classList.remove('dt-mugging-att-selected');
+                });
+                selected.forEach((sid) => {
+                    document.getElementById(`card-${sid}`)?.classList.add('dt-mugging-att-selected');
+                });
+                if (this._muggingAttachmentMode === 'ace') {
+                    this.refreshHighNoon24216AceButtons();
+                } else {
+                    this.refreshHighNoon24216BootButtons();
+                }
+            };
+            target._dtMuggingAttClick = handler;
+            target.addEventListener('click', handler);
+        });
     }
 
     applyActinDudeHighlights() {

@@ -1,0 +1,33 @@
+> Part of **create-action**. Run before marking an Action card done.
+
+## When you finish
+
+1. **Card type** — stub `extends Action`; `TypeCode` action; Code/Number/Image/Cost/Suit/Rank match art.
+2. **Shape** — Noon Job → [pattern-job.md](pattern-job.md) + [pattern-hand.md](pattern-hand.md); no parallel Play-Action hub.
+3. **`HandAction`** — availability: not Used, in hand, OwnerId, stash ≥ Cost, leaders (if Job), legal marks/targets.
+4. **`isJob()` / `RequiresLeaderSelected`** — Jobs true; Actin' branches to chooseLeader.
+5. **Pay** — atomic via `payAndTriggerInHandAction`; no pay GameState; Confirm labels GR when Cost > 0.
+6. **World / Used** — `addCardToWorld` then `setUsed` on the World Action; `EventActionTriggered` → card `handleEvent` → `EventTransition('NNNNN')`.
+7. **Mark + pre-job** — printed order; eligible-set before DB load; then `beginJobAfterMarkEffects` (or equivalent).
+8. **JobTrait** — do not fork posse form/oppose/resolve; fire `EventDudeJoinedPosse` with `context: 'job'` on joins.
+9. **Leader form UX** — Join always visible (disabled until pick); skip empty windows; no `(n/4)`; Next vs Done labels.
+10. **Opposition / shootout** — unopposed → success; opposed → Shootout Plays with posses filled; panel **Job Shootout** + `jobCard` Tippy; public location labels.
+11. **Success text** — card `resolveJobSuccess`; framework sends leader posse home booted; then `finishJobAfterSuccessEffects`.
+12. **Discard** — `discardResolvedJobAction` on success **and** fail; card remains in hand (Used) during the Job.
+13. **Used** — `setUsed(true)` at pay/trigger; Nightfall refresh via `CardAction` if the card somehow stayed in play — hand discards normally. `.cursor/rules/ability-used.mdc`.
+14. **State ids** — unique; integrity test green. `.cursor/rules/unique-state-ids.mdc`.
+15. **i18n / inject** — `clienttranslate` / `_()`; log names via `getInjectCode`.
+16. **No `__wakeup`** unless live-table migration is explicitly required.
+17. **Regression** — `_NNNNN_Test.php`: Actin' lists hand Action; reject no-mark/no-leader/unaffordable; unopposed success; discard; opposed job client args if relevant; `php tests/run.php`.
+18. **Journal** — WHYs (Actin' merge, EventTransition, discard timing, UX decisions).
+19. **Card-number identifiers** — actions/notifs/states use `NNNNN`, not titles.
+20. **Pascal Case** — framework Pascal; printed file stays `_NNNNN.php`.
+
+## Quick smoke (manual / table)
+
+- Actin' shows the hand Action with cost badge when legal; hidden when no mark/leader or too expensive.
+- Leader → Confirm → mark UI; Action still in hand, Used on hover.
+- Boot attachments (if any) → job form; empty windows skip; Join Posse visible disabled then enables.
+- Unopposed → success effects → Action in discard → High Noon continues.
+- Opposed → panel title Job Shootout; subtitle Tippy shows the Action card; location is “Alice's home” style, not “an opponent's home”.
+- Fail shootout → Action discarded; no success text.

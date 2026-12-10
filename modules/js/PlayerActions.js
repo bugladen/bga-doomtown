@@ -204,6 +204,51 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    onSelectInHandActionLeader() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._inHandLeaderSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectInHandActionLeader', {
+            dude_id: Number(this._inHandLeaderSelectedId),
+        });
+    }
+
+    onJoinJobPosse() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._jobPosseSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actJoinJobPosse', {
+            dude_id: Number(this._jobPosseSelectedId),
+        });
+    }
+
+    onDoneFormingJobPosse() {
+        this.bga.actions.performAction('actDoneFormingJobPosse', {});
+    }
+
+    onSelect24216Mark() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelect24216Mark', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    onConfirm24216Boot() {
+        const ids = Array.from(this._muggingSelectedAttachmentIds || []);
+        this.bga.actions.performAction('actConfirm24216Boot', {
+            card_ids: JSON.stringify(ids),
+        });
+    }
+
+    onConfirm24216Ace() {
+        const ids = Array.from(this._muggingSelectedAttachmentIds || []);
+        this.bga.actions.performAction('actConfirm24216Ace', {
+            card_ids: JSON.stringify(ids),
+        });
+    }
+
     onConfirm24078() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

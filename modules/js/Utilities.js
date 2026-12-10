@@ -241,6 +241,48 @@ export class Utilities {
     }
 
     /**
+     * True when a location stack is a street / out-of-town deed (not Outfit / TS).
+     *
+     * @param {HTMLElement|null} stack
+     * @param {string} [location]
+     * @returns {boolean}
+     */
+    isDeedLocationStack(stack, location) {
+        if (/^Deed-\d+$/.test(location || '')) {
+            return true;
+        }
+        return !!(
+            stack &&
+            stack.closest &&
+            stack.closest('.street-deeds, .out-of-town-deeds')
+        );
+    }
+
+    /**
+     * When a Dude leaves a splayed deed for another deed, collapse the origin
+     * and open the destination so the fan follows the mover.
+     *
+     * WHY: Location splay is local UI focus. Leaving an open deed without
+     * transferring leaves a stale fan and a tucked arrival — follow the Dude.
+     * Only when the *previous* deed was already splayed (do not force-open on
+     * every move). Capture `fromWasSplayed` before place/refresh — empty origin
+     * stacks drop the class in refreshOriginLocationStack.
+     *
+     * @param {HTMLElement|null} fromStack
+     * @param {HTMLElement|null} toStack
+     * @param {{ fromWasSplayed?: boolean, fromIsDeed?: boolean, toIsDeed?: boolean }} flags
+     */
+    followDeedSplayOnDudeMove(fromStack, toStack, flags = {}) {
+        if (!toStack || !flags.fromWasSplayed || !flags.fromIsDeed || !flags.toIsDeed) {
+            return;
+        }
+        if (fromStack?.isConnected && fromStack !== toStack) {
+            this.closeLocationStackSplay(fromStack);
+        }
+        this.openLocationStackSplay(toStack);
+    }
+
+    /**
      * Place a Dude at its new location and fly a clone from the old card rect.
      * Refreshes the origin stack when the Dude left a tucked/splayed pile.
      *
@@ -265,6 +307,13 @@ export class Utilities {
         }
         const fromRect = existing ? existing.getBoundingClientRect() : null;
         const wasBooted = !!(dude.booted || existing?.classList.contains('dt-booted'));
+        const toLocation = dude?.location || '';
+        const fromIsDeed = this.isDeedLocationStack(fromStack, fromLocation);
+        const toIsDeed = this.isDeedLocationStack(null, toLocation);
+        // Capture before place/refresh — empty origin clears splayed class.
+        const fromWasSplayed = !!fromStack?.classList?.contains(
+            'dt-location-stack-splayed'
+        );
 
         this.placeDudeAtLocation(dude);
         this.placeAttachmentsForDude(cardId);
@@ -276,7 +325,12 @@ export class Utilities {
         }
 
         const toStack = toEl.closest('.dt-location-stack');
-        if (toStack) {
+        this.followDeedSplayOnDudeMove(fromStack, toStack, {
+            fromWasSplayed,
+            fromIsDeed,
+            toIsDeed,
+        });
+        if (toStack && !toStack.classList.contains('dt-location-stack-splayed')) {
             this.refreshLocationStackMetrics(toStack);
         }
 

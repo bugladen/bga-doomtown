@@ -14,9 +14,14 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Action;
+use Bga\Games\doomtown\cards\ActionTrait;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24216;
 
-class _24216 extends Action
+class _24216 extends Action implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -40,6 +45,10 @@ class _24216 extends Action
         $this->Rank = 2;
         $this->Value = 'Clubs2';
         $this->Cost = 0;
+
+        $this->Actions = [
+            new Action_24216(),
+        ];
 
         $this->resetCard();
     }

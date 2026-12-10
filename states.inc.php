@@ -612,12 +612,13 @@ $machinestates = [
             "24012" => States::HIGH_NOON_24012,
             "24078" => States::HIGH_NOON_24078,
             "24079" => States::HIGH_NOON_24079,
+            "24216" => States::HIGH_NOON_24216,
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
         ],
     ],
 
-    // High Noon Actin': pick which printed Noon Action to resolve (7s In-Play Action list).
+    // High Noon Actin': pick which printed Noon Action to resolve (4.7 in-play + 4.8 hand).
     States::HIGH_NOON_ACTIN_CHOOSE_ACTION => [
         "name" => "highNoonActinChooseAction",
         "description" => clienttranslate('${actplayer} must choose a Noon Action'),
@@ -633,7 +634,88 @@ $machinestates = [
             "24012" => States::HIGH_NOON_24012,
             "24078" => States::HIGH_NOON_24078,
             "24079" => States::HIGH_NOON_24079,
+            "24216" => States::HIGH_NOON_24216,
+            "chooseLeader" => States::HIGH_NOON_IN_HAND_ACTION_CHOOSE_LEADER,
+            // No-leader hand Actions pay+trigger while still on this seat.
+            "endOfEvents" => States::HIGH_NOON,
             "back" => States::HIGH_NOON,
+        ],
+    ],
+
+    // Hand Action: choose Job / ability leader (pay+trigger folds into Confirm).
+    States::HIGH_NOON_IN_HAND_ACTION_CHOOSE_LEADER => [
+        "name" => "highNoonInHandActionChooseLeader",
+        "description" => clienttranslate('${actplayer} must choose a Dude to lead'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Dude to lead'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonInHandActionChooseLeader",
+        "possibleactions" => [
+            "actSelectInHandActionLeader",
+            "actBack",
+        ],
+        "transitions" => [
+            "24216" => States::HIGH_NOON_24216,
+            "endOfEvents" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON_ACTIN_CHOOSE_ACTION,
+        ],
+    ],
+
+    // Job: leader forms posse (4-step join rules).
+    States::JOB_FORM_LEADER_POSSE => [
+        "name" => "jobFormLeaderPosse",
+        "description" => clienttranslate('${actplayer} ${job_form_prompt}'),
+        "descriptionmyturn" => clienttranslate('${you} ${job_form_prompt}'),
+        "type" => "activeplayer",
+        "args" => "argJobFormLeaderPosse",
+        "possibleactions" => [
+            "actJoinJobPosse",
+            "actDoneFormingJobPosse",
+        ],
+        "transitions" => [
+            "continue" => States::JOB_FORM_LEADER_POSSE,
+            "formMarkPosse" => States::JOB_FORM_MARK_POSSE,
+            "checkOpposition" => States::JOB_CHECK_OPPOSITION,
+        ],
+    ],
+
+    // Job: mark controller may oppose.
+    States::JOB_FORM_MARK_POSSE => [
+        "name" => "jobFormMarkPosse",
+        "description" => clienttranslate('${actplayer} may oppose the job'),
+        "descriptionmyturn" => clienttranslate('${you} may oppose the job'),
+        "type" => "activeplayer",
+        "args" => "argJobFormMarkPosse",
+        "possibleactions" => [
+            "actJoinJobPosse",
+            "actDoneFormingJobPosse",
+        ],
+        "transitions" => [
+            "checkOpposition" => States::JOB_CHECK_OPPOSITION,
+        ],
+    ],
+
+    States::JOB_CHECK_OPPOSITION => [
+        "name" => "jobCheckOpposition",
+        "description" => '',
+        "descriptionmyturn" => '',
+        "type" => "game",
+        "action" => "stJobCheckOpposition",
+        "transitions" => [
+            "resolve" => States::JOB_RESOLVE,
+            "shootoutPlays" => States::SHOOTOUT_PLAYS,
+        ],
+    ],
+
+    States::JOB_RESOLVE => [
+        "name" => "jobResolve",
+        "description" => '',
+        "descriptionmyturn" => '',
+        "type" => "game",
+        "action" => "stJobResolve",
+        "transitions" => [
+            "aceAttachments" => States::HIGH_NOON_24216_ACE,
+            "next" => States::HIGH_NOON,
+            "done" => States::HIGH_NOON_END,
         ],
     ],
 
@@ -891,6 +973,7 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
+            "jobResolve" => States::JOB_RESOLVE,
         ],
     ],
 

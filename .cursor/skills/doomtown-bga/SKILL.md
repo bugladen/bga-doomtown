@@ -29,6 +29,7 @@ Use the sibling repo `../7s5s` (7th Sea: City of Five Sails) as a **BGA architec
 5. **Card-type skills** (when implementing printed cards):
    - [`create-outfit`](../create-outfit/SKILL.md) — Outfit / starting gang (`extends Outfit`), Actin' Noon Actions, Nightfall deferred effects
    - [`create-dude`](../create-dude/SKILL.md) — Dude (`extends Dude`), posse-join / forced traits, loaded keywords
+   - [`create-action`](../create-action/SKILL.md) — Action card (`extends Action`), hand Noon Jobs / Actin' merge, JobTrait
    - [`create-spell`](../create-spell/SKILL.md) — Spell (`extends Spell`), Hex/Miracle/Spirit casts, skill tests / pulls
 
 Open the rulebook for any rules question; fetch or open Studio docs pages for the framework feature you are touching (states, actions, notifications, Deck component, multiplayer active players, etc.) rather than guessing from memory.
@@ -77,7 +78,7 @@ Treat these as the backbone every feature must fit:
 ## Anti-patterns
 
 - Cloning `modules/php/theah/` wholesale and renaming files to “Weird West” while keeping city-claim / renown / duel-threat semantics.
-- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes. Use this repo’s [`create-outfit`](../create-outfit/SKILL.md) / [`create-dude`](../create-dude/SKILL.md) / [`create-spell`](../create-spell/SKILL.md) (and future create-deed) instead; borrow only progressive-disclosure *layout* from 7s.
+- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes. Use this repo’s [`create-outfit`](../create-outfit/SKILL.md) / [`create-dude`](../create-dude/SKILL.md) / [`create-action`](../create-action/SKILL.md) / [`create-spell`](../create-spell/SKILL.md) (and future create-deed) instead; borrow only progressive-disclosure *layout* from 7s.
 - Skipping Studio docs because “7s5s already does it.”
 - Mixing pirate flavor into Doomtown player-facing strings.
 - Naming new *framework* classes/files in snake_case, kebab-case, or inventing Pascal names for printed cards that must stay `_NNNNN.php` for DeckTrait routing.

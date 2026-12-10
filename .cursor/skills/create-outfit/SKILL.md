@@ -33,7 +33,7 @@ Outfits are starting-gang cards placed at `Home-{playerId}` during `buildDecks`.
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dudes (`extends Dude`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit (`extends Spell`). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Future `create-deed` will cover deeds. Do not treat 7s `create-character` / `create-scheme` as Doomtown recipes.
+> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dudes (`extends Dude`). [`create-action`](../create-action/SKILL.md) for hand Action cards / Noon Jobs (`extends Action`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit (`extends Spell`). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Future `create-deed` will cover deeds. Do not treat 7s `create-character` / `create-scheme` as Doomtown recipes.
 
 ## Naming (card catalog exception)
 

@@ -215,8 +215,13 @@ class CallOutDude_Test extends TestCase
                 Assert::same('leader', (string) $game->globals->get(Game::SHOOTOUT_FORMING_SIDE, ''), 'forming');
                 Assert::same(1, $game->activePlayerId, 'leader forms first');
                 Assert::count(1, $game->notifsOfType('shootoutStarted'), 'panel notif');
+                $started = $game->notifsOfType('shootoutStarted');
+                Assert::false((bool) ($started[0]['args']['job'] ?? false), 'not a job shootout');
+                Assert::true(($started[0]['args']['jobCard'] ?? null) === null, 'notif no jobCard');
                 $client = $game->getShootoutClientState();
                 Assert::true($client['active'], 'client active');
+                Assert::false((bool) ($client['job'] ?? false), 'client not job');
+                Assert::true(($client['jobCard'] ?? null) === null, 'client no jobCard');
                 Assert::count(1, $client['leaderPosse'], 'leader posse');
                 Assert::count(1, $client['markPosse'], 'mark posse');
             },

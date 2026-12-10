@@ -657,6 +657,7 @@ trait LocationTrait
 
     /**
      * Player-facing location label (translated string for notify / args i18n).
+     * Viewer-relative for personal choices (Noon move destinations, etc.).
      */
     public function getPlayLocationLabel(string $location, int $viewerPlayerId): string
     {
@@ -682,6 +683,73 @@ trait LocationTrait
         }
 
         return $location;
+    }
+
+    /**
+     * Shared-table location copy (shootout panel / public logs).
+     * Homes name the owner — not viewer-relative "your/opponent's home".
+     *
+     * @return array{label: string, homePlayerId: int, homePlayerName: string}
+     */
+    public function describePublicPlayLocation(string $location): array
+    {
+        if ($this->isTownSquareLocation($location)) {
+            return [
+                'label' => clienttranslate('Town Square'),
+                'homePlayerId' => 0,
+                'homePlayerName' => '',
+            ];
+        }
+
+        $homeOwner = $this->parseHomePlayerId($location);
+        if ($homeOwner !== null) {
+            $players = $this->loadPlayersBasicInfos();
+
+            return [
+                // WHY: Panel/log are shared — "an opponent's home" is viewer-relative noise.
+                'label' => clienttranslate('${player_name}\'s home'),
+                'homePlayerId' => $homeOwner,
+                'homePlayerName' => (string) ($players[$homeOwner]['player_name'] ?? ''),
+            ];
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($location);
+        if ($deedId !== null) {
+            $deed = $this->getCardObjectFromDb($deedId);
+            if ($deed instanceof Deed) {
+                return [
+                    'label' => $deed->Title,
+                    'homePlayerId' => 0,
+                    'homePlayerName' => '',
+                ];
+            }
+        }
+
+        return [
+            'label' => $location,
+            'homePlayerId' => 0,
+            'homePlayerName' => '',
+        ];
+    }
+
+    /**
+     * ${location} notify arg: plain string, or nested log/args when naming a home.
+     *
+     * @return string|array{log: string, args: array{player_name: string}}
+     */
+    public function getPublicPlayLocationNotifyArg(string $location): string|array
+    {
+        $desc = $this->describePublicPlayLocation($location);
+        if ($desc['homePlayerId'] > 0) {
+            return [
+                'log' => $desc['label'],
+                'args' => [
+                    'player_name' => $desc['homePlayerName'],
+                ],
+            ];
+        }
+
+        return $desc['label'];
     }
 
     public function isValidPlayLocation(string $location): bool

@@ -36,7 +36,7 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit casts (skill tests, Shootout Action hub). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
+> **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`create-action`](../create-action/SKILL.md) for hand **Action cards** / Noon Jobs (`extends Action`, Mugging `_24216`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit casts (skill tests, Shootout Action hub). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
 ## Naming (card catalog exception)
 

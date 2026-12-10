@@ -2192,11 +2192,172 @@ export class Setup extends Notifications {
             if (!id) {
                 return;
             }
-            const label = action?.name || action?.shortName || id;
+            let label = action?.name || action?.shortName || id;
+            if (action?.fromHand) {
+                const cost = Number(action?.cost || 0);
+                label = `${label} (${cost} GR)`;
+            }
             this.bga.statusBar.addActionButton(_(label), () => this.onHighNoonActinChosen(id), {
                 id: `actHighNoonActinChosen-${id}-btn`,
             });
         });
+    }
+
+    /**
+     * Hand Action — choose Job leader (unbooted Dude).
+     *
+     * @param {object} args
+     */
+    showHighNoonInHandActionChooseLeader(args) {
+        this.clearHighNoonInHandActionChooseLeader();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.leaderIds) ? args.leaderIds.map((id) => Number(id)) : [];
+        this._inHandLeaderIds = new Set(ids);
+        this._inHandLeaderSelectedId = null;
+        // WHY: Cost lives on Confirm here — no separate pay seat (stash deduct is atomic).
+        this._inHandActionCost = Number(args?.cost || 0);
+        ids.forEach((id) => {
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-actin-selectable');
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._inHandLeaderSelectedId = id;
+                document.querySelectorAll('.dt-actin-selected').forEach((node) => {
+                    node.classList.remove('dt-actin-selected');
+                });
+                target.classList.add('dt-actin-selected');
+                this.refreshHighNoonInHandActionChooseLeaderButtons();
+            };
+            target._dtInHandLeaderClick = handler;
+            target.addEventListener('click', handler);
+        });
+        this.refreshHighNoonInHandActionChooseLeaderButtons();
+    }
+
+    refreshHighNoonInHandActionChooseLeaderButtons() {
+        ['actSelectInHandActionLeader-btn', 'actBack-inhand-leader-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._inHandLeaderSelectedId) {
+            const cost = Number(this._inHandActionCost || 0);
+            const label =
+                cost > 0
+                    ? _('Pay ${cost} Ghost Rock').replace('${cost}', String(cost))
+                    : _('Confirm');
+            this.bga.statusBar.addActionButton(label, () => this.onSelectInHandActionLeader(), {
+                id: 'actSelectInHandActionLeader-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-inhand-leader-btn',
+            color: 'alert',
+        });
+    }
+
+    clearHighNoonInHandActionChooseLeader() {
+        document.querySelectorAll('.dt-actin-selectable, .dt-actin-selected').forEach((el) => {
+            el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
+            if (el._dtInHandLeaderClick) {
+                el.removeEventListener('click', el._dtInHandLeaderClick);
+                delete el._dtInHandLeaderClick;
+            }
+        });
+        ['actSelectInHandActionLeader-btn', 'actBack-inhand-leader-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this._inHandLeaderIds = null;
+        this._inHandLeaderSelectedId = null;
+        this._inHandActionCost = 0;
+    }
+
+    /**
+     * Job posse formation (leader steps or mark oppose).
+     *
+     * @param {object} args
+     */
+    showJobFormPosse(args) {
+        this.clearJobFormPosse();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.joinableDudeIds)
+            ? args.joinableDudeIds.map((id) => Number(id))
+            : [];
+        this._jobPosseJoinableIds = new Set(ids);
+        this._jobPosseSelectedId = null;
+        ids.forEach((id) => {
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-actin-selectable');
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._jobPosseSelectedId = id;
+                document.querySelectorAll('.dt-actin-selected').forEach((node) => {
+                    node.classList.remove('dt-actin-selected');
+                });
+                target.classList.add('dt-actin-selected');
+                this.refreshJobFormPosseButtons(args);
+            };
+            target._dtJobPosseClick = handler;
+            target.addEventListener('click', handler);
+        });
+        this.refreshJobFormPosseButtons(args);
+    }
+
+    refreshJobFormPosseButtons(args) {
+        ['actJoinJobPosse-btn', 'actDoneFormingJobPosse-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const side = args?.side || 'leader';
+        const step = Number(args?.step || 0);
+        // WHY: Steps 1–3 are join windows; "Next" signals more windows remain.
+        const doneLabel =
+            side === 'mark'
+                ? _('Done opposing')
+                : step > 0 && step < 4
+                  ? _('Next')
+                  : _('Done');
+        this.bga.statusBar.addActionButton(doneLabel, () => this.onDoneFormingJobPosse(), {
+            id: 'actDoneFormingJobPosse-btn',
+        });
+        // WHY: Always show Join Posse (like shootout form) so new players see the
+        // action; BGA `disabled` greys it until a Dude is picked.
+        this.bga.statusBar.addActionButton(_('Join Posse'), () => this.onJoinJobPosse(), {
+            id: 'actJoinJobPosse-btn',
+        });
+        if (!this._jobPosseSelectedId) {
+            document.getElementById('actJoinJobPosse-btn')?.classList.add('disabled');
+        }
+    }
+
+    clearJobFormPosse() {
+        document.querySelectorAll('.dt-actin-selectable, .dt-actin-selected').forEach((el) => {
+            el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
+            if (el._dtJobPosseClick) {
+                el.removeEventListener('click', el._dtJobPosseClick);
+                delete el._dtJobPosseClick;
+            }
+        });
+        ['actJoinJobPosse-btn', 'actDoneFormingJobPosse-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        this._jobPosseJoinableIds = null;
+        this._jobPosseSelectedId = null;
     }
 
     clearHighNoonActinChooseAction() {
@@ -3496,6 +3657,32 @@ export class Setup extends Notifications {
         ) {
             merged.panelBulletTypes = prev.panelBulletTypes;
         }
+        // WHY: Partial posse/shooter notifs omit job — keep job chrome until cleared.
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'job')
+            && Object.prototype.hasOwnProperty.call(prev, 'job')
+        ) {
+            merged.job = prev.job;
+        }
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'jobTitle')
+            && Object.prototype.hasOwnProperty.call(prev, 'jobTitle')
+        ) {
+            merged.jobTitle = prev.jobTitle;
+        }
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'jobCard')
+            && Object.prototype.hasOwnProperty.call(prev, 'jobCard')
+        ) {
+            merged.jobCard = prev.jobCard;
+        }
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'locationHomePlayerId')
+            && Object.prototype.hasOwnProperty.call(prev, 'locationHomePlayerId')
+        ) {
+            merged.locationHomePlayerId = prev.locationHomePlayerId;
+        }
+        if (!Object.prototype.hasOwnProperty.call(shootout, 'locationHomePlayerName')
+            && Object.prototype.hasOwnProperty.call(prev, 'locationHomePlayerName')
+        ) {
+            merged.locationHomePlayerName = prev.locationHomePlayerName;
+        }
         this.gamedatas.shootout = merged;
         shootout = merged;
 
@@ -3513,13 +3700,30 @@ export class Setup extends Notifications {
         overlay.classList.toggle('dt-shootout-overlay-collapsed', collapsed);
         const leaderName = this.formatShootoutPlayerName(shootout.leaderPlayerId, _('Leader'));
         const markName = this.formatShootoutPlayerName(shootout.markPlayerId, _('Mark'));
-        const locationLabel = this.escapeHtml(_(shootout.locationLabel || shootout.location || ''));
+        const locationLabel = this.formatShootoutLocationLabel(shootout);
+        const isJob = !!shootout.job;
+        // WHY: Call-out shootouts stay "Shootout"; job opposition must read as a Job.
+        const panelTitle = isJob ? _('Job Shootout') : _('Shootout');
+        const jobCard = isJob && shootout.jobCard && typeof shootout.jobCard === 'object'
+            ? shootout.jobCard
+            : null;
+        const jobTitleText = jobCard?.title
+            || (isJob && shootout.jobTitle ? String(shootout.jobTitle) : '');
+        const jobSubtitle = jobTitleText
+            ? this.escapeHtml(_(jobTitleText))
+            : '';
         const toggleTitle = collapsed ? _('Show shootout panel') : _('Hide shootout panel');
         const toggleGlyph = collapsed ? '▾' : '▴';
+        // WHY: Panel rebuild replaces DOM — destroy Tippy on the job name first.
+        const prevJobName = document.getElementById('dt-shootout-job-card');
+        if (prevJobName?._tippy && !prevJobName._tippy.state?.isDestroyed) {
+            prevJobName._tippy.destroy();
+        }
         overlay.innerHTML =
-            `<div class="dt-shootout-panel${collapsed ? ' dt-shootout-panel-collapsed' : ''}">` +
+            `<div class="dt-shootout-panel${collapsed ? ' dt-shootout-panel-collapsed' : ''}` +
+            `${isJob ? ' dt-shootout-panel-job' : ''}">` +
             `<div class="dt-shootout-header">` +
-            `<div class="dt-shootout-title">${_('Shootout')}</div>` +
+            `<div class="dt-shootout-title">${panelTitle}</div>` +
             `<button type="button" id="dt-shootout-toggle" class="dt-shootout-toggle"` +
             ` title="${this.escapeAttr(toggleTitle)}"` +
             ` aria-label="${this.escapeAttr(toggleTitle)}"` +
@@ -3528,6 +3732,11 @@ export class Setup extends Notifications {
             `</button>` +
             `</div>` +
             `<div class="dt-shootout-body">` +
+            (jobSubtitle
+                ? `<div class="dt-shootout-job">` +
+                  `<span id="dt-shootout-job-card" class="dt-shootout-job-name">${jobSubtitle}</span>` +
+                  `</div>`
+                : '') +
             `<div class="dt-shootout-location">${locationLabel}</div>` +
             `<div class="dt-shootout-columns">` +
             `<div class="dt-shootout-column dt-shootout-leader">` +
@@ -3551,6 +3760,7 @@ export class Setup extends Notifications {
             shootout.markPosse || [],
             Number(shootout.markShooterId || 0)
         );
+        this.bindShootoutJobCardTooltip(jobCard);
         this.bindShootoutPanelToggle();
         this._shootoutState = shootout;
         this.highlightShootoutLocation(shootout.location || shootout.shootout_location || '');
@@ -3562,6 +3772,27 @@ export class Setup extends Notifications {
         ) {
             this.beginShootoutPanelBulletTypeTransition();
         }
+    }
+
+    /**
+     * Tippy the Job subtitle with the Job host card hover (Action/Deed/Dude).
+     *
+     * @param {object|null} jobCard
+     */
+    bindShootoutJobCardTooltip(jobCard) {
+        if (!jobCard?.id) {
+            return;
+        }
+        this.cardProperties = this.cardProperties || {};
+        const cardId = Number(jobCard.id);
+        const props = {
+            ...(this.cardProperties[cardId] || {}),
+            ...jobCard,
+            id: cardId,
+            type: jobCard.type || this.cardProperties[cardId]?.type || 'action',
+        };
+        this.cardProperties[cardId] = props;
+        this.createTooltipForCard(props, 'dt-shootout-job-card', Utilities.CARD_TOOLTIP_DELAY);
     }
 
     /**
@@ -3629,6 +3860,26 @@ export class Setup extends Notifications {
             return `<span style="color:#${this.escapeAttr(color)};font-weight:700">${this.escapeHtml(name)}</span>`;
         }
         return this.escapeHtml(name);
+    }
+
+    /**
+     * Shared shootout panel location line — homes name the owner (not "opponent's home").
+     *
+     * @param {object} shootout
+     * @returns {string} HTML-safe label (may include colored player name)
+     */
+    formatShootoutLocationLabel(shootout) {
+        const homeId = Number(shootout?.locationHomePlayerId || 0);
+        if (homeId > 0) {
+            const fallback = shootout.locationHomePlayerName || _('Home');
+            const colored = this.formatShootoutPlayerName(homeId, fallback);
+            const tpl = _('${player_name}\'s home');
+            if (tpl.includes('${player_name}')) {
+                return tpl.split('${player_name}').join(colored);
+            }
+            return `${colored}'s home`;
+        }
+        return this.escapeHtml(_(shootout?.locationLabel || shootout?.location || ''));
     }
 
     hideShootoutPanel() {

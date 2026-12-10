@@ -1408,6 +1408,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 /* High Noon Move Your Dude / Actin' target selection: glowing selectable targets. */
 .dt-card.dt-move-selectable,
 .dt-card.dt-actin-selectable,
+.dt-card.dt-mugging-att-selectable,
 .dt-card.dt-actin-deed-selectable,
 .dt-location-stack.dt-move-selectable,
 .dt-goods-stack.dt-move-selectable,
@@ -1427,6 +1428,7 @@ html[data-theme='dark'] .dt-log-tooltip {
 /* Hover only when not selected — :hover beats .selected on specificity otherwise. */
 .dt-card.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-card.dt-actin-selectable:hover:not(.dt-actin-selected),
+.dt-card.dt-mugging-att-selectable:hover:not(.dt-mugging-att-selected),
 .dt-card.dt-actin-deed-selectable:hover:not(.dt-actin-deed-selected),
 .dt-location-stack.dt-move-selectable:hover:not(.dt-move-selected),
 .dt-goods-stack.dt-move-selectable:hover:not(.dt-move-selected),
@@ -1444,6 +1446,8 @@ html[data-theme='dark'] .dt-log-tooltip {
 .dt-card.dt-move-selected:hover,
 .dt-card.dt-actin-selected,
 .dt-card.dt-actin-selected:hover,
+.dt-card.dt-mugging-att-selected,
+.dt-card.dt-mugging-att-selected:hover,
 .dt-card.dt-actin-deed-selected,
 .dt-card.dt-actin-deed-selected:hover,
 .dt-location-stack.dt-move-selected,
@@ -2253,6 +2257,22 @@ html[data-theme='dark'] .dt-log-tooltip {
 
 .dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-body {
     display: none;
+}
+
+.dt-shootout-job {
+    text-align: center;
+    font-family: "Rockwell", "Courier New", Georgia, serif;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    opacity: 0.92;
+    margin: 0 0 4px;
+}
+
+.dt-shootout-job-name {
+    cursor: help;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 2px;
 }
 
 .dt-shootout-location {

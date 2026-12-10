@@ -1,0 +1,78 @@
+> Part of **create-action**. Open from [SKILL.md](SKILL.md) when adding states, JobTrait hooks, JS, or tests.
+
+## Framework pieces (already shipped with `_24216`)
+
+| Piece | Path / id |
+|---|---|
+| `HandAction` | `modules/php/cards/actions/HandAction.php` |
+| `JobTrait` | `modules/php/JobTrait.php` |
+| Actin' scanner includes hand | `getAvailableNoonActionsForPlayer` |
+| Choose leader | `HIGH_NOON_IN_HAND_ACTION_CHOOSE_LEADER` = 229 |
+| Job form / oppose / resolve | `JOB_FORM_LEADER_POSSE` 242, `JOB_FORM_MARK_POSSE` 243, `JOB_CHECK_OPPOSITION` 244, `JOB_RESOLVE` 245 |
+| Pay helper | `FrameworkActionsTrait::payAndTriggerInHandAction` |
+| Events | `EventActionTriggered`, `EventTransition` |
+
+### Job globals (mirror on `FakeGame`)
+
+`JOB_ACTIVE`, `JOB_SUCCESS`, `JOB_CARD_ID`, `JOB_ACTION_ID`, `JOB_LEADER_ID`, `JOB_LEADER_PLAYER_ID`, `JOB_MARK_ID`, `JOB_MARK_LOCATION`, `JOB_MARK_PLAYER_ID`, `JOB_FORM_STEP`, `JOB_FORMING_SIDE`, `JOB_LEADER_POSSE`, `JOB_MARK_POSSE`.
+
+## Adding a new Noon Job Action card
+
+1. Card `_NNNNN extends Action` + `IHasActions` / `ActionTrait` + `new Action_NNNNN()`.
+2. `Action_NNNNN extends HandAction` — `isJob()`, availability, `handleEvent` transition, mark/success resolvers.
+3. GameState(s) under `States/dt2/` — unique ids (`.cursor/rules/unique-state-ids.mdc`). Mugging pattern: `402NNNN` mark, `502NNNN` mid-job UI, `602NNNN` post-success UI.
+4. `states.inc.php` transitions: `"NNNNN"` from seats that drain `EventActionTriggered` (chooseLeader, actin choose, endOfEvents as needed) → mark state; mark → boot/job; success → ace / resolve.
+5. `JobTrait::stJobResolve` (or equivalent dispatch) — `instanceof Action_NNNNN` → `resolveJobSuccess`.
+6. JS: Actin' list already shows hand Actions; add `.dt2` enter/leave/buttons for mark / attachment multi-select; reuse job form / oppose chrome.
+7. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php tests/regression/framework/States_Integrity_Test.php`.
+
+### State id habit (Mugging)
+
+| State | Id |
+|---|---|
+| Mark | `4024216` (`HIGH_NOON_24216`) |
+| Boot attachments | `5024216` |
+| Ace attachments | `6024216` |
+
+Pick free ids — grep `States.php` for the literal (unique-state-ids rule).
+
+## Client UX checklist (lessons from 24216 group)
+
+| UI | Habit |
+|---|---|
+| Actin' hand row | Cost badge from `fromHand` / `cost` |
+| Leader Confirm | `Pay N Ghost Rock` when cost > 0 |
+| Job form Join Posse | Always visible; `disabled` until selection |
+| Job form Done | Label **Next** on steps 1–3; **Done** on 4; no `(n/4)` in status |
+| Empty form windows | Auto-skip via `settleJobLeaderFormStep` |
+| Job shootout panel | Title **Job Shootout**; subtitle Tippy on `jobCard` |
+| Shootout location | `describePublicPlayLocation` / `formatShootoutLocationLabel` |
+
+## Regression layout
+
+| Path | Role |
+|---|---|
+| `tests/regression/dt2/_24216_Test.php` | Exemplar: Actin' list, leader, unopposed success, boot/ace, fail discard, job shootout client args |
+| `tests/regression/framework/States_Integrity_Test.php` | New state ids / transitions |
+| `tests/harness/FakeGame.php` | Job globals + stash row for `getObjectFromDB` |
+
+Harness tips:
+
+- Put Action in `Hand-{playerId}`; seed unbooted leader + opposing mark.
+- Stash must be readable via array-row `getObjectFromDB` (not only `getUniqueValueFromDB`) or Cost>0 always fails.
+- Assert discard location after success/fail; assert card still in hand mid-job.
+
+Run:
+
+```
+php tests/run.php tests/regression/dt2/_NNNNN_Test.php
+php tests/run.php tests/regression/framework/States_Integrity_Test.php
+php tests/run.php
+```
+
+## i18n / log
+
+- Announce / mark / boot / success: `clienttranslate` + `getInjectCode()` for dudes/cards.
+- Do not put `*_inject_code` in `'i18n' => […]`.
+- Job success reason phrases passed into `sendDudeHomeBooted` are player-facing — wrap them.
+- Exception messages: `clienttranslate`.

@@ -28,6 +28,7 @@ class Game extends Table
     use DeckTrait;
     use LocationTrait;
     use ShootoutTrait;
+    use JobTrait;
     use NightfallTrait;
     use StatesTrait;
     use FrameworkActionsTrait;
@@ -112,6 +113,21 @@ class Game extends Table
     final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
     /** Dude id chosen as Call Out mark (0 = none). */
     final const CALL_OUT_MARK_ID = 'call_out_mark_id';
+    /** 1 while a Job is in progress (may nest a shootout). */
+    final const JOB_ACTIVE = 'job_active';
+    /** 1 if the current Job succeeded. */
+    final const JOB_SUCCESS = 'job_success';
+    final const JOB_ACTION_ID = 'job_action_id';
+    final const JOB_CARD_ID = 'job_card_id';
+    final const JOB_LEADER_ID = 'job_leader_id';
+    final const JOB_LEADER_PLAYER_ID = 'job_leader_player_id';
+    final const JOB_MARK_ID = 'job_mark_id';
+    final const JOB_MARK_PLAYER_ID = 'job_mark_player_id';
+    final const JOB_MARK_LOCATION = 'job_mark_location';
+    final const JOB_FORM_STEP = 'job_form_step';
+    final const JOB_FORMING_SIDE = 'job_forming_side';
+    final const JOB_LEADER_POSSE = 'job_leader_posse';
+    final const JOB_MARK_POSSE = 'job_mark_posse';
     /** 1 while a shootout is in progress (panel + posse globals live). */
     final const SHOOTOUT_ACTIVE = 'shootout_active';
     /** Play location key where the shootout is taking place. */
@@ -348,6 +364,19 @@ class Game extends Table
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
         $this->globals->set(self::CALL_OUT_LEADER_ID, 0);
         $this->globals->set(self::CALL_OUT_MARK_ID, 0);
+        $this->globals->set(self::JOB_ACTIVE, 0);
+        $this->globals->set(self::JOB_SUCCESS, 0);
+        $this->globals->set(self::JOB_ACTION_ID, '');
+        $this->globals->set(self::JOB_CARD_ID, 0);
+        $this->globals->set(self::JOB_LEADER_ID, 0);
+        $this->globals->set(self::JOB_LEADER_PLAYER_ID, 0);
+        $this->globals->set(self::JOB_MARK_ID, 0);
+        $this->globals->set(self::JOB_MARK_PLAYER_ID, 0);
+        $this->globals->set(self::JOB_MARK_LOCATION, '');
+        $this->globals->set(self::JOB_FORM_STEP, 0);
+        $this->globals->set(self::JOB_FORMING_SIDE, '');
+        $this->globals->set(self::JOB_LEADER_POSSE, '[]');
+        $this->globals->set(self::JOB_MARK_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_ACTIVE, 0);
         $this->globals->set(self::SHOOTOUT_LOCATION, '');
         $this->globals->set(self::SHOOTOUT_LEADER_PLAYER_ID, 0);

@@ -53,6 +53,13 @@ export class OnLeavingState extends OnEnteringState {
             case 'highNoonActinChooseAction':
                 this.clearHighNoonActinChooseAction();
                 break;
+            case 'highNoonInHandActionChooseLeader':
+                this.clearHighNoonInHandActionChooseLeader();
+                break;
+            case 'jobFormLeaderPosse':
+            case 'jobFormMarkPosse':
+                this.clearJobFormPosse();
+                break;
             case 'highNoonBuildDeed':
                 this.clearHighNoonBuildDeedHand();
                 break;

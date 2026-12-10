@@ -56,6 +56,15 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24079':
                 this.refreshHighNoon24079Buttons();
                 break;
+            case 'highNoon24216':
+                this.refreshHighNoon24216Buttons();
+                break;
+            case 'highNoon24216Boot':
+                this.refreshHighNoon24216BootButtons();
+                break;
+            case 'highNoon24216Ace':
+                this.refreshHighNoon24216AceButtons();
+                break;
             case 'shootoutResolution24085':
                 this.refreshShootoutResolution24085Buttons();
                 break;
@@ -260,5 +269,47 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
                 { id: 'actGainControlPoint24012-btn' }
             );
         }
+    }
+
+    refreshHighNoon24216Buttons() {
+        ['actSelect24216Mark-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelect24216Mark(), {
+                id: 'actSelect24216Mark-btn',
+            });
+        }
+    }
+
+    refreshHighNoon24216BootButtons() {
+        ['actConfirm24216Boot-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const count = this._muggingSelectedAttachmentIds?.size ?? 0;
+        const label = count > 0 ? _('Boot selected') : _('Done');
+        this.bga.statusBar.addActionButton(label, () => this.onConfirm24216Boot(), {
+            id: 'actConfirm24216Boot-btn',
+        });
+    }
+
+    refreshHighNoon24216AceButtons() {
+        ['actConfirm24216Ace-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const count = this._muggingSelectedAttachmentIds?.size ?? 0;
+        const label = count > 0 ? _('Ace selected') : _('Done');
+        this.bga.statusBar.addActionButton(label, () => this.onConfirm24216Ace(), {
+            id: 'actConfirm24216Ace-btn',
+        });
     }
 }

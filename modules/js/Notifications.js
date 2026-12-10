@@ -50,6 +50,9 @@ export class Notifications extends Utilities {
             ['actionUsed', 1],
             ['actionAdded', 1],
             ['actionRemoved', 1],
+            ['actionCardPlayed', 500],
+            ['jobStarted', 1],
+            ['jobPosseUpdated', 1],
             ['reactAdded', 1],
             ['reactRemoved', 1],
             ['condition24012Started', 1],
@@ -734,6 +737,42 @@ export class Notifications extends Utilities {
         }
         ability.available = !args.used;
         this.createTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_actionCardPlayed(notif) {
+        debug('notif_actionCardPlayed');
+        debug(notif);
+        const args = notif.args || {};
+        if (args.card && args.card_id) {
+            this.cardProperties = this.cardProperties || {};
+            this.cardProperties[args.card_id] = args.card;
+        }
+        if (args.stash !== undefined && args.player_id) {
+            this.scoreCtrl?.[args.player_id]?.toValue?.(Number(args.stash));
+            // Stash counter may live on player panel — refresh if helper exists.
+            if (typeof this.updatePlayerStash === 'function') {
+                this.updatePlayerStash(args.player_id, Number(args.stash));
+            }
+        }
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_jobStarted(notif) {
+        debug('notif_jobStarted');
+        debug(notif);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_jobPosseUpdated(notif) {
+        debug('notif_jobPosseUpdated');
+        debug(notif);
     }
 
     /**
@@ -1692,9 +1731,27 @@ export class Notifications extends Utilities {
             } else if (typeof this.placeDudeAtLocation === 'function') {
                 const existing = document.getElementById('card-' + cardId);
                 const fromStack = existing?.closest?.('.dt-location-stack') || null;
+                const fromIsDeed =
+                    typeof this.isDeedLocationStack === 'function' &&
+                    this.isDeedLocationStack(fromStack, fromLocation);
+                const toIsDeed =
+                    typeof this.isDeedLocationStack === 'function' &&
+                    this.isDeedLocationStack(null, toLocation);
+                const fromWasSplayed = !!fromStack?.classList?.contains(
+                    'dt-location-stack-splayed'
+                );
                 this.placeDudeAtLocation(dude);
                 if (typeof this.refreshOriginLocationStack === 'function') {
                     this.refreshOriginLocationStack(fromStack);
+                }
+                const toEl = document.getElementById('card-' + cardId);
+                const toStack = toEl?.closest?.('.dt-location-stack') || null;
+                if (typeof this.followDeedSplayOnDudeMove === 'function') {
+                    this.followDeedSplayOnDudeMove(fromStack, toStack, {
+                        fromWasSplayed,
+                        fromIsDeed,
+                        toIsDeed,
+                    });
                 }
             }
         } finally {
@@ -1857,7 +1914,10 @@ export class Notifications extends Utilities {
         this.gamedatas.shootout = {
             active: true,
             location: args.shootout_location || '',
-            locationLabel: args.location || '',
+            // WHY: Prefer flat locationLabel — args.location may be nested log/args for homes.
+            locationLabel: args.locationLabel || '',
+            locationHomePlayerId: Number(args.locationHomePlayerId || 0),
+            locationHomePlayerName: args.locationHomePlayerName || '',
             leaderPlayerId: Number(args.leader_player_id || 0),
             markPlayerId: Number(args.mark_player_id || 0),
             leaderDudeId: Number(args.leader_dude_id || 0),
@@ -1866,6 +1926,11 @@ export class Notifications extends Utilities {
             markShooterId: 0,
             leaderPosse: args.leader_posse || [],
             markPosse: args.mark_posse || [],
+            // WHY: Job opposition reuses shootoutStarted — panel needs job chrome.
+            job: !!args.job,
+            jobTitle: args.jobTitle || '',
+            // WHY: Hand Jobs need props so opponents can Tippy the subtitle.
+            jobCard: args.jobCard || null,
         };
         if (typeof this.showShootoutPanel === 'function') {
             this.showShootoutPanel(this.gamedatas.shootout);

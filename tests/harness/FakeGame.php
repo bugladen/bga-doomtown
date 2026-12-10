@@ -45,6 +45,19 @@ class Game
     final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
     final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
     final const CALL_OUT_MARK_ID = 'call_out_mark_id';
+    final const JOB_ACTIVE = 'job_active';
+    final const JOB_SUCCESS = 'job_success';
+    final const JOB_ACTION_ID = 'job_action_id';
+    final const JOB_CARD_ID = 'job_card_id';
+    final const JOB_LEADER_ID = 'job_leader_id';
+    final const JOB_LEADER_PLAYER_ID = 'job_leader_player_id';
+    final const JOB_MARK_ID = 'job_mark_id';
+    final const JOB_MARK_PLAYER_ID = 'job_mark_player_id';
+    final const JOB_MARK_LOCATION = 'job_mark_location';
+    final const JOB_FORM_STEP = 'job_form_step';
+    final const JOB_FORMING_SIDE = 'job_forming_side';
+    final const JOB_LEADER_POSSE = 'job_leader_posse';
+    final const JOB_MARK_POSSE = 'job_mark_posse';
     final const SHOOTOUT_ACTIVE = 'shootout_active';
     final const SHOOTOUT_LOCATION = 'shootout_location';
     final const SHOOTOUT_LEADER_PLAYER_ID = 'shootout_leader_player_id';
@@ -544,6 +557,21 @@ class Game
                 'player_stash' => (int) ($row['player_stash'] ?? 0),
                 'player_bank_debt' => (int) ($row['player_bank_debt'] ?? 0),
             ];
+        }
+
+        // WHY: JobTrait::getPlayerStash uses getObjectFromDB (array row), not getUniqueValueFromDB.
+        if (preg_match(
+            '/SELECT\s+player_stash\s+FROM\s+player\s+WHERE\s+player_id\s*=\s*(\d+)/i',
+            $sql,
+            $m
+        )) {
+            $id = (int) $m[1];
+            $row = $this->players[$id] ?? null;
+            if ($row === null) {
+                return null;
+            }
+
+            return ['player_stash' => (int) ($row['player_stash'] ?? 0)];
         }
 
         if (preg_match('/SELECT\s+event_id\s+AS\s+id,\s*event_serialized\s+AS\s+json\s+FROM\s+events/i', $sql)) {

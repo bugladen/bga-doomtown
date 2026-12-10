@@ -58,6 +58,13 @@ class World
             return null;
         }
 
+        // WHY: Prefer RAM before buildWorld(). setUsed → getCardById after addCardToWorld
+        // used to call buildWorld while worldBuilt was still false, wipe $this->cards, and
+        // persist a fresh DB copy that still had Used=false.
+        if (isset($this->cards[$cardId])) {
+            return $this->cards[$cardId];
+        }
+
         $this->buildWorld();
         if (isset($this->cards[$cardId])) {
             return $this->cards[$cardId];

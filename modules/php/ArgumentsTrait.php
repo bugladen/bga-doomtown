@@ -291,7 +291,7 @@ trait ArgumentsTrait
             'canTradeGoods' => $tradeDudeIds !== [],
             // WHY: DT2e 4.9 — unbooted Dude with a legal mark at the same location.
             'canCallOutDude' => $callOutLeaderIds !== [],
-            // WHY: Printed Noon Action on a controlled in-play card (Actin').
+            // WHY: Actin' = DT2e 4.7 in-play Noon abilities + 4.8 affordable hand Actions.
             'canActin' => $canActin,
             'movableDudeIds' => $movableIds,
             'tradeDudeIds' => $tradeDudeIds,
@@ -315,6 +315,34 @@ trait ArgumentsTrait
                     'actions' => $this->getAvailableNoonActionPropertiesForPlayer($activeId),
                 ],
             ],
+        ];
+    }
+
+    /**
+     * @return array{leaderIds: list<int>, cost: int, cardId: int}
+     */
+    public function argHighNoonInHandActionChooseLeader(): array
+    {
+        $playerId = (int) $this->getActivePlayerId();
+        $actionId = (string) $this->globals->get(Game::CHOSEN_ACTION, '');
+        $action = $this->findAvailableNoonActionById($playerId, $actionId);
+        $leaders = [];
+        $cost = 0;
+        $cardId = (int) $this->globals->get(Game::JOB_CARD_ID, 0);
+        if ($action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+            $leaders = array_map(
+                static fn($dude) => $dude->Id,
+                $action->getLeadersForAction($playerId, $this)
+            );
+            $owner = $action->getOwningCard($this);
+            $cost = $owner !== null ? (int) ($owner->Cost ?? 0) : 0;
+            $cardId = $owner !== null ? $owner->Id : $cardId;
+        }
+
+        return [
+            'leaderIds' => $leaders,
+            'cost' => $cost,
+            'cardId' => $cardId,
         ];
     }
 

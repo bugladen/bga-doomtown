@@ -82,6 +82,18 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonInHandActionChooseLeader':
+                    $this->globals->set(Game::CHOSEN_ACTION, '');
+                    $this->clearJobState();
+                    $this->gamestate->nextState('back');
+                    break;
+
+                case 'jobFormLeaderPosse':
+                case 'jobFormMarkPosse':
+                    // Advance formation without inventing joins.
+                    $this->actDoneFormingJobPosse();
+                    break;
+
                 case 'highNoon24012':
                     // Abort Actin' rather than inventing a Sloane target.
                     $this->globals->set(Game::CHOSEN_ACTION, '');

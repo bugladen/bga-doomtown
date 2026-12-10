@@ -174,6 +174,16 @@ class States
     const HIGH_NOON_LEARN_SPELL_SELECT_SPELL = 226;
     /** High Noon: choose an eligible spellcaster Dude to attach the spell (DT2e 4.4). */
     const HIGH_NOON_LEARN_SPELL_SELECT_DUDE = 227;
+    /** High Noon hand Action: choose a Dude to lead (Jobs / RequiresLeaderSelected). */
+    const HIGH_NOON_IN_HAND_ACTION_CHOOSE_LEADER = 229;
+    /** Job: leader forms posse (job join rules). */
+    const JOB_FORM_LEADER_POSSE = 242;
+    /** Job: mark controller forms opposing posse (optional). */
+    const JOB_FORM_MARK_POSSE = 243;
+    /** Job: game — unopposed success or enter shootout. */
+    const JOB_CHECK_OPPOSITION = 244;
+    /** Job: send leader posse home; run success effects / fail. */
+    const JOB_RESOLVE = 245;
 
     /**
      * Law Dogs (_24009) Noon Boot — choose a Dude to put a bounty on.
@@ -203,6 +213,20 @@ class States
      * Defined by GameState class State_highNoon24079 (not a states.inc.php body).
      */
     const HIGH_NOON_24079 = 4024079;
+
+    /**
+     * Mugging (_24216) Noon Job — choose opposing Dude mark.
+     * Defined by GameState class State_highNoon24216.
+     */
+    const HIGH_NOON_24216 = 4024216;
+    /**
+     * Mugging (_24216) — boot up to two cards attached to the mark.
+     */
+    const HIGH_NOON_24216_BOOT = 5024216;
+    /**
+     * Mugging (_24216) — optional ace up to two booted attachments after success.
+     */
+    const HIGH_NOON_24216_ACE = 6024216;
 
     /** Shootout begin: seed posses with leader + mark. */
     const SHOOTOUT_BEGIN = 250;

@@ -1,0 +1,52 @@
+> Part of **create-action**. Open from [SKILL.md](SKILL.md) to pick an exemplar — mirror rather than invent.
+
+## Reference implementations
+
+| File | What it demonstrates |
+|---|---|
+| `modules/php/cards/Action.php` | Card type shell (`TypeCode = action`). |
+| `modules/php/cards/actions/HandAction.php` | Hand availability, Cost, `isJob` / `RequiresLeaderSelected`, Actin' props. |
+| `modules/php/cards/dt2/_24216.php` | **Canonical Action card** — Mugging constructor + `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24216.php` | **Canonical Noon Job HandAction** — trigger transition, mark, boot attachments, success + ace. |
+| `modules/php/States/dt2/State_highNoon24216.php` | Mark select (`4024216`). |
+| `modules/php/States/dt2/State_highNoon24216Boot.php` | Pre-job multi-select boot attachments (`5024216`). |
+| `modules/php/States/dt2/State_highNoon24216Ace.php` | Post-success optional ace (`6024216`). |
+| `modules/php/JobTrait.php` | Leaders, marks, attachments, 4-step form, oppose, opposition check, shootout branch, discard, resolve. |
+| `modules/php/FrameworkActionsTrait.php` | Actin' hand branch, chooseLeader, `payAndTriggerInHandAction`. |
+| `modules/php/world/events/EventActionTriggered.php` | After pay — card listens and queues transition. |
+| `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
+
+## Stub Action cards (Text only — wire next Jobs from here)
+
+Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed Noon Job text (e.g. `_24211`, `_24235`, `_24246`, `_24255`). Dude-printed Jobs: `_24073`, `_24090`, … — use JobTrait after mark; leader rules differ.
+
+## Which exemplar to mirror
+
+| You are implementing… | Start from |
+|---|---|
+| Noon Job from hand (mark opposing dude) | `_24216` end-to-end |
+| Pre-job “boot N attachments” | `Action_24216::resolveBootAttachments` + Boot GameState |
+| Post-success optional ace / send home | `resolveJobSuccess` + Ace GameState / `sendDudeHomeBooted` |
+| Job with Boot cost on the ability | JobTrait + leader boots (rulebook); still HandAction pay for card Cost |
+| Mark a deed / Town Square / location | New mark GameState; still `beginJobAfterMarkEffects` after mark locked |
+| In-play Dude/Deed Job | JobTrait + in-play Actin' `CardAction` (not HandAction); forced leader if on a Dude |
+| Non-Job hand Noon Action | `HandAction` + Actin'; skip leader if not required |
+| Job shootout panel / public location | `getShootoutClientState` job fields + `describePublicPlayLocation` |
+
+## Related journals (WHYs)
+
+| Note | Topic |
+|---|---|
+| `.cursor/journal/2026-12-09-03-mugging-24216-jobs.md` | Actin' merge, Job sequence, UX (Join/Next, Job Shootout, Tippy, public homes) |
+| `.cursor/journal/2026-12-09-05-inhand-action-pay-state.md` | Collapsed pay seat; World/`setUsed` trap; FakeGame stash |
+| `.cursor/journal/2026-12-09-04-high-noon-jobs-explore.md` | Pre-Mugging map of Noon hand plays |
+
+## 7s structure-only (do not copy recipes)
+
+| 7s | Doomtown |
+|---|---|
+| Risk / In-Hand Action + Wealth pay seat | `HandAction` + atomic Stash deduct |
+| Risk `ActionTriggered` → transition | `EventActionTriggered` → `EventTransition` |
+| Character In-Play Action choose list | High Noon **Actin'** (hand + in-play together) |
+
+Do **not** reintroduce a dedicated hand-pay GameState “for uniformity.”

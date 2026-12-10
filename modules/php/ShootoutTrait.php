@@ -313,12 +313,16 @@ trait ShootoutTrait
         $this->fireDudeJoinedPosse($mark->Id, $markPlayerId, 'mark');
 
         $players = $this->loadPlayersBasicInfos();
+        $locDesc = $this->describePublicPlayLocation($location);
         $this->notifyAllPlayers(
             'shootoutStarted',
             clienttranslate('A shootout begins at ${location}!'),
             [
                 'i18n' => ['location'],
-                'location' => $this->getPlayLocationLabel($location, $leaderPlayerId),
+                'location' => $this->getPublicPlayLocationNotifyArg($location),
+                'locationLabel' => $locDesc['label'],
+                'locationHomePlayerId' => $locDesc['homePlayerId'],
+                'locationHomePlayerName' => $locDesc['homePlayerName'],
                 'shootout_location' => $location,
                 'leader_player_id' => $leaderPlayerId,
                 'mark_player_id' => $markPlayerId,
@@ -330,6 +334,9 @@ trait ShootoutTrait
                 'mark_posse' => $this->getPossePropertyArrays([$mark->Id]),
                 'leader' => $leader->getPropertyArray($this),
                 'mark' => $mark->getPropertyArray($this),
+                'job' => false,
+                'jobTitle' => '',
+                'jobCard' => null,
             ]
         );
 
@@ -1195,11 +1202,17 @@ trait ShootoutTrait
     }
 
     /**
-     * SHOOTOUT_END — dissolve posses, hide panel, resume High Noon after the caller.
+     * SHOOTOUT_END — dissolve posses, hide panel, resume High Noon after the caller
+     * (or return to Job resolve when this shootout was a Job opposition).
      */
     public function stShootoutEnd(): void
     {
         $callerId = (int) $this->globals->get(Game::SHOOTOUT_CALLER_PLAYER_ID, 0);
+        $jobActive = (int) $this->globals->get(Game::JOB_ACTIVE, 0) === 1;
+        $leaderPosse = $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE);
+        $markPosse = $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE);
+        // WHY: Job success if the leader's posse survives and the mark's does not.
+        $leaderWon = $markPosse === [] && $leaderPosse !== [];
 
         $this->notifyAllPlayers(
             'shootoutEnded',
@@ -1210,8 +1223,19 @@ trait ShootoutTrait
             ]
         );
 
+        // Sync job posse lists from shootout before clearing shootout globals.
+        if ($jobActive) {
+            $this->setJobPosseIds(Game::JOB_LEADER_POSSE, $leaderPosse);
+            $this->setJobPosseIds(Game::JOB_MARK_POSSE, $markPosse);
+        }
+
         $this->clearShootoutState();
         $this->clearCallOutStaging();
+
+        if ($jobActive) {
+            $this->finishJobAfterShootout($leaderWon);
+            return;
+        }
 
         if ($callerId > 0) {
             $this->gamestate->changeActivePlayer($callerId);
@@ -1425,10 +1449,18 @@ trait ShootoutTrait
     public function getShootoutClientState(): array
     {
         $active = (int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) === 1;
+        // WHY: Job opposition reuses the shootout machine; panel must say so on
+        // reconnect / state args, not only on shootoutStarted.
+        $jobActive = (int) $this->globals->get(Game::JOB_ACTIVE, 0) === 1;
+        $jobCard = $jobActive ? $this->getActiveJobCardPropertyArray() : null;
+        $jobTitle = is_array($jobCard) ? (string) ($jobCard['title'] ?? '') : '';
         if (!$active) {
             return [
                 'active' => false,
                 'location' => '',
+                'locationLabel' => '',
+                'locationHomePlayerId' => 0,
+                'locationHomePlayerName' => '',
                 'leaderPlayerId' => 0,
                 'markPlayerId' => 0,
                 'leaderDudeId' => 0,
@@ -1440,16 +1472,22 @@ trait ShootoutTrait
                 // WHY: Panel-only Stud/Draw reminders (Dave _24086); board seats stay printed.
                 'allDrawRound' => false,
                 'panelBulletTypes' => [],
+                'job' => false,
+                'jobTitle' => '',
+                'jobCard' => null,
             ];
         }
 
         $location = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
         $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $locDesc = $this->describePublicPlayLocation($location);
 
         return [
             'active' => true,
             'location' => $location,
-            'locationLabel' => $this->getPlayLocationLabel($location, $leaderPlayerId),
+            'locationLabel' => $locDesc['label'],
+            'locationHomePlayerId' => $locDesc['homePlayerId'],
+            'locationHomePlayerName' => $locDesc['homePlayerName'],
             'leaderPlayerId' => $leaderPlayerId,
             'markPlayerId' => (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0),
             'leaderDudeId' => (int) $this->globals->get(Game::SHOOTOUT_LEADER_DUDE_ID, 0),
@@ -1464,7 +1502,40 @@ trait ShootoutTrait
             ),
             'allDrawRound' => (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1,
             'panelBulletTypes' => $this->getShootoutPanelBulletTypeOverrides(),
+            'job' => $jobActive,
+            'jobTitle' => $jobTitle,
+            // WHY: Hand Jobs (Mugging) are not on the board — opponents need props for Tippy.
+            'jobCard' => $jobCard,
         ];
+    }
+
+    /**
+     * Printed title of the Action/Deed/Dude hosting the active Job (panel copy).
+     */
+    public function getActiveJobPanelTitle(): string
+    {
+        $props = $this->getActiveJobCardPropertyArray();
+
+        return is_array($props) ? (string) ($props['title'] ?? '') : '';
+    }
+
+    /**
+     * Property array for the active Job host card, or null when none.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getActiveJobCardPropertyArray(): ?array
+    {
+        $cardId = (int) $this->globals->get(Game::JOB_CARD_ID, 0);
+        if ($cardId <= 0) {
+            return null;
+        }
+        $card = $this->getCardObjectFromDb($cardId);
+        if (!($card instanceof Card)) {
+            return null;
+        }
+
+        return $card->getPropertyArray($this);
     }
 
     public function clearCallOutStaging(): void
