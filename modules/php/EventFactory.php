@@ -29,6 +29,7 @@ use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
 use Bga\Games\doomtown\world\events\EventHexCastResolved;
+use Bga\Games\doomtown\world\events\EventJobAnnounced;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -428,6 +429,23 @@ class EventFactory
     ): EventActionTriggered {
         $event = self::createEvent(Events::ActionTriggered);
         if ($event instanceof EventActionTriggered) {
+            $event->playerId = $playerId;
+            $event->leaderId = $leaderId;
+            $event->cardId = $cardId;
+            $event->actionId = $actionId;
+        }
+
+        return $event;
+    }
+
+    public static function createJobAnnouncedEvent(
+        int $playerId,
+        int $leaderId,
+        int $cardId,
+        string $actionId
+    ): EventJobAnnounced {
+        $event = self::createEvent(Events::JobAnnounced);
+        if ($event instanceof EventJobAnnounced) {
             $event->playerId = $playerId;
             $event->leaderId = $leaderId;
             $event->cardId = $cardId;

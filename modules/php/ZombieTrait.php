@@ -277,22 +277,55 @@ trait ZombieTrait
                     );
                     $remaining = (int) $this->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
                     if ($posse !== [] && $remaining > 0) {
-                        $dude = $this->getCardObjectFromDb($posse[0]);
-                        if ($dude instanceof \Bga\Games\doomtown\cards\Dude) {
-                            if ($remaining >= 2) {
-                                $this->aceDudeFromPosseAsCasualty($dude, $side);
-                                $remaining -= $dude->hasKeyword('Harrowed') ? 3 : 2;
-                            } else {
-                                $this->discardDudeFromPosseAsCasualty($dude, $side);
-                                $remaining -= $dude->hasKeyword('Harrowed') ? 2 : 1;
+                        // WHY: zombie must obey "suffer all you can, no excess" like a player —
+                        // pick the first posse Dude with a legal mode, biggest cover first.
+                        $dude = null;
+                        $mode = '';
+                        $cover = 0;
+                        $allowed = $this->getCasualtyAllowedModes($side, $remaining);
+                        foreach ($posse as $candidateId) {
+                            $candidate = $this->getCardObjectFromDb($candidateId);
+                            if (!$candidate instanceof \Bga\Games\doomtown\cards\Dude) {
+                                continue;
                             }
-                            $remaining = max(0, $remaining);
+                            $harrowed = $candidate->hasKeyword('Harrowed');
+                            $covers = [
+                                'ace' => $harrowed ? 3 : 2,
+                                'discard' => $harrowed ? 2 : 1,
+                                'sendHome' => 1,
+                            ];
+                            foreach ($covers as $candidateMode => $candidateCover) {
+                                if (in_array($candidateMode, $allowed[$candidate->Id] ?? [], true)) {
+                                    $dude = $candidate;
+                                    $mode = $candidateMode;
+                                    $cover = $candidateCover;
+                                    break 2;
+                                }
+                            }
+                        }
+                        if ($dude !== null) {
+                            if ($mode === 'ace') {
+                                $this->aceDudeFromPosseAsCasualty($dude, $side);
+                            } elseif ($mode === 'discard') {
+                                $this->discardDudeFromPosseAsCasualty($dude, $side);
+                            } else {
+                                $this->sendDudeHomeBootedFromPosse(
+                                    $dude,
+                                    $side,
+                                    clienttranslate('is sent home as a casualty')
+                                );
+                            }
+                            $remaining = max(0, $remaining - $cover);
                             $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $remaining);
                             if ($side === 'leader') {
                                 $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, $remaining);
                             } else {
                                 $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, $remaining);
                             }
+                        } else {
+                            // No legal Dude move — avoid looping on this state.
+                            $remaining = 0;
+                            $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 0);
                         }
                     } else {
                         $remaining = 0;
@@ -473,13 +506,16 @@ trait ZombieTrait
                     // Keep first five; discard the rest.
                     $keep = array_slice($handIds, 0, 5);
                     $discardPile = $this->getPlayerDiscardName($playerId);
+                    $discardedCards = [];
                     foreach ($handIds as $id) {
                         if (in_array($id, $keep, true)) {
                             continue;
                         }
                         $card = $this->getCardObjectFromDb($id);
                         $this->moveCard($id, $discardPile, $playerId, $card);
+                        $discardedCards[] = $card;
                     }
+                    $this->notifyCardsDiscarded($playerId, $discardedCards);
                     $this->gamestate->setPlayerNonMultiactive($playerId, 'handsReady');
                     break;
 

@@ -83,12 +83,16 @@ Wire `"NNNNN"` on the choose-leader / actin / endOfEvents seats that can drain i
 
 ### Discard timing
 
-Action card stays in hand (Used) through the Job so:
+**Current behavior (user decision, 2026-12-10):** the card is discarded as soon as costs are paid and it is announced — `JobTrait::discardPlayedHandAction` called from `payAndTriggerInHandAction` right after `setUsed`. Do **not** move it back to resolve time. See journal `2026-12-10-05-hand-action-discard-on-announce.md`. (Older text here said "discard on success/fail" — superseded.)
 
-- Opponents can Tippy the job name on the shootout panel (`jobCard` props)
-- Fail path still has a card to discard
+### White highlight while choosing (required for every hand Action)
 
-`JobTrait::discardResolvedJobAction` runs on **success and fail** after resolve. Do not discard at announce.
+While the player is making choices **before the card is discarded** (choose leader, and any other pre-pay/pre-announce pick), the Action card in the hand must be **highlighted white** — the "locked-in context, not clickable" colour: `--dt-select-context: #ffffff` (see `.dt-callout-context` in `doomtown.css` for the outline pattern).
+
+- Hand card only; no board seats lit for the card itself.
+- Clear the highlight when the card is discarded / the pre-pay flow is left (cancel, confirm, reconnect into another state).
+- Visible to the active player at minimum; follow the Call Out context precedent (public) if opponents can see the hand slot.
+- Mugging (`_24216`) is the first consumer; new hand Actions must reuse the same helper rather than inventing a new colour/class.
 
 ### Non-Job hand Noon Actions
 

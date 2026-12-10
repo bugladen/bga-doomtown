@@ -70,6 +70,60 @@ class DeckTrait_Test extends TestCase
                 Assert::same(0, $host->cards->countCardsInLocation('Deck-1'), 'deck empty');
             },
 
+            // WHY: Used is persisted with the card; a discarded / aced card must be fresh
+            // if it is ever reshuffled and redrawn (or a dude is brought back).
+            'moveCard to Discard clears Used abilities and persists it' => function () {
+                $host = new DeckTraitHost();
+                $card = $host->createCardInLocation('24216', Game::LOCATION_HAND, 1, 1);
+                $action = $card->getActions()[0];
+                $action->Used = true;
+                $host->updateCardObjectInDb($card);
+                Assert::true($host->getCardObjectFromDb($card->Id)->getActions()[0]->Used, 'seeded Used');
+
+                $host->moveCard($card->Id, $host->getPlayerDiscardName(1), 1, $card);
+
+                Assert::false($action->Used, 'in-memory cleared');
+                Assert::false($host->getCardObjectFromDb($card->Id)->getActions()[0]->Used, 'persisted cleared');
+            },
+
+            'moveCard to BootHill clears Used abilities' => function () {
+                $host = new DeckTraitHost();
+                $card = $host->createCardInLocation('24216', Game::LOCATION_HAND, 1, 1);
+                $card->getActions()[0]->Used = true;
+                $host->updateCardObjectInDb($card);
+
+                $host->moveCard($card->Id, $host->getPlayerBootHillName(1), 1, $card);
+
+                Assert::false($host->getCardObjectFromDb($card->Id)->getActions()[0]->Used, 'cleared');
+            },
+
+            'moveCard to a non-discard location keeps Used' => function () {
+                $host = new DeckTraitHost();
+                $card = $host->createCardInLocation('24216', 'Deck-1', 1, 1);
+                $card->getActions()[0]->Used = true;
+                $host->updateCardObjectInDb($card);
+
+                $host->moveCard($card->Id, Game::LOCATION_HAND, 1, $card);
+
+                Assert::true($host->getCardObjectFromDb($card->Id)->getActions()[0]->Used, 'kept');
+            },
+
+            'clearUsedAbilities clears Actions and Reacts and reports the count' => function () {
+                $host = new DeckTraitHost();
+                $dave = $host->createCardInLocation('24086', Game::LOCATION_TOWN_SQUARE, 1, 1);
+                foreach ($dave->getReacts() as $react) {
+                    $react->Used = true;
+                }
+                $expected = count($dave->getReacts());
+                Assert::true($expected > 0, 'Dave has a React');
+
+                Assert::same($expected, $host->clearUsedAbilities($dave), 'count');
+                foreach ($dave->getReacts() as $react) {
+                    Assert::false($react->Used, 'react cleared');
+                }
+                Assert::same(0, $host->clearUsedAbilities($dave), 'idempotent');
+            },
+
             'getCardObjectFromDb throws when payload is not a Card' => function () {
                 $host = new DeckTraitHost();
                 $host->cardRows[42] = [

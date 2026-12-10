@@ -337,6 +337,11 @@ trait ShootoutTrait
                 'job' => false,
                 'jobTitle' => '',
                 'jobCard' => null,
+                // WHY: Auto-join (Jacqueline mark Stud) fires before this notif, so its
+                // shootoutPanelBulletTypes arrives first and notif_shootoutStarted rebuilds
+                // gamedatas.shootout from scratch — ship current overrides in-band.
+                'all_draw_round' => (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1,
+                'bullet_types' => $this->getShootoutPanelBulletTypeOverrides(),
             ]
         );
 
@@ -750,10 +755,12 @@ trait ShootoutTrait
         // WHY: Capture discard props before move so the private notif can animate
         // those specific cards hand → discard, then deck → hand (not a full refresh).
         $discardedProps = [];
+        $discardedCards = [];
         $discardPile = $this->getPlayerDiscardName($playerId);
         foreach ($discardIds as $id) {
             $card = $this->getCardObjectFromDb($id);
             $discardedProps[] = $card->getPropertyArray($this);
+            $discardedCards[] = $card;
             $this->moveCard($id, $discardPile, $playerId, $card);
         }
 
@@ -781,13 +788,11 @@ trait ShootoutTrait
             ]
         );
         $this->notifyPlayerDeckCount($playerId);
-        $this->notifyAllPlayers(
-            'message',
-            clienttranslate('${player_name} uses their draw bonus'),
-            [
-                'player_id' => $playerId,
-                'player_name' => $this->getPlayerNameById($playerId),
-            ]
+        // Discard pile is face-up, so the discarded cards are public (DT2e Card Piles).
+        $this->notifyCardsDiscarded(
+            $playerId,
+            $discardedCards,
+            clienttranslate('${player_name} uses their draw bonus, discarding ${cards_inject_code}')
         );
     }
 
@@ -826,13 +831,16 @@ trait ShootoutTrait
         }
 
         $discardPile = $this->getPlayerDiscardName($playerId);
+        $discardedCards = [];
         foreach ($handIds as $id) {
             if (in_array($id, $keepIds, true)) {
                 continue;
             }
             $card = $this->getCardObjectFromDb($id);
             $this->moveCard($id, $discardPile, $playerId, $card);
+            $discardedCards[] = $card;
         }
+        $this->notifyCardsDiscarded($playerId, $discardedCards);
 
         $handProps = $this->getCardPropertiesInGamblingHand($playerId);
         $this->notifyPlayer(
@@ -1071,7 +1079,8 @@ trait ShootoutTrait
         }
         $this->notifyAllPlayers(
             'gamblingHandsDiscarded',
-            clienttranslate('Everyone discards their shootout hands'),
+            // WHY silent: discardGamblingHand already logged each player's discarded cards.
+            '',
             [
                 'discards' => $discards,
             ]
@@ -1558,6 +1567,8 @@ trait ShootoutTrait
         $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->clearHexCastReactPending();
         $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
+        // WHY: Jacqueline-style Stud lasts the whole shootout — clear only here, not on chamber.
+        $this->clearStudUntilShootoutEnd();
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
@@ -2010,6 +2021,11 @@ trait ShootoutTrait
             return 'Draw';
         }
 
+        // WHY: Jacqueline (_24103) — per-dude Stud until shootout end (not printed Shooter).
+        if ($this->isDudeStudUntilShootoutEnd($dude->Id)) {
+            return 'Stud';
+        }
+
         $type = $this->normalizeBulletType($dude->Shooter);
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
             $goodsType = $this->normalizeBulletType($goods->Shooter);
@@ -2022,8 +2038,70 @@ trait ShootoutTrait
     }
 
     /**
+     * Mark a Dude as Stud until clearShootoutState (survives rounds).
+     * Panel notify is a no-op when the shootout is not active yet (job form).
+     */
+    public function markDudeStudUntilShootoutEnd(int $dudeId): void
+    {
+        if ($dudeId <= 0) {
+            return;
+        }
+
+        $ids = $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END);
+        if (!in_array($dudeId, $ids, true)) {
+            $ids[] = $dudeId;
+            $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, json_encode(array_values($ids)));
+        }
+
+        // WHY: Panel badges only — board seats keep printed Stud/Draw.
+        $this->notifyShootoutPanelBulletTypes();
+    }
+
+    /**
+     * Take one Dude back out of the Stud-until-end list (+ Condition), e.g. she is removed
+     * from the opposing job posse while it is still forming. Idempotent.
+     *
+     * WHY: Her stud-ness is a consequence of *being in* a mark's / opposing posse; undoing
+     * the join before any shootout exists must undo it (unlike join-time mills, which
+     * already happened and are not rolled back).
+     */
+    public function unmarkDudeStudUntilShootoutEnd(int $dudeId): void
+    {
+        if ($dudeId <= 0) {
+            return;
+        }
+        $ids = $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END);
+        if (!in_array($dudeId, $ids, true)) {
+            return;
+        }
+        $ids = array_values(array_filter($ids, static fn(int $id) => $id !== $dudeId));
+        $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, json_encode($ids));
+        \Bga\Games\doomtown\cards\dt2\_24103::clearCondition24103ByDudeId($this, $dudeId);
+        $this->notifyShootoutPanelBulletTypes();
+    }
+
+    /**
+     * Drop every Stud-until-end flag and its hover Condition (idempotent).
+     * Called at shootout end, and when a Job ends without its shootout ever starting.
+     */
+    public function clearStudUntilShootoutEnd(): void
+    {
+        $ids = $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END);
+        $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, '[]');
+        foreach ($ids as $id) {
+            \Bga\Games\doomtown\cards\dt2\_24103::clearCondition24103ByDudeId($this, $id);
+        }
+    }
+
+    public function isDudeStudUntilShootoutEnd(int $dudeId): bool
+    {
+        return $dudeId > 0
+            && in_array($dudeId, $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END), true);
+    }
+
+    /**
      * Temporary Stud/Draw overrides for Shootout *panel* badges only (not board seats).
-     * Keys are string dude ids → "Stud" | "Draw". Empty when no round effect is active.
+     * Keys are string dude ids → "Stud" | "Draw". Empty when no temporary effect is active.
      *
      * WHY: Future shootout abilities that change bullet type must call
      * notifyShootoutPanelBulletTypes() after mutating the source of truth
@@ -2033,18 +2111,23 @@ trait ShootoutTrait
      */
     public function getShootoutPanelBulletTypeOverrides(): array
     {
-        if ((int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) !== 1) {
-            return [];
+        $posseIds = [
+            ...$this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE),
+            ...$this->getPosseIds(Game::SHOOTOUT_MARK_POSSE),
+        ];
+        $overrides = [];
+
+        // Per-dude Stud until shootout end (Jacqueline) — then blanket Draw can override.
+        foreach ($this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END) as $id) {
+            if (in_array($id, $posseIds, true)) {
+                $overrides[(string) $id] = 'Stud';
+            }
         }
 
-        $overrides = [];
-        foreach (
-            [
-                ...$this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE),
-                ...$this->getPosseIds(Game::SHOOTOUT_MARK_POSSE),
-            ] as $id
-        ) {
-            $overrides[(string) (int) $id] = 'Draw';
+        if ((int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1) {
+            foreach ($posseIds as $id) {
+                $overrides[(string) (int) $id] = 'Draw';
+            }
         }
 
         return $overrides;
@@ -2375,12 +2458,14 @@ trait ShootoutTrait
                 if ($cover > $remaining) {
                     throw new UserException(clienttranslate('That would suffer excess casualties'));
                 }
+                $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, $card->Id, null);
                 $this->discardDudeFromPosseAsCasualty($card, $side);
             } elseif ($mode === 'ace') {
                 $cover = $harrowed ? 3 : 2;
                 if ($cover > $remaining) {
                     throw new UserException(clienttranslate('That would suffer excess casualties'));
                 }
+                $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, $card->Id, null);
                 $this->aceDudeFromPosseAsCasualty($card, $side);
             } elseif ($mode === 'sendHome') {
                 if (!$harrowed) {
@@ -2390,6 +2475,7 @@ trait ShootoutTrait
                 if ($cover > $remaining) {
                     throw new UserException(clienttranslate('That would suffer excess casualties'));
                 }
+                $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, $card->Id, null);
                 $this->sendDudeHomeBootedFromPosse(
                     $card,
                     $side,
@@ -2406,6 +2492,7 @@ trait ShootoutTrait
             if (!$this->isSidekickInActivePosse($card, $side)) {
                 throw new UserException(clienttranslate('That Sidekick is not in your posse'));
             }
+            $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, null, $card->Id);
             $this->discardSidekickAsCasualty($card);
         } else {
             throw new UserException(clienttranslate('Choose a Dude or Sidekick in your posse'));
@@ -2467,6 +2554,145 @@ trait ShootoutTrait
         }
 
         return false;
+    }
+
+    /**
+     * Posse as a casualty-coverage model: one entry per Dude with how many of its
+     * attached Sidekicks are still discardable.
+     *
+     * @return list<array{id: int, harrowed: bool, sidekicks: int}>
+     */
+    protected function getCasualtyPosseModel(string $side): array
+    {
+        $model = [];
+        $posse = $this->getPosseIds(
+            $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE
+        );
+        foreach ($posse as $id) {
+            $dude = $this->getCardObjectFromDb($id);
+            if (!$dude instanceof Dude) {
+                continue;
+            }
+            $sidekicks = 0;
+            foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+                if ($goods->hasKeyword('Sidekick')) {
+                    $sidekicks++;
+                }
+            }
+            $model[] = [
+                'id' => (int) $dude->Id,
+                'harrowed' => $dude->hasKeyword('Harrowed'),
+                'sidekicks' => $sidekicks,
+            ];
+        }
+
+        return $model;
+    }
+
+    /**
+     * Largest total casualty coverage a posse can reach without exceeding $limit.
+     *
+     * Each Dude contributes either (a) it stays and discards 0..N of its Sidekicks
+     * (1 each), or (b) it leaves: discard 1 / ace 2, or for Harrowed send home 1 /
+     * discard 2 / ace 3 — taking its Sidekicks with it.
+     *
+     * @param list<array{id: int, harrowed: bool, sidekicks: int}> $model
+     */
+    public function maxCasualtyCoverage(array $model, int $limit): int
+    {
+        if ($limit <= 0) {
+            return 0;
+        }
+        $reach = [0 => true];
+        foreach ($model as $dude) {
+            $options = range(0, (int) $dude['sidekicks']);
+            $options[] = 1;
+            $options[] = 2;
+            if ($dude['harrowed']) {
+                $options[] = 3;
+            }
+            $options = array_values(array_unique($options));
+            $next = [];
+            foreach (array_keys($reach) as $sum) {
+                foreach ($options as $option) {
+                    $total = $sum + $option;
+                    if ($total <= $limit) {
+                        $next[$total] = true;
+                    }
+                }
+            }
+            $reach = $next;
+        }
+
+        return max(array_keys($reach));
+    }
+
+    /**
+     * Rulebook (Take Your Lumps): "You are required to do all that you can to suffer
+     * all of your casualties" without suffering excess. A choice is only legal if the
+     * posse can still reach the best achievable total afterwards — so a lone Dude
+     * facing 2 casualties must be aced, not discarded.
+     */
+    protected function assertCasualtyChoiceMaximizes(
+        string $side,
+        int $remaining,
+        int $cover,
+        ?int $removedDudeId,
+        ?int $removedSidekickId
+    ): void {
+        $model = $this->getCasualtyPosseModel($side);
+        $best = $this->maxCasualtyCoverage($model, $remaining);
+
+        $after = [];
+        foreach ($model as $entry) {
+            if ($removedDudeId !== null && $entry['id'] === $removedDudeId) {
+                continue;
+            }
+            if ($removedSidekickId !== null) {
+                foreach ($this->getGoodsAttachedToDude($entry['id']) as $goods) {
+                    if ($goods->Id === $removedSidekickId) {
+                        $entry['sidekicks'] = max(0, $entry['sidekicks'] - 1);
+                    }
+                }
+            }
+            $after[] = $entry;
+        }
+
+        if ($cover + $this->maxCasualtyCoverage($after, $remaining - $cover) < $best) {
+            throw new UserException(clienttranslate(
+                'You must suffer as many casualties as you can — choose a different option'
+            ));
+        }
+    }
+
+    /**
+     * Which casualty modes are legal for each posse Dude right now (client buttons).
+     *
+     * @return array<int, list<string>> dude id => subset of discard / ace / sendHome
+     */
+    protected function getCasualtyAllowedModes(string $side, int $remaining): array
+    {
+        $allowed = [];
+        foreach ($this->getCasualtyPosseModel($side) as $entry) {
+            $modes = [];
+            $options = $entry['harrowed']
+                ? ['sendHome' => 1, 'discard' => 2, 'ace' => 3]
+                : ['discard' => 1, 'ace' => 2];
+            foreach ($options as $mode => $cover) {
+                if ($cover > $remaining) {
+                    continue;
+                }
+                try {
+                    $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, $entry['id'], null);
+                    $modes[] = $mode;
+                } catch (UserException $e) {
+                    // Not legal under the "suffer all you can" rule.
+                }
+            }
+            $allowed[$entry['id']] = $modes;
+        }
+
+        return $allowed;
     }
 
     protected function maxCoverableCasualtiesForSide(string $side): int
@@ -2646,11 +2872,30 @@ trait ShootoutTrait
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
             $ownerId = $goods->OwnerId > 0 ? $goods->OwnerId : (int) $dude->OwnerId;
             $discard = $this->getPlayerDiscardName($ownerId);
+            $from = $goods->Location;
             $this->moveCard($goods->Id, $discard, $ownerId, $goods);
             $goods->resetCard();
             $goods->Location = $discard;
             $goods->IsUpdated = true;
             $this->updateCardObjectInDb($goods);
+
+            // WHY cardDiscardedFromPlay (not the log-only notif): these attachments left
+            // play silently, so the client never removed their board/panel faces or
+            // bumped the discard count. The same notif the sidekick-casualty path uses
+            // logs the line AND syncs the UI.
+            $this->notifyAllPlayers(
+                'cardDiscardedFromPlay',
+                clienttranslate('${player_name} discards ${card_inject_code} from play'),
+                [
+                    'player_id' => $ownerId,
+                    'player_name' => $this->getPlayerNameById($ownerId),
+                    'card_id' => $goods->Id,
+                    'card_inject_code' => $goods->getInjectCode(),
+                    'from_location' => $from,
+                    'card' => $goods->getPropertyArray($this),
+                    'discard' => $this->getCardPropertiesInPlayerDiscard($ownerId),
+                ]
+            );
         }
     }
 

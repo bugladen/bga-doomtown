@@ -34,7 +34,11 @@
 | `modules/php/States/dt2/State_shootoutResolution24085.php` | Confirm / Back from Resolution hub (`4024085`). |
 | `modules/php/cards/dt2/_24026.php` | Stub — *When Irving joins a posse, gain 1 GR* (same event; Pattern A next). |
 | `modules/php/cards/dt2/_24093.php` | Stub — *Whenever Ramiro joins… pay 1 or discard* (Pattern A + choice GameState). |
-| `modules/php/cards/dt2/_24103.php` | Stub — mark's posse / opposing job (gate `side` / `context`). |
+| `modules/php/cards/dt2/_24103.php` | **Canonical side-gated join + shootout-lifetime Stud.** `side === 'mark'` only; `markDudeStudUntilShootoutEnd`; static `placeCondition24103` / `clearCondition24103(+ByDudeId)` (hover Condition + board icon). |
+| `modules/php/ShootoutTrait.php` (`markDude…` / `unmarkDude…` / `clearStudUntilShootoutEnd`, `getEffectiveBulletType`, `getShootoutPanelBulletTypeOverrides`) | Per-dude Stud-until-end source of truth + panel merge. |
+| `modules/php/JobTrait.php` (`actLeaveJobPosse`, `clearJobState`, `stJobCheckOpposition` payload) | Unjoin undo (mark side, after unboot refund), no-shootout leak guard, override in `shootoutStarted`. |
+| `modules/js/Utilities.js` (`createDudeBulletsBadgeHtml`, `withShootoutPanelBulletType`) + `Notifications.js` (`notif_condition24103*`, `repaintDudeBulletsAfterStudCondition`) | Condition-driven board icon; `_bulletTypeOverridden` precedence. |
+| `tests/regression/dt2/_24103_Test.php` | Both sides × shootout/job, real `actJoinJobPosse`/`actLeaveJobPosse`, payload assertions, Condition lifecycle. |
 | `modules/php/cards/dt2/_24001.php` … | Constructor-only dude field layout when Text is not wired. |
 
 ## Outfit exemplars (Action / Nightfall / Conditions)
@@ -54,7 +58,9 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | You are implementing… | Start from |
 |---|---|
 | Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
-| Join with side/context gate | `_24095` gates + Jacqueline text |
+| Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
+| "Becomes a stud/draw until the end of the shootout" | `_24103` + `SHOOTOUT_STUD_UNTIL_END` (vs Dave: this round only) |
+| Join-granted state that must undo when the Dude leaves a forming job posse | `_24103` + `actLeaveJobPosse` (after unboot refund) |
 | Deck mill / look at top N | `discardTopCardsFromPlayerDeck` (+ Arnold `_24027` text later) |
 | Kung Fu / typed keyword rating | `getKeywordRating` + `getInPlayValue` |
 | Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |

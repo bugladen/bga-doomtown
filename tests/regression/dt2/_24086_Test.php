@@ -283,9 +283,13 @@ class _24086_Test extends TestCase
                 $dave = $game->getCardObjectFromDb($dave->Id);
                 Assert::instanceOf(_24086::class, $dave, 'dave after');
                 Assert::true($this->reactOf($dave)->Used, 'used');
-                $usedNotifs = $game->notifsOfType('actionUsed');
+                // WHY: The discarded Hex also emits actionUsed(false) (Used cleared on leaving
+                // play), so pick Dave's own notif rather than assuming index 0.
+                $usedNotifs = array_values(array_filter(
+                    $game->notifsOfType('actionUsed'),
+                    static fn(array $n): bool => (int) ($n['args']['ownerId'] ?? 0) === $dave->Id
+                ));
                 Assert::true($usedNotifs !== [], 'actionUsed notify');
-                Assert::same($dave->Id, (int) ($usedNotifs[0]['args']['ownerId'] ?? 0), 'ownerId');
                 Assert::true(($usedNotifs[0]['args']['used'] ?? false) === true, 'used flag');
                 $reactProps = $dave->getReactsArray($game);
                 Assert::true($reactProps !== [], 'react props');

@@ -8,7 +8,8 @@
 4. **Keywords** — Loaded keywords implemented per [keywords.md](keywords.md) (at least KF → `getInPlayValue`; Gadget → starting-gang gate already on base Dude).
 5. **i18n** — Title, Text, Gang, Keywords, Shooter, Suit, notify logs, UserExceptions use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Pattern A** — `parent::handleEvent` first; identity + ControllerId gates; shared World event for shared triggers.
-7. **Posse join** — do not special-case inside `actJoinPosse` without `EventDudeJoinedPosse`. Job sites (when they exist) fire the same event with `context: 'job'`.
+7. **Posse join** — do not special-case inside `actJoinPosse` without `EventDudeJoinedPosse`. Job sites already fire the same event with `context: 'job'`. **Map each printed phrase to `side`** using the rulebook (mark's posse / job-opposing = `mark`; leader's posse never) and test both sides through the **real** `act*` paths. If the effect is join-granted *state*, add the undo in `actLeaveJobPosse` (mark side; **after** the unboot refund — stale-object write-back).
+7b. **Effect visible before a Shootout panel exists?** (job form) → hover Condition + Condition-driven board icon (`_24103`), cleared at shootout end **and** at `clearJobState` when no shootout is active. Panel-only state set before the panel opens must ride in the **`shootoutStarted`** payload; assert that payload in tests.
 8. **Mill / draw helpers** — use `discardTopCardsFromPlayerDeck` / `playerDrawCard`; empty-deck reshuffle; no soft-lock on forced mill.
 9. **React after Hex cast** (if any) — `IHasReacts` + `ReactTrait` + `reacts/React_NNNNN.php` (not methods on the Dude; not `Action_NNNNN`); `EventHexCastResolved` via `finishShootoutHexCast`; confirm/decline GameState (Decline ≠ Back); fire success+fail; skip when `$ended`; Hex states have `'NNNNN'` transition; FakeGame globals mirrored. See [pattern-a.md](pattern-a.md).
 9b. **Used** — every Action/React resolve calls `setUsed($game, true)` + `runEvents` (hover strikethrough); decline/pass does **not**; Nightfall refreshes via `CardAction`/`CardReact`. `.cursor/rules/ability-used.mdc`.
@@ -16,7 +17,7 @@
 10b. **Deed-target Noon** (if any) — `actinDeedIds` + `#card-{deedId}` highlights + `actSelectActinDeed`; do not reuse dude-seat actin helpers. Exemplar: `_24079`.
 10c. **`setUsed` World sync** — after boot/events, `getCardObjectFromDb` + `addCardToWorld($owner)` **before** `setUsed` (Allie/Ike wipe trap).
 10d. **Target validation** — reject against the eligible id set **before** `getCardObjectFromDb` (bogus ids → null unserialize warnings).
-11. **Shootout bullet-type change** (if any) — `getEffectiveBulletType` / round global; `notifyShootoutPanelBulletTypes` on start/end; panel badges only (never board seats); pulse-old-then-swap anim. See [wiring.md](wiring.md) § Shootout bullet-type changes.
+11. **Shootout bullet-type change** (if any) — `getEffectiveBulletType` / round global; `notifyShootoutPanelBulletTypes` on start/end; panel badges only (never board seats — sole exception: changes that start during job formation, Condition-driven, `_24103`); pulse-old-then-swap anim. See [wiring.md](wiring.md) § Shootout bullet-type changes. Choose lifetime explicitly: **this round** (`SHOOTOUT_ALL_DRAW_ROUND`, cleared on chamber) vs **until shootout end** (`SHOOTOUT_STUD_UNTIL_END`, cleared only in `clearShootoutState`).
 11b. **Timed Conditions** (if any) — place/clear helpers + Started/Ended notifs; expiry via **EventHub** phase-end sweep when stamp lives on another card; do not strip printed Keywords; recheck control/metrics after place/clear. Board icon when hover alone is insufficient (`_24079` Rowdy).
 11c. **Rowdy / control-metric keywords** — shared `isDeedRowdy`-style helper (keyword OR Condition); bullets vs influence only for **deed control**, not shootout combat.
 12. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, wrong-dude / scope reject, and the real fire site(s) (auto-join, `actJoinPosse`, and/or Hex cast); for timed stamps also assert Production/Nightfall clear + keyword preserved; run `php tests/run.php`.
@@ -31,5 +32,6 @@
 - Another dude joining does **not** fire this card's self-join text.
 - Kung Fu dude: hover / props show `inPlayValue` = Rank + KF (when UI shows it).
 - Gadget dude: cannot be selected in starting gang.
+- Side-gated join Dude (Jacqueline): join the **opposing job posse** → board icon flips to Stud + hover Condition; **Remove** her → back to Draw; join the **leader's** posse → no change; shootout starts → panel shows Stud; shootout ends → Draw + Condition gone; abandon job before shootout → no leak into the next shootout.
 - Hex-cast React Dude: after Shootout Hex cast → Discard Hex / Decline; confirm → Hex in discard + panel Draw badges; other Huckster cast does not offer this Dude's React.
 - Deed-target Noon (Ike-style): Actin' → pick deed → Confirm → dude booted, Condition + board icon, Used strikethrough; next Production clears Condition; printed Rowdy deeds keep keyword + icon.

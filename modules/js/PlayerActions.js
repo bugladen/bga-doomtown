@@ -222,6 +222,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onLeaveJobPosse() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._jobPosseRemoveId) {
+            return;
+        }
+        this.bga.actions.performAction('actLeaveJobPosse', {
+            dude_id: Number(this._jobPosseRemoveId),
+        });
+    }
+
     onDoneFormingJobPosse() {
         this.bga.actions.performAction('actDoneFormingJobPosse', {});
     }

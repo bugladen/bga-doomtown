@@ -119,14 +119,14 @@ Field notes:
 |---|---|
 | **Stats / Keywords / flavor only** (empty or flavor Text) | Constructor fields + [keywords.md](keywords.md). |
 | **"Whenever / When … joins a posse"** | Pattern A — `EventDudeJoinedPosse` + `handleEvent`. Reference: `_24095`. |
-| **"When … joins a mark's posse / opposing a job"** | Pattern A — same event; gate on `$event->side` / `$event->context`. Jobs must fire the event with `context: 'job'` when coded. |
+| **"When … joins a mark's posse / opposing a job"** | Pattern A — same event; gate on `side === 'mark'` (opposing job posse + call-out mark's posse; leader never). Jobs already fire `context: 'job'`. "Becomes a stud … until end of shootout" → `SHOOTOUT_STUD_UNTIL_END` + hover Condition + board icon + `actLeaveJobPosse` undo. Canonical: `_24103` — see [pattern-a.md](pattern-a.md) § Jacqueline. |
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
 | **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; Resolution: `_24085`. |
 | **"Give a deed / card … until after the next Production"** (temporary stamp) | Pattern B place `Card::$Conditions` (or keyword-named Condition); clear on `EventProductionPhaseEnd` via **EventHub sweep** — not the Dude's `handleEvent` (source may leave play). See [pattern-b.md](pattern-b.md) § Timed Conditions + [keywords.md](keywords.md) **Rowdy**. |
-| **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). |
+| **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). **"… until the end of the shootout"** → per-dude list `SHOOTOUT_STUD_UNTIL_END` (do not clear on chamber) — `_24103`. |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
 | **"Huckster N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex casts on **Spell** cards; Dude Text may still be Pattern A React. |
 | **"Rowdy"** on a deed (printed or given by a Dude) | [keywords.md](keywords.md) — control contested with **bullets**; board icon + Condition/`hasKeyword`. Not a shootout combat modifier. |

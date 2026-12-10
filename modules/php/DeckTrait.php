@@ -321,6 +321,9 @@ trait DeckTrait
         }
 
         $card->Location = $location;
+        if ($this->isDiscardOrBootHillLocation($location)) {
+            $this->clearUsedAbilities($card);
+        }
         $this->updateCardObjectInDb($card);
         // WHY: Keep World RAM coherent so a later IsUpdated flush cannot rewrite
         // a pre-move Location over the deck seat.
@@ -329,6 +332,56 @@ trait DeckTrait
         }
 
         return $card;
+    }
+
+    public function isDiscardOrBootHillLocation(string $location): bool
+    {
+        return str_starts_with($location, 'Discard-') || str_starts_with($location, 'BootHill-');
+    }
+
+    /**
+     * Clear every Used ability flag on a card that is leaving play for the discard
+     * pile / Boot Hill (a card there is a fresh card if it is ever reshuffled and
+     * redrawn). WHY here: all discard/ace paths go through moveCard, and the flag is
+     * persisted with the card, so without this a reshuffled Action (or a dude that
+     * was aced mid-turn) would come back permanently Used. Queues an ActionUsed
+     * (used=false) per cleared ability so open hovers drop the strikethrough.
+     *
+     * @return int number of abilities cleared
+     */
+    public function clearUsedAbilities(Card $card): int
+    {
+        $abilities = [];
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasActions) {
+            $abilities = array_merge($abilities, $card->getActions());
+        }
+        if ($card instanceof \Bga\Games\doomtown\cards\IHasReacts) {
+            $abilities = array_merge($abilities, $card->getReacts());
+        }
+
+        $cleared = 0;
+        foreach ($abilities as $ability) {
+            if (!($ability->Used ?? false)) {
+                continue;
+            }
+            $ability->Used = false;
+            $cleared++;
+            if (isset($this->world)) {
+                $this->world->queueEvent(
+                    EventFactory::createActionUsedEvent(
+                        (int) $card->ControllerId,
+                        $card->Id,
+                        $ability->Id,
+                        false
+                    )
+                );
+            }
+        }
+        if ($cleared > 0) {
+            $card->IsUpdated = true;
+        }
+
+        return $cleared;
     }
 
     /**
@@ -598,15 +651,62 @@ trait DeckTrait
         return $drawn;
     }
 
-    /** Move GamblingHand-{id} cards into Discard-{id}. */
-    public function discardGamblingHand(int $playerId): void
+    /**
+     * Move GamblingHand-{id} cards into Discard-{id} and announce them in the log.
+     *
+     * @return list<Card>
+     */
+    public function discardGamblingHand(int $playerId): array
     {
         $from = $this->getPlayerGamblingHandName($playerId);
         $to = $this->getPlayerDiscardName($playerId);
+        $discarded = [];
         foreach ($this->cards->getCardsInLocation($from) as $row) {
             $card = $this->getCardObjectFromDb((int) $row['id']);
             $this->moveCard($card->Id, $to, $playerId, $card);
+            $discarded[] = $card;
         }
+        // WHY here: all four callers (Lowball resolve/redraw, shootout draw, shootout
+        // round end) funnel through this method, so one log line covers every path.
+        $this->notifyCardsDiscarded($playerId, $discarded);
+
+        return $discarded;
+    }
+
+    /**
+     * Game-log line for cards that just went to a player's discard pile and have no
+     * dedicated discard notification of their own (shootout / Lowball draw hands).
+     * Log-only: the client has no handler, so no animation or state change rides on it.
+     * No-op for an empty list so callers can pass "whatever got discarded".
+     *
+     * @param list<Card> $cards
+     * @param string|null $message Optional replacement format; must use ${cards_inject_code}.
+     */
+    public function notifyCardsDiscarded(int $playerId, array $cards, ?string $message = null): void
+    {
+        if ($cards === []) {
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'cardsDiscarded',
+            $message ?? clienttranslate('${player_name} discards ${cards_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                // WHY joined string: the client regex turns every [id:type:Title(img)]
+                // token in the final log string into a badge, so one arg carries N cards.
+                'cards_inject_code' => implode(
+                    ', ',
+                    array_map(static fn(Card $card): string => $card->getInjectCode(), $cards)
+                ),
+                // Hydrates hover for cards opponents have not seen (private draw hands).
+                'cards' => array_map(
+                    fn(Card $card): array => $card->getPropertyArray($this),
+                    $cards
+                ),
+            ]
+        );
     }
 
     /**

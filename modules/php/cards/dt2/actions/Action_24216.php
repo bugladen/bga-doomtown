@@ -150,6 +150,8 @@ class Action_24216 extends HandAction
             ]
         );
 
+        $game->announceJobMark($mark);
+
         $game->gamestate->nextState('bootAttachments');
     }
 

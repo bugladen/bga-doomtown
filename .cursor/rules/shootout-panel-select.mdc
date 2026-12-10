@@ -12,7 +12,7 @@ When a player chooses a **Dude already in a posse** during a shootout (Shootout 
 - Query `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` (see `applyShooterHighlights` / `applyShootout24181Highlights`)
 - Keep board `#card-{id}` seats inert for that pick
 - Reuse panel outline CSS (`.dt-shootout-dude.dt-*-selectable` art outline) — actin Confirm chrome may still use `dt-actin-*` **on panel nodes**
-- Include the selectable class in `goodsStackHasDudeSelection` so attachment splay stays quiet mid-pick
+- Attachment splay is never suppressed by selection: `bindGoodsStackSplay` listens in the capture phase, so clicking a Dude with attachments fans them out even when it is selectable / selected (no selection-class list to maintain)
 
 ## Do not
 
@@ -25,6 +25,7 @@ When a shootout ability changes effective bullet type for posse dudes (e.g. Dave
 
 - Update **panel** badges only via `ShootoutTrait::notifyShootoutPanelBulletTypes()` + client `notif_shootoutPanelBulletTypes` / `withShootoutPanelBulletType`
 - Do **not** mutate board-seat `shooter` / call `updateDudeInPlayStats` for that temporary effect
+- **Sole exception (user-approved):** an effect that begins during Job posse formation, before any panel exists (Jacqueline `_24103` Stud), shows on the board seat via a Condition-driven icon in `createDudeBulletsBadgeHtml` — never by mutating `shooter`. Panel overrides still win (`_bulletTypeOverridden`).
 - Include `allDrawRound` / `panelBulletTypes` in `getShootoutClientState` so reconnect + state args stay consistent
 - Clear / re-notify when the effect ends (next round / shootout end)
 

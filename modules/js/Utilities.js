@@ -28,6 +28,9 @@ export class Utilities {
     /** Delay before showing in-play card hover tippies (ms). */
     static CARD_TOOLTIP_DELAY = 1000;
 
+    /** Min px gap between a splayed fan and the viewport left/right edge. */
+    static SPLAY_EDGE_MARGIN = 8;
+
     /** Delay before showing hand/stock card hover tippies (ms) — matches 7s5s. */
     static STOCK_CARD_TOOLTIP_DELAY = 500;
 
@@ -91,7 +94,14 @@ export class Utilities {
      * @param {number} [index]
      */
     placeDudeOnOutfit(card, index) {
-        const playerId = card.ownerId || card.controllerId;
+        // WHY: the seat is the Dude's *location* (Home-{playerId}), not its owner.
+        // A Dude who moves to an opponent's home (Job posse, call out, Move) must
+        // render at that player's outfit; owner/controller is only a fallback for
+        // legacy cards without a Home-N location.
+        const homeMatch = /^Home-(\d+)$/.exec(card.location || '');
+        const playerId = homeMatch
+            ? homeMatch[1]
+            : card.ownerId || card.controllerId;
         if (!playerId) {
             return;
         }
@@ -412,7 +422,8 @@ export class Utilities {
      * @param {object} card
      * @param {DOMRect|{left:number,top:number,width:number,height:number}} fromRect
      * @param {number|string} playerId
-     * @param {{ wasBooted?: boolean }} [options]
+     * @param {{ wasBooted?: boolean, pile?: 'discard'|'boothill' }} [options]
+     *   pile 'boothill' flies into the Boot Hill icon instead (aced cards).
      * @returns {Promise<boolean>} true when a flight ran
      */
     async animateCardToDiscardPile(card, fromRect, playerId, options = {}) {
@@ -424,9 +435,11 @@ export class Utilities {
         }
 
         const id = String(playerId);
+        // WHY: Same flight as discard, different target icon — aced cards go to Boot Hill.
+        const pileSuffix = options.pile === 'boothill' ? 'boothill' : 'discard';
         const toEl =
-            document.getElementById(`${id}-discard`) ||
-            document.getElementById(`${playerId}-discard`);
+            document.getElementById(`${id}-${pileSuffix}`) ||
+            document.getElementById(`${playerId}-${pileSuffix}`);
         if (!toEl) {
             return false;
         }
@@ -501,6 +514,22 @@ export class Utilities {
 
         flyer.remove();
         return true;
+    }
+
+    /**
+     * Fly a card face into a player's Boot Hill icon (aced cards).
+     *
+     * @param {object} card
+     * @param {DOMRect|{left:number,top:number,width:number,height:number}} fromRect
+     * @param {number|string} playerId Boot Hill owner
+     * @param {{ wasBooted?: boolean }} [options]
+     * @returns {Promise<boolean>}
+     */
+    animateCardToBootHill(card, fromRect, playerId, options = {}) {
+        return this.animateCardToDiscardPile(card, fromRect, playerId, {
+            ...options,
+            pile: 'boothill',
+        });
     }
 
     /**
@@ -788,7 +817,14 @@ export class Utilities {
 
         // Same as Outfit location splay: one card centered under the Dude;
         // multiple cards side-by-side, group centered on the Dude.
-        let cursor = -total / 2;
+        // Edge clamp only when the goods stack is not inside a location fan —
+        // the location fan already accounts for (and shifts) nested goods width.
+        const edgeShift =
+            occupants.length > 0 && !stack.closest('.dt-location-stack')
+                ? this.getSplayEdgeShift(stack, total)
+                : 0;
+
+        let cursor = -total / 2 + edgeShift;
         occupants.forEach((el, i) => {
             el.style.setProperty('--stack-index', String(i));
             const center = cursor + widths[i] / 2;
@@ -808,34 +844,6 @@ export class Utilities {
      */
     getDudeHighlightElement(dudeId) {
         return document.getElementById('card-' + dudeId);
-    }
-
-    /**
-     * True when a goods stack (or its Dude anchor) is in a Noon/shootout pick mode.
-     *
-     * @param {HTMLElement} stack
-     * @returns {boolean}
-     */
-    goodsStackHasDudeSelection(stack) {
-        const anchor = stack.querySelector(':scope > .dt-goods-anchor');
-        const nodes = anchor ? [stack, anchor] : [stack];
-        return nodes.some(
-            (el) =>
-                el.classList.contains('dt-move-selectable') ||
-                el.classList.contains('dt-buy-goods-selectable') ||
-                el.classList.contains('dt-learn-spell-selectable') ||
-                el.classList.contains('dt-trade-selectable') ||
-                el.classList.contains('dt-callout-selectable') ||
-                el.classList.contains('dt-posse-selectable') ||
-                // WHY: Shootout panel picks live on the posse dude (goods anchor).
-                // Selection handlers stopPropagation, but skip splay anyway so a
-                // missed stop never fans attachments mid-choose.
-                el.classList.contains('dt-shooter-selectable') ||
-                el.classList.contains('dt-casualty-selectable') ||
-                el.classList.contains('dt-flee-selectable') ||
-                el.classList.contains('dt-actin-selectable') ||
-                el.classList.contains('dt-actin-deed-selectable')
-        );
     }
 
     /**
@@ -952,13 +960,13 @@ export class Utilities {
             return;
         }
         stack.dataset.goodsSplayBound = '1';
+        // WHY: capture phase so the splay still fires when the Dude is selectable /
+        // selected. Selection handlers sit on the anchor and stopPropagation in the
+        // bubble phase; a bubble listener here would never see those clicks. We do
+        // not stop the event, so the pick itself still goes through.
         stack.addEventListener('click', (event) => {
             const target = event.target;
             if (!(target instanceof Element)) {
-                return;
-            }
-            // Selection / move highlights own stopPropagation — skip when selecting.
-            if (this.goodsStackHasDudeSelection(stack)) {
                 return;
             }
             const anchor = stack.querySelector(':scope > .dt-goods-anchor');
@@ -969,7 +977,7 @@ export class Utilities {
                 return;
             }
             this.toggleGoodsStackSplay(stack);
-        });
+        }, true);
     }
 
     /**
@@ -980,6 +988,8 @@ export class Utilities {
         const parentStack = stack.closest('.dt-location-stack');
         if (parentStack) {
             this.refreshLocationStackMetrics(parentStack);
+        } else {
+            this.refreshGoodsStackMetrics(stack);
         }
     }
 
@@ -991,6 +1001,8 @@ export class Utilities {
         const parentStack = stack.closest('.dt-location-stack');
         if (parentStack) {
             this.refreshLocationStackMetrics(parentStack);
+        } else {
+            this.refreshGoodsStackMetrics(stack);
         }
     }
 
@@ -1065,6 +1077,57 @@ export class Utilities {
     }
 
     /**
+     * Horizontal shift (layout px, relative to the stack) that keeps a fan of
+     * `total` px — centered on `stack` — inside the viewport.
+     *
+     * Left edge wins if the fan is wider than the viewport. Returns 0 when the
+     * stack has no layout (hidden) so we never "clamp" against a 0,0 rect.
+     *
+     * @param {HTMLElement} stack
+     * @param {number} total fan width in layout px
+     * @returns {number}
+     */
+    getSplayEdgeShift(stack, total) {
+        const rect = stack.getBoundingClientRect();
+        if (!rect.width) {
+            return 0;
+        }
+        // Ancestor transforms (zoom) make rect px != layout px.
+        const scale = stack.offsetWidth ? rect.width / stack.offsetWidth : 1;
+        const viewW = document.documentElement.clientWidth || window.innerWidth;
+        const margin = Utilities.SPLAY_EDGE_MARGIN;
+        const centerX = rect.left + rect.width / 2;
+        const half = (total / 2) * scale;
+
+        const overLeft = margin - (centerX - half);
+        const overRight = centerX + half - (viewW - margin);
+        let shift = 0;
+        if (overLeft > 0) {
+            shift = overLeft;
+        } else if (overRight > 0) {
+            shift = -overRight;
+        }
+        return shift / (scale || 1);
+    }
+
+    /**
+     * Re-clamp every open fan after a viewport resize.
+     */
+    refreshSplayedStacksForViewport() {
+        document
+            .querySelectorAll('.dt-location-stack.dt-location-stack-splayed')
+            .forEach((stack) => this.refreshLocationStackMetrics(stack));
+        document
+            .querySelectorAll('.dt-goods-stack.dt-goods-stack-splayed')
+            .forEach((stack) => {
+                const parent = stack.closest('.dt-location-stack');
+                if (!parent) {
+                    this.refreshGoodsStackMetrics(stack);
+                }
+            });
+    }
+
+    /**
      * @param {HTMLElement} stack
      */
     refreshLocationStackMetrics(stack) {
@@ -1084,7 +1147,11 @@ export class Utilities {
             metrics.reduce((sum, m) => sum + m.total, 0) +
             Math.max(0, occupants.length - 1) * gap;
 
-        let cursor = -total / 2;
+        // WHY: The fan is centered on the location; a deed near the left/right
+        // viewport edge would push Dudes off-screen. Shift the whole fan inward.
+        const edgeShift = occupants.length > 0 ? this.getSplayEdgeShift(stack, total) : 0;
+
+        let cursor = -total / 2 + edgeShift;
         occupants.forEach((el, i) => {
             const m = metrics[i];
             el.style.setProperty('--stack-index', String(i));
@@ -1246,6 +1313,8 @@ export class Utilities {
                 this.createDudeControlBadgeHtml(card) +
                 this.createDudeUpkeepBadgeHtml(card) +
                 this.createDudeWantedBadgeHtml(card) +
+                this.createDudeJobLeaderBadgeHtml(card) +
+                this.createDudeJobMarkBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'goods') {
             badges =
@@ -1284,8 +1353,16 @@ export class Utilities {
     createDudeBulletsBadgeHtml(card) {
         const bullets = Number(card.modifiedBullets ?? card.bullets ?? 0);
         const shooterRaw = String(card.shooter || '');
-        const isStud = /stud/i.test(shooterRaw);
-        const isDraw = /draw/i.test(shooterRaw);
+        // WHY: Jacqueline (_24103) is a stud while joined to a mark's / job-opposing posse.
+        // That can start during Job posse formation (no Shootout panel yet), so the board
+        // seat itself shows it — an explicit exception to "board seats stay printed".
+        // Panel overrides (Dave all-Draw etc.) set _bulletTypeOverridden and win.
+        const condStud =
+            !card._bulletTypeOverridden &&
+            Array.isArray(card.conditions) &&
+            card.conditions.includes(this.STUD_UNTIL_END_CONDITION);
+        const isStud = condStud || /stud/i.test(shooterRaw);
+        const isDraw = !condStud && /draw/i.test(shooterRaw);
         if (!isStud && !isDraw) {
             return '';
         }
@@ -1388,7 +1465,7 @@ export class Utilities {
                 this._shootoutPanelBulletHoldTypes?.[card.id]
                 ?? this._shootoutPanelBulletHoldTypes?.[String(card.id)];
             if (held) {
-                return { ...card, shooter: held };
+                return { ...card, shooter: held, _bulletTypeOverridden: true };
             }
             return card;
         }
@@ -1396,8 +1473,10 @@ export class Utilities {
         if (!shootout?.active) {
             return card;
         }
+        // WHY _bulletTypeOverridden: stops the Stud-until-end Condition from re-forcing
+        // Stud over an explicit panel type (e.g. Dave's all-Draw round).
         if (shootout.allDrawRound) {
-            return { ...card, shooter: 'Draw' };
+            return { ...card, shooter: 'Draw', _bulletTypeOverridden: true };
         }
         const id = Number(card.id);
         const types = shootout.panelBulletTypes || {};
@@ -1405,7 +1484,7 @@ export class Utilities {
         if (!override) {
             return card;
         }
-        return { ...card, shooter: override };
+        return { ...card, shooter: override, _bulletTypeOverridden: true };
     }
 
     /**
@@ -1585,7 +1664,7 @@ export class Utilities {
         }
         host
             .querySelectorAll(
-                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted'
+                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark'
             )
             .forEach((el) => el.remove());
 
@@ -1594,7 +1673,9 @@ export class Utilities {
             this.createDudeInfluenceBadgeHtml(card) +
             this.createDudeControlBadgeHtml(card) +
             this.createDudeUpkeepBadgeHtml(card) +
-            this.createDudeWantedBadgeHtml(card);
+            this.createDudeWantedBadgeHtml(card) +
+            this.createDudeJobLeaderBadgeHtml(card) +
+            this.createDudeJobMarkBadgeHtml(card);
         if (!badges) {
             return;
         }
@@ -1627,6 +1708,97 @@ export class Utilities {
             `<span class="dt-card-wanted-gr">${bounty}</span>` +
             `</div>`
         );
+    }
+
+    /**
+     * Sheriff-star marker on the Dude leading the current Job.
+     * WHY gamedatas.jobLeaderId (not a per-card flag): the leader is a game-wide role
+     * that must survive card re-renders (moves, splay rebuilds, shootout panel copies)
+     * and reconnects; every Dude builder asks this one source.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeJobLeaderBadgeHtml(card) {
+        const leaderId = Number(this.gamedatas?.jobLeaderId || 0);
+        if (!(leaderId > 0) || Number(card?.id) !== leaderId) {
+            return '';
+        }
+        const label = _('Leader');
+        return `<div class="dt-card-job-leader" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(label)}"></div>`;
+    }
+
+    /**
+     * Move the Job leader icon to a new Dude (or clear it with 0) on board + panel.
+     *
+     * @param {number} leaderId 0 clears
+     */
+    setJobLeaderIcon(leaderId) {
+        const id = Number(leaderId) || 0;
+        if (this.gamedatas) {
+            this.gamedatas.jobLeaderId = id;
+        }
+        document.querySelectorAll('.dt-card-job-leader').forEach((el) => el.remove());
+        if (!(id > 0)) {
+            return;
+        }
+        const card = { ...(this.cardProperties?.[id] || {}), id };
+        const html = this.createDudeJobLeaderBadgeHtml(card);
+        const board = document.getElementById('card-' + id);
+        if (board) {
+            board.insertAdjacentHTML('beforeend', html);
+        }
+        const art = document.querySelector(
+            `#dt-shootout-overlay .dt-shootout-dude[data-card-id="${id}"] .dt-shootout-dude-art`
+        );
+        if (art) {
+            art.insertAdjacentHTML('beforeend', html);
+        }
+    }
+
+    /**
+     * Crosshairs marker on the Dude marked by the current Job.
+     * WHY gamedatas.jobMarkId: same reasoning as the leader star — one game-wide source
+     * survives re-renders and reconnects.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeJobMarkBadgeHtml(card) {
+        const markId = Number(this.gamedatas?.jobMarkId || 0);
+        if (!(markId > 0) || Number(card?.id) !== markId) {
+            return '';
+        }
+        const label = _('Mark');
+        return `<div class="dt-card-job-mark" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(label)}"></div>`;
+    }
+
+    /**
+     * Move the Job mark icon to a new Dude (or clear it with 0) on board + panel.
+     *
+     * @param {number} markId 0 clears
+     */
+    setJobMarkIcon(markId) {
+        const id = Number(markId) || 0;
+        if (this.gamedatas) {
+            this.gamedatas.jobMarkId = id;
+        }
+        document.querySelectorAll('.dt-card-job-mark').forEach((el) => el.remove());
+        if (!(id > 0)) {
+            return;
+        }
+        const card = { ...(this.cardProperties?.[id] || {}), id };
+        const html = this.createDudeJobMarkBadgeHtml(card);
+        const board = document.getElementById('card-' + id);
+        if (board) {
+            board.insertAdjacentHTML('beforeend', html);
+        }
+        const art = document.querySelector(
+            `#dt-shootout-overlay .dt-shootout-dude[data-card-id="${id}"] .dt-shootout-dude-art`
+        );
+        if (art) {
+            art.insertAdjacentHTML('beforeend', html);
+        }
     }
 
     /**
@@ -2426,10 +2598,18 @@ export class Utilities {
         // Image is the last `(…)` group ending in a filename; titles may contain (Exp.1).
         const typed_regex =
             /\[(\d+):([^:\[\]]+):([^\[\]]+)\(([^()]+\.(?:jpe?g|png|webp|gif))\)\]/gi;
-        return log_entry.replace(
+        const withBadges = log_entry.replace(
             typed_regex,
             (_match, cardId, cardType, cardName, cardImage) =>
                 this.getHTMLForLog(cardId, cardName, cardImage, cardType)
+        );
+
+        // WHY: PHP sends plain ♥/♦ glyphs in ${cards} / ${card_face} (shared with
+        // translated strings); colouring happens here so hearts/diamonds read red
+        // in every log line without sending HTML from the server.
+        return withBadges.replace(
+            /[♥♦]/g,
+            (glyph) => `<span class="dt-log-suit-red">${glyph}</span>`
         );
     }
 

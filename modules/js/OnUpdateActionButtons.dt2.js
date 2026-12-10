@@ -278,10 +278,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        if (this._actinDudeSelectedId) {
-            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelect24216Mark(), {
-                id: 'actSelect24216Mark-btn',
-            });
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelect24216Mark(), {
+            id: 'actSelect24216Mark-btn',
+        });
+        // WHY: Keep Confirm visible; BGA `disabled` greys it out until a mark is picked.
+        if (!this._actinDudeSelectedId) {
+            document.getElementById('actSelect24216Mark-btn')?.classList.add('disabled');
         }
     }
 

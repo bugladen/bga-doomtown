@@ -19,7 +19,7 @@ ShootoutTrait (setPosseIds)
 | Auto-join | `stShootoutBegin` (leader + mark) |
 | Voluntary join | `actJoinPosse` (after posse list + `posseJoined` notif) |
 
-**Job posse formation (future):** same helper, `context: 'job'`. Fire for every Dude that enters the leader's or opposing posse (including auto-join). Mahogany ignores `context`; Jacqueline-style text gates on it / `side`.
+**Job posse formation (live):** `JobTrait` calls the same helper with `context: 'job'` (`beginJobAfterMarkEffects` leader, `joinLeaderJobPosse` → `leader`, `joinMarkJobPosse` → `mark` = opposing posse). Mahogany ignores `context`; Jacqueline gates on `side === 'mark'`. Removing a Dude from a forming job posse is `actLeaveJobPosse` — no event fires, so join-granted state needs an explicit undo there ([pattern-a.md](pattern-a.md) § Jacqueline).
 
 ### Adding a *new* trigger event
 
@@ -146,6 +146,11 @@ Any ability that changes Stud/Draw for dudes **in the shootout** must refresh th
 | Notif / paint | `notif_shootoutPanelBulletTypes` → `applyShootoutPanelBulletTypes`; render via `withShootoutPanelBulletType` |
 | Swap anim | Pulse **old** icon first (`beginShootoutPanelBulletTypeTransition`), then apply overrides — do not snap-swap |
 | Do not | `updateDudeInPlayStats` / mutate board `cardProperties.shooter` for temporary shootout-only type changes |
+| Per-dude, shootout lifetime | `SHOOTOUT_STUD_UNTIL_END` list + `markDude…` / `unmarkDude…` / `clearStudUntilShootoutEnd` (Jacqueline `_24103`); panel map merges Stud per dude, blanket Draw on top |
+| Set before the panel exists (job form) | Hover Condition + **board-seat** icon via `STUD_UNTIL_END_CONDITION` (`createDudeBulletsBadgeHtml`; `_bulletTypeOverridden` makes panel overrides win) — the one sanctioned exception to "board seats stay printed" |
+| Panel state set before it opens | Also put `all_draw_round` / `bullet_types` in the **`shootoutStarted`** payload (call-out + job); `notif_shootoutStarted` rebuilds `gamedatas.shootout` and drops anything that arrived earlier |
+
+**Test the payload the client rebuilds from** (`shootoutStarted` args), not only server globals — the first Jacqueline pass had green tests and an invisible badge because only globals were asserted.
 
 ## i18n / log
 

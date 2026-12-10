@@ -669,6 +669,7 @@ $machinestates = [
         "args" => "argJobFormLeaderPosse",
         "possibleactions" => [
             "actJoinJobPosse",
+            "actLeaveJobPosse",
             "actDoneFormingJobPosse",
         ],
         "transitions" => [
@@ -687,9 +688,11 @@ $machinestates = [
         "args" => "argJobFormMarkPosse",
         "possibleactions" => [
             "actJoinJobPosse",
+            "actLeaveJobPosse",
             "actDoneFormingJobPosse",
         ],
         "transitions" => [
+            "continue" => States::JOB_FORM_MARK_POSSE,
             "checkOpposition" => States::JOB_CHECK_OPPOSITION,
         ],
     ],

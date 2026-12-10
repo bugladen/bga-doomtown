@@ -1271,7 +1271,8 @@ trait StatesTrait
         }
         $this->notifyAllPlayers(
             'gamblingHandsDiscarded',
-            clienttranslate('Everyone discards their Lowball hands'),
+            // WHY silent: discardGamblingHand already logged each player's discarded cards.
+            '',
             [
                 'discards' => $discards,
             ]

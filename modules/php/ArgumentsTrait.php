@@ -834,6 +834,7 @@ trait ArgumentsTrait
      *   shootout: array<string, mixed>,
      *   side: string,
      *   casualties_remaining: int,
+     *   casualtyModes: array<int, list<string>>,
      *   posseDudeIds: list<int>,
      *   sidekickIds: list<int>
      * }
@@ -857,6 +858,11 @@ trait ArgumentsTrait
             'shootout' => $this->getShootoutClientState(),
             'side' => $side,
             'casualties_remaining' => (int) $this->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0),
+            // WHY: server-side rule "suffer all you can" — client disables illegal buttons.
+            'casualtyModes' => $this->getCasualtyAllowedModes(
+                $side,
+                (int) $this->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0)
+            ),
             'posseDudeIds' => $posse,
             'sidekickIds' => $sidekickIds,
         ];

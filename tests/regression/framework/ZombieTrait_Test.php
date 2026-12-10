@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\Tests\Harness\ZombieTraitGame;
@@ -138,6 +139,71 @@ class ZombieTrait_Test extends TestCase
                     [['playerId' => 2, 'transition' => 'gamblinDone']],
                     $game->gamestate->nonMultiactive,
                     'released'
+                );
+            },
+
+            'shootoutPrepareHand zombie keeps five and logs the cards it discards' => function () {
+                $game = new ZombieTraitGame();
+                $location = $game->getPlayerGamblingHandName(2);
+                foreach (['24095', '24096', '24097', '24070', '24071', '24078', '24085'] as $code) {
+                    $game->createCardInLocation($code, $location, 2, 2);
+                }
+                $game->notify->messages = [];
+
+                $game->runZombieTurn(
+                    ['type' => 'multipleactiveplayer', 'name' => 'shootoutPrepareHand'],
+                    2
+                );
+
+                Assert::same(5, $game->cards->countCardsInLocation($location), 'five kept');
+                Assert::same(2, $game->cards->countCardsInLocation($game->getPlayerDiscardName(2)), 'two discarded');
+                $logs = $game->notifsOfType('cardsDiscarded');
+                Assert::count(1, $logs, 'one discard log');
+                Assert::count(2, $logs[0]['args']['cards'], 'both discarded cards named');
+                Assert::same(2, $logs[0]['args']['player_id'], 'player');
+            },
+
+            'shootoutCasualties zombie aces a lone dude facing 2 (no stopping short)' => function () {
+                $game = new ZombieTraitGame();
+                $dude = $game->createCardInLocation('24037', Game::LOCATION_TOWN_SQUARE, 2, 2);
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$dude->Id]));
+                $game->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, 'mark');
+                $game->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 2);
+                $game->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 2);
+                $game->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+                $game->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, 2);
+                $game->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, 1);
+                $game->activePlayerId = 2;
+
+                $game->runZombieTurn(['type' => 'activeplayer', 'name' => 'shootoutCasualties'], 2);
+
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'posse emptied');
+                Assert::same(
+                    $game->getPlayerBootHillName(2),
+                    $game->getCardObjectFromDb($dude->Id)->Location,
+                    'aced (covers 2), not discarded'
+                );
+            },
+
+            'shootoutCasualties zombie discards a lone Harrowed dude facing 2 (ace would be excess)' => function () {
+                $game = new ZombieTraitGame();
+                $dude = $game->createCardInLocation('24048', Game::LOCATION_TOWN_SQUARE, 2, 2);
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$dude->Id]));
+                $game->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, 'mark');
+                $game->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 2);
+                $game->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 2);
+                $game->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+                $game->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, 2);
+                $game->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, 1);
+                $game->activePlayerId = 2;
+
+                $game->runZombieTurn(['type' => 'activeplayer', 'name' => 'shootoutCasualties'], 2);
+
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'posse emptied');
+                Assert::same(
+                    $game->getPlayerDiscardName(2),
+                    $game->getCardObjectFromDb($dude->Id)->Location,
+                    'discarded (covers exactly 2)'
                 );
             },
         ];

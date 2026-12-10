@@ -1175,6 +1175,12 @@ class StatesTrait_Test extends TestCase
                 Assert::count(1, $discardNotifs, 'discard notif');
                 Assert::same(5, count($discardNotifs[0]['args']['discards'][1]), 'alice discard props');
                 Assert::same(5, count($discardNotifs[0]['args']['discards'][2]), 'bob discard props');
+                // Cards are named per player; the summary notif is silent to avoid a duplicate line.
+                Assert::same('', $discardNotifs[0]['message'], 'summary silent');
+                $logs = $game->notifsOfType('cardsDiscarded');
+                Assert::count(2, $logs, 'discard log per player');
+                Assert::same(5, count($logs[0]['args']['cards']), 'alice cards named');
+                Assert::same(5, count($logs[1]['args']['cards']), 'bob cards named');
             },
 
             'stGamblinResolution uses Tied Hand Ranks when ranks match' => function () {

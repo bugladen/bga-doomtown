@@ -51,7 +51,14 @@ export class Notifications extends Utilities {
             ['actionAdded', 1],
             ['actionRemoved', 1],
             ['actionCardPlayed', 500],
+            ['jobAnnounced', 1],
             ['jobStarted', 1],
+            // WHY: Every notif_* needs a row here (dojo.subscribe list) — without it the
+            // handler never fires and the leader star only appeared after a refresh.
+            ['jobLeaderChosen', 1],
+            ['jobLeaderCleared', 1],
+            ['jobMarkChosen', 1],
+            ['jobMarkCleared', 1],
             ['jobPosseUpdated', 1],
             ['reactAdded', 1],
             ['reactRemoved', 1],
@@ -59,6 +66,8 @@ export class Notifications extends Utilities {
             ['condition24012Ended', 1],
             ['condition24079Started', 1],
             ['condition24079Ended', 1],
+            ['condition24103Started', 1],
+            ['condition24103Ended', 1],
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
@@ -97,7 +106,8 @@ export class Notifications extends Utilities {
             ['shootoutRoundResult', 800],
             // Panel-only Stud/Draw reminder — covers pulse-then-swap (~0.55s)
             ['shootoutPanelBulletTypes', 650],
-            ['cardAced', 600],
+            // cardAced: dynamic when a non-Dude card flies into Boot Hill
+            ['cardAced', null],
             ['bountyCollected', 500],
             // cast24181: dynamic (shootout-panel bolt animation)
             ['cast24181', null],
@@ -760,11 +770,89 @@ export class Notifications extends Utilities {
     }
 
     /**
+     * Job announced — log-only; hydrate hover props for hand Jobs opponents never saw.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_jobAnnounced(notif) {
+        debug('notif_jobAnnounced');
+        debug(notif);
+        const args = notif.args || {};
+        if (args.card && args.card_id) {
+            this.cardProperties = this.cardProperties || {};
+            this.cardProperties[args.card_id] = {
+                ...(this.cardProperties[args.card_id] || {}),
+                ...args.card,
+            };
+        }
+    }
+
+    /**
      * @param {{ args: object }} notif
      */
     notif_jobStarted(notif) {
         debug('notif_jobStarted');
         debug(notif);
+    }
+
+    /**
+     * Job leader chosen — hydrate props and paint the leader icon.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_jobLeaderChosen(notif) {
+        debug('notif_jobLeaderChosen');
+        debug(notif);
+        const args = notif.args || {};
+        if (args.card && args.card_id) {
+            this.cardProperties = this.cardProperties || {};
+            this.cardProperties[args.card_id] = {
+                ...(this.cardProperties[args.card_id] || {}),
+                ...args.card,
+            };
+        }
+        this.setJobLeaderIcon(Number(args.leader_dude_id || args.card_id || 0));
+    }
+
+    /**
+     * Job ended — remove the leader icon.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_jobLeaderCleared(notif) {
+        debug('notif_jobLeaderCleared');
+        debug(notif);
+        this.setJobLeaderIcon(0);
+    }
+
+    /**
+     * Job mark chosen — hydrate props and paint the crosshairs icon.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_jobMarkChosen(notif) {
+        debug('notif_jobMarkChosen');
+        debug(notif);
+        const args = notif.args || {};
+        if (args.card && args.card_id) {
+            this.cardProperties = this.cardProperties || {};
+            this.cardProperties[args.card_id] = {
+                ...(this.cardProperties[args.card_id] || {}),
+                ...args.card,
+            };
+        }
+        this.setJobMarkIcon(Number(args.mark_dude_id || args.card_id || 0));
+    }
+
+    /**
+     * Job ended — remove the crosshairs icon.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_jobMarkCleared(notif) {
+        debug('notif_jobMarkCleared');
+        debug(notif);
+        this.setJobMarkIcon(0);
     }
 
     /**
@@ -949,6 +1037,74 @@ export class Notifications extends Utilities {
         }
         this.updateDeedRowdyBadge(card);
         this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * Jacqueline Isham (_24103): hover Condition while she is a stud until the
+     * shootout ends. WHY: Job posse formation has no Shootout panel, so the panel
+     * badge swap cannot show it yet.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_condition24103Started(notif) {
+        debug('notif_condition24103Started');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = Number(args.cardId || args.dude?.id || 0);
+        let card = this.cardProperties?.[cardId];
+        if (!card && args.dude) {
+            card = { ...args.dude };
+            this.cardProperties = this.cardProperties || {};
+            this.cardProperties[cardId] = card;
+        }
+        if (!card) {
+            return;
+        }
+        if (!Array.isArray(card.conditions)) {
+            card.conditions = [];
+        }
+        if (!card.conditions.includes(this.STUD_UNTIL_END_CONDITION)) {
+            card.conditions.push(this.STUD_UNTIL_END_CONDITION);
+        }
+        this.refreshTooltipForCard(card);
+        this.repaintDudeBulletsAfterStudCondition(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24103Ended(notif) {
+        debug('notif_condition24103Ended');
+        debug(notif);
+
+        const args = notif.args || {};
+        const cardId = Number(args.cardId || args.dude?.id || 0);
+        const card = this.cardProperties?.[cardId];
+        if (!card) {
+            return;
+        }
+        card.conditions = (card.conditions || []).filter(
+            (c) => c !== this.STUD_UNTIL_END_CONDITION
+        );
+        this.refreshTooltipForCard(card);
+        this.repaintDudeBulletsAfterStudCondition(card);
+    }
+
+    /**
+     * Repaint board seat (and panel copy) so the Stud/Draw icon follows the Condition,
+     * then pop the board badge so the change is noticed.
+     *
+     * @param {object} card
+     */
+    repaintDudeBulletsAfterStudCondition(card) {
+        if (typeof this.refreshDudeStatBadges === 'function') {
+            this.refreshDudeStatBadges(card);
+        }
+        const badge = document.querySelector(`#card-${card.id} > .dt-card-bullets`);
+        if (badge && typeof this.pulseShootoutPanelBulletBadge === 'function') {
+            this.pulseShootoutPanelBulletBadge(badge);
+        }
     }
 
     /**
@@ -1931,6 +2087,10 @@ export class Notifications extends Utilities {
             jobTitle: args.jobTitle || '',
             // WHY: Hand Jobs need props so opponents can Tippy the subtitle.
             jobCard: args.jobCard || null,
+            // WHY: Panel-only Stud/Draw reminders (Jacqueline, Dave) must survive this
+            // wholesale rebuild — auto-join notifs can arrive before shootoutStarted.
+            allDrawRound: !!args.all_draw_round,
+            panelBulletTypes: args.bullet_types || {},
         };
         if (typeof this.showShootoutPanel === 'function') {
             this.showShootoutPanel(this.gamedatas.shootout);
@@ -1974,20 +2134,99 @@ export class Notifications extends Utilities {
         debug('notif_shootoutRoundResult', notif);
     }
 
-    notif_cardAced(notif) {
+    async notif_cardAced(notif) {
         debug('notif_cardAced', notif);
         const args = notif.args || {};
-        if (args.card_id && typeof this.removeDudeFromBoard === 'function') {
-            this.removeDudeFromBoard(args.card_id);
-        } else if (args.card_id) {
-            document.getElementById(`dt-dude-${args.card_id}`)?.remove();
-            document.querySelector(`[data-card-id="${args.card_id}"]`)?.remove();
-        }
-        if (Array.isArray(args.bootHill) && args.player_id) {
-            // Boot Hill pile refresh is optional until tombstone UI reads it.
-            if (this.gamedatas.players[args.player_id]) {
-                this.gamedatas.players[args.player_id].bootHill = args.bootHill;
+        const cardId = args.card_id;
+        const card =
+            args.card ||
+            (cardId !== undefined ? this.cardProperties?.[cardId] : null) ||
+            null;
+        const isDude = card?.type === 'dude';
+        // WHY: The acting player may differ from the owner (Mugging aces the mark's
+        // goods); Boot Hill belongs to the owner. Casualty aces already send owner as player_id.
+        const pileOwnerId = args.owner_id ?? args.player_id;
+
+        // Capture the flight origin before the node is removed.
+        const boardCard = cardId ? document.getElementById('card-' + cardId) : null;
+        const shootoutAttach = cardId
+            ? document.getElementById(`dt-shootout-attach-${cardId}`)
+            : null;
+        const shootoutRect = shootoutAttach?.getBoundingClientRect?.();
+        const boardRect = boardCard?.getBoundingClientRect?.();
+        const fromRect =
+            shootoutRect && shootoutRect.width > 0
+                ? shootoutRect
+                : boardRect && boardRect.width > 0
+                  ? boardRect
+                  : null;
+        const wasBooted = !!(
+            card?.booted ||
+            shootoutAttach?.classList?.contains('dt-booted') ||
+            boardCard?.classList?.contains('dt-booted')
+        );
+        const goodsStack = boardCard?.closest?.('.dt-goods-stack') || null;
+        const locationStack = boardCard?.closest?.('.dt-location-stack') || null;
+
+        let played = false;
+        try {
+            if (cardId && isDude) {
+                // Dude casualties keep the legacy removal (goods wrapper handled elsewhere).
+                document.getElementById(`dt-dude-${cardId}`)?.remove();
+                document.querySelector(`[data-card-id="${cardId}"]`)?.remove();
+            } else if (cardId) {
+                // WHY: Non-Dude aces (attachments from Mugging, aced Jokers) must peel
+                // the board node, goods/location stack, and shootout panel clone just
+                // like a discard-from-play — otherwise they linger until refresh.
+                if (typeof this.removeCardNode === 'function') {
+                    this.removeCardNode(cardId);
+                }
+                if (goodsStack?.isConnected && typeof this.refreshGoodsStackMetrics === 'function') {
+                    this.refreshGoodsStackMetrics(goodsStack);
+                }
+                if (
+                    locationStack?.isConnected &&
+                    typeof this.refreshLocationStackMetrics === 'function'
+                ) {
+                    this.refreshLocationStackMetrics(locationStack);
+                }
+                for (const key of ['homeCards', 'streetCards', 'dudeAttachments']) {
+                    if (Array.isArray(this.gamedatas?.[key])) {
+                        this.gamedatas[key] = this.gamedatas[key].filter(
+                            (c) => Number(c.id) !== Number(cardId)
+                        );
+                    }
+                }
+                if (this.cardProperties) {
+                    delete this.cardProperties[cardId];
+                }
+                if (typeof this.syncShootoutPanelAttachmentRemoved === 'function') {
+                    this.syncShootoutPanelAttachmentRemoved(cardId);
+                }
             }
+
+            if (Array.isArray(args.bootHill) && pileOwnerId) {
+                if (typeof this.updateBootHillCountDisplay === 'function') {
+                    this.updateBootHillCountDisplay(pileOwnerId, args.bootHill);
+                } else if (this.gamedatas.players[pileOwnerId]) {
+                    this.gamedatas.players[pileOwnerId].bootHill = args.bootHill;
+                }
+            }
+
+            if (
+                !isDude &&
+                card &&
+                fromRect &&
+                pileOwnerId &&
+                typeof this.animateCardToBootHill === 'function'
+            ) {
+                played = await this.animateCardToBootHill(card, fromRect, pileOwnerId, {
+                    wasBooted,
+                });
+            }
+        } finally {
+            // Dude casualties keep the old 600ms beat; non-Dudes wait on the flight.
+            this.releaseNotifQueue(isDude ? 600 : played ? 150 : 1);
         }
 
         // WHY: Casualty ace must refresh panel Influence and Control.

@@ -45,6 +45,9 @@ class Game extends Table
     final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
     // WHY: Same word as the printed Rowdy keyword — control uses bullets; Ike clears after Production.
     final const ROWDY_CONDITION = 'Rowdy';
+    // WHY: Jacqueline (_24103) can become a stud during Job posse formation, before any
+    // Shootout panel exists — the hover Condition is the only visible cue until then.
+    final const STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
 
     // Globals
     final const DEALER = 'dealer';
@@ -128,6 +131,8 @@ class Game extends Table
     final const JOB_FORMING_SIDE = 'job_forming_side';
     final const JOB_LEADER_POSSE = 'job_leader_posse';
     final const JOB_MARK_POSSE = 'job_mark_posse';
+    /** JSON list of leader-posse Dude ids that booted to join (unboot if they leave the posse). */
+    final const JOB_JOIN_BOOTED = 'job_join_booted';
     /** 1 while a shootout is in progress (panel + posse globals live). */
     final const SHOOTOUT_ACTIVE = 'shootout_active';
     /** Play location key where the shootout is taking place. */
@@ -161,6 +166,11 @@ class Game extends Table
      * 1 = all dudes in the shootout count as Draw for this round (Dave React).
      */
     final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
+    /**
+     * JSON list of Dude ids that count as Stud until the end of this shootout
+     * (e.g. Jacqueline _24103). Survives rounds; cleared in clearShootoutState.
+     */
+    final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
     /** JSON list of Dude ids in the leader's posse. */
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     /** JSON list of Dude ids in the mark's posse. */
@@ -318,6 +328,9 @@ class Game extends Table
         $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $result['ante'] = (int) $this->globals->get(self::ANTE, 0);
         $result['shootout'] = $this->getShootoutClientState();
+        // Reconnect: leader icon survives refresh while a Job is in flight.
+        $result['jobLeaderId'] = (int) $this->globals->get(self::JOB_LEADER_ID, 0);
+        $result['jobMarkId'] = (int) $this->globals->get(self::JOB_MARK_ID, 0);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;
@@ -377,6 +390,7 @@ class Game extends Table
         $this->globals->set(self::JOB_FORMING_SIDE, '');
         $this->globals->set(self::JOB_LEADER_POSSE, '[]');
         $this->globals->set(self::JOB_MARK_POSSE, '[]');
+        $this->globals->set(self::JOB_JOIN_BOOTED, '[]');
         $this->globals->set(self::SHOOTOUT_ACTIVE, 0);
         $this->globals->set(self::SHOOTOUT_LOCATION, '');
         $this->globals->set(self::SHOOTOUT_LEADER_PLAYER_ID, 0);
@@ -390,6 +404,7 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
         $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
         $this->globals->set(self::SHOOTOUT_ALL_DRAW_ROUND, 0);
+        $this->globals->set(self::SHOOTOUT_STUD_UNTIL_END, '[]');
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');

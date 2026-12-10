@@ -55,9 +55,42 @@ Fire sites today (`ShootoutTrait::fireDudeJoinedPosse`):
 | `stShootoutBegin` | Leader + mark **auto-join** (rulebook) — two events |
 | `actJoinPosse` | After `setPosseIds` + `posseJoined` notif |
 
-**Jobs:** no job posse formation yet. When jobs land, call the **same** helper with `context: 'job'` at every Dude that enters a job / opposing posse. Do not invent a second mill event. Agents do not need the user to say `context: 'job'` — it is the field value on the shared event.
+**Jobs (live):** `JobTrait` fires the **same** helper with `context: 'job'` — leader auto-join + `joinLeaderJobPosse` → `side: 'leader'`; `joinMarkJobPosse` → `side: 'mark'` (the **opposing** posse). Do not invent a second join event. A Dude can also **leave** a job posse while it is still forming (`actLeaveJobPosse`) — there is no "left posse" event, so any join-granted *state* needs an explicit undo there (see Jacqueline below).
 
 `runEvents(true)` (skipTransitions) — join fires mid form-posse / begin; stay in the current state.
+
+### Posse-join gated by side — "mark's posse / opposing a job" (canonical — Jacqueline Isham `_24103`)
+
+Printed: *When Jacqueline joins a mark's posse, or a posse opposing a job, she becomes a stud until the end of the shootout.*
+
+**Side mapping (rulebook "Form the Mark's Posse", ruled out by reading `misc/Assets/rulebook.txt`):**
+
+| Printed phrase | `EventDudeJoinedPosse` |
+|---|---|
+| "joins a mark's posse" (call-out defender; auto-join of the mark included) | `side === 'mark'`, `context: 'shootout'` |
+| "a posse opposing a job" (any player may form it, not just the mark's controller) | `side === 'mark'`, `context: 'job'` |
+| Call-out leader / job leader's posse | `side === 'leader'` — **never** qualifies |
+
+So the gate is just `side === 'mark'`; do **not** also test `context`, `ControllerId === mark controller`, or location. Test through the real `actJoinJobPosse` / `actJoinPosse` / `stShootoutBegin` for **both** sides, not only synthetic events.
+
+**"Becomes a stud until the end of the shootout"** is state with *shootout* lifetime — unlike Dave `_24086` (this round only):
+
+| Piece | Where |
+|---|---|
+| Source of truth | `Game::SHOOTOUT_STUD_UNTIL_END` (JSON dude-id list); **not** a rewrite of `Shooter` |
+| Rules choke | `getEffectiveBulletType`: all-Draw round wins → stud-until-end → goods/printed |
+| Set / unset | `markDudeStudUntilShootoutEnd`, `unmarkDudeStudUntilShootoutEnd`, `clearStudUntilShootoutEnd` (all in `ShootoutTrait`) |
+| Clear | `clearShootoutState` (shootout end) — **not** on chamber-next-round; plus `clearJobState` **only when no shootout is active** (job abandoned before its shootout would otherwise leak the flag into the next shootout) |
+| Panel | `getShootoutPanelBulletTypeOverrides` merges per-dude Stud, then blanket Draw on top |
+
+**WHY the Stud can be set before a shootout exists:** the job posse is formed *before* `SHOOTOUT_ACTIVE`. `notifyShootoutPanelBulletTypes` is a no-op while inactive, so the flag alone is invisible. Two consequences:
+
+1. **Hover Condition + board-seat icon** (user-approved exception to "board seats stay printed"): `_24103::placeCondition24103` / `clearCondition24103(+ByDudeId)`, notifs `condition24103Started/Ended` (card-number names), `Game::STUD_UNTIL_END_CONDITION` mirrored in `FakeGame` + `Game.js`. Client `createDudeBulletsBadgeHtml` paints Stud when the Condition is present **unless** `card._bulletTypeOverridden` (set by `withShootoutPanelBulletType`, so Dave's all-Draw still wins). One source of truth → join / unjoin / shootout end / reconnect repaint identically. Repaint + pop in `repaintDudeBulletsAfterStudCondition`.
+2. **Ship overrides inside `shootoutStarted`** (`all_draw_round`, `bullet_types` — both call-out and job senders). `stShootoutBegin` auto-joins the mark *before* it sends `shootoutStarted`; the earlier `shootoutPanelBulletTypes` notif arrives first and `notif_shootoutStarted` then **rebuilds `gamedatas.shootout` from scratch**, dropping the override. Any panel-only state set before the panel opens must ride in that notif.
+
+**Unjoin (job form only today):** `actLeaveJobPosse` calls `unmarkDudeStudUntilShootoutEnd` for **mark side only**. **Order matters:** that action loads `$dude` early and the join-boot refund writes it back — clear the Condition **after** the refund block or the stale copy resurrects it (caught by the real-flow test). Join-time *mills* (Mahogany) are deliberately not rolled back; join-granted *state* is.
+
+Tests (`tests/regression/dt2/_24103_Test.php`): both sides × shootout/job; auto-join; `actJoinPosse`; `actJoinJobPosse` + `actLeaveJobPosse` real flow (stud → unstud → rejoin); `shootoutStarted` payload carries the override (call-out **and** job); Condition placed / cleared at shootout end / cleared at job end without shootout / **kept** while the job's shootout is active; round clear keeps Stud but Dave all-Draw overrides.
 
 ### Deck mill / reshuffle
 
@@ -148,4 +181,7 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Route **"React: After … casts a Shootout Hex"** through Pattern B / `IHasActions` — that is Pattern A + `React_NNNNN` + GameState.
 - Put printed React logic on the Dude/Outfit/Spell class — use `React_NNNNN` (7s Reaction class split).
 - Offer a post-cast React when the shootout already ended (`$ended`) if the effect only matters for this round's Draw.
-- Mutate board-seat `shooter` for temporary shootout-only Stud/Draw changes.
+- Mutate board-seat `shooter` for temporary shootout-only Stud/Draw changes — **exception:** a change that begins during Job posse formation (no panel yet), e.g. Jacqueline `_24103`, drives the board icon from a Condition (see section above), never from mutating `shooter`.
+- Assume a panel-only notif reaches the client in order: anything that can fire before `shootoutStarted` (auto-join) must also be carried in that notif's payload.
+- Clear a join-granted condition before a code path that writes back a previously loaded card object (`actLeaveJobPosse` unboot refund).
+- Guess the phase when a user reports "no visual indication" — ask whether it was job posse formation, call-out posse, or the shootout panel; the cue lives in different places.

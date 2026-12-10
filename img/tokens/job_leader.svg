@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Sheriff-style six-point star: Job leader marker -->
+  <defs>
+    <radialGradient id="g" cx="50%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#ffe9a3"/>
+      <stop offset="0.6" stop-color="#e0a82e"/>
+      <stop offset="1" stop-color="#9a6a12"/>
+    </radialGradient>
+  </defs>
+  <polygon points="32,3 39,22 58,22 43,34 49,53 32,41 15,53 21,34 6,22 25,22" fill="url(#g)" stroke="#3a2608" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="6.5" fill="#7b1d12" stroke="#3a2608" stroke-width="2"/>
+</svg>

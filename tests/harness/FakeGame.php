@@ -20,6 +20,7 @@ class Game
     final const LOCATION_HAND = 'hand';
     final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
     final const ROWDY_CONDITION = 'Rowdy';
+    final const STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
     final const DEALER = 'dealer';
     final const DAY = 'day';
     final const PHASE = 'phase';
@@ -58,6 +59,7 @@ class Game
     final const JOB_FORMING_SIDE = 'job_forming_side';
     final const JOB_LEADER_POSSE = 'job_leader_posse';
     final const JOB_MARK_POSSE = 'job_mark_posse';
+    final const JOB_JOIN_BOOTED = 'job_join_booted';
     final const SHOOTOUT_ACTIVE = 'shootout_active';
     final const SHOOTOUT_LOCATION = 'shootout_location';
     final const SHOOTOUT_LEADER_PLAYER_ID = 'shootout_leader_player_id';
@@ -71,6 +73,7 @@ class Game
     final const SHOOTOUT_HEX_CAST_REACT_DUDE_ID = 'shootout_hex_cast_react_dude_id';
     final const SHOOTOUT_HEX_CAST_REACT_HEX_ID = 'shootout_hex_cast_react_hex_id';
     final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
+    final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
     final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';
@@ -722,6 +725,9 @@ class Game
         $result['day'] = (int) $this->globals->get(self::DAY, 0);
         $result['phase'] = (string) $this->globals->get(self::PHASE, self::PHASE_SELECTING_STARTING_GANG);
         $result['ante'] = (int) $this->globals->get(self::ANTE, 0);
+        // Mirrors Game::getAllDatas: Job role icons survive reconnect.
+        $result['jobLeaderId'] = (int) $this->globals->get(self::JOB_LEADER_ID, 0);
+        $result['jobMarkId'] = (int) $this->globals->get(self::JOB_MARK_ID, 0);
         $result['current_player_id'] = $currentPlayerId;
 
         return $result;

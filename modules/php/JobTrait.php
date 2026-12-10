@@ -54,6 +54,10 @@ trait JobTrait
     /**
      * Opposing Dudes in play (any location) — Mugging / many Jobs.
      *
+     * WHY no same-location filter: rules-team ruling — Mugging's "opposing dude" is any
+     * opponent-controlled dude anywhere. Shootout cards use the posse list instead
+     * (getOpposingPosseDudeIds), not this helper.
+     *
      * @return list<Dude>
      */
     public function getOpposingDudesForPlayer(int $playerId): array
@@ -199,6 +203,9 @@ trait JobTrait
             [
                 'player_id' => $actingPlayerId,
                 'player_name' => $playerName,
+                // WHY: acting player may not own the card (Mugging aces the mark's goods);
+                // client needs the Boot Hill owner to pick the pile icon and count.
+                'owner_id' => $ownerId,
                 'card_id' => $card->Id,
                 'card_inject_code' => $card->getInjectCode(),
                 'card' => $card->getPropertyArray($this),
@@ -227,6 +234,7 @@ trait JobTrait
         $this->globals->set(Game::JOB_LEADER_PLAYER_ID, $leaderPlayerId);
         $this->globals->set(Game::JOB_LEADER_POSSE, json_encode([$leader->Id]));
         $this->globals->set(Game::JOB_MARK_POSSE, '[]');
+        $this->globals->set(Game::JOB_JOIN_BOOTED, '[]');
 
         // WHY: Leader joins without optional boot when the Job has no Boot cost (Mugging).
         $this->fireDudeJoinedPosse($leader->Id, $leaderPlayerId, 'leader', 'job');
@@ -403,6 +411,112 @@ trait JobTrait
         $this->joinMarkJobPosse($playerId, $dude_id);
     }
 
+    /**
+     * @return list<int>
+     */
+    private function getJobJoinBootedIds(): array
+    {
+        $decoded = json_decode((string) $this->globals->get(Game::JOB_JOIN_BOOTED, '[]'), true);
+
+        return is_array($decoded) ? array_values(array_map('intval', $decoded)) : [];
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function setJobJoinBootedIds(array $ids): void
+    {
+        $this->globals->set(Game::JOB_JOIN_BOOTED, json_encode(array_values(array_unique($ids))));
+    }
+
+    /**
+     * Take a Dude back out of the job posse (leader or opposing side) while it is still forming.
+     *
+     * The join boot is refunded (Dude unboots) when they booted to join. WHY moves are NOT
+     * reverted: they already happened publicly and join Forced effects (Mahogany mill, etc.)
+     * already fired; only the boot cost is undone, per the user's call. The job leader
+     * cannot be removed — they are the Dude leading the job.
+     */
+    public function actLeaveJobPosse(int $dude_id): void
+    {
+        $this->checkAction('actLeaveJobPosse');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = (string) $this->globals->get(Game::JOB_FORMING_SIDE, 'leader') === 'mark' ? 'mark' : 'leader';
+        $posseKey = $side === 'mark' ? Game::JOB_MARK_POSSE : Game::JOB_LEADER_POSSE;
+        $leaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
+        $posse = $this->getJobPosseIds($posseKey);
+        // The job leader can never be removed; the mark posse has no leader entry.
+        if (($side === 'leader' && $dude_id === $leaderId) || !in_array($dude_id, $posse, true)) {
+            throw new UserException(clienttranslate('That Dude cannot leave the job posse now'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dude_id);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude cannot leave the job posse now'));
+        }
+
+        $posse = array_values(array_filter($posse, static fn(int $id) => $id !== $dude_id));
+        $this->setJobPosseIds($posseKey, $posse);
+
+        $players = $this->loadPlayersBasicInfos();
+
+        // Refund the join boot (only if this Dude booted to join).
+        $joinBooted = $this->getJobJoinBootedIds();
+        if (in_array($dude_id, $joinBooted, true)) {
+            $this->setJobJoinBootedIds(
+                array_values(array_filter($joinBooted, static fn(int $id) => $id !== $dude_id))
+            );
+            if ($dude->Booted) {
+                $dude->Booted = false;
+                $dude->IsUpdated = true;
+                $this->updateCardObjectInDb($dude);
+                $this->notifyAllPlayers(
+                    'cardUnbooted',
+                    clienttranslate('${player_name} unboots ${card_inject_code}'),
+                    [
+                        'player_id' => $playerId,
+                        'player_name' => $players[$playerId]['player_name'] ?? '',
+                        'card_id' => $dude->Id,
+                        'card_inject_code' => $dude->getInjectCode(),
+                    ]
+                );
+            }
+        }
+
+        // WHY: Jacqueline (_24103) is a stud only because she joined the opposing (mark)
+        // posse; leaving it before the shootout starts must revert her. Leader-side leaves
+        // never touch it — she can't have been studded from that side.
+        // WHY after the unboot refund: that block writes back the $dude loaded above, which
+        // still carries her Condition — clearing earlier would be overwritten by it.
+        if ($side === 'mark') {
+            $this->unmarkDudeStudUntilShootoutEnd($dude_id);
+        }
+
+        $this->notifyAllPlayers(
+            'jobPosseUpdated',
+            $side === 'mark'
+                ? clienttranslate('${player_name} removes ${card_inject_code} from the opposing posse')
+                : clienttranslate('${player_name} removes ${card_inject_code} from the job posse'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? '',
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'side' => $side,
+                'leader_posse' => $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
+                'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
+            ]
+        );
+
+        // Re-enter the form state so args (posse / removable ids) refresh on the client.
+        $this->gamestate->nextState('continue');
+    }
+
     private function joinLeaderJobPosse(int $playerId, int $dudeId): void
     {
         $candidates = $this->getJobLeaderJoinCandidates($playerId);
@@ -437,6 +551,18 @@ trait JobTrait
                     'card_inject_code' => $dude->getInjectCode(),
                 ]
             );
+            // WHY: remember who paid the join boot so leaving the posse can refund it
+            // (step 4 joiners never boot, and may already have been booted by something else).
+            $this->setJobJoinBootedIds(array_merge($this->getJobJoinBootedIds(), [$dude->Id]));
+        }
+
+        // Step 3 joiners (adjacent to the mark) move to the mark as they join; steps 1–2
+        // joiners are moved together when step 2 closes.
+        if ((int) $this->globals->get(Game::JOB_FORM_STEP, 1) === 3) {
+            $this->moveJobLeaderPosseDudeToMark(
+                $dude,
+                (string) $this->globals->get(Game::JOB_MARK_LOCATION, '')
+            );
         }
 
         $posse = $this->getJobPosseIds(Game::JOB_LEADER_POSSE);
@@ -453,6 +579,9 @@ trait JobTrait
                 'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
             ]
         );
+
+        // Re-enter the form state so joinable / posse args refresh (more joins or removals).
+        $this->gamestate->nextState('continue');
     }
 
     private function joinMarkJobPosse(int $playerId, int $dudeId): void
@@ -488,6 +617,8 @@ trait JobTrait
                     'card_inject_code' => $dude->getInjectCode(),
                 ]
             );
+            // WHY: same refund-on-leave tracking as the leader side.
+            $this->setJobJoinBootedIds(array_merge($this->getJobJoinBootedIds(), [$dude->Id]));
         }
 
         if ($joinInfo['willMove'] && $dude->Location !== $markLocation) {
@@ -523,6 +654,9 @@ trait JobTrait
                 'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
             ]
         );
+
+        // Re-enter the form state so joinable / posse args refresh.
+        $this->gamestate->nextState('continue');
     }
 
     public function actDoneFormingJobPosse(): void
@@ -568,28 +702,47 @@ trait JobTrait
         $playerId = (int) $this->globals->get(Game::JOB_LEADER_PLAYER_ID, 0);
         foreach ($this->getJobPosseIds(Game::JOB_LEADER_POSSE) as $dudeId) {
             $dude = $this->getCardObjectFromDb($dudeId);
-            if (!$dude instanceof Dude || $dude->Location === $markLocation) {
+            if (!$dude instanceof Dude) {
                 continue;
             }
-            $from = $dude->Location;
-            $this->moveCard($dude->Id, $markLocation, (int) $dude->ControllerId, $dude);
-            $this->notifyAllPlayers(
-                'moveDude',
-                clienttranslate('${card_inject_code} moves to the mark\'s location'),
-                [
-                    'player_id' => (int) $dude->ControllerId,
-                    'player_name' => $this->loadPlayersBasicInfos()[(int) $dude->ControllerId]['player_name'] ?? '',
-                    'card_id' => $dude->Id,
-                    'card_inject_code' => $dude->getInjectCode(),
-                    'from_location' => $from,
-                    'to_location' => $markLocation,
-                    'booted' => $dude->Booted,
-                    'dude' => $dude->getPropertyArray($this),
-                ]
-            );
-            $this->refreshDeedControlAfterMove($from, $markLocation);
+            $this->moveJobLeaderPosseDudeToMark($dude, $markLocation);
         }
         unset($playerId);
+    }
+
+    /**
+     * Move one leader-posse Dude to the mark's location (no-op if already there).
+     *
+     * WHY a shared helper: rulebook step 3 ("adjacent to the mark's location may boot
+     * to join the posse, and move to the mark's location") happens at join time, after
+     * the bulk move that closes step 2. Booting without moving left those Dudes
+     * sitting where they were when the shootout/job resolved at the mark.
+     */
+    private function moveJobLeaderPosseDudeToMark(Dude $dude, string $markLocation): void
+    {
+        if ($markLocation === '' || $dude->Location === $markLocation) {
+            return;
+        }
+
+        $from = $dude->Location;
+        $controllerId = (int) $dude->ControllerId;
+        $locationArg = $this->parseDeedIdFromLocation($markLocation) ?? $controllerId;
+        $this->moveCard($dude->Id, $markLocation, $locationArg, $dude);
+        $this->notifyAllPlayers(
+            'moveDude',
+            clienttranslate('${card_inject_code} moves to the mark\'s location'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->loadPlayersBasicInfos()[$controllerId]['player_name'] ?? '',
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'from_location' => $from,
+                'to_location' => $markLocation,
+                'booted' => $dude->Booted,
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
+        $this->refreshDeedControlAfterMove($from, $markLocation);
     }
 
     private function offerMarkJobOpposition(): void
@@ -682,6 +835,11 @@ trait JobTrait
                 'jobTitle' => $this->getActiveJobPanelTitle(),
                 // WHY: Hydrate Tippy for hand Jobs opponents never saw on the board.
                 'jobCard' => $this->getActiveJobCardPropertyArray(),
+                // WHY: Job-form joins may have set Stud-until-end before SHOOTOUT_ACTIVE
+                // (panel notify no-op'd then). Ship overrides in-band so the panel opens
+                // already showing Stud instead of relying on a follow-up notif.
+                'all_draw_round' => (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1,
+                'bullet_types' => $this->getShootoutPanelBulletTypeOverrides(),
             ]
         );
 
@@ -738,7 +896,6 @@ trait JobTrait
 
     public function finishJobAfterSuccessEffects(): void
     {
-        $this->discardResolvedJobAction();
         $this->clearJobState();
         $this->advanceHighNoonAfterPlay();
     }
@@ -755,7 +912,6 @@ trait JobTrait
                 'player_name' => $players[$leaderPlayerId]['player_name'] ?? '',
             ]
         );
-        $this->discardResolvedJobAction();
         $this->clearJobState();
         if ($leaderPlayerId > 0) {
             $this->gamestate->changeActivePlayer($leaderPlayerId);
@@ -763,18 +919,18 @@ trait JobTrait
         $this->advanceHighNoonAfterPlay();
     }
 
-    public function discardResolvedJobAction(): void
+    /**
+     * Hand Action card goes to its owner's discard pile as soon as it is paid for and
+     * announced. WHY: DT2e 4.8 — the card is played from hand on announce; the effect
+     * (Job posse, shootout, etc.) resolves from the Action's ability, not from the card
+     * sitting in hand. Keeping it in hand until resolution also left it visible and
+     * clickable in the hand during the Job. Job state reads the card by JOB_CARD_ID,
+     * which does not depend on its location.
+     * Logged ("discards X") so every discard is visible; it follows the "plays X" line.
+     */
+    public function discardPlayedHandAction(Card $card, int $playerId): void
     {
-        $cardId = (int) $this->globals->get(Game::JOB_CARD_ID, 0);
-        if ($cardId <= 0) {
-            return;
-        }
-        $card = $this->getCardObjectFromDb($cardId);
-        $playerId = (int) $this->globals->get(Game::JOB_LEADER_PLAYER_ID, 0);
-        if ($playerId <= 0 && $card instanceof Card) {
-            $playerId = (int) $card->ControllerId;
-        }
-        if (!$card instanceof Card || $playerId <= 0) {
+        if ($playerId <= 0) {
             return;
         }
 
@@ -799,8 +955,115 @@ trait JobTrait
         );
     }
 
+    /**
+     * DT2e Jobs step 1: announce the Job ability — game log line + EventJobAnnounced.
+     * WHY queue only (no runEvents here): callers drain the queue once right after, with
+     * EventActionTriggered behind it (FIFO), so the announce event runs before the mark
+     * transition. Any future Job entry (printed Dude/Deed Jobs) must call this too.
+     */
+    public function announceJob(int $playerId, int $leaderId, Card $jobCard, string $actionId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'jobAnnounced',
+            clienttranslate('${player_name} announces the job ${job_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? '',
+                'card_id' => $jobCard->Id,
+                'job_inject_code' => $jobCard->getInjectCode(),
+                // Hand Jobs: opponents have never seen the card — hydrate hover.
+                'card' => $jobCard->getPropertyArray($this),
+                'leader_dude_id' => $leaderId,
+                'action_id' => $actionId,
+            ]
+        );
+
+        $this->world->queueEvent(
+            EventFactory::createJobAnnouncedEvent($playerId, $leaderId, $jobCard->Id, $actionId)
+        );
+    }
+
+    /**
+     * Public announcement that a Dude was chosen to lead the Job (log + leader icon).
+     * WHY: The leader is picked before JOB_ACTIVE (Actin' leader pick), so the client
+     * needs its own notify to paint the icon; gamedatas.jobLeaderId covers reconnect.
+     * Rulebook: the leader is a table-visible role (boots / posse / shootout tie-breaks).
+     * Any future Job entry path (printed dude/deed Jobs) must call this once it sets
+     * Game::JOB_LEADER_ID.
+     */
+    public function announceJobLeader(Dude $leader, int $playerId, ?Card $jobCard = null): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => $players[$playerId]['player_name'] ?? '',
+            'card_id' => $leader->Id,
+            'card_inject_code' => $leader->getInjectCode(),
+            'card' => $leader->getPropertyArray($this),
+            'leader_dude_id' => $leader->Id,
+        ];
+        if ($jobCard !== null) {
+            $args['job_inject_code'] = $jobCard->getInjectCode();
+            $message = clienttranslate('${player_name} chooses ${card_inject_code} to lead ${job_inject_code}');
+        } else {
+            $message = clienttranslate('${player_name} chooses ${card_inject_code} to lead the job');
+        }
+
+        $this->notifyAllPlayers('jobLeaderChosen', $message, $args);
+    }
+
+    /**
+     * Paint the crosshair icon on the Dude chosen as the Job's mark.
+     * WHY silent (no log line): the card's own Action already logs "X marks Y" with the
+     * card-specific wording; this notify only drives the client icon. The mark is picked
+     * before JOB_ACTIVE, so clients can't derive it from state; gamedatas.jobMarkId
+     * covers reconnect. Any future Job that sets Game::JOB_MARK_ID must call this.
+     */
+    public function announceJobMark(Dude $mark): void
+    {
+        $this->notifyAllPlayers(
+            'jobMarkChosen',
+            '',
+            [
+                'card_id' => $mark->Id,
+                'mark_dude_id' => $mark->Id,
+                // Hydrate hover: the marked Dude is usually already on the board, but be safe.
+                'card' => $mark->getPropertyArray($this),
+            ]
+        );
+    }
+
     public function clearJobState(): void
     {
+        // WHY: "until the end of the shootout" — if the Job ends with no shootout ever
+        // started (posse abandoned / cancelled), a stud flag set during job formation
+        // would otherwise leak into the next shootout. Active shootouts clear themselves.
+        if ((int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) !== 1) {
+            $this->clearStudUntilShootoutEnd();
+        }
+
+        $previousLeaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
+        if ($previousLeaderId > 0) {
+            // WHY: Silent notify — clients drop the leader icon; the job-fails / success
+            // log lines already tell the story.
+            $this->notifyAllPlayers(
+                'jobLeaderCleared',
+                '',
+                ['leader_dude_id' => $previousLeaderId]
+            );
+        }
+
+        $previousMarkId = (int) $this->globals->get(Game::JOB_MARK_ID, 0);
+        if ($previousMarkId > 0) {
+            // WHY: Silent notify — clients drop the crosshair icon.
+            $this->notifyAllPlayers(
+                'jobMarkCleared',
+                '',
+                ['mark_dude_id' => $previousMarkId]
+            );
+        }
+
         $this->globals->set(Game::JOB_ACTIVE, 0);
         $this->globals->set(Game::JOB_SUCCESS, 0);
         $this->globals->set(Game::JOB_ACTION_ID, '');
@@ -814,6 +1077,7 @@ trait JobTrait
         $this->globals->set(Game::JOB_FORMING_SIDE, '');
         $this->globals->set(Game::JOB_LEADER_POSSE, '[]');
         $this->globals->set(Game::JOB_MARK_POSSE, '[]');
+        $this->globals->set(Game::JOB_JOIN_BOOTED, '[]');
         $this->globals->set(Game::CHOSEN_ACTION, '');
     }
 
@@ -861,6 +1125,11 @@ trait JobTrait
             'joinableDudeIds' => array_map(static fn($c) => $c['dudeId'], $candidates),
             'leader_posse' => $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
             'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
+            // Everyone but the job leader may be taken back out of the posse.
+            'removableDudeIds' => array_values(array_filter(
+                $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
+                fn(int $id) => $id !== (int) $this->globals->get(Game::JOB_LEADER_ID, 0)
+            )),
         ];
     }
 
@@ -895,6 +1164,9 @@ trait JobTrait
             'joinableDudeIds' => $joinable,
             'leader_posse' => $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
             'mark_posse' => $posse,
+            // Every opposing joiner may be taken back out (the mark Dude is added only when
+            // the opposition closes, so there is no protected member here).
+            'removableDudeIds' => $posse,
         ];
     }
 }

@@ -1714,9 +1714,13 @@ trait FrameworkActionsTrait
         $this->globals->set(Game::JOB_LEADER_PLAYER_ID, $playerId);
 
         $players = $this->loadPlayersBasicInfos();
+        $isJob = $action->isJob();
+        // WHY: Jobs get their own "announces the job" log line (announceJob below);
+        // keep this notify for the card-fly animation + stash update but silence the
+        // log so the table does not read "plays Mugging" then "announces the job Mugging".
         $this->notifyAllPlayers(
             'actionCardPlayed',
-            clienttranslate('${player_name} plays ${card_inject_code}'),
+            $isJob ? '' : clienttranslate('${player_name} plays ${card_inject_code}'),
             [
                 'player_id' => $playerId,
                 'player_name' => $players[$playerId]['player_name'] ?? '',
@@ -1727,6 +1731,17 @@ trait FrameworkActionsTrait
                 'stash' => $cost > 0 ? $stash - $cost : $stash,
             ]
         );
+
+        if ($isJob) {
+            // WHY: Announce (log + EventJobAnnounced) before the leader line and before
+            // EventActionTriggered so the log reads announce → leader → mark steps, and
+            // "when a job is announced" cards see the event ahead of the mark transition.
+            $this->announceJob($playerId, $leaderId, $owner, $action->Id);
+            $leaderCard = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+            if ($leaderCard instanceof \Bga\Games\doomtown\cards\Dude) {
+                $this->announceJobLeader($leaderCard, $playerId, $owner);
+            }
+        }
 
         // WHY: Seat the hand card in World, then setUsed on *that* instance. findAvailable
         // / getOwningCard return fresh DB clones; setUsed on an orphan never reaches the
@@ -1739,6 +1754,11 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('That Action is not available'));
         }
         $worldAction->setUsed($this, true);
+        // WHY: DT2e 4.8 — card is played from hand on announce; once cost is paid and
+        // the Action is announced it goes to its owner's discard pile (its ability still
+        // resolves via the World instance + JOB_CARD_ID). Uses $owner so the World copy
+        // sees the new Location.
+        $this->discardPlayedHandAction($owner, $playerId);
         $this->world->queueEvent(
             EventFactory::createActionTriggeredEvent(
                 $playerId,

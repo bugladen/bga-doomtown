@@ -169,6 +169,7 @@ export class Setup extends Notifications {
                 void this.swapStartingHandStockIfNeeded();
                 void this.swapGamblingHandStockIfNeeded();
                 this.updateStartingHandFloating();
+                this.refreshSplayedStacksForViewport?.();
             },
             { passive: true }
         );
@@ -2218,6 +2219,9 @@ export class Setup extends Notifications {
         this._inHandLeaderSelectedId = null;
         // WHY: Cost lives on Confirm here — no separate pay seat (stash deduct is atomic).
         this._inHandActionCost = Number(args?.cost || 0);
+        // WHY: The Action card is still in hand until pay+announce — white = locked-in context
+        // (same vocabulary as Call Out leader/mark), so the player sees which card they're playing.
+        this.applyHandActionContextHighlight(args?.cardId);
         ids.forEach((id) => {
             const target = this.getDudeHighlightElement(id);
             if (!target) {
@@ -2247,15 +2251,17 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        if (this._inHandLeaderSelectedId) {
-            const cost = Number(this._inHandActionCost || 0);
-            const label =
-                cost > 0
-                    ? _('Pay ${cost} Ghost Rock').replace('${cost}', String(cost))
-                    : _('Confirm');
-            this.bga.statusBar.addActionButton(label, () => this.onSelectInHandActionLeader(), {
-                id: 'actSelectInHandActionLeader-btn',
-            });
+        const cost = Number(this._inHandActionCost || 0);
+        const label =
+            cost > 0
+                ? _('Pay ${cost} Ghost Rock').replace('${cost}', String(cost))
+                : _('Confirm');
+        this.bga.statusBar.addActionButton(label, () => this.onSelectInHandActionLeader(), {
+            id: 'actSelectInHandActionLeader-btn',
+        });
+        // WHY: Keep the button visible; BGA `disabled` class greys it out until a leader is picked.
+        if (!this._inHandLeaderSelectedId) {
+            document.getElementById('actSelectInHandActionLeader-btn')?.classList.add('disabled');
         }
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-inhand-leader-btn',
@@ -2263,7 +2269,46 @@ export class Setup extends Notifications {
         });
     }
 
+    /**
+     * White-highlight the hand Action card being played (not clickable context).
+     * Active player only — never touch an opponent's private hand chrome.
+     *
+     * @param {number|string|null|undefined} cardId
+     */
+    applyHandActionContextHighlight(cardId, remounted = false) {
+        this.clearHandActionContextHighlight();
+        const id = Number(cardId);
+        if (!id || !this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const card = (this.startingHand?.getCards?.() || []).find((c) => Number(c.id) === id);
+        const el = card ? this.getHandCardElement(card) : null;
+        if (!el) {
+            // WHY: Reconnect straight into this state — hand stock may not be mounted yet.
+            // Mount once from gamedatas, then retry; `remounted` stops an endless loop.
+            const hand = this.asCardList(this.gamedatas?.hand);
+            if (!remounted && hand.some((c) => Number(c.id) === id)) {
+                void this.showPlayHand(hand).then(() => {
+                    if (this._inHandLeaderIds) {
+                        this.applyHandActionContextHighlight(id, true);
+                    }
+                });
+            }
+            return;
+        }
+        el.classList.add('dt-hand-action-context');
+        this._handActionContextCardId = id;
+    }
+
+    clearHandActionContextHighlight() {
+        document.querySelectorAll('.dt-hand-action-context').forEach((el) => {
+            el.classList.remove('dt-hand-action-context');
+        });
+        this._handActionContextCardId = null;
+    }
+
     clearHighNoonInHandActionChooseLeader() {
+        this.clearHandActionContextHighlight();
         document.querySelectorAll('.dt-actin-selectable, .dt-actin-selected').forEach((el) => {
             el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
             if (el._dtInHandLeaderClick) {
@@ -2294,6 +2339,45 @@ export class Setup extends Notifications {
             : [];
         this._jobPosseJoinableIds = new Set(ids);
         this._jobPosseSelectedId = null;
+        this._jobPosseRemoveId = null;
+
+        // Dudes already in the forming side's posse: white (locked-in context, same cue as
+        // Call Out). The job leader is white but not removable (not in removableDudeIds).
+        const posseSource = (args?.side || 'leader') === 'mark' ? args?.mark_posse : args?.leader_posse;
+        const posseIds = Array.isArray(posseSource) ? posseSource.map((id) => Number(id)) : [];
+        const removableIds = new Set(
+            Array.isArray(args?.removableDudeIds)
+                ? args.removableDudeIds.map((id) => Number(id))
+                : []
+        );
+        this._jobPosseRemovableIds = removableIds;
+        const clearPicks = () => {
+            document.querySelectorAll('.dt-actin-selected').forEach((node) => {
+                node.classList.remove('dt-actin-selected');
+            });
+        };
+        posseIds.forEach((id) => {
+            const target = this.getDudeHighlightElement(id);
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-job-posse-member');
+            if (!removableIds.has(id)) {
+                return;
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                clearPicks();
+                this._jobPosseSelectedId = null;
+                this._jobPosseRemoveId = id;
+                target.classList.add('dt-actin-selected');
+                this.refreshJobFormPosseButtons(args);
+            };
+            target._dtJobPosseClick = handler;
+            target.addEventListener('click', handler);
+        });
+
         ids.forEach((id) => {
             const target = this.getDudeHighlightElement(id);
             if (!target) {
@@ -2303,10 +2387,9 @@ export class Setup extends Notifications {
             const handler = (event) => {
                 event.preventDefault();
                 event.stopPropagation();
+                clearPicks();
+                this._jobPosseRemoveId = null;
                 this._jobPosseSelectedId = id;
-                document.querySelectorAll('.dt-actin-selected').forEach((node) => {
-                    node.classList.remove('dt-actin-selected');
-                });
                 target.classList.add('dt-actin-selected');
                 this.refreshJobFormPosseButtons(args);
             };
@@ -2317,24 +2400,15 @@ export class Setup extends Notifications {
     }
 
     refreshJobFormPosseButtons(args) {
-        ['actJoinJobPosse-btn', 'actDoneFormingJobPosse-btn'].forEach((id) => {
+        ['actJoinJobPosse-btn', 'actLeaveJobPosse-btn', 'actDoneFormingJobPosse-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
         const side = args?.side || 'leader';
-        const step = Number(args?.step || 0);
-        // WHY: Steps 1–3 are join windows; "Next" signals more windows remain.
-        const doneLabel =
-            side === 'mark'
-                ? _('Done opposing')
-                : step > 0 && step < 4
-                  ? _('Next')
-                  : _('Done');
-        this.bga.statusBar.addActionButton(doneLabel, () => this.onDoneFormingJobPosse(), {
-            id: 'actDoneFormingJobPosse-btn',
-        });
+        // WHY: The done button is added last so it is always the final button on the row.
+        const doneLabel = _('Done');
         // WHY: Always show Join Posse (like shootout form) so new players see the
         // action; BGA `disabled` greys it until a Dude is picked.
         this.bga.statusBar.addActionButton(_('Join Posse'), () => this.onJoinJobPosse(), {
@@ -2343,21 +2417,39 @@ export class Setup extends Notifications {
         if (!this._jobPosseSelectedId) {
             document.getElementById('actJoinJobPosse-btn')?.classList.add('disabled');
         }
+        // Take a picked posse member back out (never the job leader).
+        if (this._jobPosseRemovableIds?.size) {
+            this.bga.statusBar.addActionButton(
+                _('Remove from Posse'),
+                () => this.onLeaveJobPosse(),
+                { id: 'actLeaveJobPosse-btn', color: 'secondary' }
+            );
+            if (!this._jobPosseRemoveId) {
+                document.getElementById('actLeaveJobPosse-btn')?.classList.add('disabled');
+            }
+        }
+        this.bga.statusBar.addActionButton(doneLabel, () => this.onDoneFormingJobPosse(), {
+            id: 'actDoneFormingJobPosse-btn',
+        });
     }
 
     clearJobFormPosse() {
-        document.querySelectorAll('.dt-actin-selectable, .dt-actin-selected').forEach((el) => {
-            el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
-            if (el._dtJobPosseClick) {
-                el.removeEventListener('click', el._dtJobPosseClick);
-                delete el._dtJobPosseClick;
-            }
-        });
-        ['actJoinJobPosse-btn', 'actDoneFormingJobPosse-btn'].forEach((id) => {
+        document
+            .querySelectorAll('.dt-actin-selectable, .dt-actin-selected, .dt-job-posse-member')
+            .forEach((el) => {
+                el.classList.remove('dt-actin-selectable', 'dt-actin-selected', 'dt-job-posse-member');
+                if (el._dtJobPosseClick) {
+                    el.removeEventListener('click', el._dtJobPosseClick);
+                    delete el._dtJobPosseClick;
+                }
+            });
+        ['actJoinJobPosse-btn', 'actLeaveJobPosse-btn', 'actDoneFormingJobPosse-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         this._jobPosseJoinableIds = null;
+        this._jobPosseRemovableIds = null;
         this._jobPosseSelectedId = null;
+        this._jobPosseRemoveId = null;
     }
 
     clearHighNoonActinChooseAction() {
@@ -3962,6 +4054,8 @@ export class Setup extends Notifications {
                 this.createDudeControlBadgeHtml(props) +
                 this.createDudeUpkeepBadgeHtml(props) +
                 this.createDudeWantedBadgeHtml(props) +
+                this.createDudeJobLeaderBadgeHtml(props) +
+                this.createDudeJobMarkBadgeHtml(props) +
                 this.createControlMarkerHtml(props, {
                     id: `dt-shootout-dude-${dudeId}-player-color`,
                 });
@@ -4392,6 +4486,7 @@ export class Setup extends Notifications {
         this._casualtySelectableIds = new Set(ids);
         this._casualtySelectedId = null;
         this._casualtyRemaining = Number(args?.casualties_remaining || 0);
+        this._casualtyModes = args?.casualtyModes || {};
         this.applyCasualtyHighlights();
         this.refreshShootoutCasualtyButtons();
     }
@@ -4487,6 +4582,20 @@ export class Setup extends Notifications {
         const selected = this.cardProperties?.[selectedId];
         if (!this.cardHasKeyword(selected, 'Harrowed')) {
             document.getElementById('actShootoutCasualtySendHome-btn')?.classList.add('disabled');
+        }
+        // WHY: rulebook — you must suffer as many casualties as you can (a lone Dude facing
+        // 2 casualties must be aced). Server sends which modes stay legal per Dude.
+        const modes = this._casualtyModes?.[selectedId];
+        if (Array.isArray(modes)) {
+            [
+                ['discard', 'actShootoutCasualtyDiscard-btn'],
+                ['ace', 'actShootoutCasualtyAce-btn'],
+                ['sendHome', 'actShootoutCasualtySendHome-btn'],
+            ].forEach(([mode, btnId]) => {
+                if (!modes.includes(mode)) {
+                    document.getElementById(btnId)?.classList.add('disabled');
+                }
+            });
         }
     }
 

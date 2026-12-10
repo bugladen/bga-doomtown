@@ -82,6 +82,21 @@ class ShootoutRound_Test extends TestCase
         return [$leader, $mark];
     }
 
+    /** Mark side owes $count casualties and Bob (player 2) is active. */
+    private function startMarkCasualties(FrameworkActionsGame $game, int $count): void
+    {
+        $game->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, 'mark');
+        $game->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $count);
+        $game->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, $count);
+        $game->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+        $game->globals->set(Game::SHOOTOUT_ROUND_LOSER_ID, 2);
+        $game->globals->set(Game::SHOOTOUT_ROUND_WINNER_ID, 1);
+        $game->activePlayerId = 2;
+        $game->currentPlayerId = 2;
+        $game->gamestate->transitions = [];
+        $game->notify->messages = [];
+    }
+
     public function tests(): array
     {
         return [
@@ -257,6 +272,137 @@ class ShootoutRound_Test extends TestCase
                         "discarded {$id} not still in hand payload"
                     );
                 }
+
+                // Public log names the discarded cards (discard pile is face-up).
+                $logs = $game->notifsOfType('cardsDiscarded');
+                Assert::count(1, $logs, 'one public discard log');
+                Assert::contains('draw bonus', $logs[0]['message'], 'draw bonus wording');
+                Assert::contains('${cards_inject_code}', $logs[0]['message'], 'inject placeholder');
+                Assert::same(
+                    2,
+                    substr_count($logs[0]['args']['cards_inject_code'], '[') ,
+                    'two inject tokens'
+                );
+                Assert::count(2, $logs[0]['args']['cards'], 'hover hydration for both');
+                Assert::same(1, $logs[0]['args']['player_id'], 'player');
+            },
+
+            'confirm hand logs the cards beyond five that get discarded' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->discardGamblingHand(1);
+                $game->drawGamblingHand(1, 0);
+                $location = $game->getPlayerGamblingHandName(1);
+                $ids = [];
+                foreach (['24095', '24096', '24097', '24070', '24071', '24078', '24085'] as $code) {
+                    $card = $game->createCardInLocation($code, $location, 1, 1);
+                    $ids[] = $card->Id;
+                }
+                $keep = array_slice($ids, 0, 5);
+                $extra = array_slice($ids, 5);
+                $game->currentPlayerId = 1;
+                $game->notify->messages = [];
+
+                $game->actConfirmShootoutHand(implode(',', $keep));
+
+                Assert::count(2, $game->cards->getCardsInLocation($game->getPlayerDiscardName(1)), 'two discarded');
+                $logs = $game->notifsOfType('cardsDiscarded');
+                Assert::count(1, $logs, 'one discard log');
+                $loggedIds = array_map(static fn(array $c): int => (int) $c['id'], $logs[0]['args']['cards']);
+                sort($loggedIds);
+                sort($extra);
+                Assert::same($extra, $loggedIds, 'log lists exactly the discarded cards');
+            },
+
+            'confirm hand with exactly five discards nothing and logs nothing' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->discardGamblingHand(1);
+                $location = $game->getPlayerGamblingHandName(1);
+                $ids = [];
+                foreach (['24095', '24096', '24097', '24070', '24071'] as $code) {
+                    $ids[] = $game->createCardInLocation($code, $location, 1, 1)->Id;
+                }
+                $game->currentPlayerId = 1;
+                $game->notify->messages = [];
+
+                $game->actConfirmShootoutHand(implode(',', $ids));
+
+                Assert::count(0, $game->notifsOfType('cardsDiscarded'), 'nothing to log');
+            },
+
+            'discardGamblingHand logs each discarded card; empty hand logs nothing' => function () {
+                $game = $this->highNoonGame();
+                $location = $game->getPlayerGamblingHandName(1);
+                $ids = [];
+                foreach (['24095', '24096', '24097'] as $code) {
+                    $ids[] = $game->createCardInLocation($code, $location, 1, 1)->Id;
+                }
+                $game->notify->messages = [];
+
+                $returned = $game->discardGamblingHand(1);
+
+                Assert::count(3, $returned, 'returns discarded cards');
+                Assert::same(3, $game->cards->countCardsInLocation($game->getPlayerDiscardName(1)), 'in discard');
+                $logs = $game->notifsOfType('cardsDiscarded');
+                Assert::count(1, $logs, 'one log line');
+                Assert::contains('discards', $logs[0]['message'], 'wording');
+                Assert::same(3, substr_count($logs[0]['args']['cards_inject_code'], '['), 'three tokens');
+                foreach ($ids as $id) {
+                    Assert::contains('[' . $id . ':', $logs[0]['args']['cards_inject_code'], "token for {$id}");
+                }
+
+                $game->notify->messages = [];
+                Assert::count(0, $game->discardGamblingHand(1), 'second call empty');
+                Assert::count(0, $game->notifsOfType('cardsDiscarded'), 'no log when empty');
+            },
+
+            'casualty discard also logs and syncs attached goods' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                $goods = $game->createCardInLocation(
+                    '24151',
+                    $game->getDudeAttachmentLocationName($mark->Id),
+                    2,
+                    2
+                );
+                $game->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, 'mark');
+                $game->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, 1);
+                $game->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 1);
+                $game->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, 0);
+                $game->globals->set(Game::SHOOTOUT_ROUND_LOSER_ID, 2);
+                $game->globals->set(Game::SHOOTOUT_ROUND_WINNER_ID, 1);
+                $game->activePlayerId = 2;
+                $game->currentPlayerId = 2;
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $game->actShootoutCasualtyDiscard($mark->Id);
+
+                Assert::same(
+                    $game->getPlayerDiscardName(2),
+                    $game->getCardObjectFromDb($goods->Id)->Location,
+                    'goods discarded'
+                );
+                $notifs = $game->notifsOfType('cardDiscardedFromPlay');
+                Assert::count(2, $notifs, 'goods + dude');
+                $byCard = [];
+                foreach ($notifs as $notif) {
+                    $byCard[(int) $notif['args']['card_id']] = $notif;
+                }
+                Assert::true(isset($byCard[$goods->Id]), 'goods notif');
+                Assert::true(isset($byCard[$mark->Id]), 'dude notif');
+                Assert::contains('discards', $byCard[$goods->Id]['message'], 'goods wording');
+                Assert::contains('${card_inject_code}', $byCard[$goods->Id]['message'], 'goods inject');
+                Assert::same(
+                    $goods->getInjectCode(),
+                    $byCard[$goods->Id]['args']['card_inject_code'],
+                    'goods inject code'
+                );
+                Assert::same(2, $byCard[$goods->Id]['args']['player_id'], 'goods owner');
+                unset($leader);
             },
 
             'compare: pair beats high card; loser takes 1 casualty' => function () {
@@ -297,6 +443,16 @@ class ShootoutRound_Test extends TestCase
                 Assert::same(['casualties'], $game->gamestate->transitions, 'to casualties');
                 Assert::count(1, $game->notifsOfType('shootoutRoundResult'), 'result');
                 Assert::count(1, $game->notifsOfType('gamblingHandsDiscarded'), 'discarded');
+                // Summary line is silent; the per-player lines name the cards.
+                Assert::same('', $game->notifsOfType('gamblingHandsDiscarded')[0]['message'], 'summary silent');
+                $logs = $game->notifsOfType('cardsDiscarded');
+                Assert::count(2, $logs, 'one discard log per player');
+                Assert::same(
+                    [1, 2],
+                    array_map(static fn(array $n): int => (int) $n['args']['player_id'], $logs),
+                    'both players'
+                );
+                Assert::same(5, substr_count($logs[0]['args']['cards_inject_code'], '['), 'five tokens each');
             },
 
             'ace covers 2 casualties and empties posse → flee/end path' => function () {
@@ -436,6 +592,141 @@ class ShootoutRound_Test extends TestCase
                 Assert::same(1, (int) $notifs[0]['args']['influence'], 'notif influence');
                 Assert::same(0, (int) $notifs[0]['args']['control'], 'notif control');
                 unset($leader, $home);
+            },
+
+            // Rulebook "Take Your Lumps": must suffer all you can; no stopping short.
+            'casualty: lone Dude vs 2 casualties rejects discard, ace is required' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                $this->startMarkCasualties($game, 2);
+
+                Assert::throws(
+                    fn() => $game->actShootoutCasualtyDiscard($mark->Id),
+                    'as many casualties as you can',
+                    'discard covers only 1 of 2'
+                );
+                Assert::same([$mark->Id], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'dude still in posse');
+                Assert::same(2, (int) $game->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0), 'still owed');
+
+                $args = $game->argShootoutCasualties();
+                Assert::same(['ace'], $args['casualtyModes'][$mark->Id], 'client only offered ace');
+
+                $game->actShootoutCasualtyAce($mark->Id);
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'aced');
+                unset($leader);
+            },
+
+            'casualty: 2 Dudes vs 4 casualties — cannot discard then stop (rulebook example)' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                $second = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE, '24017');
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$mark->Id, $second->Id]));
+                $this->startMarkCasualties($game, 4);
+
+                Assert::throws(
+                    fn() => $game->actShootoutCasualtyDiscard($mark->Id),
+                    'as many casualties as you can',
+                    'discard would leave 3 uncovered'
+                );
+                $game->actShootoutCasualtyAce($mark->Id);
+                Assert::same(2, (int) $game->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0), '2 left');
+                Assert::throws(
+                    fn() => $game->actShootoutCasualtyDiscard($second->Id),
+                    'as many casualties as you can',
+                    'second dude must also be aced'
+                );
+                $game->actShootoutCasualtyAce($second->Id);
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'both aced');
+                unset($leader);
+            },
+
+            'casualty: 2 Dudes vs 2 casualties allows discarding both' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                $second = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE, '24017');
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$mark->Id, $second->Id]));
+                $this->startMarkCasualties($game, 2);
+
+                $args = $game->argShootoutCasualties();
+                Assert::same(['discard', 'ace'], $args['casualtyModes'][$mark->Id], 'both modes legal');
+
+                $game->actShootoutCasualtyDiscard($mark->Id);
+                Assert::same(1, (int) $game->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0), '1 left');
+                $game->actShootoutCasualtyDiscard($second->Id);
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'both discarded');
+                unset($leader);
+            },
+
+            'casualty: lone Harrowed Dude vs 2 casualties discards (acing would be excess)' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                $harrowed = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE, '24048');
+                Assert::true($harrowed->hasKeyword('Harrowed'), 'fixture is Harrowed');
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$harrowed->Id]));
+                $this->startMarkCasualties($game, 2);
+
+                Assert::throws(
+                    fn() => $game->actShootoutCasualtyAce($harrowed->Id),
+                    'excess',
+                    'ace covers 3'
+                );
+                Assert::throws(
+                    fn() => $game->actShootoutCasualtySendHome($harrowed->Id),
+                    'as many casualties as you can',
+                    'send home covers only 1 of 2'
+                );
+                Assert::same(['discard'], $game->argShootoutCasualties()['casualtyModes'][$harrowed->Id], 'modes');
+
+                $game->actShootoutCasualtyDiscard($harrowed->Id);
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'discarded');
+                unset($leader, $mark);
+            },
+
+            'casualty: Sidekick must go first when Dude discard would strand its coverage' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                $sidekick = $game->createCardInLocation(
+                    '24172',
+                    $game->getDudeAttachmentLocationName($mark->Id),
+                    2,
+                    2
+                );
+                Assert::true($sidekick->hasKeyword('Sidekick'), 'fixture is a Sidekick');
+                $this->startMarkCasualties($game, 2);
+
+                // Discarding the Dude first sends its Sidekick to the discard pile too, so only
+                // 1 of 2 casualties would be suffered — illegal. Ace (2) is legal.
+                Assert::same(['ace'], $game->argShootoutCasualties()['casualtyModes'][$mark->Id], 'dude modes');
+                Assert::throws(
+                    fn() => $game->actShootoutCasualtyDiscard($mark->Id),
+                    'as many casualties as you can',
+                    'dude discard strands the sidekick'
+                );
+
+                // Sidekick first (1), then the Dude (1) reaches 2.
+                $game->actShootoutCasualtyDiscard($sidekick->Id);
+                Assert::same(1, (int) $game->globals->get(Game::SHOOTOUT_CASUALTIES_REMAINING, 0), '1 left');
+                Assert::same([$mark->Id], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'dude remains');
+                $game->actShootoutCasualtyDiscard($mark->Id);
+                Assert::same([], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'dude discarded');
+                unset($leader);
+            },
+
+            'maxCasualtyCoverage: bounded subset-sum over dudes and sidekicks' => function () {
+                $game = $this->highNoonGame();
+                $plain = ['id' => 1, 'harrowed' => false, 'sidekicks' => 0];
+                $harrowed = ['id' => 2, 'harrowed' => true, 'sidekicks' => 0];
+                $withSidekick = ['id' => 3, 'harrowed' => false, 'sidekicks' => 1];
+
+                Assert::same(0, $game->maxCasualtyCoverage([], 3), 'empty posse');
+                Assert::same(0, $game->maxCasualtyCoverage([$plain], 0), 'nothing owed');
+                Assert::same(2, $game->maxCasualtyCoverage([$plain], 5), 'plain dude caps at ace');
+                Assert::same(1, $game->maxCasualtyCoverage([$plain], 1), 'limit 1');
+                Assert::same(3, $game->maxCasualtyCoverage([$harrowed], 5), 'harrowed ace');
+                Assert::same(2, $game->maxCasualtyCoverage([$harrowed], 2), 'harrowed limit 2');
+                Assert::same(4, $game->maxCasualtyCoverage([$plain, $plain], 4), 'two dudes, 4');
+                Assert::same(2, $game->maxCasualtyCoverage([$plain, $plain], 2), 'two dudes, 2');
+                Assert::same(2, $game->maxCasualtyCoverage([$withSidekick], 2), 'sidekick + dude still max 2');
             },
 
             'stand and fight chambers another round when both posses remain' => function () {

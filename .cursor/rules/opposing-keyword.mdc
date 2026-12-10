@@ -1,0 +1,28 @@
+---
+description: How to interpret the word "opposing" on Doomtown cards (rules-team ruling)
+alwaysApply: true
+---
+
+# "Opposing" on cards
+
+**Source: rules team ruling (2026-12-10).** The rulebook has no glossary entry for "opposing", and the word appears on many cards. Its scope depends on the card; they admit the wording could be better. Do not guess from a neighbouring card — read the printed text and apply the rules below.
+
+## Rulings
+
+1. **Default meaning:** a dude controlled by an opponent (controller, not owner).
+2. **Mugging (`_24216`):** "Mark an opposing dude" = **any dude controlled by an opponent, at any location**. It does **not** need to share a location with one of your dudes, even though someone could argue that reading.
+3. **Shootouts:** if a Shootout card says "opposing", the target must be a **dude in the shootout** (in the opposing posse) unless the card says otherwise.
+
+## Implementation map
+
+| Context | Helper |
+|---|---|
+| Noon / Job / outside a shootout (Mugging) | `getOpposingDudesForPlayer($playerId)` (`JobTrait`) — any opponent-controlled dude at a valid play location |
+| In a shootout (e.g. Soul Blast `_24181`) | `getOpposingPosseDudeIds($playerId)` (`ShootoutTrait`) and the `getOpposingTargetIds` / panel-select pattern |
+
+## When adding a card that says "opposing"
+
+- Decide which bucket it is in (shootout vs. not) before writing availability or target lists.
+- Do **not** add a same-location / adjacency filter unless the card text asks for one.
+- Do **not** use `OwnerId` for the check.
+- Add a regression for the "broad" case (e.g. opposing dude elsewhere on the board) and, in a shootout, for the "not in the shootout" case.

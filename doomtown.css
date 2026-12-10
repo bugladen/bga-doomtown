@@ -1175,6 +1175,46 @@
     pointer-events: none;
 }
 
+/*
+ * Job leader star on the Dude leading the current Job (img/tokens/job_leader.svg).
+ * Top-right: clear of bullets / influence (left), wanted strip, upkeep (bottom-right).
+ * Same class paints on board seats and Shootout panel art.
+ */
+.dt-card-job-leader {
+    position: absolute;
+    z-index: 3;
+    right: -6px;
+    top: 2px;
+    width: 30px;
+    height: 30px;
+    background-image: url('img/tokens/job_leader.svg');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+}
+
+/*
+ * Job mark crosshairs on the Dude marked by the current Job (img/tokens/job_mark.svg).
+ * Same top-right slot as the leader star: the mark is an opposing Dude, so it can never
+ * also be the leader and the two icons never collide.
+ */
+.dt-card-job-mark {
+    position: absolute;
+    z-index: 3;
+    right: -6px;
+    top: 2px;
+    width: 30px;
+    height: 30px;
+    background-image: url('img/tokens/job_mark.svg');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+}
+
 /* Controller color chip — bottom-left of Dude / Deed (control marker). */
 .dt-card-player-color {
     position: absolute;
@@ -1207,6 +1247,15 @@
 html[data-theme='dark'] .dt-log-tooltip {
     background-color: rgba(80, 70, 55, 0.9);
     color: var(--sand-pale, #f5ecd7);
+}
+
+/* Hearts / diamonds in log hands + pulls (wrapped by Utilities.logInject) */
+.dt-log-suit-red {
+    color: #c62828;
+}
+
+html[data-theme='dark'] .dt-log-suit-red {
+    color: #ff6b6b;
 }
 
 /********* Tippy card hover (theme: dt) *********/
@@ -2083,6 +2132,33 @@ html[data-theme='dark'] .dt-log-tooltip {
         0 0 12px 3px rgba(255, 255, 255, 0.55);
 }
 
+/* Job posse formation: Dudes already in the leader's posse (board seats).
+   White = locked-in context. :not(.dt-actin-selected) lets the orange "picked to remove"
+   outline win. Click-to-remove is bound in JS (leader excluded), so pointer is set there only
+   via the handler's presence; the cue itself stays the same for every member. */
+.dt-card.dt-job-posse-member:not(.dt-actin-selected) {
+    outline: 3px solid var(--dt-select-context);
+    outline-offset: 4px;
+    animation: none;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.45),
+        0 0 14px 4px rgba(255, 255, 255, 0.6);
+}
+
+/* Hand Action being played (before it is discarded) — locked-in context, not a click target.
+   Hand cards force `outline: none !important`, so the white cue is a drop-shadow glow
+   (same technique as the selected-card orange glow) and a small lift. */
+#starting-hand .card-stock.hand-stock > .bga-cards_card.dt-hand-action-context {
+    transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 20px))
+        rotate(var(--bga-cards_hand-stock-card-a, 0deg)) !important;
+    z-index: 70 !important;
+    filter:
+        drop-shadow(0 0 1px #000)
+        drop-shadow(0 0 2px var(--dt-select-context))
+        drop-shadow(0 0 3px var(--dt-select-context))
+        drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+}
+
 /* Shooter / casualty / flee / Soul Blast pick: Shootout panel cards only (not board seats).
    Outline sits on the art wrapper, which also rotates when booted. */
 .dt-shootout-dude.dt-shooter-selectable,
@@ -2367,8 +2443,10 @@ html[data-theme='dark'] .dt-log-tooltip {
     font-size: 15px;
 }
 
-/* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes. */
-.dt-shootout-dude-art > .dt-card-bullets.dt-shootout-bullet-type-pop {
+/* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes.
+   Also used on the board seat when Jacqueline (_24103) joins / leaves a job posse. */
+.dt-shootout-dude-art > .dt-card-bullets.dt-shootout-bullet-type-pop,
+.dt-card-dude > .dt-card-bullets.dt-shootout-bullet-type-pop {
     z-index: 4;
     transform-origin: center center;
     animation: dt-shootout-bullet-type-pop 0.55s ease-out;
@@ -2491,6 +2569,16 @@ html[data-theme='dark'] .dt-log-tooltip {
     height: 26px;
     display: block;
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+/*
+ * WHY: shooter_sixgun.png is drawn with the barrel pointing left, which already
+ * faces the left posse from the right-hand (mark) side. The left (leader) posse
+ * needs it mirrored so the barrel points across at the opposing posse. Flip only
+ * the img (not the badge) so the boot counter-rotation on the badge is unaffected.
+ */
+#dt-shootout-leader-posse .dt-shootout-shooter-badge img {
+    transform: scaleX(-1);
 }
 
 /*
