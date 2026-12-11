@@ -110,11 +110,9 @@ class Action_24085 extends CardAction
         $game->world->buildWorld();
 
         // Rulebook: while a dude has bounty they are wanted; +1 from bank onto the dude.
-        $owner->Bounty += 1;
-        $owner->IsUpdated = true;
-        $game->updateCardObjectInDb($owner);
-        // WHY: setUsed reads World RAM and writes it back — keep bounty on the World card.
-        $game->world->addCardToWorld($owner);
+        // WHY via addBountyToDude: it keeps bounty on the World card (setUsed reads World
+        // RAM and writes it back) and queues Became-wanted; the runEvents below drains it.
+        $game->addBountyToDude($owner, 1, $owner->Id);
 
         $action = $owner->getActionById($this->Id);
         if ($action instanceof self) {

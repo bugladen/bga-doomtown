@@ -48,6 +48,43 @@ abstract class CardAction extends Action
         return false;
     }
 
+    /**
+     * Printed "Noon Job" (DT2e Jobs). Hand Jobs use HandAction; Jobs printed on a card
+     * in play (e.g. a Dude) override this on a plain CardAction and are started by
+     * FrameworkActionsTrait::startInPlayJob.
+     */
+    public function isJob(): bool
+    {
+        return false;
+    }
+
+    /**
+     * "Noon Job, Boot:" — the leader boots to pay the cost (rulebook Jobs step 2).
+     */
+    public function bootsLeaderToStart(): bool
+    {
+        return false;
+    }
+
+    /**
+     * In-play Job hook: runs after announce + cost payment. Must choose the mark and
+     * either call Game::beginJobAfterMarkEffects() or hand off to a card GameState.
+     */
+    public function beginJob(Game $game): void
+    {
+        throw new \LogicException('Job Action must implement beginJob()');
+    }
+
+    /**
+     * "If this job is successful…" — runs after the leader's posse is sent home booted.
+     * Default: no printed effect. Implementations must finish with
+     * Game::finishJobAfterSuccessEffects() (or hand off to a GameState that does).
+     */
+    public function resolveJobSuccess(Game $game): void
+    {
+        $game->finishJobAfterSuccessEffects();
+    }
+
     public function isAvailableToPlayer(int $playerId, Game $game): bool
     {
         if (!parent::isAvailableToPlayer($playerId, $game)) {

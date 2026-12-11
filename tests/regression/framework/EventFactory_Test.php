@@ -234,6 +234,26 @@ class EventFactory_Test extends TestCase
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
 
+            'createDudeBecameWantedEvent' => function () {
+                $event = EventFactory::createDudeBecameWantedEvent(42, 7, 1, 9);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventDudeBecameWanted::class, $event, 'type');
+                Assert::same(42, $event->dudeId, 'dude');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same(1, $event->bounty, 'bounty');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
+            'createDudeNoLongerWantedEvent' => function () {
+                $event = EventFactory::createDudeNoLongerWantedEvent(42, 7, 3);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventDudeNoLongerWanted::class, $event, 'type');
+                Assert::same(42, $event->dudeId, 'dude');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same(3, $event->bounty, 'lost bounty');
+                Assert::same(0, $event->sourceId, 'default source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
             'createDudeJoinedPosseEvent' => function () {
                 $event = EventFactory::createDudeJoinedPosseEvent(42, 7, 'leader', 'shootout');
                 Assert::instanceOf(EventDudeJoinedPosse::class, $event, 'type');
@@ -260,6 +280,18 @@ class EventFactory_Test extends TestCase
                 Assert::instanceOf(\Bga\Games\doomtown\world\events\EventJobAnnounced::class, $event, 'type');
                 Assert::same(3, $event->playerId, 'player');
                 Assert::same(77, $event->leaderId, 'leader');
+                Assert::same(24216, $event->cardId, 'card');
+                Assert::same('act-1', $event->actionId, 'action');
+                Assert::same(3, $event->getPlayerId(), 'getPlayerId');
+                Assert::false($event->runEventHubAfterCards, 'card-owned react');
+            },
+
+            'createJobSucceededEvent' => function () {
+                $event = EventFactory::createJobSucceededEvent(3, 77, 88, 24216, 'act-1');
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventJobSucceeded::class, $event, 'type');
+                Assert::same(3, $event->playerId, 'player');
+                Assert::same(77, $event->leaderId, 'leader');
+                Assert::same(88, $event->markId, 'mark');
                 Assert::same(24216, $event->cardId, 'card');
                 Assert::same('act-1', $event->actionId, 'action');
                 Assert::same(3, $event->getPlayerId(), 'getPlayerId');

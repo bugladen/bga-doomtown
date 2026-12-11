@@ -1422,6 +1422,43 @@ trait ShootoutTrait
         return $deed->hasKeyword('Private');
     }
 
+    /**
+     * The one way to put bounty on a Dude.
+     *
+     * Persists, syncs the World RAM copy, and — only on the 0 → positive edge — queues
+     * EventDudeBecameWanted. The caller drains (`world->runEvents(true)`) at the point that
+     * suits its flow and sends its own log notify (`dudeBountyChanged`).
+     *
+     * WHY central: "wanted dudes you control" effects (Jessica _24090 hand cost) need a
+     * single place that sees every wanted-status change; three call sites each hand-rolling
+     * `Bounty += 1` is how the status edge got missed.
+     */
+    public function addBountyToDude(Dude $dude, int $amount = 1, int $sourceId = 0): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+
+        $wasWanted = (int) $dude->Bounty > 0;
+        $dude->Bounty += $amount;
+        $dude->IsUpdated = true;
+        $this->updateCardObjectInDb($dude);
+
+        // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB and
+        // drops this instance (see Action_24085's note on the Allie/Baker wipe trap).
+        $this->world->buildWorld();
+        $this->world->addCardToWorld($dude);
+
+        if (!$wasWanted) {
+            $this->world->queueEvent(EventFactory::createDudeBecameWantedEvent(
+                $dude->Id,
+                (int) $dude->ControllerId,
+                (int) $dude->Bounty,
+                $sourceId
+            ));
+        }
+    }
+
     public function applyPrivateShootoutBounty(Dude $dude, string $shootoutLocation): void
     {
         if (!$this->isPrivateLocation($shootoutLocation)) {
@@ -1432,9 +1469,10 @@ trait ShootoutTrait
             return;
         }
 
-        $dude->Bounty += 1;
-        $dude->IsUpdated = true;
-        $this->updateCardObjectInDb($dude);
+        $this->addBountyToDude($dude, 1);
+        // WHY drain here: Became-wanted must reach the hub (hand-cost sync) before the
+        // shootout panel opens; skipTransitions because shootout begin drives its own states.
+        $this->world->runEvents(true);
 
         $players = $this->loadPlayersBasicInfos();
         $controllerId = (int) $dude->ControllerId;
@@ -2869,7 +2907,9 @@ trait ShootoutTrait
 
     protected function discardAttachmentsToOwnersDiscard(Dude $dude): void
     {
-        foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+        // WHY: goods AND spells — both live under Dude-{id}; spells left behind would be
+        // stranded in a location no board seat renders once the host leaves play.
+        foreach ($this->getCardsAttachedToDude($dude->Id) as $goods) {
             $ownerId = $goods->OwnerId > 0 ? $goods->OwnerId : (int) $dude->OwnerId;
             $discard = $this->getPlayerDiscardName($ownerId);
             $from = $goods->Location;

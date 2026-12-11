@@ -51,6 +51,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24079':
                 this.showHighNoon24079(stateArgs);
                 break;
+            case 'highNoon24090':
+                this.showHighNoon24090(stateArgs);
+                break;
             case 'highNoon24216':
                 this.showHighNoon24216(stateArgs);
                 break;
@@ -455,6 +458,30 @@ export class OnEnteringState extends OnEnteringStateCore {
         this._actinDudeSelectableIds = null;
         this._actinDudeSelectedId = null;
         this._actinDudeRefreshButtons = null;
+    }
+
+    /**
+     * Jessica Patchett — tie-break pick among the highest-bullets opposing Dudes.
+     * WHY same actin-dude chrome as Mugging: board seats are the right surface here
+     * (no shootout panel exists yet during Job setup).
+     *
+     * @param {object} args
+     */
+    showHighNoon24090(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.markIds) ? args.markIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24090Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24090Buttons();
+    }
+
+    clearHighNoon24090() {
+        this.clearActinDudeUi();
     }
 
     /**

@@ -606,7 +606,22 @@ class Game extends Table
      */
     public function getCardPropertiesInPlayerHand(int $playerId): array
     {
-        return $this->getCardPropertiesInLocation($this->getPlayerHandName($playerId), $playerId);
+        if ($playerId <= 0) {
+            return [];
+        }
+
+        // WHY: not getCardPropertiesInLocation — hand cards also carry `effectiveCost`
+        // (cost-reduction overlay on the hand art).
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $cardId = (int) ($row['id'] ?? $row['card_id'] ?? 0);
+            if ($cardId <= 0) {
+                continue;
+            }
+            $cards[] = $this->getCardObjectFromDb($cardId)->getHandPropertyArray($this, $playerId);
+        }
+
+        return $cards;
     }
 
     /**

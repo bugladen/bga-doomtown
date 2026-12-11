@@ -308,10 +308,9 @@ class Action_24009 extends CardAction
         $game->world->runEvents(true);
 
         // Rulebook: while a dude has bounty they are wanted; +1 from bank onto the dude.
-        $target->Bounty += 1;
-        $target->IsUpdated = true;
-        $game->updateCardObjectInDb($target);
-        $game->world->addCardToWorld($target);
+        $game->addBountyToDude($target, 1, $owner->Id);
+        // Drain Became-wanted (hand-cost sync) before the log line / state advance.
+        $game->world->runEvents(true);
 
         $game->notifyAllPlayers(
             'dudeBountyChanged',

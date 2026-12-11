@@ -406,6 +406,7 @@ export class Setup extends Notifications {
         div.dataset.cardId = String(card.id);
         div.dataset.code = card.code || '';
         this.cardProperties[card.id] = card;
+        this.applyHandCostOverlay(div, card);
 
         // Keep bga-cards' id (`{type}-{id}-front`). Renaming it makes
         // getCardSideElementsFromCardElement return null sides, and HandStock
@@ -418,6 +419,43 @@ export class Setup extends Notifications {
         const cardEl = div.closest('.bga-cards_card');
         const tippyId = cardEl?.id || div.id;
         this.createTooltipForCard(card, tippyId, Utilities.STOCK_CARD_TOOLTIP_DELAY);
+    }
+
+    /**
+     * Cover the printed Cost (bottom-left of the card art) with the current cost when a
+     * "reduce this card's cost" effect applies (server ships `effectiveCost` only then).
+     *
+     * @param {HTMLElement} front hand card front face
+     * @param {object} card
+     */
+    applyHandCostOverlay(front, card) {
+        if (!front) {
+            return;
+        }
+        front.querySelectorAll(':scope > .dt-hand-cost-overlay').forEach((el) => el.remove());
+        const effective = card?.effectiveCost;
+        if (effective === undefined || effective === null || Number(effective) === Number(card.cost)) {
+            return;
+        }
+        const badge = document.createElement('div');
+        badge.className = 'dt-hand-cost-overlay';
+        badge.textContent = String(Number(effective));
+        front.appendChild(badge);
+    }
+
+    /**
+     * Re-apply cost overlays on cards already mounted in the hand (populateStartingHand
+     * skips re-creating fronts when the hand ids are unchanged, so setupFrontDiv won't rerun).
+     */
+    syncHandCostOverlays() {
+        const cards = this.startingHand?.getCards?.() || [];
+        cards.forEach((handCard) => {
+            const props = this.cardProperties?.[handCard.id] || handCard;
+            const front = document.querySelector(
+                `#starting-hand .dt-hand-card-front[data-card-id="${handCard.id}"]`
+            );
+            this.applyHandCostOverlay(front, props);
+        });
     }
 
     /**
@@ -3250,6 +3288,9 @@ export class Setup extends Notifications {
                     this.cardProperties[card.id] = card;
                 });
                 this.gamedatas.hand = wanted;
+                // WHY: fronts aren't rebuilt here, so a changed effectiveCost
+                // (wanted dudes came or went) must be repainted explicitly.
+                this.syncHandCostOverlays();
                 return;
             }
 
@@ -4403,9 +4444,15 @@ export class Setup extends Notifications {
             document.getElementById('actToggleShootoutHandSelection-btn')?.classList.add('disabled');
         }
         if (this._shootoutDrawBonus > 0 && !this._shootoutDrawBonusUsed) {
-            this.bga.statusBar.addActionButton(_('Use Draw Bonus'), () => this.onUseDrawBonus(), {
-                id: 'actUseDrawBonus-btn',
-            });
+            // WHY: Show the max discard count as a reminder; the same ${max} placeholder
+            // pattern as Confirm Hand keeps the string translatable.
+            this.bga.statusBar.addActionButton(
+                _('Use Draw Bonus (${max})').replace('${max}', String(this._shootoutDrawBonus)),
+                () => this.onUseDrawBonus(),
+                {
+                    id: 'actUseDrawBonus-btn',
+                }
+            );
             // WHY: Disable empty or over-bonus selections so Select All cannot fire a
             // doomed actUseDrawBonus (server still validates; this is UX only).
             if (selected.length === 0 || selected.length > this._shootoutDrawBonus) {

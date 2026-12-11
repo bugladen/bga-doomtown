@@ -235,6 +235,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actDoneFormingJobPosse', {});
     }
 
+    onSelect24090Mark() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelect24090Mark', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
     onSelect24216Mark() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
             return;

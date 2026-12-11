@@ -26,10 +26,13 @@ use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
+use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
+use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
 use Bga\Games\doomtown\world\events\EventHexCastResolved;
 use Bga\Games\doomtown\world\events\EventJobAnnounced;
+use Bga\Games\doomtown\world\events\EventJobSucceeded;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -334,6 +337,40 @@ class EventFactory
         return $event;
     }
 
+    public static function createDudeBecameWantedEvent(
+        int $dudeId,
+        int $controllerId,
+        int $bounty,
+        int $sourceId = 0
+    ): EventDudeBecameWanted {
+        $event = self::createEvent(Events::DudeBecameWanted);
+        if ($event instanceof EventDudeBecameWanted) {
+            $event->dudeId = $dudeId;
+            $event->controllerId = $controllerId;
+            $event->bounty = $bounty;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createDudeNoLongerWantedEvent(
+        int $dudeId,
+        int $controllerId,
+        int $bounty,
+        int $sourceId = 0
+    ): EventDudeNoLongerWanted {
+        $event = self::createEvent(Events::DudeNoLongerWanted);
+        if ($event instanceof EventDudeNoLongerWanted) {
+            $event->dudeId = $dudeId;
+            $event->controllerId = $controllerId;
+            $event->bounty = $bounty;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
     public static function createDudeJoinedPosseEvent(
         int $dudeId,
         int $playerId,
@@ -448,6 +485,25 @@ class EventFactory
         if ($event instanceof EventJobAnnounced) {
             $event->playerId = $playerId;
             $event->leaderId = $leaderId;
+            $event->cardId = $cardId;
+            $event->actionId = $actionId;
+        }
+
+        return $event;
+    }
+
+    public static function createJobSucceededEvent(
+        int $playerId,
+        int $leaderId,
+        int $markId,
+        int $cardId,
+        string $actionId
+    ): EventJobSucceeded {
+        $event = self::createEvent(Events::JobSucceeded);
+        if ($event instanceof EventJobSucceeded) {
+            $event->playerId = $playerId;
+            $event->leaderId = $leaderId;
+            $event->markId = $markId;
             $event->cardId = $cardId;
             $event->actionId = $actionId;
         }

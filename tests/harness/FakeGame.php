@@ -856,7 +856,18 @@ class Game
 
     public function getCardPropertiesInPlayerHand(int $playerId): array
     {
-        return $this->getCardPropertiesInNamedLocation($this->getPlayerHandName($playerId), $playerId);
+        if ($playerId <= 0) {
+            return [];
+        }
+
+        // Mirrors Game: hand cards carry `effectiveCost` when a cost reduction applies.
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) ($row['id'] ?? $row['card_id'] ?? 0));
+            $cards[] = $card->getHandPropertyArray($this, $playerId);
+        }
+
+        return $cards;
     }
 
     public function getCardPropertiesInGamblingHand(int $playerId): array

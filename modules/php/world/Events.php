@@ -48,10 +48,13 @@ class Events
     public const DudeDiscarded = 'EventDudeDiscarded';
     public const DudeAced = 'EventDudeAced';
     public const DudeJoinedPosse = 'EventDudeJoinedPosse';
+    public const DudeBecameWanted = 'EventDudeBecameWanted';
+    public const DudeNoLongerWanted = 'EventDudeNoLongerWanted';
     public const HexCastResolved = 'EventHexCastResolved';
     public const CardBooted = 'EventCardBooted';
     public const CardUnbooted = 'EventCardUnbooted';
     public const ActionUsed = 'EventActionUsed';
     public const ActionTriggered = 'EventActionTriggered';
     public const JobAnnounced = 'EventJobAnnounced';
+    public const JobSucceeded = 'EventJobSucceeded';
 }

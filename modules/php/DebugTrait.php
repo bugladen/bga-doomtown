@@ -19,6 +19,7 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\Actions\Debug;
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Dude;
 
 trait DebugTrait
 {
@@ -128,6 +129,104 @@ trait DebugTrait
 
         $this->world->queueEvent(EventFactory::createCardUnbootedEvent($playerId, $cardId));
         $this->world->runEvents(true);
+    }
+
+    /**
+     * Make a Dude in play Wanted by putting bounty on it (Studio only).
+     *
+     * Goes through addBountyToDude — the single production path — so the real
+     * EventDudeBecameWanted fires (hand-cost sync, "wanted dudes you control" cards,
+     * dudeWantedChanged notify). Mutating `Bounty` directly would skip all of that.
+     */
+    #[Debug]
+    public function debug_MakeDudeWanted(int $cardId, int $bounty = 1): void
+    {
+        if ($bounty <= 0) {
+            throw new UserException(clienttranslate('Bounty must be at least 1'));
+        }
+
+        $this->world->buildWorld();
+        $dude = $this->world->getCardById($cardId);
+        if (!$dude instanceof Dude) {
+            throw new UserException(clienttranslate('Dude not found'));
+        }
+        // WHY reject: Became-wanted only fires on the 0 → positive edge. Stacking bounty on
+        // an already-wanted Dude would "succeed" silently without kicking off the event the
+        // caller is trying to test.
+        if ((int) $dude->Bounty > 0) {
+            throw new UserException(clienttranslate('Dude is already wanted'));
+        }
+
+        $this->addBountyToDude($dude, $bounty, 0);
+        // WHY skipTransitions: debug runs mid-state; do not advance the game machine.
+        $this->world->runEvents(true);
+
+        $controllerId = (int) $dude->ControllerId;
+        $this->notifyAllPlayers(
+            'dudeBountyChanged',
+            clienttranslate('DEBUG: ${card_inject_code} is now Wanted (bounty: ${bounty})'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->getPlayerNameById($controllerId),
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'bounty' => $dude->Bounty,
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
+    }
+
+    /**
+     * Clear a Dude's Wanted status by removing all of its bounty (Studio only).
+     *
+     * Fires the real EventDudeNoLongerWanted (hand-cost recount, dudeWantedChanged).
+     * Mirror of debug_MakeDudeWanted; no production bounty-removal path exists yet, so the
+     * persist/sync steps here copy addBountyToDude's.
+     */
+    #[Debug]
+    public function debug_ClearDudeWanted(int $cardId): void
+    {
+        $this->world->buildWorld();
+        $dude = $this->world->getCardById($cardId);
+        if (!$dude instanceof Dude) {
+            throw new UserException(clienttranslate('Dude not found'));
+        }
+        // WHY reject: No-longer-wanted only fires on the positive → 0 edge; a no-op clear
+        // would silently skip the event the caller is trying to test.
+        $lostBounty = (int) $dude->Bounty;
+        if ($lostBounty <= 0) {
+            throw new UserException(clienttranslate('Dude is not wanted'));
+        }
+
+        $dude->Bounty = 0;
+        $dude->IsUpdated = true;
+        $this->updateCardObjectInDb($dude);
+        // WHY buildWorld + addCardToWorld: keeps the World RAM copy the persisted instance
+        // (see addBountyToDude / Action_24085 on the rebuild-from-DB wipe trap).
+        $this->world->buildWorld();
+        $this->world->addCardToWorld($dude);
+
+        $controllerId = (int) $dude->ControllerId;
+        $this->world->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
+            $dude->Id,
+            $controllerId,
+            $lostBounty,
+            0
+        ));
+        $this->world->runEvents(true);
+
+        $this->notifyAllPlayers(
+            'dudeBountyChanged',
+            clienttranslate('DEBUG: ${card_inject_code} is no longer Wanted (bounty: ${bounty})'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->getPlayerNameById($controllerId),
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'bounty' => $dude->Bounty,
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
     }
 
     /**

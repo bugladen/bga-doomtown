@@ -23,7 +23,6 @@ use Bga\Games\doomtown\cards\Goods;
 use Bga\Games\doomtown\cards\Spell;
 use Bga\Games\doomtown\cards\actions\CardAction;
 use Bga\Games\doomtown\cards\actions\HandAction;
-use Bga\Games\doomtown\cards\dt2\actions\Action_24216;
 
 trait JobTrait
 {
@@ -211,6 +210,61 @@ trait JobTrait
                 'card' => $card->getPropertyArray($this),
                 'bootHill' => $this->getCardPropertiesInPlayerBootHill($ownerId),
                 'from_location' => $from,
+            ]
+        );
+    }
+
+    /**
+     * Ace a Dude from play via a card effect (Job success text), into its owner's Boot Hill.
+     *
+     * WHY a separate helper from the shootout casualty path: casualties collect bounty
+     * for the *opposing posse's* player (shootout globals) and edit posse lists. A Job
+     * ace happens after the shootout/posses are gone, and the bounty belongs to whoever
+     * acted (rulebook Bounty & Wanted: "If your opponent discards or aces your wanted
+     * dude, they get to claim that bounty").
+     */
+    public function aceDudeFromPlayByEffect(Dude $dude, int $actingPlayerId, int $sourceCardId = 0): void
+    {
+        $this->awardBountyToPlayer($dude, $actingPlayerId);
+        $this->discardAttachmentsToOwnersDiscard($dude);
+
+        $ownerId = $dude->OwnerId > 0 ? $dude->OwnerId : (int) $dude->ControllerId;
+        $this->world->queueEvent(EventFactory::createDudeAcedEvent(
+            $ownerId,
+            $dude->Id,
+            $dude->Location,
+            $sourceCardId,
+            true
+        ));
+        // skipTransitions: caller (stJobResolve) drives the state machine.
+        $this->world->runEvents(true);
+    }
+
+    /**
+     * Move a Dude's bounty into $collectorPlayerId's stash when someone else controls it.
+     */
+    public function awardBountyToPlayer(Dude $dude, int $collectorPlayerId): void
+    {
+        $bounty = (int) $dude->Bounty;
+        if ($bounty <= 0 || $collectorPlayerId <= 0) {
+            return;
+        }
+        if ((int) $dude->ControllerId === $collectorPlayerId) {
+            return;
+        }
+
+        $stash = $this->addGhostRockToStash($collectorPlayerId, $bounty);
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'bountyCollected',
+            clienttranslate('${player_name} collects ${bounty} Ghost Rock bounty from ${card_inject_code} (Stash: ${stash})'),
+            [
+                'player_id' => $collectorPlayerId,
+                'player_name' => $players[$collectorPlayerId]['player_name'] ?? '',
+                'bounty' => $bounty,
+                'stash' => $stash,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
             ]
         );
     }
@@ -874,6 +928,10 @@ trait JobTrait
 
         // Send all leader posse home booted (required on success path before effects).
         if ($success) {
+            // WHY first: "when a job succeeds" reactions and the log line must precede the
+            // posse going home and the Job's own "If successful" text.
+            $this->announceJobSuccess($leaderPlayerId);
+
             foreach ($this->getJobPosseIds(Game::JOB_LEADER_POSSE) as $dudeId) {
                 $dude = $this->getCardObjectFromDb($dudeId);
                 if ($dude instanceof Dude) {
@@ -881,8 +939,10 @@ trait JobTrait
                 }
             }
 
+            // WHY: any Job Action (hand Mugging, in-play Dude Jobs) owns its printed
+            // "If successful" text; the base CardAction default just finishes the job.
             $action = $this->getActiveJobAction();
-            if ($action instanceof Action_24216) {
+            if ($action !== null && $action->isJob()) {
                 $action->resolveJobSuccess($this);
                 return;
             }
@@ -982,6 +1042,48 @@ trait JobTrait
         $this->world->queueEvent(
             EventFactory::createJobAnnouncedEvent($playerId, $leaderId, $jobCard->Id, $actionId)
         );
+    }
+
+    /**
+     * A Job succeeded (unopposed, or the leader's posse won the shootout): game log line
+     * + EventJobSucceeded, drained immediately.
+     * WHY drain here (unlike announceJob): the next steps (posse home booted, the Job's
+     * success text) mutate the board, so reactions to the success must resolve before
+     * them. skipTransitions: stJobResolve drives the state machine itself.
+     * WHY inject code when the card is known: hand Jobs are in the discard by now, but
+     * the log badge hover still resolves it through its property array.
+     */
+    public function announceJobSuccess(int $leaderPlayerId): void
+    {
+        $leaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
+        $markId = (int) $this->globals->get(Game::JOB_MARK_ID, 0);
+        $cardId = (int) $this->globals->get(Game::JOB_CARD_ID, 0);
+        $actionId = (string) $this->globals->get(Game::JOB_ACTION_ID, '');
+        $jobCard = $cardId > 0 ? $this->getCardObjectFromDb($cardId) : null;
+        $players = $this->loadPlayersBasicInfos();
+
+        $args = [
+            'player_id' => $leaderPlayerId,
+            'player_name' => $players[$leaderPlayerId]['player_name'] ?? '',
+            'leader_dude_id' => $leaderId,
+            'mark_dude_id' => $markId,
+            'action_id' => $actionId,
+        ];
+        if ($jobCard instanceof Card) {
+            $args['card_id'] = $jobCard->Id;
+            $args['job_inject_code'] = $jobCard->getInjectCode();
+            $args['card'] = $jobCard->getPropertyArray($this);
+            $message = clienttranslate('${player_name}\'s job ${job_inject_code} succeeds');
+        } else {
+            $message = clienttranslate('${player_name}\'s job succeeds');
+        }
+
+        $this->notifyAllPlayers('jobSucceeded', $message, $args);
+
+        $this->world->queueEvent(
+            EventFactory::createJobSucceededEvent($leaderPlayerId, $leaderId, $markId, $cardId, $actionId)
+        );
+        $this->world->runEvents(true);
     }
 
     /**

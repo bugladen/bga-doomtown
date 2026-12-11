@@ -22,8 +22,12 @@ use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
+use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventDudeAced;
+use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
+use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 
 trait EventHub
@@ -45,6 +49,14 @@ trait EventHub
 
             case $event instanceof EventDudeAced:
                 $this->handleDudeAced($event);
+                break;
+
+            case $event instanceof EventDudeBecameWanted:
+                $this->handleDudeWantedChanged($event->dudeId, $event->controllerId, true, $event->bounty);
+                break;
+
+            case $event instanceof EventDudeNoLongerWanted:
+                $this->handleDudeWantedChanged($event->dudeId, $event->controllerId, false, $event->bounty);
                 break;
 
             case $event instanceof EventCardBooted:
@@ -81,6 +93,8 @@ trait EventHub
         $discardPile = $this->game->getPlayerDiscardName($ownerId);
         $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
 
+        $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
+
         $this->game->moveCard($event->cardId, $discardPile, $ownerId, $card);
         $card->resetCard();
         $card->Location = $discardPile;
@@ -88,6 +102,8 @@ trait EventHub
 
         $players = $this->game->loadPlayersBasicInfos();
         $playerName = $players[$ownerId]['player_name'] ?? '';
+
+        $this->queueNoLongerWanted($event, $lostWanted);
 
         $this->game->notifyAllPlayers(
             'cardDiscardedFromPlay',
@@ -119,6 +135,7 @@ trait EventHub
         $discardPile = $this->game->getPlayerDiscardName($ownerId);
         $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
 
+        $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
         $this->game->moveCard($event->dudeId, $discardPile, $ownerId, $card);
         $card->resetCard();
         $card->Location = $discardPile;
@@ -132,6 +149,8 @@ trait EventHub
 
         $players = $this->game->loadPlayersBasicInfos();
         $playerName = $players[$ownerId]['player_name'] ?? '';
+
+        $this->queueNoLongerWanted($event, $lostWanted);
 
         $this->game->notifyAllPlayers(
             'cardDiscardedFromPlay',
@@ -166,6 +185,7 @@ trait EventHub
         $bootHill = $this->game->getPlayerBootHillName($ownerId);
         $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
 
+        $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
         $this->game->moveCard($event->dudeId, $bootHill, $ownerId, $card);
         $card->resetCard();
         $card->Location = $bootHill;
@@ -179,6 +199,8 @@ trait EventHub
 
         $players = $this->game->loadPlayersBasicInfos();
         $playerName = $players[$ownerId]['player_name'] ?? '';
+
+        $this->queueNoLongerWanted($event, $lostWanted);
 
         $this->game->notifyAllPlayers(
             'cardAced',
@@ -196,6 +218,87 @@ trait EventHub
                 'control' => $control,
             ]
         );
+    }
+
+    /**
+     * Bounty a Dude is about to lose by leaving play (resetCard zeroes it), or null.
+     *
+     * WHY before resetCard: the hub handlers reset the card in place, so the bounty is
+     * gone by the time they could ask "was this dude wanted?".
+     *
+     * @return array{dudeId: int, controllerId: int, bounty: int}|null
+     */
+    private function captureWantedBeforeLeavingPlay(object $card): ?array
+    {
+        if (!$card instanceof Dude || (int) $card->Bounty <= 0) {
+            return null;
+        }
+
+        return [
+            'dudeId' => (int) $card->Id,
+            'controllerId' => (int) ($card->ControllerId ?: $card->OwnerId),
+            'bounty' => (int) $card->Bounty,
+        ];
+    }
+
+    /**
+     * @param array{dudeId: int, controllerId: int, bounty: int}|null $lostWanted
+     */
+    private function queueNoLongerWanted(Event $source, ?array $lostWanted): void
+    {
+        if ($lostWanted === null) {
+            return;
+        }
+
+        // WHY queued (not run inline): the dude must be fully moved and persisted before
+        // cards / the hand-cost recount see the new wanted count.
+        $this->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
+            $lostWanted['dudeId'],
+            $lostWanted['controllerId'],
+            $lostWanted['bounty'],
+            (int) ($source->sourceId ?? 0)
+        ));
+    }
+
+    /**
+     * Shared hub for Became / NoLonger wanted.
+     *
+     * Two notifs, both UI-only (empty log — the cause already logs itself):
+     * - dudeWantedChanged (public): the status edge, for any client-side wanted display.
+     * - handCostsChanged (private, controller only): hand costs that depend on how many
+     *   wanted dudes you control (Jessica _24090). Private because the hand is private;
+     *   opponents never learn what is in it.
+     */
+    private function handleDudeWantedChanged(int $dudeId, int $controllerId, bool $wanted, int $bounty): void
+    {
+        $this->game->notifyAllPlayers(
+            'dudeWantedChanged',
+            '',
+            [
+                'player_id' => $controllerId,
+                'card_id' => $dudeId,
+                'controller_id' => $controllerId,
+                'wanted' => $wanted,
+                'bounty' => $wanted ? $bounty : 0,
+            ]
+        );
+
+        if ($controllerId <= 0) {
+            return;
+        }
+
+        $costs = [];
+        foreach ($this->game->getCardPropertiesInPlayerHand($controllerId) as $props) {
+            $costs[] = [
+                'id' => (int) $props['id'],
+                'effectiveCost' => $props['effectiveCost'] ?? null,
+            ];
+        }
+        if ($costs === []) {
+            return;
+        }
+
+        $this->game->notifyPlayer($controllerId, 'handCostsChanged', '', ['costs' => $costs]);
     }
 
     private function handleCardBooted(EventCardBooted $event): void

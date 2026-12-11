@@ -823,7 +823,7 @@ trait FrameworkActionsTrait
             if ($dude->hasKeyword('Gadget')) {
                 throw new UserException(clienttranslate('Gadgets must be invented, not recruited as a Noon play'));
             }
-            $cost = (int) ($dude->Cost ?? 0);
+            $cost = $dude->getEffectiveCost($this, $playerId);
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
@@ -833,7 +833,8 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('You cannot recruit that Dude'));
         }
 
-        $cost = (int) ($dude->Cost ?? 0);
+        // WHY: effective (not printed) cost — e.g. Jessica Patchett's wanted-dude discount.
+        $cost = $dude->getEffectiveCost($this, $playerId);
         $remaining = $stash - $cost;
         $this->DbQuery(
             "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
@@ -1436,11 +1437,10 @@ trait FrameworkActionsTrait
      */
     public function canRecruitDude(Dude $dude, int $playerId, int $stash): bool
     {
-        unset($playerId);
         if ($dude->hasKeyword('Gadget')) {
             return false;
         }
-        $cost = (int) ($dude->Cost ?? 0);
+        $cost = $dude->getEffectiveCost($this, $playerId);
         if ($cost > $stash) {
             return false;
         }
@@ -1642,7 +1642,68 @@ trait FrameworkActionsTrait
             return;
         }
 
+        // WHY: Jobs printed on a card in play share the Job pipeline (announce → cost →
+        // mark → posse …) rather than a one-shot card GameState like other Noon plays.
+        if ($action->isJob()) {
+            $this->startInPlayJob($action);
+            return;
+        }
+
         $this->transitionToChosenNoonAction($action);
+    }
+
+    /**
+     * DT2e Jobs steps 1–2 for a Job ability on a card in play: announce, pay the Boot cost,
+     * mark Used, then let the Action choose its mark and enter the shared Job sequence.
+     *
+     * WHY synchronous (no EventActionTriggered → EventTransition like hand Jobs): the mark
+     * is often forced (single highest-bullets Dude) and must not cost the player a
+     * pointless confirm click; the Action decides between auto-mark and its own pick state.
+     * Only Dude-printed Jobs are wired — rulebook says the Dude is then the leader, so
+     * there is no leader pick. Jobs on deeds/goods/outfits still need a leader-pick seat.
+     */
+    private function startInPlayJob(\Bga\Games\doomtown\cards\actions\CardAction $action): void
+    {
+        $playerId = (int) $this->getActivePlayerId();
+        $owner = $action->getOwningCard($this);
+        if (!$owner instanceof Dude || (int) $owner->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $leaderId = $owner->Id;
+        $this->globals->set(Game::JOB_CARD_ID, $owner->Id);
+        $this->globals->set(Game::JOB_ACTION_ID, $action->Id);
+        $this->globals->set(Game::JOB_LEADER_ID, $leaderId);
+        $this->globals->set(Game::JOB_LEADER_PLAYER_ID, $playerId);
+
+        $this->announceJob($playerId, $leaderId, $owner, $action->Id);
+        // WHY no job card badge: the leader *is* the job card here ("X chooses X to lead X").
+        $this->announceJobLeader($owner, $playerId);
+
+        if ($action->bootsLeaderToStart()) {
+            $this->world->queueEvent(
+                EventFactory::createCardBootedEvent($playerId, $owner->Id, $owner->Id, $action->Id)
+            );
+        }
+        // Drains EventJobAnnounced + the boot cost without a state transition.
+        $this->world->runEvents(true);
+
+        // WHY re-seat before setUsed: setUsed round-trips the owner through World RAM; the
+        // boot event just changed Booted in DB, so a stale copy would un-boot the leader
+        // (same trap as Allie / Ike).
+        $owner = $this->getCardObjectFromDb($owner->Id);
+        if (!$owner instanceof \Bga\Games\doomtown\cards\IHasActions) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+        $this->world->addCardToWorld($owner);
+        $worldAction = $owner->getActionById($action->Id);
+        if (!$worldAction instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+        $worldAction->setUsed($this, true);
+        $this->world->runEvents(true);
+
+        $worldAction->beginJob($this);
     }
 
     /**

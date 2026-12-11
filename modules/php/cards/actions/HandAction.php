@@ -26,11 +26,6 @@ abstract class HandAction extends CardAction
      */
     public bool $RequiresLeaderSelected = false;
 
-    public function isJob(): bool
-    {
-        return false;
-    }
-
     public function isAvailableToPlayer(int $playerId, Game $game): bool
     {
         // WHY: Skip CardAction's ControllerId-in-play gate — hand Actions use OwnerId

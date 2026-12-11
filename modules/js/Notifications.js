@@ -52,6 +52,7 @@ export class Notifications extends Utilities {
             ['actionRemoved', 1],
             ['actionCardPlayed', 500],
             ['jobAnnounced', 1],
+            ['jobSucceeded', 1],
             ['jobStarted', 1],
             // WHY: Every notif_* needs a row here (dojo.subscribe list) — without it the
             // handler never fires and the leader star only appeared after a refresh.
@@ -100,6 +101,9 @@ export class Notifications extends Utilities {
             ['posseJoined', 500],
             ['posseFormed', 500],
             ['dudeBountyChanged', 500],
+            // UI-only status edges (empty log): wanted flag + private hand-cost sync
+            ['dudeWantedChanged', 1],
+            ['handCostsChanged', 1],
             ['shootoutShooterChosen', 500],
             ['shootoutHandReveal', 800],
             ['shootoutHandRankChanged', 500],
@@ -776,6 +780,24 @@ export class Notifications extends Utilities {
      */
     notif_jobAnnounced(notif) {
         debug('notif_jobAnnounced');
+        debug(notif);
+        const args = notif.args || {};
+        if (args.card && args.card_id) {
+            this.cardProperties = this.cardProperties || {};
+            this.cardProperties[args.card_id] = {
+                ...(this.cardProperties[args.card_id] || {}),
+                ...args.card,
+            };
+        }
+    }
+
+    /**
+     * Job succeeded — log-only; hydrate hover props for the Job card.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_jobSucceeded(notif) {
+        debug('notif_jobSucceeded');
         debug(notif);
         const args = notif.args || {};
         if (args.card && args.card_id) {
@@ -2170,14 +2192,14 @@ export class Notifications extends Utilities {
 
         let played = false;
         try {
-            if (cardId && isDude) {
-                // Dude casualties keep the legacy removal (goods wrapper handled elsewhere).
-                document.getElementById(`dt-dude-${cardId}`)?.remove();
-                document.querySelector(`[data-card-id="${cardId}"]`)?.remove();
-            } else if (cardId) {
-                // WHY: Non-Dude aces (attachments from Mugging, aced Jokers) must peel
-                // the board node, goods/location stack, and shootout panel clone just
-                // like a discard-from-play — otherwise they linger until refresh.
+            if (cardId) {
+                // WHY: Every ace (attachments from Mugging, aced Jokers, and Dudes aced
+                // by a Job such as Jessica _24090) must peel the board node, goods/location
+                // stack, and shootout panel clone just like a discard-from-play. The old
+                // Dude branch only removed the first [data-card-id] match and never
+                // re-measured the location stack, so a splayed location kept a ghost
+                // gap/seat where the Dude stood. removeCardNode also lifts the Dude's
+                // goods wrapper so it is not orphaned.
                 if (typeof this.removeCardNode === 'function') {
                     this.removeCardNode(cardId);
                 }
@@ -2214,7 +2236,6 @@ export class Notifications extends Utilities {
             }
 
             if (
-                !isDude &&
                 card &&
                 fromRect &&
                 pileOwnerId &&
@@ -2225,8 +2246,9 @@ export class Notifications extends Utilities {
                 });
             }
         } finally {
-            // Dude casualties keep the old 600ms beat; non-Dudes wait on the flight.
-            this.releaseNotifQueue(isDude ? 600 : played ? 150 : 1);
+            // Flight already paces the queue; Dudes with no flight (animations off, hidden
+            // seat) keep the old 600ms beat so the removal is still readable.
+            this.releaseNotifQueue(played ? 150 : isDude ? 600 : 1);
         }
 
         // WHY: Casualty ace must refresh panel Influence and Control.
@@ -2343,6 +2365,61 @@ export class Notifications extends Utilities {
             this.beginShootoutPanelBulletTypeTransition();
         } else if (typeof this.applyShootoutPanelBulletTypes === 'function') {
             this.applyShootoutPanelBulletTypes();
+        }
+    }
+
+    /**
+     * A Dude crossed the wanted line (bounty 0 ↔ positive). Public, empty log.
+     * Hand prices follow via the private handCostsChanged.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_dudeWantedChanged(notif) {
+        debug('notif_dudeWantedChanged', notif);
+        const args = notif.args || {};
+        const cardId = Number(args.card_id || 0);
+        if (!cardId || !this.cardProperties?.[cardId]) {
+            return;
+        }
+        this.cardProperties[cardId].bounty = Number(args.bounty || 0);
+    }
+
+    /**
+     * Private: current price of each card in my hand after my wanted count changed.
+     * `effectiveCost` is null when the printed cost applies (clears the overlay).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_handCostsChanged(notif) {
+        debug('notif_handCostsChanged', notif);
+        const costs = Array.isArray(notif.args?.costs) ? notif.args.costs : [];
+        costs.forEach((entry) => {
+            const card = this.cardProperties?.[Number(entry.id)];
+            if (!card) {
+                return;
+            }
+            if (entry.effectiveCost === null || entry.effectiveCost === undefined) {
+                delete card.effectiveCost;
+            } else {
+                card.effectiveCost = Number(entry.effectiveCost);
+            }
+        });
+        // Keep gamedatas.hand in step so a hand re-mount doesn't resurrect the old price.
+        if (Array.isArray(this.gamedatas?.hand)) {
+            this.gamedatas.hand.forEach((card) => {
+                const props = this.cardProperties?.[Number(card.id)];
+                if (!props) {
+                    return;
+                }
+                if (props.effectiveCost === undefined) {
+                    delete card.effectiveCost;
+                } else {
+                    card.effectiveCost = props.effectiveCost;
+                }
+            });
+        }
+        if (typeof this.syncHandCostOverlays === 'function') {
+            this.syncHandCostOverlays();
         }
     }
 

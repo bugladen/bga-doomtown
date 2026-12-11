@@ -1775,6 +1775,34 @@ html[data-theme='dark'] .dt-log-suit-red {
     box-shadow: 0 3px 8px rgba(58, 36, 20, 0.35);
 }
 
+/*
+ * Current cost over the printed Cost (bottom-left of the art). Percent-sized so it
+ * tracks the card at any hand scale; the dark red + cream numeral matches the
+ * card's lower bar so it reads as part of the print.
+ */
+.dt-hand-cost-overlay {
+    position: absolute;
+    left: 2.5%;
+    bottom: 1.5%;
+    width: 16%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #a8222c 0%, #6d0f18 75%);
+    border: 1px solid #2a0508;
+    color: #fff4d6;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 900;
+    font-size: 14px;
+    line-height: 1;
+    text-shadow: 0 1px 2px #000, 0 0 3px #000;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+}
+
 @media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
     /* Stack Lowball + play hand; each child owns its own horizontal scroll. */
     .starting-hand-wrapper,

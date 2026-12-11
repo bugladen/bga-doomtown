@@ -77,6 +77,40 @@ abstract class Card
     }
 
     /**
+     * Ghost Rock $playerId pays to put this card into play from hand right now.
+     * WHY: printed Cost is not always what is paid ("reduce this card's cost by …").
+     * Cards with such text override this; every pay / affordability site must call it
+     * instead of reading $Cost so the rule lives in one place.
+     */
+    public function getEffectiveCost(Game $game, int $playerId): int
+    {
+        return (int) ($this->Cost ?? 0);
+    }
+
+    /**
+     * Property array for the owner's private play hand.
+     *
+     * WHY: the hand art only shows the printed Cost. When a "reduce this card's cost"
+     * effect applies, ship `effectiveCost` (only when it differs from the printed Cost)
+     * so the client can overlay the real price. Absent key ⇒ no overlay, so a cost that
+     * returns to printed clears the badge on the next hand sync.
+     *
+     * @return array<string, mixed>
+     */
+    public function getHandPropertyArray(Game $game, int $playerId): array
+    {
+        $properties = $this->getPropertyArray($game);
+        if ($this->Cost !== null) {
+            $effective = $this->getEffectiveCost($game, $playerId);
+            if ($effective !== (int) $this->Cost) {
+                $properties['effectiveCost'] = $effective;
+            }
+        }
+
+        return $properties;
+    }
+
+    /**
      * Match a keyword by exact label or typed form ("Gadget 6" matches "Gadget").
      */
     public function hasKeyword(string $keyword): bool

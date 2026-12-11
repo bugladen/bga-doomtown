@@ -32,6 +32,17 @@
 | `modules/php/cards/dt2/_24085.php` | **Canonical Dude Pattern B (Resolution).** Cheatin' hand → bounty + raise hand rank. |
 | `modules/php/cards/dt2/actions/Action_24085.php` | `isResolutionAction()`; posse + cheatin' gates; hand-rank delta globals. |
 | `modules/php/States/dt2/State_shootoutResolution24085.php` | Confirm / Back from Resolution hub (`4024085`). |
+| `modules/php/cards/dt2/_24090.php` | **Canonical Dude-printed Noon Job + cost reduction.** `getEffectiveCost` override ("reduce cost by wanted dudes", Outlaws gate); Job Action on the Dude. |
+| `modules/php/cards/dt2/actions/Action_24090.php` | In-play Job on `CardAction`: `isJob` / `bootsLeaderToStart` / `beginJob` (auto-mark single candidate, tie → `State_highNoon24090`) / `resolveJobSuccess` (ace mark via `aceDudeFromPlayByEffect`). Started by `FrameworkActionsTrait::startInPlayJob`. |
+| `modules/php/States/dt2/State_highNoon24090.php` | Tie-break mark pick (`4024090`); exits = job-form transitions. |
+| `tests/regression/dt2/_24090_Test.php` | Availability, auto vs tie mark, success ace + bounty + attachments, fail, cost floor, recruit pays reduced cost. |
+| `modules/php/FrameworkActionsTrait.php` (`startInPlayJob`) | Synchronous in-play Job entry: announce → leader = Dude → Boot cost (reload + `addCardToWorld` before `setUsed`) → `beginJob`. |
+| `modules/php/JobTrait.php` (`aceDudeFromPlayByEffect`, `awardBountyToPlayer`, `announceJobSuccess`, `stJobResolve`) | Card-effect ace (actor claims bounty), `EventJobSucceeded` before posse goes home. |
+| `modules/php/cards/Card.php` (`getEffectiveCost`, `getHandPropertyArray`) | Cost modifiers + hand-only `effectiveCost` payload. |
+| `modules/php/ShootoutTrait.php` (`addBountyToDude`) + `world/events/EventDudeBecameWanted.php` / `EventDudeNoLongerWanted.php` + `EventHub` (`handleDudeWantedChanged`, `captureWantedBeforeLeavingPlay`) | Wanted edge events; sole path for adding bounty. |
+| `modules/php/DebugTrait.php` (`debug_MakeDudeWanted`, `debug_ClearDudeWanted`) | Studio helpers that prove the Wanted events fire. |
+| `modules/js/Setup.js` (`applyHandCostOverlay`, `syncHandCostOverlays`) + `Notifications.js` (`notif_handCostsChanged`, `notif_cardAced`) | Hand cost badge, live updates, ace-to-Boot-Hill with splay refresh. |
+| `tests/regression/framework/DudeWanted_Test.php` | Wanted events: 0→positive edge, loss on ace/discard, hub notifs. |
 | `modules/php/cards/dt2/_24026.php` | Stub — *When Irving joins a posse, gain 1 GR* (same event; Pattern A next). |
 | `modules/php/cards/dt2/_24093.php` | Stub — *Whenever Ramiro joins… pay 1 or discard* (Pattern A + choice GameState). |
 | `modules/php/cards/dt2/_24103.php` | **Canonical side-gated join + shootout-lifetime Stud.** `side === 'mark'` only; `markDudeStudUntilShootoutEnd`; static `placeCondition24103` / `clearCondition24103(+ByDudeId)` (hover Condition + board icon). |
@@ -59,6 +70,9 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 |---|---|
 | Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
 | Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
+| Noon Job printed on a Dude / "ace the mark" | `_24090` + `Action_24090` + [pattern-c.md](pattern-c.md) (hand Jobs: `create-action` `_24216`) |
+| "Costs N less …" | `_24090` `getEffectiveCost` + hand overlay ([pattern-c.md](pattern-c.md)) |
+| Anything keyed to Wanted dudes | `addBountyToDude` + `EventDudeBecameWanted` / `NoLongerWanted` |
 | "Becomes a stud/draw until the end of the shootout" | `_24103` + `SHOOTOUT_STUD_UNTIL_END` (vs Dave: this round only) |
 | Join-granted state that must undo when the Dude leaves a forming job posse | `_24103` + `actLeaveJobPosse` (after unboot refund) |
 | Deck mill / look at top N | `discardTopCardsFromPlayerDeck` (+ Arnold `_24027` text later) |

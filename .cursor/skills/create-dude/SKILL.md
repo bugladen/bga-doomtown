@@ -8,7 +8,9 @@ description: >-
   Covers forced/passive handleEvent traits, posse-join events, post-cast Reacts
   (IHasReacts + React_NNNNN, EventHexCastResolved), Stud/Draw round effects, loaded
   keywords (Kung Fu, Gadget, skills), Noon Actin' (self / deed / Conditions),
-  temporary Rowdy-style stamps, deck mill helpers, and regression tests under
+  temporary Rowdy-style stamps, deck mill helpers, Dude-printed Noon Jobs (in-play
+  Job entry, auto-mark, ace on success), "costs N less" cost modifiers + hand cost
+  overlay, Wanted/bounty events, and regression tests under
   tests/regression/<expansion>/.
 ---
 
@@ -31,10 +33,13 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 |---|---|
 | [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` (posse join, While…, When…, **React after Hex cast**) |
 | [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays) |
+| [pattern-c.md](pattern-c.md) | **Noon Job printed on the Dude** (in-play Job, auto-mark/tie, ace mark), **"costs N less"** cost modifiers + hand overlay, **Wanted / bounty** events (Jessica `_24090`) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
 | [wiring.md](wiring.md) | Join / Hex-cast events, mill helper, Stud/Draw panel notifs, JS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
+
+> **Rulebook-first reminders from `_24090`:** read § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), and the **keyword** text before coding. Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude).
 
 > **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`create-action`](../create-action/SKILL.md) for hand **Action cards** / Noon Jobs (`extends Action`, Mugging `_24216`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit casts (skill tests, Shootout Action hub). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
@@ -127,6 +132,10 @@ Field notes:
 | **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; Resolution: `_24085`. |
 | **"Give a deed / card … until after the next Production"** (temporary stamp) | Pattern B place `Card::$Conditions` (or keyword-named Condition); clear on `EventProductionPhaseEnd` via **EventHub sweep** — not the Dude's `handleEvent` (source may leave play). See [pattern-b.md](pattern-b.md) § Timed Conditions + [keywords.md](keywords.md) **Rowdy**. |
 | **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). **"… until the end of the shootout"** → per-dude list `SHOOTOUT_STUD_UNTIL_END` (do not clear on chamber) — `_24103`. |
+| **"<b>Noon Job, Boot:</b> Mark …"** printed on the Dude | Pattern C — in-play Job on `CardAction` (`isJob` / `bootsLeaderToStart` / `beginJob` / `resolveJobSuccess`), Dude is the leader, auto-mark when forced, ace via `aceDudeFromPlayByEffect`. Canonical: `_24090` — see [pattern-c.md](pattern-c.md). Hand Jobs → `create-action`. |
+| **"Costs N less …" / cost depends on board state** | Pattern C — override `Card::getEffectiveCost`; printed `Cost` untouched; recruit check + pay + notify all use it; hand overlay via `getHandPropertyArray` (`effectiveCost` only when different). `_24090`. |
+| **"Wanted" / bounty counts or triggers** | Pattern C § Wanted — `addBountyToDude` is the only way to add bounty; `EventDudeBecameWanted` / `EventDudeNoLongerWanted`. Never `$dude->Bounty += n`. |
+| **"If successful, ace the mark" / any Job-success effect** | Pattern C — `resolveJobSuccess`; use `aceDudeFromPlayByEffect` + `awardBountyToPlayer` (not the shootout casualty path); `EventJobSucceeded` fires first. |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
 | **"Huckster N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex casts on **Spell** cards; Dude Text may still be Pattern A React. |
 | **"Rowdy"** on a deed (printed or given by a Dude) | [keywords.md](keywords.md) — control contested with **bullets**; board icon + Condition/`hasKeyword`. Not a shootout combat modifier. |

@@ -228,6 +228,13 @@ class States
      */
     const HIGH_NOON_24216_ACE = 6024216;
 
+    /**
+     * Jessica Patchett (_24090) Noon Job — tie-break pick among the highest-bullets opposing
+     * Dudes. Defined by GameState class State_highNoon24090 (a single candidate is marked
+     * automatically and never enters this state).
+     */
+    const HIGH_NOON_24090 = 4024090;
+
     /** Shootout begin: seed posses with leader + mark. */
     const SHOOTOUT_BEGIN = 250;
     /** Shootout: leader forms their posse. */
