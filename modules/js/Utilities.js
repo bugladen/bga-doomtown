@@ -416,6 +416,89 @@ export class Utilities {
     }
 
     /**
+     * Fly a clone from fromRect onto an already-placed board card node.
+     * Hides toEl during flight so only the flyer is visible.
+     *
+     * WHY: Hand→board plays (Build a Deed) need the street/OoT face, not a
+     * HandStock slide — destination chrome is createCardHtml + location stack.
+     *
+     * @param {object} card
+     * @param {DOMRect|{left:number,top:number,width:number,height:number}} fromRect
+     * @param {HTMLElement} toEl
+     * @returns {Promise<boolean>} true when a flight ran
+     */
+    async animateCardOntoBoard(card, fromRect, toEl) {
+        if (!card || !fromRect || !toEl || !this.areAnimationsActive()) {
+            return false;
+        }
+        if (fromRect.width <= 0 || fromRect.height <= 0) {
+            return false;
+        }
+
+        const toRect = toEl.getBoundingClientRect();
+        if (toRect.width <= 0 || toRect.height <= 0) {
+            return false;
+        }
+
+        toEl.style.visibility = 'hidden';
+
+        const cardW =
+            parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-width')) ||
+            toEl.offsetWidth ||
+            100;
+        const cardH =
+            parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-height')) ||
+            toEl.offsetHeight ||
+            140;
+
+        const flyer = document.createElement('div');
+        flyer.className = 'dt-card-move-flyer';
+        flyer.setAttribute('aria-hidden', 'true');
+        flyer.style.width = cardW + 'px';
+        flyer.style.height = cardH + 'px';
+
+        const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
+        const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
+        const endX = toRect.left + toRect.width / 2 - cardW / 2;
+        const endY = toRect.top + toRect.height / 2 - cardH / 2;
+        flyer.style.left = startX + 'px';
+        flyer.style.top = startY + 'px';
+
+        const flyerCard = { ...card, id: 'flyer-onto-' + (card.id || 'x') };
+        flyer.insertAdjacentHTML('afterbegin', this.createCardHtml(flyerCard));
+        const inner = flyer.firstElementChild;
+        if (inner) {
+            inner.style.width = '100%';
+            inner.style.height = '100%';
+            inner.style.transform = 'none';
+            inner.classList.remove('dt-location-occupant', 'dt-location-anchor', 'dt-booted');
+        }
+        document.body.appendChild(flyer);
+
+        try {
+            await flyer.animate(
+                [
+                    { transform: 'translate(0px, 0px)', offset: 0 },
+                    {
+                        transform: `translate(${endX - startX}px, ${endY - startY}px)`,
+                    },
+                ],
+                {
+                    duration: 550,
+                    easing: 'ease-in-out',
+                    fill: 'forwards',
+                }
+            ).finished;
+        } catch (e) {
+            // Aborted on leave / replay — still settle the board card.
+        }
+
+        flyer.remove();
+        toEl.style.visibility = '';
+        return true;
+    }
+
+    /**
      * Fly a card face into a player's discard-pile icon (WAAPI).
      * Caller removes the source node first and passes its pre-remove rect.
      *

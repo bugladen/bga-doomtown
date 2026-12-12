@@ -72,11 +72,15 @@ export class Notifications extends Utilities {
             ['startingChoiceHand', 500],
             ['startingGangConfirmed', 1],
             ['startingGang', 1000],
-            ['playDeed', 500],
-            ['attachGoods', 500],
-            ['attachSpell', 500],
+            // playDeed: dynamic when hand→street/OoT flight runs
+            ['playDeed', null],
+            // attachGoods: dynamic when hand→dude-goods flight runs
+            ['attachGoods', null],
+            // attachSpell: dynamic when hand→dude-spell flight runs
+            ['attachSpell', null],
             ['tradeGoods', 500],
-            ['recruitDude', 500],
+            // recruitDude: dynamic when hand→home flight runs
+            ['recruitDude', null],
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
             ['deedControlChanged', 500],
@@ -1470,12 +1474,13 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    notif_playDeed(notif) {
+    async notif_playDeed(notif) {
         debug('notif_playDeed');
         debug(notif);
 
         const args = notif.args;
         if (!args.deed) {
+            this.releaseNotifQueue(1);
             return;
         }
 
@@ -1488,63 +1493,96 @@ export class Notifications extends Utilities {
         };
         const side = deed.streetSide || 'left';
         const deedId = Number(deed.id);
+        let played = false;
 
-        if (args.player_id !== undefined && args.stash !== undefined) {
-            this.updateStash(args.player_id, args.stash);
-        }
+        try {
+            if (args.player_id !== undefined && args.stash !== undefined) {
+                this.updateStash(args.player_id, args.stash);
+            }
 
-        if (args.control !== undefined) {
-            const player = this.gamedatas.players?.[playerId] || {};
-            this.updateControlInfluence(
-                playerId,
-                Number(args.control),
-                Number(player.influence ?? 0)
-            );
-        }
+            if (args.control !== undefined) {
+                const player = this.gamedatas.players?.[playerId] || {};
+                this.updateControlInfluence(
+                    playerId,
+                    Number(args.control),
+                    Number(player.influence ?? 0)
+                );
+            }
 
-        // Board update for ALL players (streets are not private).
-        if (side === 'outOfTown') {
-            if (!this.gamedatas.outOfTownCards) {
-                this.gamedatas.outOfTownCards = [];
-            }
-            if (!this.gamedatas.outOfTownCards.some((c) => Number(c.id) === deedId)) {
-                this.gamedatas.outOfTownCards.push(deed);
-            }
-            this.placeDeedOutOfTown(deed);
-        } else {
-            if (!this.gamedatas.streetCards) {
-                this.gamedatas.streetCards = [];
-            }
-            if (!this.gamedatas.streetCards.some((c) => Number(c.id) === deedId)) {
-                this.gamedatas.streetCards.push(deed);
-            }
-            this.placeDeedOnStreet(deed, side);
-        }
-
-        // Hand is private — only the builder has this card in HandStock.
-        if (Array.isArray(this.gamedatas.hand)) {
-            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== deedId);
-        }
-        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
-            const inHand = (this.startingHand.getCards() || []).find(
-                (c) => Number(c.id) === deedId
-            );
-            if (inHand && typeof this.startingHand.removeCards === 'function') {
-                const remove = async () => {
-                    if (typeof this.queueStartingHandMutation === 'function') {
-                        await this.queueStartingHandMutation(async () => {
-                            await this.startingHand.removeCards([inHand]);
-                        });
-                    } else {
-                        await this.startingHand.removeCards([inHand]);
+            // Capture hand origin before remove — only the builder has this node.
+            let fromRect = null;
+            let inHand = null;
+            if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+                inHand = (this.startingHand.getCards() || []).find(
+                    (c) => Number(c.id) === deedId
+                );
+                if (inHand) {
+                    const handEl =
+                        typeof this.getHandCardElement === 'function'
+                            ? this.getHandCardElement(inHand)
+                            : null;
+                    const rect = handEl?.getBoundingClientRect?.();
+                    if (rect && rect.width > 0 && rect.height > 0) {
+                        fromRect = {
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                        };
                     }
-                };
-                void remove();
+                }
             }
-        }
 
-        if (typeof this.clearHandBuildDeedHighlights === 'function') {
-            this.clearHandBuildDeedHighlights();
+            // Board update for ALL players (streets are not private).
+            if (side === 'outOfTown') {
+                if (!this.gamedatas.outOfTownCards) {
+                    this.gamedatas.outOfTownCards = [];
+                }
+                if (!this.gamedatas.outOfTownCards.some((c) => Number(c.id) === deedId)) {
+                    this.gamedatas.outOfTownCards.push(deed);
+                }
+                this.placeDeedOutOfTown(deed);
+            } else {
+                if (!this.gamedatas.streetCards) {
+                    this.gamedatas.streetCards = [];
+                }
+                if (!this.gamedatas.streetCards.some((c) => Number(c.id) === deedId)) {
+                    this.gamedatas.streetCards.push(deed);
+                }
+                this.placeDeedOnStreet(deed, side);
+            }
+
+            // Hand is private — only the builder has this card in HandStock.
+            if (Array.isArray(this.gamedatas.hand)) {
+                this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== deedId);
+            }
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                // WHY: fadeOut false — flight owns the motion; HandStock slide would
+                // look like a fan card, not a street deed face.
+                const removeSettings = { fadeOut: false };
+                if (typeof this.queueStartingHandMutation === 'function') {
+                    await this.queueStartingHandMutation(async () => {
+                        await this.startingHand.removeCards([inHand], removeSettings);
+                    });
+                } else {
+                    await this.startingHand.removeCards([inHand], removeSettings);
+                }
+            }
+
+            const toEl = document.getElementById('card-' + deedId);
+            if (
+                fromRect &&
+                toEl &&
+                typeof this.animateCardOntoBoard === 'function'
+            ) {
+                played = await this.animateCardOntoBoard(deed, fromRect, toEl);
+            }
+
+            if (typeof this.clearHandBuildDeedHighlights === 'function') {
+                this.clearHandBuildDeedHighlights();
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
@@ -1554,12 +1592,13 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    notif_recruitDude(notif) {
+    async notif_recruitDude(notif) {
         debug('notif_recruitDude');
         debug(notif);
 
         const args = notif.args || {};
         if (!args.dude) {
+            this.releaseNotifQueue(1);
             return;
         }
 
@@ -1572,56 +1611,88 @@ export class Notifications extends Utilities {
             booted: false,
         };
         const dudeId = Number(dude.id);
+        let played = false;
 
-        if (args.player_id !== undefined && args.stash !== undefined) {
-            this.updateStash(args.player_id, args.stash);
-        }
-
-        if (args.influence !== undefined || args.control !== undefined) {
-            const player = this.gamedatas.players?.[playerId] || {};
-            this.updateControlInfluence(
-                playerId,
-                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
-                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
-            );
-        }
-
-        this.cardProperties[dudeId] = dude;
-        if (!this.gamedatas.homeCards) {
-            this.gamedatas.homeCards = [];
-        }
-        if (!this.gamedatas.homeCards.some((c) => Number(c.id) === dudeId)) {
-            this.gamedatas.homeCards.push(dude);
-        }
-        if (typeof this.placeDudeAtLocation === 'function') {
-            this.placeDudeAtLocation(dude);
-        } else if (typeof this.placeDudeOnOutfit === 'function') {
-            this.placeDudeOnOutfit(dude);
-        }
-
-        if (Array.isArray(this.gamedatas.hand)) {
-            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== dudeId);
-        }
-        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
-            const inHand = (this.startingHand.getCards() || []).find(
-                (c) => Number(c.id) === dudeId
-            );
-            if (inHand && typeof this.startingHand.removeCards === 'function') {
-                const remove = async () => {
-                    if (typeof this.queueStartingHandMutation === 'function') {
-                        await this.queueStartingHandMutation(async () => {
-                            await this.startingHand.removeCards([inHand]);
-                        });
-                    } else {
-                        await this.startingHand.removeCards([inHand]);
-                    }
-                };
-                void remove();
+        try {
+            if (args.player_id !== undefined && args.stash !== undefined) {
+                this.updateStash(args.player_id, args.stash);
             }
-        }
 
-        if (typeof this.clearHandRecruitDudeHighlights === 'function') {
-            this.clearHandRecruitDudeHighlights();
+            if (args.influence !== undefined || args.control !== undefined) {
+                const player = this.gamedatas.players?.[playerId] || {};
+                this.updateControlInfluence(
+                    playerId,
+                    args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                    args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+                );
+            }
+
+            // Capture hand origin before remove — only the recruiter has this node.
+            let fromRect = null;
+            let inHand = null;
+            if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+                inHand = (this.startingHand.getCards() || []).find(
+                    (c) => Number(c.id) === dudeId
+                );
+                if (inHand) {
+                    const handEl =
+                        typeof this.getHandCardElement === 'function'
+                            ? this.getHandCardElement(inHand)
+                            : null;
+                    const rect = handEl?.getBoundingClientRect?.();
+                    if (rect && rect.width > 0 && rect.height > 0) {
+                        fromRect = {
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                        };
+                    }
+                }
+            }
+
+            this.cardProperties[dudeId] = dude;
+            if (!this.gamedatas.homeCards) {
+                this.gamedatas.homeCards = [];
+            }
+            if (!this.gamedatas.homeCards.some((c) => Number(c.id) === dudeId)) {
+                this.gamedatas.homeCards.push(dude);
+            }
+            if (typeof this.placeDudeAtLocation === 'function') {
+                this.placeDudeAtLocation(dude);
+            } else if (typeof this.placeDudeOnOutfit === 'function') {
+                this.placeDudeOnOutfit(dude);
+            }
+
+            if (Array.isArray(this.gamedatas.hand)) {
+                this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== dudeId);
+            }
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                // WHY: fadeOut false — flight owns the motion (same as playDeed).
+                const removeSettings = { fadeOut: false };
+                if (typeof this.queueStartingHandMutation === 'function') {
+                    await this.queueStartingHandMutation(async () => {
+                        await this.startingHand.removeCards([inHand], removeSettings);
+                    });
+                } else {
+                    await this.startingHand.removeCards([inHand], removeSettings);
+                }
+            }
+
+            const toEl = document.getElementById('card-' + dudeId);
+            if (
+                fromRect &&
+                toEl &&
+                typeof this.animateCardOntoBoard === 'function'
+            ) {
+                played = await this.animateCardOntoBoard(dude, fromRect, toEl);
+            }
+
+            if (typeof this.clearHandRecruitDudeHighlights === 'function') {
+                this.clearHandRecruitDudeHighlights();
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
@@ -1631,12 +1702,13 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    notif_attachGoods(notif) {
+    async notif_attachGoods(notif) {
         debug('notif_attachGoods');
         debug(notif);
 
         const args = notif.args || {};
         if (!args.goods || !args.dude_id) {
+            this.releaseNotifQueue(1);
             return;
         }
 
@@ -1648,59 +1720,91 @@ export class Notifications extends Utilities {
         };
         const goodsId = Number(goods.id);
         const dudeId = Number(args.dude_id);
+        let played = false;
 
-        if (args.player_id !== undefined && args.stash !== undefined) {
-            this.updateStash(args.player_id, args.stash);
-        }
-
-        if (args.influence !== undefined || args.control !== undefined) {
-            const playerId = Number(args.player_id);
-            const player = this.gamedatas.players?.[playerId] || {};
-            this.updateControlInfluence(
-                playerId,
-                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
-                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
-            );
-        }
-
-        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.dude);
-        }
-
-        if (!Array.isArray(this.gamedatas.dudeAttachments)) {
-            this.gamedatas.dudeAttachments = [];
-        }
-        if (!this.gamedatas.dudeAttachments.some((c) => Number(c.id) === goodsId)) {
-            this.gamedatas.dudeAttachments.push(goods);
-        }
-
-        const isActor =
-            Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
-        this.placeGoodsOnDude(goods, dudeId, undefined, { openSplay: isActor });
-
-        if (Array.isArray(this.gamedatas.hand)) {
-            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== goodsId);
-        }
-        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
-            const inHand = (this.startingHand.getCards() || []).find(
-                (c) => Number(c.id) === goodsId
-            );
-            if (inHand && typeof this.startingHand.removeCards === 'function') {
-                const remove = async () => {
-                    if (typeof this.queueStartingHandMutation === 'function') {
-                        await this.queueStartingHandMutation(async () => {
-                            await this.startingHand.removeCards([inHand]);
-                        });
-                    } else {
-                        await this.startingHand.removeCards([inHand]);
-                    }
-                };
-                void remove();
+        try {
+            if (args.player_id !== undefined && args.stash !== undefined) {
+                this.updateStash(args.player_id, args.stash);
             }
-        }
 
-        if (typeof this.clearHandBuyGoodsHighlights === 'function') {
-            this.clearHandBuyGoodsHighlights();
+            if (args.influence !== undefined || args.control !== undefined) {
+                const playerId = Number(args.player_id);
+                const player = this.gamedatas.players?.[playerId] || {};
+                this.updateControlInfluence(
+                    playerId,
+                    args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                    args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+                );
+            }
+
+            if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+                this.updateDudeInPlayStats(args.dude);
+            }
+
+            if (!Array.isArray(this.gamedatas.dudeAttachments)) {
+                this.gamedatas.dudeAttachments = [];
+            }
+            if (!this.gamedatas.dudeAttachments.some((c) => Number(c.id) === goodsId)) {
+                this.gamedatas.dudeAttachments.push(goods);
+            }
+
+            // Capture hand origin before remove — only the buyer has this node.
+            let fromRect = null;
+            let inHand = null;
+            if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+                inHand = (this.startingHand.getCards() || []).find(
+                    (c) => Number(c.id) === goodsId
+                );
+                if (inHand) {
+                    const handEl =
+                        typeof this.getHandCardElement === 'function'
+                            ? this.getHandCardElement(inHand)
+                            : null;
+                    const rect = handEl?.getBoundingClientRect?.();
+                    if (rect && rect.width > 0 && rect.height > 0) {
+                        fromRect = {
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                        };
+                    }
+                }
+            }
+
+            const isActor =
+                Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
+            this.placeGoodsOnDude(goods, dudeId, undefined, { openSplay: isActor });
+
+            if (Array.isArray(this.gamedatas.hand)) {
+                this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== goodsId);
+            }
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                // WHY: fadeOut false — flight owns the motion (same as playDeed / recruit).
+                const removeSettings = { fadeOut: false };
+                if (typeof this.queueStartingHandMutation === 'function') {
+                    await this.queueStartingHandMutation(async () => {
+                        await this.startingHand.removeCards([inHand], removeSettings);
+                    });
+                } else {
+                    await this.startingHand.removeCards([inHand], removeSettings);
+                }
+            }
+
+            const toEl = document.getElementById('card-' + goodsId);
+            if (
+                fromRect &&
+                toEl &&
+                typeof this.animateCardOntoBoard === 'function'
+            ) {
+                played = await this.animateCardOntoBoard(goods, fromRect, toEl);
+            }
+
+            if (typeof this.clearHandBuyGoodsHighlights === 'function') {
+                this.clearHandBuyGoodsHighlights();
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
@@ -1709,12 +1813,13 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    notif_attachSpell(notif) {
+    async notif_attachSpell(notif) {
         debug('notif_attachSpell');
         debug(notif);
 
         const args = notif.args || {};
         if (!args.spell || !args.dude_id) {
+            this.releaseNotifQueue(1);
             return;
         }
 
@@ -1726,59 +1831,91 @@ export class Notifications extends Utilities {
         };
         const spellId = Number(spell.id);
         const dudeId = Number(args.dude_id);
+        let played = false;
 
-        if (args.player_id !== undefined && args.stash !== undefined) {
-            this.updateStash(args.player_id, args.stash);
-        }
-
-        if (args.influence !== undefined || args.control !== undefined) {
-            const playerId = Number(args.player_id);
-            const player = this.gamedatas.players?.[playerId] || {};
-            this.updateControlInfluence(
-                playerId,
-                args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
-                args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
-            );
-        }
-
-        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.dude);
-        }
-
-        if (!Array.isArray(this.gamedatas.dudeAttachments)) {
-            this.gamedatas.dudeAttachments = [];
-        }
-        if (!this.gamedatas.dudeAttachments.some((c) => Number(c.id) === spellId)) {
-            this.gamedatas.dudeAttachments.push(spell);
-        }
-
-        const isActor =
-            Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
-        this.placeGoodsOnDude(spell, dudeId, undefined, { openSplay: isActor });
-
-        if (Array.isArray(this.gamedatas.hand)) {
-            this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== spellId);
-        }
-        if (this.startingHand && typeof this.startingHand.getCards === 'function') {
-            const inHand = (this.startingHand.getCards() || []).find(
-                (c) => Number(c.id) === spellId
-            );
-            if (inHand && typeof this.startingHand.removeCards === 'function') {
-                const remove = async () => {
-                    if (typeof this.queueStartingHandMutation === 'function') {
-                        await this.queueStartingHandMutation(async () => {
-                            await this.startingHand.removeCards([inHand]);
-                        });
-                    } else {
-                        await this.startingHand.removeCards([inHand]);
-                    }
-                };
-                void remove();
+        try {
+            if (args.player_id !== undefined && args.stash !== undefined) {
+                this.updateStash(args.player_id, args.stash);
             }
-        }
 
-        if (typeof this.clearHandLearnSpellHighlights === 'function') {
-            this.clearHandLearnSpellHighlights();
+            if (args.influence !== undefined || args.control !== undefined) {
+                const playerId = Number(args.player_id);
+                const player = this.gamedatas.players?.[playerId] || {};
+                this.updateControlInfluence(
+                    playerId,
+                    args.control !== undefined ? Number(args.control) : Number(player.control ?? 0),
+                    args.influence !== undefined ? Number(args.influence) : Number(player.influence ?? 0)
+                );
+            }
+
+            if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+                this.updateDudeInPlayStats(args.dude);
+            }
+
+            if (!Array.isArray(this.gamedatas.dudeAttachments)) {
+                this.gamedatas.dudeAttachments = [];
+            }
+            if (!this.gamedatas.dudeAttachments.some((c) => Number(c.id) === spellId)) {
+                this.gamedatas.dudeAttachments.push(spell);
+            }
+
+            // Capture hand origin before remove — only the learner has this node.
+            let fromRect = null;
+            let inHand = null;
+            if (this.startingHand && typeof this.startingHand.getCards === 'function') {
+                inHand = (this.startingHand.getCards() || []).find(
+                    (c) => Number(c.id) === spellId
+                );
+                if (inHand) {
+                    const handEl =
+                        typeof this.getHandCardElement === 'function'
+                            ? this.getHandCardElement(inHand)
+                            : null;
+                    const rect = handEl?.getBoundingClientRect?.();
+                    if (rect && rect.width > 0 && rect.height > 0) {
+                        fromRect = {
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                        };
+                    }
+                }
+            }
+
+            const isActor =
+                Number(args.player_id) === Number(this.bga.players.getCurrentPlayerId());
+            this.placeGoodsOnDude(spell, dudeId, undefined, { openSplay: isActor });
+
+            if (Array.isArray(this.gamedatas.hand)) {
+                this.gamedatas.hand = this.gamedatas.hand.filter((c) => Number(c.id) !== spellId);
+            }
+            if (inHand && typeof this.startingHand.removeCards === 'function') {
+                // WHY: fadeOut false — flight owns the motion (same as Buy Goods).
+                const removeSettings = { fadeOut: false };
+                if (typeof this.queueStartingHandMutation === 'function') {
+                    await this.queueStartingHandMutation(async () => {
+                        await this.startingHand.removeCards([inHand], removeSettings);
+                    });
+                } else {
+                    await this.startingHand.removeCards([inHand], removeSettings);
+                }
+            }
+
+            const toEl = document.getElementById('card-' + spellId);
+            if (
+                fromRect &&
+                toEl &&
+                typeof this.animateCardOntoBoard === 'function'
+            ) {
+                played = await this.animateCardOntoBoard(spell, fromRect, toEl);
+            }
+
+            if (typeof this.clearHandLearnSpellHighlights === 'function') {
+                this.clearHandLearnSpellHighlights();
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 
