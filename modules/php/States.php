@@ -215,6 +215,12 @@ class States
     const HIGH_NOON_24079 = 4024079;
 
     /**
+     * Lawrence Blackwood (_24081) Noon Boot — confirm temporary control point at a foreign deed.
+     * Defined by GameState class State_highNoon24081 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24081 = 4024081;
+
+    /**
      * Mugging (_24216) Noon Job — choose opposing Dude mark.
      * Defined by GameState class State_highNoon24216.
      */

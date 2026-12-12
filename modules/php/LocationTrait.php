@@ -356,7 +356,9 @@ trait LocationTrait
         $dude->ModifiedBullets = $dude->Bullets;
         $dude->ModifiedInfluence = $dude->Influence;
         // WHY: Control stays printed; BonusControl is permanent card-effect CP.
-        $dude->ModifiedControl = $dude->Control + $dude->BonusControl;
+        // TurnControl is temporary CP (until end of turn / leaving a location) — it must be
+        // rebuilt here too or any attachment refresh would silently drop it mid-turn.
+        $dude->ModifiedControl = $dude->Control + $dude->BonusControl + $dude->TurnControl;
 
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
             if ($goods->Bullets !== null) {
@@ -371,6 +373,49 @@ trait LocationTrait
         }
 
         $this->updateCardObjectInDb($dude);
+    }
+
+    /**
+     * Tell clients a Dude lost temporary control points (leaving the bounded location,
+     * or Nightfall). Repaints the Dude CP badge and the controller's Control total.
+     */
+    public function notifyDudeTurnControlEnded(Dude $dude): void
+    {
+        $playerId = (int) $dude->ControllerId;
+        $this->notifyAllPlayers(
+            'dudeControlChanged',
+            clienttranslate('${dude_inject_code} loses a temporary control point'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'dude_inject_code' => $dude->getInjectCode(),
+                'card_id' => $dude->Id,
+                'dude' => $dude->getPropertyArray($this),
+                'control' => $this->getTotalControlForPlayer($playerId),
+            ]
+        );
+    }
+
+    /**
+     * Nightfall: end every "until the end of the turn" control bonus this player's Dudes hold
+     * (DT2e §6 — Nightfall "ends the effects of any ability or trait that lasts until the end
+     * of the turn"). Reads Deck rows and re-syncs World RAM so a stale World copy cannot
+     * write the bonus back.
+     */
+    public function endTurnControlForPlayer(int $playerId): void
+    {
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            if ($dude->TurnControl <= 0) {
+                continue;
+            }
+            $dude->clearTurnControl();
+            $dude->IsUpdated = true;
+            $this->updateCardObjectInDb($dude);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+            $this->notifyDudeTurnControlEnded($dude);
+        }
     }
 
     public function parseDeedIdFromLocation(string $location): ?int

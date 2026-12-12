@@ -22,6 +22,11 @@
 | `modules/php/cards/dt2/_24078.php` | **Canonical Dude Pattern B (Noon).** Noon Boot self-target → permanent CP (`BonusControl`). |
 | `modules/php/cards/dt2/actions/Action_24078.php` | Confirm-only Actin'; availability = unbooted + Town Square; stackable CP. |
 | `modules/php/States/dt2/State_highNoon24078.php` | Confirm / Back GameState (`4024078`). |
+| `modules/php/cards/dt2/_24081.php` | **Dude Pattern B + temporary control.** Noon Boot at a deed you do not own (`OwnerId`) → `TurnControl` +1 bound to the deed seat. |
+| `modules/php/cards/dt2/actions/Action_24081.php` | Confirm-only Actin' (Allie clone); sets `TurnControl` / `TurnControlLocation` (never `BonusControl`). |
+| `modules/php/States/dt2/State_highNoon24081.php` | Confirm / Back GameState (`4024081`). |
+| `modules/php/DeckTrait.php` (`moveCard`) + `LocationTrait.php` (`endTurnControlForPlayer`, `notifyDudeTurnControlEnded`) + `EventHub` (`EventNightfallRefresh`) | Framework expiry for temporary control: leaving the bound location (single move choke point) and Nightfall sweep. Reuse for any "until he leaves X / end of turn" CP. |
+| `tests/regression/dt2/_24081_Test.php` | Own/foreign/controlled deeds, resolve, move/discard/ace/Nightfall expiry, stale World copy, Used refresh. |
 | `modules/php/cards/dt2/_24079.php` | **Dude Pattern B + deed target.** Noon Boot → temporary Condition `Rowdy` until after next Production. |
 | `modules/php/cards/dt2/actions/Action_24079.php` | Deed pick; Condition + board icon; `addCardToWorld` before `setUsed`; Production-end clear via EventHub. |
 | `modules/php/States/dt2/State_highNoon24079.php` | Select deed / Back GameState (`4024079`). |
@@ -63,6 +68,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Bounty / Wanted | `Action_24009` + Utilities wanted badge |
 | Hover pending stamp | `_24012` Conditions |
 | Temporary Condition + board icon + Production clear | `_24079` Ike (Rowdy) |
+| Temporary CP until leave location / end of turn | `_24081` Lawrence (`TurnControl`) |
 
 ## Which exemplar to mirror
 
@@ -82,6 +88,9 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Noon Boot that targets a **deed** | `_24079` + `actinDeedIds` / `actSelectActinDeed` |
 | Temporary stamp until after next Production | `_24079` Condition + EventHub `EventProductionPhaseEnd` sweep |
 | Give / check **Rowdy** (bullets for deed control) | `isDeedRowdy` + board `.dt-card-rowdy` ([keywords.md](keywords.md)) |
+| Temporary CP "until he leaves … / end of the turn" | `_24081` + `TurnControl` / `TurnControlLocation` ([pattern-b.md](pattern-b.md)) |
+| "A deed you own / do not own" | Gate on `Deed::OwnerId` (not `ControllerId`) — `_24081` |
+| Permanent CP on a Dude | `_24078` / Sloane `_24012` → `BonusControl` (never TurnControl) |
 | Resolution (cheatin' / hand rank) | `_24085` + Resolution hub `actShootoutResolutionChosen` + `PokerHand` modified-rank compare |
 | Shootout Hex / skill-test cast (on a Spell) | [`create-spell`](../create-spell/SKILL.md) `_24181` — not a Dude Action |
 | React after casting a Shootout Hex | `_24086` + `React_24086` + `EventHexCastResolved` + `finishShootoutHexCast` |

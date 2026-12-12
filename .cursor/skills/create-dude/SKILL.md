@@ -8,10 +8,10 @@ description: >-
   Covers forced/passive handleEvent traits, posse-join events, post-cast Reacts
   (IHasReacts + React_NNNNN, EventHexCastResolved), Stud/Draw round effects, loaded
   keywords (Kung Fu, Gadget, skills), Noon Actin' (self / deed / Conditions),
-  temporary Rowdy-style stamps, deck mill helpers, Dude-printed Noon Jobs (in-play
-  Job entry, auto-mark, ace on success), "costs N less" cost modifiers + hand cost
-  overlay, Wanted/bounty events, and regression tests under
-  tests/regression/<expansion>/.
+  temporary Rowdy-style stamps, temporary location-bounded control (TurnControl),
+  deck mill helpers, Dude-printed Noon Jobs (in-play Job entry, auto-mark, ace on
+  success), "costs N less" cost modifiers + hand cost overlay, Wanted/bounty
+  events, and regression tests under tests/regression/<expansion>/.
 ---
 
 # Creating a Dude
@@ -32,14 +32,14 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 | File | Read when |
 |---|---|
 | [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` (posse join, While…, When…, **React after Hex cast**) |
-| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays) |
+| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); timed Conditions; **temporary control** (`TurnControl`) |
 | [pattern-c.md](pattern-c.md) | **Noon Job printed on the Dude** (in-play Job, auto-mark/tie, ace mark), **"costs N less"** cost modifiers + hand overlay, **Wanted / bounty** events (Jessica `_24090`) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
 | [wiring.md](wiring.md) | Join / Hex-cast events, mill helper, Stud/Draw panel notifs, JS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Rulebook-first reminders from `_24090`:** read § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), and the **keyword** text before coding. Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude).
+> **Rulebook-first reminders:** from `_24090` — § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), keyword text. From `_24081` — Nightfall §6 ends until-EOT effects (including Noon abilities); deed **owner** ≠ **controller** ("a deed you do not own" = `OwnerId`). Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude).
 
 > **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`create-action`](../create-action/SKILL.md) for hand **Action cards** / Noon Jobs (`extends Action`, Mugging `_24216`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit casts (skill tests, Shootout Action hub). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
@@ -129,7 +129,7 @@ Field notes:
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
-| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; Resolution: `_24085`. |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; temporary CP at foreign deed: `_24081`; Resolution: `_24085`. |
 | **"Give a deed / card … until after the next Production"** (temporary stamp) | Pattern B place `Card::$Conditions` (or keyword-named Condition); clear on `EventProductionPhaseEnd` via **EventHub sweep** — not the Dude's `handleEvent` (source may leave play). See [pattern-b.md](pattern-b.md) § Timed Conditions + [keywords.md](keywords.md) **Rowdy**. |
 | **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). **"… until the end of the shootout"** → per-dude list `SHOOTOUT_STUD_UNTIL_END` (do not clear on chamber) — `_24103`. |
 | **"<b>Noon Job, Boot:</b> Mark …"** printed on the Dude | Pattern C — in-play Job on `CardAction` (`isJob` / `bootsLeaderToStart` / `beginJob` / `resolveJobSuccess`), Dude is the leader, auto-mark when forced, ace via `aceDudeFromPlayByEffect`. Canonical: `_24090` — see [pattern-c.md](pattern-c.md). Hand Jobs → `create-action`. |
@@ -138,6 +138,7 @@ Field notes:
 | **"If successful, ace the mark" / any Job-success effect** | Pattern C — `resolveJobSuccess`; use `aceDudeFromPlayByEffect` + `awardBountyToPlayer` (not the shootout casualty path); `EventJobSucceeded` fires first. |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
 | **"Huckster N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex casts on **Spell** cards; Dude Text may still be Pattern A React. |
+| **"give him N control point(s) until he leaves … / until end of the turn"** (temporary CP) | Pattern B confirm-only Action + `Dude::TurnControl` (+ `TurnControlLocation` when bounded). **Not** `BonusControl` (permanent). Expiry is framework: `DeckTrait::moveCard` (leaves location) + `EventNightfallRefresh` sweep. Canonical: `_24081`. "A deed you do not own" = `OwnerId`, not controller. |
 | **"Rowdy"** on a deed (printed or given by a Dude) | [keywords.md](keywords.md) — control contested with **bullets**; board icon + Condition/`hasKeyword`. Not a shootout combat modifier. |
 
 When in doubt: **rulebook first**, then mirror [references.md](references.md). Text without "opposing" means any legal target — do not invent faction restrictions.

@@ -324,11 +324,28 @@ trait DeckTrait
         if ($this->isDiscardOrBootHillLocation($location)) {
             $this->clearUsedAbilities($card);
         }
+        // WHY: "until he leaves that deed" (Lawrence _24081) — every dude move, discard and
+        // ace funnels through here, so this is the one place that cannot miss a departure.
+        // Mutate the live object before the DB write so a stale copy never restores the CP.
+        $lostTurnControl = 0;
+        if (
+            $card instanceof \Bga\Games\doomtown\cards\Dude
+            && $card->TurnControl > 0
+            && $card->TurnControlLocation !== ''
+            && $card->TurnControlLocation !== $location
+        ) {
+            $lostTurnControl = $card->clearTurnControl();
+        }
         $this->updateCardObjectInDb($card);
         // WHY: Keep World RAM coherent so a later IsUpdated flush cannot rewrite
         // a pre-move Location over the deck seat.
         if (isset($this->world)) {
             $this->world->addCardToWorld($card);
+        }
+        // WHY: Notify only when the dude stays in play — discard / ace notifs already carry
+        // the refreshed control total, and a stats repaint for a leaving card is noise.
+        if ($lostTurnControl > 0 && !$this->isDiscardOrBootHillLocation($location)) {
+            $this->notifyDudeTurnControlEnded($card);
         }
 
         return $card;

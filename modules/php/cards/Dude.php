@@ -31,6 +31,14 @@ abstract class Dude extends Card
      * Printed Control stays unchanged; rebuild folds this into ModifiedControl.
      */
     public int $BonusControl = 0;
+    /**
+     * Temporary control points that end at Nightfall (until end of turn) and, when
+     * TurnControlLocation is set, also when the Dude leaves that location (Lawrence
+     * Blackwood _24081). Folded into ModifiedControl; never into printed Control.
+     */
+    public int $TurnControl = 0;
+    /** Play location (e.g. Deed-12) that bounds TurnControl; '' = end of turn only. */
+    public string $TurnControlLocation = '';
     public int $Upkeep = 0;
     public int $ModifiedUpkeep = 0;
 
@@ -54,9 +62,30 @@ abstract class Dude extends Card
         $this->ModifiedBullets = $this->Bullets;
         $this->ModifiedInfluence = $this->Influence;
         // WHY: Control is printed-only; permanent bonuses live on BonusControl.
+        // Temporary TurnControl never survives a reset (leaving play / fresh card).
+        $this->TurnControl = 0;
+        $this->TurnControlLocation = '';
         $this->ModifiedControl = $this->Control + $this->BonusControl;
         $this->ModifiedUpkeep = $this->Upkeep;
         $this->Bounty = 0;
+    }
+
+    /**
+     * Drop temporary control points and take them back out of ModifiedControl.
+     * Subtracts exactly what was granted so attached-goods control is preserved.
+     *
+     * @return int control points removed (0 when none were active)
+     */
+    public function clearTurnControl(): int
+    {
+        $removed = $this->TurnControl;
+        $this->TurnControl = 0;
+        $this->TurnControlLocation = '';
+        if ($removed > 0) {
+            $this->ModifiedControl = max(0, $this->ModifiedControl - $removed);
+        }
+
+        return $removed;
     }
 
     /**
@@ -107,6 +136,7 @@ abstract class Dude extends Card
         $properties['control'] = $this->Control;
         $properties['modifiedControl'] = $this->ModifiedControl;
         $properties['bonusControl'] = $this->BonusControl;
+        $properties['turnControl'] = $this->TurnControl;
         $properties['upkeep'] = $this->Upkeep;
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;

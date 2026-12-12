@@ -51,6 +51,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24079':
                 this.showHighNoon24079(stateArgs);
                 break;
+            case 'highNoon24081':
+                this.showHighNoon24081(stateArgs);
+                break;
             case 'highNoon24090':
                 this.showHighNoon24090(stateArgs);
                 break;
@@ -238,6 +241,29 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24078() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight Lawrence Blackwood (self-target Noon Boot) — no pick required.
+     *
+     * @param {object} args
+     */
+    showHighNoon24081(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const dudeId = Number(args?.dudeId || 0);
+        // WHY: Confirm-only — pre-select Lawrence so the status bar can show Confirm immediately.
+        this._actinDudeSelectableIds = dudeId > 0 ? new Set([dudeId]) : new Set();
+        this._actinDudeSelectedId = dudeId > 0 ? dudeId : null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24081Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24081Buttons();
+    }
+
+    clearHighNoon24081() {
         this.clearActinDudeUi();
     }
 

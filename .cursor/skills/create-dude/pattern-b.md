@@ -2,7 +2,7 @@
 
 ## Pattern B — Player-choice Actions on a Dude
 
-Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
+Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
 
 ### Classify the timing word
 
@@ -26,16 +26,28 @@ Read [`../create-outfit/pattern-b.md`](../create-outfit/pattern-b.md) and [`../c
 - Availability on a **real legal set** (not "always show then reject")
 - Actin' choose list → `transitionToChosenNoonAction` `instanceof` branch
 - GameState under `States/<expansion>/`; unique state ids (`.cursor/rules/unique-state-ids.mdc`)
-- Boot cost via `EventCardBooted`; permanent CP via `BonusControl`
+- Boot cost via `EventCardBooted`; **permanent** CP via `BonusControl`; **temporary** CP via `TurnControl` (see below)
 - JS `.dt2` layers: enter owns highlights; button updates **only** refresh buttons
 
 ### Pick the right Noon UX
 
 | Printed shape | Exemplar | JS |
 |---|---|---|
-| Self-boot / confirm only (no pick) | `_24078` Allie | Pre-select dude; Confirm / Back |
+| Self-boot / confirm only (no pick) | `_24078` Allie; `_24081` Lawrence | Pre-select dude; Confirm / Back |
 | Pick a **Dude** | Outfit `_24012` / `_24009` | `actinDudeIds` + `applyActinDudeHighlights` / `actSelectActinDude` |
 | Pick a **Deed** | `_24079` Ike | `actinDeedIds` + `#card-{deedId}` + `actSelectActinDeed` (do **not** reuse dude-seat helpers) |
+
+### Own vs control (deed eligibility)
+
+Rulebook keeps **owner** and **controller** distinct (influence can flip who controls a deed; ownership does not change). When Text says **"a deed you do not own"** / **"a deed you own"**, gate on `Deed::OwnerId`, **not** `ControllerId`.
+
+| Wording | Gate |
+|---|---|
+| "deed you do not own" | `(int) $deed->OwnerId !== $playerId` |
+| "deed you own" | `(int) $deed->OwnerId === $playerId` |
+| "deed you control" / "a deed you control" | `(int) $deed->ControllerId === $playerId` (or `playerControlsLocation`) |
+
+Canonical: Lawrence `_24081` is available at an opponent-owned deed even when you control it, and **unavailable** at a deed you own even when an opponent controls it. Town Square / homes are not deeds — reject via `parseDeedIdFromLocation === null`.
 
 ### Timed Conditions ("until after the next Production")
 
@@ -53,15 +65,34 @@ Ike `_24079`: **Noon, Boot:** Give a deed Rowdy until after the next Production 
 
 Same "until after next Production" wording appears on other cards (e.g. `_24111` stub) — reuse the EventHub sweep pattern rather than inventing per-card timers.
 
+### Temporary control ("until he leaves … / until end of the turn")
+
+Lawrence `_24081`: **Noon, Boot:** If at a deed you do not own, give him 1 control point until he leaves that deed or the end of the turn (whichever first).
+
+| Piece | Habit |
+|---|---|
+| Storage | `Dude::TurnControl` (+ optional `TurnControlLocation` when bounded to a seat). **Not** `BonusControl` (permanent; survives Nightfall). |
+| Grant | Increment `TurnControl`, set `TurnControlLocation` to the current play seat (e.g. `Deed-{id}`), then `refreshDudeAttachmentBonuses` so `ModifiedControl` includes it. |
+| Rebuild | `refreshDudeAttachmentBonuses` and `resetCard` both know about `TurnControl`. WHY: an attachment refresh mid-turn that only rebuilt from printed + BonusControl would silently drop the temporary CP. |
+| Clear helper | `Dude::clearTurnControl()` subtracts exactly what was granted from `ModifiedControl` (preserves attached-goods control) and zeros the fields. |
+| Leave-location expiry | **`DeckTrait::moveCard`** — every Noon move, call-out, job/shootout go-home, discard and ace funnels through the single `cards->moveCard` call site. Mutate the live object **before** the DB write + World sync (same trick as `clearUsedAbilities`). Do **not** put leave-detection only on the source Dude's `handleEvent` or only in `refreshDeedControlAfterMove` (that helper has location strings, not the dude object — a stale World copy can write the CP back). |
+| Leave notify | `notifyDudeTurnControlEnded` **only when the dude stays in play**. Discard/ace notifs already carry the refreshed `control` total; a mid-flight `dudeControlChanged` for a leaving seat is noise. |
+| End-of-turn expiry | **`EventHub` on `EventNightfallRefresh`** → `endTurnControlForPlayer($playerId)`. WHY same as Ike: expiry must not depend on the source still being in play; Nightfall is the rulebook's "ends until-EOT effects" step (DT2e §6). Sundown scores **before** Nightfall, so the CP still counts for that day's victory check. |
+| UI | Reuse `dudeControlChanged` → `updateDudeInPlayStats` (CP badge + panel Control). No hover Condition / board icon required — the badge already shows `modifiedControl`. Add a Condition only if players need to see *why* the CP exists. |
+| UX | Confirm-only Actin' like Allie (`State_highNoon24081`); eligibility = unbooted + at a foreign-owned deed seat. |
+
+Do **not** invent a second temporary-CP field, or clear TurnControl only from the card class — future "until he leaves X / end of turn" CP cards reuse `TurnControl` + the existing moveCard / Nightfall hooks.
+
 ### Dude-specific traps
 
 - **Location** — eligibility must use Deck-synced Location (`getCardObjectFromDb`); dudes move.
 - **Booted** — many Noon/Shootout abilities require unbooted; "does not boot to join" React text does **not** let a booted dude join.
 - **In posse / nearby** — shootout abilities usually require the dude (or attachment) to be in the posse or at the shootout location; gate in `isAvailableToPlayer`.
 - **Shootout dude picks (JS)** — if the target is already in a posse, highlight **`#dt-shootout-overlay .dt-shootout-dude` only** — never board `#card-{id}` actin seats. Same rule for Resolution / Shootout plays / own or opposing posse. Exemplars: `applyShooterHighlights`, `applyShootout24181Highlights`. See `.cursor/rules/shootout-panel-select.mdc`.
-- **`addCardToWorld` before `setUsed`** — `setUsed` loads the owner from World RAM and writes it back. After boot events, re-load from DB **and** `addCardToWorld($owner)` before `setUsed`, or Used / BonusControl / pending fields get wiped (Allie `_24078`, Ike `_24079`).
+- **`addCardToWorld` before `setUsed`** — `setUsed` loads the owner from World RAM and writes it back. After boot events, re-load from DB **and** `addCardToWorld($owner)` before `setUsed`, or Used / BonusControl / TurnControl / pending fields get wiped (Allie `_24078`, Ike `_24079`, Lawrence `_24081`).
 - **Validate eligible ids before `getCardObjectFromDb`** — bogus target ids must fail against the legal set first; otherwise unserialize(null) warns and soft-fails.
 - **`__wakeup`** — **skip in pre-production / Studio testing.** Only needed later for live-table deploys that must revive Actions on already-serialized cards (same as outfits).
+- **Regression after `advanceHighNoonAfterPlay`** — that helper hands the active player to the next seat. Tests that resolve an Action and then act again as the same player must reset `activePlayerId` / `currentPlayerId`, or failures look like production "not yours" / "Action not available" bugs (`_24081_Test`).
 
 ### Do not
 
@@ -72,4 +103,8 @@ Same "until after next Production" wording appears on other cards (e.g. `_24111`
 - Reuse dude-highlight helpers for **deed** picks — deeds are `#card-{id}` faces / stacks, not actin dude seats (`_24079`).
 - Clear temporary Conditions from the source Dude's `handleEvent` only — prefer framework phase-end sweeps when text says "until after next Production / Nightfall" and the stamp lives on another card.
 - Treat Rowdy (or similar) as a shootout combat modifier — it only changes **deed control** contest metric; moves onto/off the deed already recheck via `refreshDeedControlAfterMove`.
+- Put temporary CP on **`BonusControl`** — that field is permanent and survives Nightfall (`_24081` uses `TurnControl`).
+- Gate "deed you own / do not own" on **`ControllerId`** — ownership is `OwnerId` (rulebook keeps them distinct).
+- Implement leave-location expiry only on the source Dude, or only in `refreshDeedControlAfterMove` — use `DeckTrait::moveCard` so every leave path (move / discard / ace / go-home) is covered and World RAM cannot resurrect the bonus.
+- Add a hover Condition for temporary dude CP when the existing CP badge already shows `modifiedControl` — Condition only if players need the *why*.
 - Implement **"React: After … casts a Shootout Hex"** as a Shootout Action — that belongs in [pattern-a.md](pattern-a.md).

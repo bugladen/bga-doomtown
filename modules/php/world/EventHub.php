@@ -28,6 +28,7 @@ use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
+use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 
 trait EventHub
@@ -75,6 +76,13 @@ trait EventHub
                 // WHY: Ike (_24079) Rowdy lasts until after next Production — sweep here so
                 // expiry does not depend on Ike still being in play.
                 Action_24079::clearExpiredRowdyConditions($this->game);
+                break;
+
+            case $event instanceof EventNightfallRefresh:
+                // WHY: Nightfall ends "until the end of the turn" effects (DT2e §6). Temporary
+                // control (Lawrence _24081) is sweep-cleared here so expiry never depends on
+                // the source Dude's own handler.
+                $this->game->endTurnControlForPlayer((int) $event->playerId);
                 break;
 
             default:
