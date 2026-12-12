@@ -96,11 +96,8 @@ export class OnEnteringState extends Setup {
             case 'highNoonMoveSelectDestination':
                 this.showHighNoonMoveSelectDestination(args?.args ?? args ?? {});
                 break;
-            case 'highNoonTradeSelectFirstDude':
-                this.showHighNoonTradeSelectFirstDude(args?.args ?? args ?? {});
-                break;
-            case 'highNoonTradeSelectSecondDude':
-                this.showHighNoonTradeSelectSecondDude(args?.args ?? args ?? {});
+            case 'highNoonTradeSelectLocation':
+                this.showHighNoonTradeSelectLocation(args?.args ?? args ?? {});
                 break;
             case 'highNoonTradeMoveGoods':
                 this.showHighNoonTradeMoveGoods(args?.args ?? args ?? {});

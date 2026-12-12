@@ -12,7 +12,7 @@ use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
 
 /**
- * DT2e 4.3 Trade Goods — High Noon play between two Dudes at a controlled location.
+ * DT2e 4.3 Trade Goods — any number of goods among Dudes at a controlled location.
  */
 class TradeGoods_Test extends TestCase
 {
@@ -31,8 +31,8 @@ class TradeGoods_Test extends TestCase
         $game->globals->set(Game::DEALER, 1);
         $game->globals->set(Game::PHASE, Game::PHASE_HIGH_NOON);
         $game->globals->set(Game::PASS_COUNT, 0);
-        $game->globals->set(Game::TRADE_DUDE_A_ID, 0);
-        $game->globals->set(Game::TRADE_DUDE_B_ID, 0);
+        $game->globals->set(Game::TRADE_LOCATION, '');
+        $game->globals->set(Game::TRADE_MOVES_THIS_PLAY, 0);
         $game->globals->set(Game::TRADED_GOODS_THIS_TURN, '[]');
         $game->activePlayerId = 1;
         $game->currentPlayerId = 1;
@@ -78,10 +78,18 @@ class TradeGoods_Test extends TestCase
         return $goods;
     }
 
+    private function lockTradeLocation(
+        FrameworkActionsGame $game,
+        Dude $anchor
+    ): void {
+        $game->globals->set(Game::TRADE_LOCATION, $anchor->Location);
+        $game->globals->set(Game::TRADE_MOVES_THIS_PLAY, 0);
+    }
+
     public function tests(): array
     {
         return [
-            'actTradeGoods enters select-first when a legal pair exists' => function () {
+            'actTradeGoods enters select-location when a legal pair exists' => function () {
                 $game = $this->highNoonGame();
                 $home = $game->getPlayerHomeName(1);
                 $a = $this->putDudeAt($game, 1, $home);
@@ -90,7 +98,7 @@ class TradeGoods_Test extends TestCase
 
                 $game->actTradeGoods();
 
-                Assert::same(['tradeGoods'], $game->gamestate->transitions, 'to first dude');
+                Assert::same(['tradeGoods'], $game->gamestate->transitions, 'to select location');
                 unset($b);
             },
 
@@ -136,6 +144,20 @@ class TradeGoods_Test extends TestCase
                 unset($b);
             },
 
+            'actSelectTradeLocation locks location and enters move-goods' => function () {
+                $game = $this->highNoonGame();
+                $home = $game->getPlayerHomeName(1);
+                $a = $this->putDudeAt($game, 1, $home);
+                $b = $this->putDudeAt($game, 1, $home, '24071');
+                $this->attachGoods($game, $a, 1);
+
+                $game->actSelectTradeLocation($home);
+
+                Assert::same($home, (string) $game->globals->get(Game::TRADE_LOCATION, ''), 'location');
+                Assert::same(['moveGoods'], $game->gamestate->transitions, 'to move');
+                unset($b);
+            },
+
             'booted Dude may give goods to an unbooted partner' => function () {
                 $game = $this->highNoonGame();
                 $home = $game->getPlayerHomeName(1);
@@ -143,8 +165,7 @@ class TradeGoods_Test extends TestCase
                 $receiver = $this->putDudeAt($game, 1, $home, '24071', false);
                 $goods = $this->attachGoods($game, $giver, 1, '24149', true);
 
-                $game->actSelectTradeFirstDude($giver->Id);
-                $game->actSelectTradeSecondDude($receiver->Id);
+                $game->actSelectTradeLocation($home);
                 $game->gamestate->transitions = [];
                 $game->actTradeMoveGoods($goods->Id, $receiver->Id);
 
@@ -155,6 +176,7 @@ class TradeGoods_Test extends TestCase
                     'moved'
                 );
                 Assert::true($placed->Booted, 'boot preserved');
+                // Sole legal move → auto-finish Noon play.
                 Assert::same(['next'], $game->gamestate->transitions, 'play complete');
             },
 
@@ -163,21 +185,16 @@ class TradeGoods_Test extends TestCase
                 $home = $game->getPlayerHomeName(1);
                 $giver = $this->putDudeAt($game, 1, $home, '24070', false);
                 $receiver = $this->putDudeAt($game, 1, $home, '24071', true);
-                // Unbooted third so a trade pair exists via giver receiving… but pair
-                // giver+receiver alone cannot trade toward receiver. Seed goods on
-                // receiver so giver (unbooted) can receive — then try illegal give.
                 $goodsOnReceiver = $this->attachGoods($game, $receiver, 1, '24143');
                 $goodsOnGiver = $this->attachGoods($game, $giver, 1, '24149');
 
-                $game->globals->set(Game::TRADE_DUDE_A_ID, $giver->Id);
-                $game->globals->set(Game::TRADE_DUDE_B_ID, $receiver->Id);
+                $this->lockTradeLocation($game, $giver);
 
                 Assert::throws(
                     fn() => $game->actTradeMoveGoods($goodsOnGiver->Id, $receiver->Id),
                     'booted and cannot attach',
                     'receiver booted'
                 );
-                // Legal reverse direction still works.
                 $game->actTradeMoveGoods($goodsOnReceiver->Id, $giver->Id);
                 $placed = $game->getCardObjectFromDb($goodsOnReceiver->Id);
                 Assert::same(
@@ -195,8 +212,7 @@ class TradeGoods_Test extends TestCase
                 $goods = $this->attachGoods($game, $a, 1, '24149');
                 Assert::same($a->Bullets + 1, $a->ModifiedBullets, 'giver has knife bonus');
 
-                $game->globals->set(Game::TRADE_DUDE_A_ID, $a->Id);
-                $game->globals->set(Game::TRADE_DUDE_B_ID, $b->Id);
+                $this->lockTradeLocation($game, $a);
                 $game->actTradeMoveGoods($goods->Id, $b->Id);
 
                 $from = $game->getCardObjectFromDb($a->Id);
@@ -230,14 +246,12 @@ class TradeGoods_Test extends TestCase
                 $b = $this->putDudeAt($game, 1, $home, '24071');
                 $goods = $this->attachGoods($game, $a, 1, '24149');
 
-                $game->globals->set(Game::TRADE_DUDE_A_ID, $a->Id);
-                $game->globals->set(Game::TRADE_DUDE_B_ID, $b->Id);
+                $this->lockTradeLocation($game, $a);
                 $game->actTradeMoveGoods($goods->Id, $b->Id);
                 // Simulate a later Trade Goods play the same turn.
                 $game->activePlayerId = 1;
                 $game->currentPlayerId = 1;
-                $game->globals->set(Game::TRADE_DUDE_A_ID, $b->Id);
-                $game->globals->set(Game::TRADE_DUDE_B_ID, $a->Id);
+                $this->lockTradeLocation($game, $b);
                 Assert::throws(
                     fn() => $game->actTradeMoveGoods($goods->Id, $a->Id),
                     'already traded this turn',
@@ -250,13 +264,11 @@ class TradeGoods_Test extends TestCase
                 $home = $game->getPlayerHomeName(1);
                 $a = $this->putDudeAt($game, 1, $home);
                 $b = $this->putDudeAt($game, 1, $home, '24071');
-                // Also attach a normal goods so a legal trade exists for entering.
                 $this->attachGoods($game, $a, 1, '24143');
                 $neutralizer = $this->attachGoods($game, $a, 1, '24176');
                 Assert::false($neutralizer->canBeTraded(), 'card rule');
 
-                $game->globals->set(Game::TRADE_DUDE_A_ID, $a->Id);
-                $game->globals->set(Game::TRADE_DUDE_B_ID, $b->Id);
+                $this->lockTradeLocation($game, $a);
                 Assert::throws(
                     fn() => $game->actTradeMoveGoods($neutralizer->Id, $b->Id),
                     'cannot be traded',
@@ -264,32 +276,94 @@ class TradeGoods_Test extends TestCase
                 );
             },
 
-            'actTradeMoveGoods finishes the Noon play' => function () {
+            'multiple goods can move in one Noon play then Done' => function () {
                 $game = $this->highNoonGame();
                 $home = $game->getPlayerHomeName(1);
                 $a = $this->putDudeAt($game, 1, $home);
                 $b = $this->putDudeAt($game, 1, $home, '24071');
-                $goods = $this->attachGoods($game, $a, 1, '24149');
-                $game->globals->set(Game::TRADE_DUDE_A_ID, $a->Id);
-                $game->globals->set(Game::TRADE_DUDE_B_ID, $b->Id);
+                $g1 = $this->attachGoods($game, $a, 1, '24143');
+                $g2 = $this->attachGoods($game, $a, 1, '24149');
+                $this->lockTradeLocation($game, $a);
                 $game->globals->set(Game::PASS_COUNT, 2);
                 $game->gamestate->transitions = [];
 
-                $game->actTradeMoveGoods($goods->Id, $b->Id);
+                $game->actTradeMoveGoods($g1->Id, $b->Id);
+                Assert::same(['continue'], $game->gamestate->transitions, 'stay for more');
+                Assert::same(1, (int) $game->globals->get(Game::TRADE_MOVES_THIS_PLAY, 0), 'one move');
 
+                $game->gamestate->transitions = [];
+                $game->actTradeMoveGoods($g2->Id, $b->Id);
+                // No further legal transfers → auto Done / next.
+                Assert::same(['next'], $game->gamestate->transitions, 'auto finish');
                 Assert::same(0, (int) $game->globals->get(Game::PASS_COUNT, 0), 'pass reset');
-                Assert::same(0, (int) $game->globals->get(Game::TRADE_DUDE_A_ID, 0), 'cleared a');
-                Assert::same(0, (int) $game->globals->get(Game::TRADE_DUDE_B_ID, 0), 'cleared b');
-                Assert::same(['next'], $game->gamestate->transitions, 'next player');
-
-                $tradeNotifs = array_values(array_filter(
-                    $game->notify->messages,
-                    static fn($m) => ($m['type'] ?? '') === 'tradeGoods'
-                ));
-                Assert::true($tradeNotifs !== [], 'tradeGoods notify');
+                Assert::same('', (string) $game->globals->get(Game::TRADE_LOCATION, ''), 'cleared loc');
             },
 
-            'argHighNoon exposes canTradeGoods' => function () {
+            'actDoneTradeGoods finishes after a move while more remain' => function () {
+                $game = $this->highNoonGame();
+                $home = $game->getPlayerHomeName(1);
+                $a = $this->putDudeAt($game, 1, $home);
+                $b = $this->putDudeAt($game, 1, $home, '24071');
+                $g1 = $this->attachGoods($game, $a, 1, '24143');
+                $this->attachGoods($game, $a, 1, '24149');
+                $this->lockTradeLocation($game, $a);
+                $game->gamestate->transitions = [];
+
+                $game->actTradeMoveGoods($g1->Id, $b->Id);
+                Assert::same(['continue'], $game->gamestate->transitions, 'more remain');
+
+                $game->gamestate->transitions = [];
+                $game->actDoneTradeGoods();
+                Assert::same(['next'], $game->gamestate->transitions, 'done ends play');
+                Assert::same('', (string) $game->globals->get(Game::TRADE_LOCATION, ''), 'cleared');
+            },
+
+            'actDoneTradeGoods rejects with zero moves' => function () {
+                $game = $this->highNoonGame();
+                $home = $game->getPlayerHomeName(1);
+                $a = $this->putDudeAt($game, 1, $home);
+                $b = $this->putDudeAt($game, 1, $home, '24071');
+                $this->attachGoods($game, $a, 1);
+                $this->lockTradeLocation($game, $a);
+
+                Assert::throws(
+                    fn() => $game->actDoneTradeGoods(),
+                    'at least one goods',
+                    'need a move'
+                );
+                unset($b);
+            },
+
+            'three Dudes at a location can trade among any receivers' => function () {
+                $game = $this->highNoonGame();
+                $home = $game->getPlayerHomeName(1);
+                $a = $this->putDudeAt($game, 1, $home, '24070');
+                $b = $this->putDudeAt($game, 1, $home, '24071');
+                $c = $this->putDudeAt($game, 1, $home, '24072');
+                $goods = $this->attachGoods($game, $a, 1, '24149');
+
+                $transfers = $game->getMovableTradeTransfersAtLocation($home, 1);
+                $toIds = array_values(array_unique(array_map(
+                    static fn($t) => (int) $t['toDudeId'],
+                    array_filter(
+                        $transfers,
+                        static fn($t) => (int) $t['goodsId'] === $goods->Id
+                    )
+                )));
+                sort($toIds);
+                Assert::same([$b->Id, $c->Id], $toIds, 'A may give to B or C');
+
+                $this->lockTradeLocation($game, $c);
+                $game->actTradeMoveGoods($goods->Id, $c->Id);
+                $placed = $game->getCardObjectFromDb($goods->Id);
+                Assert::same(
+                    $game->getDudeAttachmentLocationName($c->Id),
+                    $placed->Location,
+                    'to third dude'
+                );
+            },
+
+            'argHighNoon exposes canTradeGoods and tradeLocations' => function () {
                 $game = $this->highNoonGame();
                 $args = $game->argHighNoon();
                 Assert::false($args['canTradeGoods'], 'none yet');
@@ -300,8 +374,45 @@ class TradeGoods_Test extends TestCase
                 $this->attachGoods($game, $a, 1);
                 $args = $game->argHighNoon();
                 Assert::true($args['canTradeGoods'], 'ready');
-                Assert::true(in_array($a->Id, $args['tradeDudeIds'], true), 'a listed');
-                Assert::true(in_array($b->Id, $args['tradeDudeIds'], true), 'b listed');
+                $listed = array_column($args['tradeLocations'], 'location');
+                Assert::true(in_array($home, $listed, true), 'home listed');
+                unset($b);
+            },
+
+            'argHighNoonTradeSelectLocation lists tradeable seats' => function () {
+                $game = $this->highNoonGame();
+                $home = $game->getPlayerHomeName(1);
+                $a = $this->putDudeAt($game, 1, $home);
+                $b = $this->putDudeAt($game, 1, $home, '24071');
+                $this->attachGoods($game, $a, 1);
+
+                $args = $game->argHighNoonTradeSelectLocation();
+                $listed = array_column($args['tradeLocations'], 'location');
+                Assert::same([$home], $listed, 'one location');
+                unset($b);
+            },
+
+            'argHighNoonTradeMoveGoods lists location pool' => function () {
+                $game = $this->highNoonGame();
+                $home = $game->getPlayerHomeName(1);
+                $a = $this->putDudeAt($game, 1, $home);
+                $b = $this->putDudeAt($game, 1, $home, '24071');
+                $goods = $this->attachGoods($game, $a, 1, '24149');
+                $this->lockTradeLocation($game, $a);
+
+                $args = $game->argHighNoonTradeMoveGoods();
+                Assert::same($home, $args['location'], 'loc');
+                Assert::true(in_array($a->Id, $args['dudeIds'], true), 'a');
+                Assert::true(in_array($b->Id, $args['dudeIds'], true), 'b');
+                Assert::same(0, $args['movesThisPlay'], 'no moves yet');
+                Assert::true(
+                    in_array(
+                        ['goodsId' => $goods->Id, 'fromDudeId' => $a->Id, 'toDudeId' => $b->Id],
+                        $args['movableGoods'],
+                        true
+                    ),
+                    'transfer listed'
+                );
             },
 
             'stHighNoonBegin clears traded-this-turn list' => function () {
@@ -315,7 +426,6 @@ class TradeGoods_Test extends TestCase
                 $game = $this->highNoonGame();
                 $a = $this->putDudeAt($game, 1, $game->getPlayerHomeName(1));
                 $b = $this->putDudeAt($game, 1, $game->getPlayerHomeName(2), '24071');
-                // Opponent home is never controlled by player 1.
                 $this->attachGoods($game, $a, 1);
                 Assert::false(
                     $game->canTradeGoodsBetweenDudes($a, $b, 1),

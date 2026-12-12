@@ -353,26 +353,17 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
-    /** Enter High Noon Trade Goods — select first Dude. */
+    /** Enter High Noon Trade Goods — select a location to trade at. */
     onTradeGoods() {
         this.bga.actions.performAction('actTradeGoods', {});
     }
 
-    onSelectTradeFirstDude() {
-        if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedDudeId) {
+    onSelectTradeLocation() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedLocation) {
             return;
         }
-        this.bga.actions.performAction('actSelectTradeFirstDude', {
-            dude_id: Number(this._tradeSelectedDudeId),
-        });
-    }
-
-    onSelectTradeSecondDude() {
-        if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedDudeId) {
-            return;
-        }
-        this.bga.actions.performAction('actSelectTradeSecondDude', {
-            dude_id: Number(this._tradeSelectedDudeId),
+        this.bga.actions.performAction('actSelectTradeLocation', {
+            location: String(this._tradeSelectedLocation),
         });
     }
 
@@ -380,10 +371,19 @@ export class PlayerActions extends OnUpdateActionButtons {
         if (!this.bga.players.isCurrentPlayerActive() || !this._tradeSelectedGoods) {
             return;
         }
+        const goodsId = Number(this._tradeSelectedGoods.goodsId);
+        const toDudeId = Number(this._tradeSelectedGoods.toDudeId);
+        if (!goodsId || !toDudeId) {
+            return;
+        }
         this.bga.actions.performAction('actTradeMoveGoods', {
-            goods_id: Number(this._tradeSelectedGoods.goodsId),
-            to_dude_id: Number(this._tradeSelectedGoods.toDudeId),
+            goods_id: goodsId,
+            to_dude_id: toDudeId,
         });
+    }
+
+    onDoneTradeGoods() {
+        this.bga.actions.performAction('actDoneTradeGoods', {});
     }
 
     onCancelTradeGoods() {

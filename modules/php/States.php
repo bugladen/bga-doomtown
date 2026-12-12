@@ -152,11 +152,14 @@ class States
     const HIGH_NOON_BUY_GOODS_SELECT_DUDE = 216;
     /** High Noon: choose a Dude from hand to recruit at home (DT2e 4.1). */
     const HIGH_NOON_RECRUIT_DUDE = 217;
-    /** High Noon: choose the first Dude for Trade Goods (DT2e 4.3). */
-    const HIGH_NOON_TRADE_SELECT_FIRST_DUDE = 218;
-    /** High Noon: choose the second Dude for Trade Goods (DT2e 4.3). */
-    const HIGH_NOON_TRADE_SELECT_SECOND_DUDE = 219;
-    /** High Noon: move goods between the two selected Dudes (DT2e 4.3). */
+    /** High Noon: choose a controlled location for Trade Goods (DT2e 4.3). */
+    const HIGH_NOON_TRADE_SELECT_LOCATION = 218;
+    /**
+     * Reserved — formerly select-second Dude for Trade Goods.
+     * WHY: keep 219 unused so it is not silently reused (states.inc collisions).
+     */
+    const HIGH_NOON_TRADE_SELECT_SECOND_DUDE_UNUSED = 219;
+    /** High Noon: move any number of goods among Dudes at the locked location (DT2e 4.3). */
     const HIGH_NOON_TRADE_MOVE_GOODS = 221;
     /** High Noon: choose an unbooted Dude to issue a callout (DT2e 4.9). */
     const HIGH_NOON_CALL_OUT_SELECT_LEADER = 222;

@@ -94,7 +94,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this._highNoonCanLearnSpell = resolved.canLearnSpell;
                 this._highNoonCanRecruitDude = resolved.canRecruitDude;
                 this._highNoonCanTradeGoods = resolved.canTradeGoods;
-                this._highNoonTradeDudeIds = new Set(resolved.tradeDudeIds);
+                this._highNoonTradeLocations = resolved.tradeLocations;
                 this._highNoonCanCallOutDude = resolved.canCallOutDude;
                 this._highNoonCanActin = resolved.canActin;
                 this._highNoonCallOutLeaderIds = new Set(resolved.callOutLeaderIds);
@@ -203,14 +203,21 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'highNoonMoveSelectDestination':
                 this.showHighNoonMoveSelectDestination(args || {});
                 break;
-            case 'highNoonTradeSelectFirstDude':
-                this.showHighNoonTradeSelectFirstDude(args || {});
-                break;
-            case 'highNoonTradeSelectSecondDude':
-                this.showHighNoonTradeSelectSecondDude(args || {});
+            case 'highNoonTradeSelectLocation':
+                // WHY: Only refresh buttons — enter owns highlights. Calling show*
+                // again re-adds Cancel/Confirm (duplicate status-bar pair).
+                this.refreshHighNoonTradeSelectLocationButtons();
                 break;
             case 'highNoonTradeMoveGoods':
-                this.showHighNoonTradeMoveGoods(args || {});
+                // WHY: Sync movesThisPlay from args (update runs before enter), then
+                // buttons only — enter re-binds goods/destination highlights.
+                if (args && Object.prototype.hasOwnProperty.call(args, 'movesThisPlay')) {
+                    this._tradeMovesThisPlay = Number(args.movesThisPlay || 0);
+                }
+                if (Array.isArray(args?.movableGoods)) {
+                    this._tradeMovableGoods = args.movableGoods;
+                }
+                this.refreshHighNoonTradeMoveGoodsButtons();
                 break;
             case 'highNoonCallOutSelectLeader':
                 this.showHighNoonCallOutSelectLeader(args || {});

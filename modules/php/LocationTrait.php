@@ -243,6 +243,27 @@ trait LocationTrait
     }
 
     /**
+     * Your in-play Dudes at $location (any boot state).
+     *
+     * @return list<Dude>
+     */
+    public function getPlayerDudesAtLocation(string $location, int $playerId): array
+    {
+        $dudes = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            if ($dude->Location !== $location) {
+                continue;
+            }
+            $dudes[] = $dude;
+        }
+
+        return $dudes;
+    }
+
+    /**
      * DT2e 4.3: two of your Dudes at the same location you control, with at
      * least one legal goods transfer (giver may be booted; receiver must not).
      */
@@ -274,51 +295,96 @@ trait LocationTrait
     }
 
     /**
-     * Dudes that can start a Trade Goods play (have a legal partner at their seat).
-     *
-     * @return list<Dude>
+     * Whether your Dudes at $location can still move at least one goods (DT2e 4.3).
      */
-    public function getTradeFirstDudesForPlayer(int $playerId): array
+    public function canTradeGoodsAtLocation(string $location, int $playerId): bool
     {
-        $dudes = [];
+        if (!$this->isValidPlayLocation($location)
+            || !$this->playerControlsLocation($playerId, $location)) {
+            return false;
+        }
+
+        return $this->getMovableTradeTransfersAtLocation($location, $playerId) !== [];
+    }
+
+    /**
+     * Every legal single-goods transfer among your Dudes at $location.
+     *
+     * @return list<array{goodsId: int, fromDudeId: int, toDudeId: int}>
+     */
+    public function getMovableTradeTransfersAtLocation(string $location, int $playerId): array
+    {
+        $dudes = $this->getPlayerDudesAtLocation($location, $playerId);
+        if (count($dudes) < 2) {
+            return [];
+        }
+
+        $receivers = [];
+        foreach ($dudes as $dude) {
+            if ($this->canReceiveTradedGoods($dude, $playerId)) {
+                $receivers[] = $dude;
+            }
+        }
+        if ($receivers === []) {
+            return [];
+        }
+
+        $movable = [];
+        foreach ($dudes as $from) {
+            $goodsList = $this->getTradableGoodsOnDude($from->Id);
+            if ($goodsList === []) {
+                continue;
+            }
+            foreach ($receivers as $to) {
+                if ($to->Id === $from->Id) {
+                    continue;
+                }
+                foreach ($goodsList as $goods) {
+                    $movable[] = [
+                        'goodsId' => $goods->Id,
+                        'fromDudeId' => $from->Id,
+                        'toDudeId' => $to->Id,
+                    ];
+                }
+            }
+        }
+
+        return $movable;
+    }
+
+    /**
+     * Controlled locations where the player can start a Trade Goods play (DT2e 4.3).
+     *
+     * @return list<array{location: string, label: string}>
+     */
+    public function getTradeLocationsForPlayer(int $playerId): array
+    {
+        $locations = [];
+        $seen = [];
         foreach ($this->getAllInPlayDudes() as $dude) {
             if ((int) $dude->ControllerId !== $playerId) {
                 continue;
             }
-            if (!$this->isValidPlayLocation($dude->Location)) {
+            $loc = (string) $dude->Location;
+            if ($loc === '' || isset($seen[$loc])) {
                 continue;
             }
-            if (!$this->playerControlsLocation($playerId, $dude->Location)) {
+            $seen[$loc] = true;
+            if (!$this->canTradeGoodsAtLocation($loc, $playerId)) {
                 continue;
             }
-            if ($this->getTradePartnerDudes($dude, $playerId) !== []) {
-                $dudes[] = $dude;
-            }
+            $locations[] = [
+                'location' => $loc,
+                'label' => $this->getPlayLocationLabel($loc, $playerId),
+            ];
         }
 
-        return $dudes;
-    }
-
-    /**
-     * Legal second Dudes for Trade Goods after $first is chosen.
-     *
-     * @return list<Dude>
-     */
-    public function getTradePartnerDudes(Dude $first, int $playerId): array
-    {
-        $partners = [];
-        foreach ($this->getAllInPlayDudes() as $dude) {
-            if ($this->canTradeGoodsBetweenDudes($first, $dude, $playerId)) {
-                $partners[] = $dude;
-            }
-        }
-
-        return $partners;
+        return $locations;
     }
 
     public function playerCanTradeGoods(int $playerId): bool
     {
-        return $this->getTradeFirstDudesForPlayer($playerId) !== [];
+        return $this->getTradeLocationsForPlayer($playerId) !== [];
     }
 
     /**

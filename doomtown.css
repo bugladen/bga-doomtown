@@ -41,12 +41,14 @@
     --splay-gap: 16px;
     /*
      * WHY: Selectable cues used pale gold (#e6c36a / brass) which disappeared into
-     * the parchment map. Cool cyan reads on warm sand; orange stays "chosen".
+     * the parchment map. Cool cyan reads on warm sand for "available".
+     * Chosen is vivid yellow (#ffe600) — orange was too subtle on sand; pure
+     * traffic yellow pops against parchment without colliding with cyan/white/crimson.
      * White is locked-in context (e.g. Call Out leader while picking the mark).
      */
     --dt-select-available: #1ec8e6;
     --dt-select-available-hot: #5ad8f0;
-    --dt-select-chosen: #e07028;
+    --dt-select-chosen: #ffe600;
     --dt-select-context: #ffffff;
 }
 
@@ -715,8 +717,8 @@
 
 .dt-upkeep-discard-selected,
 .dt-upkeep-discard-selected:hover {
-    border-color: #c45c1a;
-    box-shadow: 0 0 0 2px rgba(196, 92, 26, 0.45);
+    border-color: var(--dt-select-chosen);
+    box-shadow: 0 0 0 2px rgba(255, 230, 0, 0.55);
     transform: translateY(-2px);
 }
 
@@ -1398,15 +1400,15 @@ html[data-theme='dark'] .dt-log-suit-red {
     filter:
         drop-shadow(0 0 1px #2a1a0e)
         drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #ffb04a)
-        drop-shadow(0 0 6px rgba(224, 112, 40, 0.95));
+        drop-shadow(0 0 2px #fff44d)
+        drop-shadow(0 0 6px rgba(255, 230, 0, 0.95));
     outline: 2px solid var(--dt-select-chosen);
     outline-offset: 2px;
     cursor: default;
     pointer-events: none;
 }
 
-/* Buy Goods / Learn Spell / Trade Goods: cyan drop-shadow (available) / orange (chosen). */
+/* Buy Goods / Learn Spell / Trade Goods: cyan drop-shadow (available) / yellow (chosen). */
 .dt-card.dt-buy-goods-selectable,
 .dt-goods-stack.dt-buy-goods-selectable,
 .dt-card.dt-learn-spell-selectable,
@@ -1421,6 +1423,21 @@ html[data-theme='dark'] .dt-log-suit-red {
         drop-shadow(0 0 6px rgba(30, 200, 230, 0.95));
 }
 
+/* Trade Goods location pick: outline glow like Move destination (seats, not cards). */
+.dt-location-stack.dt-trade-selectable,
+.street-outfit.dt-trade-selectable,
+#town-square-cards.dt-trade-selectable,
+#town-square.dt-trade-selectable {
+    outline: 3px solid var(--dt-select-available);
+    outline-offset: 4px;
+    cursor: pointer;
+    box-shadow:
+        0 0 0 2px rgba(30, 200, 230, 0.9),
+        0 0 14px 4px rgba(30, 200, 230, 0.65),
+        0 0 28px 8px rgba(14, 120, 150, 0.4);
+    animation: dt-move-target-glow 1.6s ease-in-out infinite;
+}
+
 .dt-card.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
 .dt-goods-stack.dt-buy-goods-selectable:hover:not(.dt-buy-goods-selected),
 .dt-card.dt-learn-spell-selectable:hover:not(.dt-learn-spell-selected),
@@ -1432,6 +1449,17 @@ html[data-theme='dark'] .dt-log-suit-red {
         drop-shadow(0 0 2px var(--dt-select-available-hot))
         drop-shadow(0 0 6px rgba(30, 200, 230, 1))
         drop-shadow(0 0 10px rgba(90, 216, 240, 0.75));
+}
+
+.dt-location-stack.dt-trade-selectable:hover:not(.dt-trade-selected),
+.street-outfit.dt-trade-selectable:hover:not(.dt-trade-selected),
+#town-square-cards.dt-trade-selectable:hover:not(.dt-trade-selected),
+#town-square.dt-trade-selectable:hover:not(.dt-trade-selected) {
+    outline-color: var(--dt-select-available-hot);
+    box-shadow:
+        0 0 0 2px rgba(90, 216, 240, 0.95),
+        0 0 18px 6px rgba(30, 200, 230, 0.8),
+        0 0 32px 10px rgba(14, 120, 150, 0.5);
 }
 
 .dt-card.dt-buy-goods-selected,
@@ -1449,9 +1477,26 @@ html[data-theme='dark'] .dt-log-suit-red {
     filter:
         drop-shadow(0 0 1px #2a1a0e)
         drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #ffb04a)
-        drop-shadow(0 0 6px rgba(224, 112, 40, 0.95))
-        drop-shadow(0 0 10px rgba(224, 112, 40, 0.55));
+        drop-shadow(0 0 2px #fff44d)
+        drop-shadow(0 0 6px rgba(255, 230, 0, 0.95))
+        drop-shadow(0 0 10px rgba(255, 230, 0, 0.55));
+}
+
+.dt-location-stack.dt-trade-selected,
+.dt-location-stack.dt-trade-selected:hover,
+.street-outfit.dt-trade-selected,
+.street-outfit.dt-trade-selected:hover,
+#town-square-cards.dt-trade-selected,
+#town-square-cards.dt-trade-selected:hover,
+#town-square.dt-trade-selected,
+#town-square.dt-trade-selected:hover {
+    outline: 3px solid var(--dt-select-chosen);
+    outline-offset: 4px;
+    animation: none;
+    box-shadow:
+        0 0 0 3px rgba(255, 230, 0, 0.95),
+        0 0 18px 6px rgba(255, 230, 0, 0.65),
+        0 0 36px 10px rgba(200, 170, 0, 0.4);
 }
 
 /* High Noon Move Your Dude / Actin' target selection: glowing selectable targets. */
@@ -1513,17 +1558,17 @@ html[data-theme='dark'] .dt-log-suit-red {
     outline-offset: 4px;
     animation: none;
     box-shadow:
-        0 0 0 3px rgba(224, 112, 40, 0.95),
-        0 0 18px 6px rgba(224, 112, 40, 0.65),
-        0 0 36px 10px rgba(196, 92, 26, 0.4);
+        0 0 0 3px rgba(255, 230, 0, 0.95),
+        0 0 18px 6px rgba(255, 230, 0, 0.65),
+        0 0 36px 10px rgba(200, 170, 0, 0.4);
 }
 
 /*
  * Law Dogs boot step: keep the chosen bounty target lit as a reminder.
  * WHY: Same outline weight as actin-selected so it reads next to cyan booters;
- * crimson (not orange) so the mark is distinct from dudes you are selecting to boot.
+ * crimson (not yellow) so the mark is distinct from dudes you are selecting to boot.
  * :not(.dt-actin-selected) lets an own-dude mark that is also a chosen booter
- * keep the orange "selected to boot" cue.
+ * keep the yellow "selected to boot" cue.
  */
 .dt-card.dt-24009-target:not(.dt-actin-selected) {
     outline: 3px solid #a82222;
@@ -1743,12 +1788,12 @@ html[data-theme='dark'] .dt-log-suit-red {
     /* Above resting fan neighbors (DOM order paints later cards on top) so
      * selected cards stay hoverable / Tippy-reachable without :hover first. */
     z-index: 70 !important;
-    /* Orange "chosen" glow — same vocabulary as board .dt-*-selected */
+    /* Yellow "chosen" glow — same vocabulary as board .dt-*-selected */
     filter:
         drop-shadow(0 0 1px #2a1a0e)
         drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #ffb04a)
-        drop-shadow(0 0 6px rgba(224, 112, 40, 0.95));
+        drop-shadow(0 0 2px #fff44d)
+        drop-shadow(0 0 6px rgba(255, 230, 0, 0.95));
 }
 
 #starting-hand .card-stock.hand-stock > .bga-cards_card:has(.bga-cards_selected-card):hover {
@@ -2148,7 +2193,7 @@ html[data-theme='dark'] .dt-log-suit-red {
 .dt-posse-selected {
     outline: 3px solid var(--dt-select-chosen);
     outline-offset: 2px;
-    box-shadow: 0 0 12px 3px rgba(224, 112, 40, 0.55);
+    box-shadow: 0 0 12px 3px rgba(255, 230, 0, 0.55);
 }
 
 /* Locked-in Call Out parties (leader / mark) — not click targets. */
@@ -2161,7 +2206,7 @@ html[data-theme='dark'] .dt-log-suit-red {
 }
 
 /* Job posse formation: Dudes already in the leader's posse (board seats).
-   White = locked-in context. :not(.dt-actin-selected) lets the orange "picked to remove"
+   White = locked-in context. :not(.dt-actin-selected) lets the yellow "picked to remove"
    outline win. Click-to-remove is bound in JS (leader excluded), so pointer is set there only
    via the handler's presence; the cue itself stays the same for every member. */
 .dt-card.dt-job-posse-member:not(.dt-actin-selected) {
@@ -2175,7 +2220,7 @@ html[data-theme='dark'] .dt-log-suit-red {
 
 /* Hand Action being played (before it is discarded) — locked-in context, not a click target.
    Hand cards force `outline: none !important`, so the white cue is a drop-shadow glow
-   (same technique as the selected-card orange glow) and a small lift. */
+   (same technique as the selected-card yellow glow) and a small lift. */
 #starting-hand .card-stock.hand-stock > .bga-cards_card.dt-hand-action-context {
     transform: translateY(calc(var(--bga-cards_hand-stock-card-y, 0px) - 20px))
         rotate(var(--bga-cards_hand-stock-card-a, 0deg)) !important;

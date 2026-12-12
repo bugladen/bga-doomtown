@@ -84,11 +84,8 @@ export class OnLeavingState extends OnEnteringState {
             case 'highNoonMoveSelectDestination':
                 this.clearHighNoonMoveSelectDestination();
                 break;
-            case 'highNoonTradeSelectFirstDude':
-                this.clearHighNoonTradeSelectFirstDude();
-                break;
-            case 'highNoonTradeSelectSecondDude':
-                this.clearHighNoonTradeSelectSecondDude();
+            case 'highNoonTradeSelectLocation':
+                this.clearHighNoonTradeSelectLocation();
                 break;
             case 'highNoonTradeMoveGoods':
                 this.clearHighNoonTradeMoveGoods();

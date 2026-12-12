@@ -42,7 +42,8 @@ class Game
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
     final const LEARN_SPELL_CARD_ID = 'learn_spell_card_id';
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
-    final const TRADE_DUDE_B_ID = 'trade_dude_b_id';
+    final const TRADE_LOCATION = 'trade_location';
+    final const TRADE_MOVES_THIS_PLAY = 'trade_moves_this_play';
     final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
     final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
     final const CALL_OUT_MARK_ID = 'call_out_mark_id';
@@ -153,7 +154,8 @@ class Game
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(self::LEARN_SPELL_CARD_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
-        $this->globals->set(self::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(self::TRADE_LOCATION, '');
+        $this->globals->set(self::TRADE_MOVES_THIS_PLAY, 0);
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
         $this->globals->set(self::CALL_OUT_LEADER_ID, 0);
         $this->globals->set(self::CALL_OUT_MARK_ID, 0);

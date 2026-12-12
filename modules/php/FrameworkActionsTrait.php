@@ -892,7 +892,7 @@ trait FrameworkActionsTrait
     }
 
     /**
-     * Enter DT2e 4.3 Trade Goods — only if two Dudes at a controlled location
+     * Enter DT2e 4.3 Trade Goods — only if two+ Dudes at a controlled location
      * can exchange at least one tradable goods.
      */
     public function actTradeGoods(): void
@@ -913,81 +913,36 @@ trait FrameworkActionsTrait
     }
 
     /**
-     * DT2e 4.3 — lock in the first Dude, then pick their trade partner.
+     * DT2e 4.3 — lock a controlled location; all your Dudes there may trade.
      */
-    public function actSelectTradeFirstDude(int $dude_id): void
+    public function actSelectTradeLocation(string $location): void
     {
-        $this->checkAction('actSelectTradeFirstDude');
+        $this->checkAction('actSelectTradeLocation');
 
         $playerId = (int) $this->getActivePlayerId();
         if ((int) $this->getCurrentPlayerId() !== $playerId) {
             throw new UserException(clienttranslate('It is not your turn'));
         }
 
-        if ($dude_id <= 0) {
-            throw new UserException(clienttranslate('Choose a Dude to trade goods'));
+        $location = trim($location);
+        if ($location === '' || !$this->isValidPlayLocation($location)) {
+            throw new UserException(clienttranslate('Choose a location to trade goods'));
+        }
+        if (!$this->playerControlsLocation($playerId, $location)) {
+            throw new UserException(clienttranslate('That location is not under your control'));
+        }
+        if (!$this->canTradeGoodsAtLocation($location, $playerId)) {
+            throw new UserException(clienttranslate('You cannot trade goods at that location'));
         }
 
-        $dude = $this->getCardObjectFromDb($dude_id);
-        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
-            throw new UserException(clienttranslate('That Dude is not yours'));
-        }
-        if (!$this->isValidPlayLocation($dude->Location)) {
-            throw new UserException(clienttranslate('That Dude is not in play'));
-        }
-        if (!$this->playerControlsLocation($playerId, $dude->Location)) {
-            throw new UserException(clienttranslate('That Dude is not at a location you control'));
-        }
-        if ($this->getTradePartnerDudes($dude, $playerId) === []) {
-            throw new UserException(clienttranslate('That Dude has no partner to trade goods with'));
-        }
-
-        $this->globals->set(Game::TRADE_DUDE_A_ID, $dude_id);
-        $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
-        $this->gamestate->nextState('selectSecond');
-    }
-
-    /**
-     * DT2e 4.3 — lock in the second Dude at the same controlled location.
-     */
-    public function actSelectTradeSecondDude(int $dude_id): void
-    {
-        $this->checkAction('actSelectTradeSecondDude');
-
-        $playerId = (int) $this->getActivePlayerId();
-        if ((int) $this->getCurrentPlayerId() !== $playerId) {
-            throw new UserException(clienttranslate('It is not your turn'));
-        }
-
-        $firstId = (int) $this->globals->get(Game::TRADE_DUDE_A_ID, 0);
-        if ($firstId <= 0) {
-            throw new UserException(clienttranslate('Choose the first Dude to trade goods'));
-        }
-        if ($dude_id <= 0 || $dude_id === $firstId) {
-            throw new UserException(clienttranslate('Choose a different Dude to trade goods with'));
-        }
-
-        $first = $this->getCardObjectFromDb($firstId);
-        $second = $this->getCardObjectFromDb($dude_id);
-        if (!$first instanceof Dude || !$second instanceof Dude) {
-            throw new UserException(clienttranslate('That Dude is not yours'));
-        }
-        if (!$this->canTradeGoodsBetweenDudes($first, $second, $playerId)) {
-            if ($first->Location !== $second->Location) {
-                throw new UserException(clienttranslate('Those Dudes are not at the same location'));
-            }
-            if (!$this->playerControlsLocation($playerId, $first->Location)) {
-                throw new UserException(clienttranslate('Those Dudes are not at a location you control'));
-            }
-            throw new UserException(clienttranslate('Those Dudes cannot trade goods'));
-        }
-
-        $this->globals->set(Game::TRADE_DUDE_B_ID, $dude_id);
+        $this->globals->set(Game::TRADE_LOCATION, $location);
+        $this->globals->set(Game::TRADE_MOVES_THIS_PLAY, 0);
         $this->gamestate->nextState('moveGoods');
     }
 
     /**
-     * DT2e 4.3 — move one goods from one selected Dude to the other.
+     * DT2e 4.3 — move one goods to another of your Dudes at the locked location.
+     * Stays in the move-goods state so any number may be moved; Done ends the play.
      * Receiver must be unbooted; giver may be booted; goods may be booted.
      * Each goods may only move once this turn via Trade Goods.
      */
@@ -1000,33 +955,22 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('It is not your turn'));
         }
 
-        $dudeAId = (int) $this->globals->get(Game::TRADE_DUDE_A_ID, 0);
-        $dudeBId = (int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0);
-        if ($dudeAId <= 0 || $dudeBId <= 0) {
-            throw new UserException(clienttranslate('Choose two Dudes to trade goods'));
+        $location = (string) $this->globals->get(Game::TRADE_LOCATION, '');
+        if ($location === '' || !$this->playerControlsLocation($playerId, $location)) {
+            throw new UserException(clienttranslate('Choose a location to trade goods'));
         }
         if ($goods_id <= 0) {
             throw new UserException(clienttranslate('Choose a goods to trade'));
         }
-        if ($to_dude_id !== $dudeAId && $to_dude_id !== $dudeBId) {
-            throw new UserException(clienttranslate('Choose one of the selected Dudes'));
+        if ($to_dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Dude to receive the goods'));
         }
 
-        $dudeA = $this->getCardObjectFromDb($dudeAId);
-        $dudeB = $this->getCardObjectFromDb($dudeBId);
-        if (!$dudeA instanceof Dude || !$dudeB instanceof Dude
-            || (int) $dudeA->ControllerId !== $playerId
-            || (int) $dudeB->ControllerId !== $playerId) {
-            throw new UserException(clienttranslate('Those Dudes cannot trade goods'));
+        $toDude = $this->getCardObjectFromDb($to_dude_id);
+        if (!$toDude instanceof Dude || (int) $toDude->ControllerId !== $playerId
+            || $toDude->Location !== $location) {
+            throw new UserException(clienttranslate('That Dude cannot receive traded goods'));
         }
-        if ($dudeA->Location !== $dudeB->Location
-            || !$this->isValidPlayLocation($dudeA->Location)
-            || !$this->playerControlsLocation($playerId, $dudeA->Location)) {
-            throw new UserException(clienttranslate('Those Dudes are not at a location you control'));
-        }
-
-        $toDude = $to_dude_id === $dudeAId ? $dudeA : $dudeB;
-        $fromDude = $to_dude_id === $dudeAId ? $dudeB : $dudeA;
         if (!$this->canReceiveTradedGoods($toDude, $playerId)) {
             throw new UserException(clienttranslate('That Dude is booted and cannot attach goods'));
         }
@@ -1036,8 +980,7 @@ trait FrameworkActionsTrait
         }
 
         $goods = $this->getCardObjectFromDb($goods_id);
-        $fromLocation = $this->getDudeAttachmentLocationName($fromDude->Id);
-        if (!$goods instanceof Goods || $goods->Location !== $fromLocation) {
+        if (!$goods instanceof Goods) {
             throw new UserException(clienttranslate('That goods is not on the other Dude'));
         }
         if (!$goods->canBeTraded()) {
@@ -1047,8 +990,32 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('Improvements attach to deeds, not Dudes'));
         }
 
+        $fromDudeId = $this->parseDudeIdFromAttachmentLocation($goods->Location);
+        if ($fromDudeId === null || $fromDudeId === $to_dude_id) {
+            throw new UserException(clienttranslate('That goods is not on the other Dude'));
+        }
+        $fromDude = $this->getCardObjectFromDb($fromDudeId);
+        if (!$fromDude instanceof Dude || (int) $fromDude->ControllerId !== $playerId
+            || $fromDude->Location !== $location) {
+            throw new UserException(clienttranslate('That goods is not on the other Dude'));
+        }
+
+        $legal = false;
+        foreach ($this->getMovableTradeTransfersAtLocation($location, $playerId) as $transfer) {
+            if ((int) $transfer['goodsId'] === $goods_id
+                && (int) $transfer['toDudeId'] === $to_dude_id) {
+                $legal = true;
+                break;
+            }
+        }
+        if (!$legal) {
+            throw new UserException(clienttranslate('Those Dudes cannot trade goods'));
+        }
+
         $this->moveAttachedGoodsToDude($goods, $toDude, $playerId);
         $this->markGoodsTradedThisTurn($goods->Id);
+        $moves = (int) $this->globals->get(Game::TRADE_MOVES_THIS_PLAY, 0) + 1;
+        $this->globals->set(Game::TRADE_MOVES_THIS_PLAY, $moves);
 
         // WHY: moveAttachedGoodsToDude refreshes Modified* on both; re-read for notify.
         $fromDude = $this->getCardObjectFromDb($fromDude->Id);
@@ -1096,6 +1063,34 @@ trait FrameworkActionsTrait
             ]
         );
 
+        // WHY: DT2e 4.3 allows any number of moves in one Noon play. Stay until Done,
+        // or auto-finish when nothing legal remains (saves a useless Done click).
+        if ($this->getMovableTradeTransfersAtLocation($location, $playerId) === []) {
+            $this->clearTradeGoodsStaging();
+            $this->advanceHighNoonAfterPlay();
+
+            return;
+        }
+
+        $this->gamestate->nextState('continue');
+    }
+
+    /**
+     * DT2e 4.3 — finish the Trade Goods Noon play after at least one move.
+     */
+    public function actDoneTradeGoods(): void
+    {
+        $this->checkAction('actDoneTradeGoods');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ((int) $this->globals->get(Game::TRADE_MOVES_THIS_PLAY, 0) <= 0) {
+            throw new UserException(clienttranslate('Trade at least one goods before finishing'));
+        }
+
         $this->clearTradeGoodsStaging();
         $this->advanceHighNoonAfterPlay();
     }
@@ -1106,7 +1101,8 @@ trait FrameworkActionsTrait
     protected function clearTradeGoodsStaging(): void
     {
         $this->globals->set(Game::TRADE_DUDE_A_ID, 0);
-        $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(Game::TRADE_LOCATION, '');
+        $this->globals->set(Game::TRADE_MOVES_THIS_PLAY, 0);
     }
 
     /**
@@ -2186,12 +2182,12 @@ trait FrameworkActionsTrait
         $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->globals->set(Game::CHOSEN_ACTION, '');
-        if ((int) $this->globals->get(Game::TRADE_DUDE_B_ID, 0) > 0) {
-            // Back from choose-goods: re-pick the second Dude.
-            $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
-        } else {
-            $this->clearTradeGoodsStaging();
+        // WHY: After the first Trade Goods move, Cancel is hidden — only Done ends the play.
+        if ((string) $this->globals->get(Game::TRADE_LOCATION, '') !== ''
+            && (int) $this->globals->get(Game::TRADE_MOVES_THIS_PLAY, 0) > 0) {
+            throw new UserException(clienttranslate('Finish trading with Done'));
         }
+        $this->clearTradeGoodsStaging();
         $this->clearCallOutStaging();
         $this->gamestate->nextState('back');
     }

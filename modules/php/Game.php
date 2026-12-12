@@ -100,13 +100,19 @@ class Game extends Table
      */
     final const LEARN_SPELL_CARD_ID = 'learn_spell_card_id';
     /**
-     * First Dude id during HIGH_NOON_TRADE_* (0 = none).
+     * Anchor Dude id that picked the Trade Goods location (0 = none).
      */
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
     /**
-     * Second Dude id during HIGH_NOON_TRADE_* (0 = none).
+     * Play location locked for the current Trade Goods Noon play ('' = none).
+     * All of the actor's Dudes here may exchange goods (DT2e 4.3).
      */
-    final const TRADE_DUDE_B_ID = 'trade_dude_b_id';
+    final const TRADE_LOCATION = 'trade_location';
+    /**
+     * How many goods have been moved during the current Trade Goods Noon play.
+     * Done requires ≥1; Cancel only before the first move.
+     */
+    final const TRADE_MOVES_THIS_PLAY = 'trade_moves_this_play';
     /**
      * JSON list of goods ids already moved by Trade Goods Noon plays this turn
      * (DT2e 4.3: a goods cannot be traded more than once in a turn).
@@ -373,7 +379,8 @@ class Game extends Table
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(self::LEARN_SPELL_CARD_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
-        $this->globals->set(self::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(self::TRADE_LOCATION, '');
+        $this->globals->set(self::TRADE_MOVES_THIS_PLAY, 0);
         $this->globals->set(self::TRADED_GOODS_THIS_TURN, '[]');
         $this->globals->set(self::CALL_OUT_LEADER_ID, 0);
         $this->globals->set(self::CALL_OUT_MARK_ID, 0);

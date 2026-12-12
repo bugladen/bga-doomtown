@@ -605,7 +605,7 @@ $machinestates = [
             "learnSpell" => States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL,
             "recruitDude" => States::HIGH_NOON_RECRUIT_DUDE,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
-            "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE,
+            "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_LOCATION,
             "callOut" => States::HIGH_NOON_CALL_OUT_SELECT_LEADER,
             "actin" => States::HIGH_NOON_ACTIN_CHOOSE_ACTION,
             "24009" => States::HIGH_NOON_24009,
@@ -1129,54 +1129,39 @@ $machinestates = [
         ],
     ],
 
-    // DT2e 4.3: choose the first Dude for Trade Goods (same controlled location).
-    States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE => [
-        "name" => "highNoonTradeSelectFirstDude",
-        "description" => clienttranslate('${actplayer} must choose the first Dude to trade goods'),
-        "descriptionmyturn" => clienttranslate('${you} must choose the first Dude to trade goods'),
+    // DT2e 4.3: choose a controlled location; all your Dudes there may trade.
+    States::HIGH_NOON_TRADE_SELECT_LOCATION => [
+        "name" => "highNoonTradeSelectLocation",
+        "description" => clienttranslate('${actplayer} must choose a location to trade goods'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a location to trade goods'),
         "type" => "activeplayer",
-        "args" => "argHighNoonTradeSelectFirstDude",
+        "args" => "argHighNoonTradeSelectLocation",
         "possibleactions" => [
-            "actSelectTradeFirstDude",
-            "actBack",
-        ],
-        "transitions" => [
-            "selectSecond" => States::HIGH_NOON_TRADE_SELECT_SECOND_DUDE,
-            "back" => States::HIGH_NOON,
-        ],
-    ],
-
-    // DT2e 4.3: choose the second Dude at the same controlled location.
-    States::HIGH_NOON_TRADE_SELECT_SECOND_DUDE => [
-        "name" => "highNoonTradeSelectSecondDude",
-        "description" => clienttranslate('${actplayer} must choose the second Dude to trade goods'),
-        "descriptionmyturn" => clienttranslate('${you} must choose the second Dude to trade goods'),
-        "type" => "activeplayer",
-        "args" => "argHighNoonTradeSelectSecondDude",
-        "possibleactions" => [
-            "actSelectTradeSecondDude",
+            "actSelectTradeLocation",
             "actBack",
         ],
         "transitions" => [
             "moveGoods" => States::HIGH_NOON_TRADE_MOVE_GOODS,
-            "back" => States::HIGH_NOON_TRADE_SELECT_FIRST_DUDE,
+            "back" => States::HIGH_NOON,
         ],
     ],
 
-    // DT2e 4.3: choose a goods to move between the two Dudes (Confirm completes the play).
+    // DT2e 4.3: move any number of goods among Dudes at the locked controlled location.
     States::HIGH_NOON_TRADE_MOVE_GOODS => [
         "name" => "highNoonTradeMoveGoods",
-        "description" => clienttranslate('${actplayer} must trade goods between their Dudes'),
-        "descriptionmyturn" => clienttranslate('${you} must choose a goods to trade'),
+        "description" => clienttranslate('${actplayer} is trading goods'),
+        "descriptionmyturn" => clienttranslate('${you} must select a Good and a Dude, then Confirm to activate the trade.  Click Done when all trades are complete.'),
         "type" => "activeplayer",
         "args" => "argHighNoonTradeMoveGoods",
         "possibleactions" => [
             "actTradeMoveGoods",
+            "actDoneTradeGoods",
             "actBack",
         ],
         "transitions" => [
+            "continue" => States::HIGH_NOON_TRADE_MOVE_GOODS,
             "next" => States::HIGH_NOON,
-            "back" => States::HIGH_NOON_TRADE_SELECT_SECOND_DUDE,
+            "back" => States::HIGH_NOON_TRADE_SELECT_LOCATION,
             "done" => States::HIGH_NOON_END,
         ],
     ],

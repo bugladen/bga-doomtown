@@ -650,7 +650,8 @@ trait StatesTrait
         // WHY: DT2e 4.3 — "a goods can't be moved ... more than once in a turn."
         $this->globals->set(Game::TRADED_GOODS_THIS_TURN, '[]');
         $this->globals->set(Game::TRADE_DUDE_A_ID, 0);
-        $this->globals->set(Game::TRADE_DUDE_B_ID, 0);
+        $this->globals->set(Game::TRADE_LOCATION, '');
+        $this->globals->set(Game::TRADE_MOVES_THIS_PLAY, 0);
 
         $this->notifyAllPlayers(
             'phaseChange',
