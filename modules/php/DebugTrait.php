@@ -134,12 +134,9 @@ trait DebugTrait
     /**
      * Set a Dude's bounty to an exact value (Studio only).
      *
-     * Absolute set (not +=) so Studio can dial bounty up or down without Clear + Add —
-     * same pattern as debug_SetControl / debug_SetStash. Pass 0 to clear Wanted.
-     * Fires EventDudeBecameWanted on 0 → positive and EventDudeNoLongerWanted on
-     * positive → 0 (hand-cost sync, dudeWantedChanged). Amount-only changes while
-     * already Wanted do not re-fire those edges but still refresh attachment bonuses
-     * (Miranda _24082 bounty-threshold bullets).
+     * Absolute set via setBountyOnDude (same pattern as debug_SetControl / debug_SetStash).
+     * Pass 0 to clear Wanted. Fires EventDudeBountyChanged on every amount change,
+     * plus Became-wanted / No-longer-wanted on the Wanted edges.
      */
     #[Debug]
     public function debug_SetBounty(int $cardId, int $amount): void
@@ -154,35 +151,11 @@ trait DebugTrait
             throw new UserException(clienttranslate('Dude not found'));
         }
 
-        $previous = (int) $dude->Bounty;
-        // WHY absolute: Set means bounty is exactly $amount (dial up/down without two verbs).
-        $dude->Bounty = $amount;
-        $dude->IsUpdated = true;
-        // WHY refresh: continuous "While bounty ≥ N" (Miranda _24082) — Wanted events
-        // only fire 0↔positive edges.
-        $this->refreshDudeAttachmentBonuses($dude);
-        // WHY: keep World RAM on the refreshed instance (rebuild-from-DB wipe trap).
-        $this->world->addCardToWorld($dude);
-
-        $controllerId = (int) $dude->ControllerId;
-        if ($previous <= 0 && $amount > 0) {
-            $this->world->queueEvent(EventFactory::createDudeBecameWantedEvent(
-                $dude->Id,
-                $controllerId,
-                $amount,
-                0
-            ));
-        } elseif ($previous > 0 && $amount === 0) {
-            $this->world->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
-                $dude->Id,
-                $controllerId,
-                $previous,
-                0
-            ));
-        }
+        $this->setBountyOnDude($dude, $amount, 0);
         // WHY skipTransitions: debug runs mid-state; do not advance the game machine.
         $this->world->runEvents(true);
 
+        $controllerId = (int) $dude->ControllerId;
         $this->notifyAllPlayers(
             'dudeBountyChanged',
             clienttranslate('DEBUG: ${card_inject_code} bounty set to ${amount}'),
@@ -201,7 +174,7 @@ trait DebugTrait
     /**
      * Set a Dude's permanent (BonusControl) control points to an exact value (Studio only).
      *
-     * Same path as Allie / Sloane Gang CP rewards: BonusControl + refresh so
+     * Routes through setBonusControlOnDude (fires EventCardControlChanged) + refresh so
      * ModifiedControl / continuous "While has a control point" influence (Miranda
      * _24082) stay correct, then dudeControlChanged for the CP badge + panel totals.
      * Printed Control is never mutated. Pass 0 to clear effect-granted control
@@ -223,13 +196,10 @@ trait DebugTrait
         // WHY: Permanent CP lives on BonusControl — printed Control must survive
         // attachment rebuild (same as Action_24078 / Action_24012). Absolute set
         // (not +=) so Studio can dial CP up or down without Clear + Add.
-        $dude->BonusControl = $amount;
-        // WHY always drop TurnControl: Set means effect-granted CP is exactly
-        // $amount; leaving temporary CP would make ModifiedControl lie about the set.
-        $dude->clearTurnControl();
-        $this->refreshDudeAttachmentBonuses($dude);
-        // WHY: keep World RAM on the refreshed instance (rebuild-from-DB wipe trap).
-        $this->world->addCardToWorld($dude);
+        // WHY always clearTurnControl: Set means effect-granted CP is exactly $amount.
+        $this->setBonusControlOnDude($dude, $amount, 0, true);
+        // WHY skipTransitions: debug runs mid-state; do not advance the game machine.
+        $this->world->runEvents(true);
 
         $controllerId = (int) $dude->ControllerId;
         $this->notifyAllPlayers(

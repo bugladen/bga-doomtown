@@ -185,10 +185,8 @@ class _24082_Test extends TestCase
                 Assert::same(2, $game->getCardObjectFromDb($dude->Id)->ModifiedBullets, 'pre');
 
                 $game->notify->messages = [];
-                // Mirror debug_SetBounty(..., 0) persist path (FrameworkActionsGame has no DebugTrait).
                 $dude = $game->getCardObjectFromDb($dude->Id);
-                $dude->Bounty = 0;
-                $game->refreshDudeAttachmentBonuses($dude);
+                $game->setBountyOnDude($dude, 0);
                 $fresh = $game->getCardObjectFromDb($dude->Id);
                 Assert::same(0, $fresh->Bounty, 'cleared');
                 Assert::same(0, $fresh->ModifiedBullets, 'bonus gone');

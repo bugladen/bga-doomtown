@@ -27,6 +27,8 @@ use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
+use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
+use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
@@ -365,6 +367,44 @@ class EventFactory
             $event->dudeId = $dudeId;
             $event->controllerId = $controllerId;
             $event->bounty = $bounty;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createDudeBountyChangedEvent(
+        int $dudeId,
+        int $controllerId,
+        int $previousBounty,
+        int $bounty,
+        int $sourceId = 0
+    ): EventDudeBountyChanged {
+        $event = self::createEvent(Events::DudeBountyChanged);
+        if ($event instanceof EventDudeBountyChanged) {
+            $event->dudeId = $dudeId;
+            $event->controllerId = $controllerId;
+            $event->previousBounty = $previousBounty;
+            $event->bounty = $bounty;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createCardControlChangedEvent(
+        int $cardId,
+        int $controllerId,
+        int $previousControl,
+        int $control,
+        int $sourceId = 0
+    ): EventCardControlChanged {
+        $event = self::createEvent(Events::CardControlChanged);
+        if ($event instanceof EventCardControlChanged) {
+            $event->cardId = $cardId;
+            $event->controllerId = $controllerId;
+            $event->previousControl = $previousControl;
+            $event->control = $control;
             $event->sourceId = $sourceId;
         }
 

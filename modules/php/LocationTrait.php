@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown;
 
+use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
@@ -389,7 +390,8 @@ trait LocationTrait
 
     /**
      * Reattach goods under another Dude; boot state is preserved (DT2e 4.3).
-     * Refreshes Modified* attachment bonuses on both Dudes.
+     * Refreshes Modified* attachment bonuses on both Dudes and queues
+     * EventCardControlChanged when ModifiedControl actually changes.
      */
     public function moveAttachedGoodsToDude(Goods $goods, Dude $toDude, int $playerId): void
     {
@@ -405,10 +407,133 @@ trait LocationTrait
         if ($fromDudeId !== null && $fromDudeId !== $toDude->Id) {
             $fromDude = $this->getCardObjectFromDb($fromDudeId);
             if ($fromDude instanceof Dude) {
-                $this->refreshDudeAttachmentBonuses($fromDude);
+                $previous = (int) $fromDude->ModifiedControl;
+                $this->commitCardControlChange($fromDude, $previous, 0);
             }
         }
-        $this->refreshDudeAttachmentBonuses($toDude);
+        $previousTo = (int) $toDude->ModifiedControl;
+        $this->commitCardControlChange($toDude, $previousTo, 0);
+    }
+
+    /**
+     * After mutating a card's control (caller mutates first): refresh/persist Modified*,
+     * sync World RAM, and queue EventCardControlChanged when ModifiedControl changed.
+     *
+     * Accepts Dude or Deed. Dude path rebuilds attachment / Bonus / TurnControl; Deed path
+     * persists ModifiedControl as-is (no deed CP rebuild helpers yet — mutate then commit).
+     *
+     * WHY central: Allie / Sloane / Lawrence / Studio / TurnControl clear / goods trade
+     * must not hand-roll refresh + world sync and skip the event (Miranda reacts; wipe trap).
+     * Capture $previousModifiedControl *before* clearTurnControl — that method already
+     * nudges ModifiedControl, so reading after clear would miss the delta.
+     */
+    public function commitCardControlChange(Card $card, int $previousModifiedControl, int $sourceId = 0): void
+    {
+        if ($card instanceof Dude) {
+            $this->refreshDudeAttachmentBonuses($card);
+        } elseif ($card instanceof Deed) {
+            // WHY: Deeds have no attachment/TurnControl rebuild yet — persist caller mutation.
+            $this->updateCardObjectInDb($card);
+        } else {
+            return;
+        }
+
+        if (isset($this->world)) {
+            // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB and
+            // drops this instance (same wipe trap as setBountyOnDude / Allie BonusControl).
+            $this->world->buildWorld();
+            $this->world->addCardToWorld($card);
+        }
+
+        $control = (int) $card->ModifiedControl;
+        if ($previousModifiedControl === $control) {
+            return;
+        }
+
+        if (!isset($this->world)) {
+            return;
+        }
+
+        $this->world->queueEvent(EventFactory::createCardControlChangedEvent(
+            $card->Id,
+            (int) $card->ControllerId,
+            $previousModifiedControl,
+            $control,
+            $sourceId
+        ));
+    }
+
+    /**
+     * Permanent CP grant (Allie _24078, Sloane Gang Nightfall CP). Printed Control untouched.
+     */
+    public function addBonusControlToDude(Dude $dude, int $amount = 1, int $sourceId = 0): void
+    {
+        if ($amount === 0) {
+            return;
+        }
+
+        $previous = (int) $dude->ModifiedControl;
+        $dude->BonusControl += $amount;
+        $this->commitCardControlChange($dude, $previous, $sourceId);
+    }
+
+    /**
+     * Absolute BonusControl set (Studio debug_SetControl). Optionally clears TurnControl
+     * so effect-granted CP matches $bonusControl exactly.
+     */
+    public function setBonusControlOnDude(
+        Dude $dude,
+        int $bonusControl,
+        int $sourceId = 0,
+        bool $clearTurnControl = false
+    ): void {
+        if ($bonusControl < 0) {
+            $bonusControl = 0;
+        }
+
+        $previous = (int) $dude->ModifiedControl;
+        $dude->BonusControl = $bonusControl;
+        if ($clearTurnControl) {
+            $dude->clearTurnControl();
+        }
+        $this->commitCardControlChange($dude, $previous, $sourceId);
+    }
+
+    /**
+     * Temporary CP (Lawrence _24081). Bound to $boundLocation when non-empty.
+     */
+    public function addTurnControlToDude(
+        Dude $dude,
+        int $amount,
+        string $boundLocation,
+        int $sourceId = 0
+    ): void {
+        if ($amount === 0) {
+            return;
+        }
+
+        $previous = (int) $dude->ModifiedControl;
+        $dude->TurnControl += $amount;
+        $dude->TurnControlLocation = $boundLocation;
+        $this->commitCardControlChange($dude, $previous, $sourceId);
+    }
+
+    /**
+     * Drop temporary CP and commit the ModifiedControl delta (Nightfall / leave location).
+     *
+     * @return int control points removed (0 when none were active)
+     */
+    public function clearTurnControlOnDude(Dude $dude, int $sourceId = 0): int
+    {
+        if ($dude->TurnControl <= 0) {
+            return 0;
+        }
+
+        $previous = (int) $dude->ModifiedControl;
+        $removed = $dude->clearTurnControl();
+        $this->commitCardControlChange($dude, $previous, $sourceId);
+
+        return $removed;
     }
 
     /**
@@ -500,13 +625,8 @@ trait LocationTrait
             if ($dude->TurnControl <= 0) {
                 continue;
             }
-            $dude->clearTurnControl();
-            // WHY refresh: clearTurnControl only adjusts ModifiedControl; continuous
-            // "While has a CP" influence (Miranda _24082) must drop too.
-            $this->refreshDudeAttachmentBonuses($dude);
-            if (isset($this->world)) {
-                $this->world->addCardToWorld($dude);
-            }
+            // WHY clearTurnControlOnDude: refresh + EventCardControlChanged + World sync.
+            $this->clearTurnControlOnDude($dude, 0);
             $this->notifyDudeTurnControlEnded($dude);
         }
     }

@@ -1423,27 +1423,34 @@ trait ShootoutTrait
     }
 
     /**
-     * The one way to put bounty on a Dude.
+     * The one way to set a Dude's bounty to an exact value.
      *
-     * Persists, syncs the World RAM copy, and — only on the 0 → positive edge — queues
-     * EventDudeBecameWanted. The caller drains (`world->runEvents(true)`) at the point that
-     * suits its flow and sends its own log notify (`dudeBountyChanged`).
+     * Persists, syncs the World RAM copy, refreshes attachment bonuses, and queues:
+     * - EventDudeBountyChanged whenever the amount actually changes
+     * - EventDudeBecameWanted on the 0 → positive Wanted edge
+     * - EventDudeNoLongerWanted on the positive → 0 Wanted edge
      *
-     * WHY central: "wanted dudes you control" effects (Jessica _24090 hand cost) need a
-     * single place that sees every wanted-status change; three call sites each hand-rolling
-     * `Bounty += 1` is how the status edge got missed.
+     * Callers drain (`world->runEvents(true)`) at the point that suits their flow and
+     * send their own log notify (`dudeBountyChanged`) when needed.
+     *
+     * WHY central: Jessica `_24090` (Wanted count) and Miranda `_24082` (bounty ≥ N)
+     * both need one choke point; hand-rolled `$dude->Bounty = n` skips the events.
      */
-    public function addBountyToDude(Dude $dude, int $amount = 1, int $sourceId = 0): void
+    public function setBountyOnDude(Dude $dude, int $bounty, int $sourceId = 0): void
     {
-        if ($amount <= 0) {
+        if ($bounty < 0) {
+            $bounty = 0;
+        }
+
+        $previous = (int) $dude->Bounty;
+        if ($previous === $bounty) {
             return;
         }
 
-        $wasWanted = (int) $dude->Bounty > 0;
-        $dude->Bounty += $amount;
+        $dude->Bounty = $bounty;
         $dude->IsUpdated = true;
         // WHY refresh here: continuous "While bounty ≥ N" traits (Miranda _24082) need
-        // ModifiedBullets updated on every amount change — Wanted events only fire 0→positive.
+        // ModifiedBullets updated on every amount change — Wanted events only fire 0↔positive.
         $this->refreshDudeAttachmentBonuses($dude);
 
         // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB and
@@ -1451,14 +1458,41 @@ trait ShootoutTrait
         $this->world->buildWorld();
         $this->world->addCardToWorld($dude);
 
-        if (!$wasWanted) {
+        $controllerId = (int) $dude->ControllerId;
+        $this->world->queueEvent(EventFactory::createDudeBountyChangedEvent(
+            $dude->Id,
+            $controllerId,
+            $previous,
+            $bounty,
+            $sourceId
+        ));
+        if ($previous <= 0 && $bounty > 0) {
             $this->world->queueEvent(EventFactory::createDudeBecameWantedEvent(
                 $dude->Id,
-                (int) $dude->ControllerId,
-                (int) $dude->Bounty,
+                $controllerId,
+                $bounty,
+                $sourceId
+            ));
+        } elseif ($previous > 0 && $bounty === 0) {
+            $this->world->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
+                $dude->Id,
+                $controllerId,
+                $previous,
                 $sourceId
             ));
         }
+    }
+
+    /**
+     * Add bounty to a Dude (production path). Thin wrapper over setBountyOnDude.
+     */
+    public function addBountyToDude(Dude $dude, int $amount = 1, int $sourceId = 0): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+
+        $this->setBountyOnDude($dude, (int) $dude->Bounty + $amount, $sourceId);
     }
 
     public function applyPrivateShootoutBounty(Dude $dude, string $shootoutLocation): void

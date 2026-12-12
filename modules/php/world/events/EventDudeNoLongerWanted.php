@@ -8,9 +8,9 @@
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
  *
- * A Wanted Dude stopped being Wanted. Today the only way is leaving play (ace / discard
- * resets bounty to 0, plus Studio debug_SetBounty(..., 0)); fire it from any future
- * production bounty-removal path too.
+ * A Wanted Dude stopped being Wanted. Fired from setBountyOnDude(…, 0) and from
+ * leaving play (ace / discard via EventHub capture before resetCard). Always paired
+ * with EventDudeBountyChanged for the amount drop.
  */
 
 declare(strict_types=1);

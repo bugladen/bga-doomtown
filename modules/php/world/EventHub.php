@@ -26,6 +26,8 @@ use Bga\Games\doomtown\EventFactory;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
+use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
+use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventNightfallRefresh;
@@ -58,6 +60,16 @@ trait EventHub
 
             case $event instanceof EventDudeNoLongerWanted:
                 $this->handleDudeWantedChanged($event->dudeId, $event->controllerId, false, $event->bounty);
+                break;
+
+            case $event instanceof EventDudeBountyChanged:
+                // Card reacts only today (Miranda refreshes at mutate time). Hub reserved
+                // for future amount-keyed UI sync that is not a Wanted status edge.
+                break;
+
+            case $event instanceof EventCardControlChanged:
+                // Card reacts only today (Miranda refreshes at mutate time via
+                // commitCardControlChange). Hub reserved for future CP-keyed UI sync.
                 break;
 
             case $event instanceof EventCardBooted:
@@ -258,13 +270,22 @@ trait EventHub
             return;
         }
 
+        $sourceId = (int) ($source->sourceId ?? 0);
         // WHY queued (not run inline): the dude must be fully moved and persisted before
         // cards / the hand-cost recount see the new wanted count.
+        // BountyChanged first: amount fact, then Wanted status edge (same order as setBountyOnDude).
+        $this->queueEvent(EventFactory::createDudeBountyChangedEvent(
+            $lostWanted['dudeId'],
+            $lostWanted['controllerId'],
+            $lostWanted['bounty'],
+            0,
+            $sourceId
+        ));
         $this->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
             $lostWanted['dudeId'],
             $lostWanted['controllerId'],
             $lostWanted['bounty'],
-            (int) ($source->sourceId ?? 0)
+            $sourceId
         ));
     }
 

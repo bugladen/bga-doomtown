@@ -10,7 +10,8 @@
  *
  * A Dude went from 0 bounty to Wanted (rulebook Bounty & Wanted: bounty > 0 ⇒ wanted).
  * Fired only on the 0 → positive edge — further bounty on an already-wanted Dude does not
- * change anyone's wanted count, so it does not fire this.
+ * change anyone's wanted count, so it does not fire this. Amount changes always also
+ * queue EventDudeBountyChanged (via setBountyOnDude).
  */
 
 declare(strict_types=1);

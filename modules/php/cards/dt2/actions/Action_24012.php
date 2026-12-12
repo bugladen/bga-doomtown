@@ -333,11 +333,16 @@ class Action_24012 extends CardAction
             throw new UserException(clienttranslate('That Dude already has a control point'));
         }
 
-        $dude->BonusControl += 1;
-        $game->refreshDudeAttachmentBonuses($dude);
+        // addBonusControlToDude: refresh + EventCardControlChanged + World sync.
+        $game->addBonusControlToDude($dude, 1, $owner->Id);
+        $game->world->runEvents(true);
 
         // WHY: Client needs dude props for the CP badge plus panel Control / Influence totals
         // (CP can unlock continuous influence — Miranda _24082).
+        $dude = $game->getCardObjectFromDb($dude->Id);
+        if (!$dude instanceof Dude) {
+            throw new UserException(clienttranslate('That Dude is not available'));
+        }
         $control = $game->getTotalControlForPlayer($playerId);
         $game->notifyAllPlayers(
             'dudeControlChanged',

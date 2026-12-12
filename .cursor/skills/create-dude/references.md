@@ -6,7 +6,7 @@
 |---|---|
 | `modules/php/cards/Dude.php` | Base dude: Bullets/Influence/Control/`BonusControl`/Upkeep/Shooter/`Bounty`; `getInPlayValue`; `canBeInStartingGang` (Gadget). |
 | `modules/php/cards/Card.php` | `hasKeyword`, `getKeywordRating`, `Conditions`, `handleEvent` → Actions, `getInjectCode`. |
-| `modules/php/cards/dt2/_24082.php` | **Canonical continuous While on durable stats.** `getAbilityInfluenceBonus` / `getAbilityBulletBonus` folded into `refreshDudeAttachmentBonuses`; bounty refresh in `addBountyToDude`; TurnControl clear refresh; `dudeControlChanged` carries `influence`. |
+| `modules/php/cards/dt2/_24082.php` | **Canonical continuous While on durable stats.** `getAbilityInfluenceBonus` / `getAbilityBulletBonus` folded into `refreshDudeAttachmentBonuses`; bounty refresh in `setBountyOnDude`; CP via `commitCardControlChange` / TurnControl helpers (`EventCardControlChanged`); `dudeControlChanged` carries `influence`. |
 | `modules/php/cards/dt2/_24095.php` | **Canonical Dude Pattern A.** Posse-join mill; Kung Fu 1; Corncob-shaped announce + `discardTopCardsFromPlayerDeck`. |
 | `modules/php/world/events/EventDudeJoinedPosse.php` | Shared join trigger (`dudeId`, `playerId`, `side`, `context`). |
 | `modules/php/EventFactory.php` (`createDudeJoinedPosseEvent`) | Typed constructor. |
@@ -45,7 +45,8 @@
 | `modules/php/FrameworkActionsTrait.php` (`startInPlayJob`) | Synchronous in-play Job entry: announce → leader = Dude → Boot cost (reload + `addCardToWorld` before `setUsed`) → `beginJob`. |
 | `modules/php/JobTrait.php` (`aceDudeFromPlayByEffect`, `awardBountyToPlayer`, `announceJobSuccess`, `stJobResolve`) | Card-effect ace (actor claims bounty), `EventJobSucceeded` before posse goes home. |
 | `modules/php/cards/Card.php` (`getEffectiveCost`, `getHandPropertyArray`) | Cost modifiers + hand-only `effectiveCost` payload. |
-| `modules/php/ShootoutTrait.php` (`addBountyToDude`) + `world/events/EventDudeBecameWanted.php` / `EventDudeNoLongerWanted.php` + `EventHub` (`handleDudeWantedChanged`, `captureWantedBeforeLeavingPlay`) | Wanted edge events; sole path for adding bounty. |
+| `modules/php/ShootoutTrait.php` (`setBountyOnDude` / `addBountyToDude`) + `world/events/EventDudeBountyChanged.php` / `EventDudeBecameWanted.php` / `EventDudeNoLongerWanted.php` + `EventHub` (`handleDudeWantedChanged`, `captureWantedBeforeLeavingPlay`) | Bounty amount + Wanted edge events; sole path for changing bounty. |
+| `modules/php/LocationTrait.php` (`commitCardControlChange` / Dude Bonus|Turn helpers) + `world/events/EventCardControlChanged.php` | ModifiedControl amount events (Dude + Deed); sole path for changing effect-granted CP. |
 | `modules/php/DebugTrait.php` (`debug_SetBounty`) | Studio helper that proves Wanted events fire / absolute bounty set (0 clears). |
 | `modules/js/Setup.js` (`applyHandCostOverlay`, `syncHandCostOverlays`) + `Notifications.js` (`notif_handCostsChanged`, `notif_cardAced`) | Hand cost badge, live updates, ace-to-Boot-Hill with splay refresh. |
 | `tests/regression/framework/DudeWanted_Test.php` | Wanted events: 0→positive edge, loss on ace/discard, hub notifs. |
@@ -80,7 +81,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
 | Noon Job printed on a Dude / "ace the mark" | `_24090` + `Action_24090` + [pattern-c.md](pattern-c.md) (hand Jobs: `create-action` `_24216`) |
 | "Costs N less …" | `_24090` `getEffectiveCost` + hand overlay ([pattern-c.md](pattern-c.md)) |
-| Anything keyed to Wanted dudes | `addBountyToDude` + `EventDudeBecameWanted` / `NoLongerWanted` |
+| Anything keyed to Wanted dudes / bounty amount | `setBountyOnDude` + `EventDudeBountyChanged` / `BecameWanted` / `NoLongerWanted` |
 | "Becomes a stud/draw until the end of the shootout" | `_24103` + `SHOOTOUT_STUD_UNTIL_END` (vs Dave: this round only) |
 | Join-granted state that must undo when the Dude leaves a forming job posse | `_24103` + `actLeaveJobPosse` (after unboot refund) |
 | Deck mill / look at top N | `discardTopCardsFromPlayerDeck` (+ Arnold `_24027` text later) |

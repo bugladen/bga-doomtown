@@ -113,10 +113,8 @@ class Action_24078 extends CardAction
 
         // WHY: Printed Control must survive attachment rebuild — permanent CP lives on BonusControl.
         // Text has no "if she does not already have" — stackable (unlike Sloane Nightfall CP).
-        $owner->BonusControl += 1;
-        $game->refreshDudeAttachmentBonuses($owner);
-        // WHY: setUsed reads World RAM and writes it back — stale World would wipe BonusControl.
-        $game->world->addCardToWorld($owner);
+        // addBonusControlToDude: refresh + EventCardControlChanged + World sync (wipe trap).
+        $game->addBonusControlToDude($owner, 1, $owner->Id);
 
         $action = $owner->getActionById($this->Id);
         if ($action instanceof self) {

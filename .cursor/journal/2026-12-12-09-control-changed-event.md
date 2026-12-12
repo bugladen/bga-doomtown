@@ -1,6 +1,8 @@
 # Q: event when card control changes?
 
-Answered 2026-12-12: **no world Event** for Control Points or ControllerId changes.
+Superseded same day by `2026-12-12-12-control-changed-event.md`: **`EventCardControlChanged`** (ModifiedControl deltas via `commitCardControlChange`; Dude + Deed). ControllerId / deed *owner* flips still notify-only (`deedControlChanged`).
+
+Original answer (pre-event):
 
 ## What exists
 

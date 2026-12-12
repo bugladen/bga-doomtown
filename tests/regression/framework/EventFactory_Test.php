@@ -254,6 +254,28 @@ class EventFactory_Test extends TestCase
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
 
+            'createDudeBountyChangedEvent' => function () {
+                $event = EventFactory::createDudeBountyChangedEvent(42, 7, 1, 3, 9);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventDudeBountyChanged::class, $event, 'type');
+                Assert::same(42, $event->dudeId, 'dude');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same(1, $event->previousBounty, 'previous');
+                Assert::same(3, $event->bounty, 'new bounty');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
+            'createCardControlChangedEvent' => function () {
+                $event = EventFactory::createCardControlChangedEvent(42, 7, 0, 2, 9);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventCardControlChanged::class, $event, 'type');
+                Assert::same(42, $event->cardId, 'card');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same(0, $event->previousControl, 'previous');
+                Assert::same(2, $event->control, 'new control');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
             'createDudeJoinedPosseEvent' => function () {
                 $event = EventFactory::createDudeJoinedPosseEvent(42, 7, 'leader', 'shootout');
                 Assert::instanceOf(EventDudeJoinedPosse::class, $event, 'type');

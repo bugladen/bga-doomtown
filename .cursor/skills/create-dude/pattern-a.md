@@ -112,7 +112,7 @@ Printed: *While Miranda has a control point, she gets +1 influence. While Mirand
 
 **WHY fold into `refreshDudeAttachmentBonuses`, not a 7s Ise flag ±N:** Doomtown rebuilds `Modified*` from printed + BonusControl/TurnControl + goods on every attach/CP grant. A flag delta would be wiped unless also re-applied there — so put the bonus **in** the rebuild via `getAbilityInfluenceBonus()` / `getAbilityBulletBonus()` (base Dude returns 0; card overrides). Call order: rebuild control → goods → ability bonuses (so "While has a CP" can read `ModifiedControl`).
 
-**WHY no `handleEvent` on Wanted alone:** `EventDudeBecameWanted` fires only on the 0→positive edge. Miranda's bullet threshold is **≥ 2**, so `addBountyToDude` (and bounty clear) must call `refreshDudeAttachmentBonuses`. CP grant paths already refresh; TurnControl clear (`moveCard` leave + `endTurnControlForPlayer`) must refresh too so influence drops with the CP.
+**WHY no `handleEvent` on Wanted / BountyChanged alone:** Miranda's bullet threshold is durable-field math folded into `refreshDudeAttachmentBonuses`. `setBountyOnDude` (and CP / TurnControl clear) must call refresh at mutate time so ModifiedBullets / influence are correct before clients see them — events alone would be too late for the badge.
 
 **Client:** `dudeControlChanged` should pass `influence` (not only `control`) — CP can unlock continuous influence and stale `gamedatas.players.influence` would lie.
 

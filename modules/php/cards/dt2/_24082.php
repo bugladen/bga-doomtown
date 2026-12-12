@@ -20,9 +20,10 @@ use Bga\Games\doomtown\cards\Dude;
  * Miranda Clarke — continuous While traits on control / bounty.
  *
  * WHY no handleEvent: predicates are durable fields already mutated through
- * refreshDudeAttachmentBonuses (CP grant/clear, goods, addBountyToDude). Folding
+ * refreshDudeAttachmentBonuses (CP grant/clear, goods, setBountyOnDude). Folding
  * ability bonuses into that choke point matches 7s Ise's "do not wipe attachments"
- * constraint without a flag ±N that refresh would clobber.
+ * constraint without a flag ±N that refresh would clobber. EventDudeBountyChanged
+ * exists for reacts; Miranda still needs mutate-time refresh for ModifiedBullets.
  */
 class _24082 extends Dude
 {

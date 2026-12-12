@@ -50,6 +50,8 @@ class Events
     public const DudeJoinedPosse = 'EventDudeJoinedPosse';
     public const DudeBecameWanted = 'EventDudeBecameWanted';
     public const DudeNoLongerWanted = 'EventDudeNoLongerWanted';
+    public const DudeBountyChanged = 'EventDudeBountyChanged';
+    public const CardControlChanged = 'EventCardControlChanged';
     public const HexCastResolved = 'EventHexCastResolved';
     public const CardBooted = 'EventCardBooted';
     public const CardUnbooted = 'EventCardUnbooted';

@@ -145,12 +145,8 @@ class Action_24081 extends CardAction
         // WHY: TurnControl (not BonusControl) — the bonus is temporary. It is bound to the
         // deed seat so Game::moveCard drops it the moment Lawrence leaves, and Nightfall
         // sweeps it otherwise. Printed Control stays untouched.
-        $owner->TurnControl += 1;
-        $owner->TurnControlLocation = $deedLocation;
-        $game->refreshDudeAttachmentBonuses($owner);
-        // WHY: setUsed reads World RAM and writes it back — stale World would wipe TurnControl
-        // (same trap as Allie BonusControl).
-        $game->world->addCardToWorld($owner);
+        // addTurnControlToDude: refresh + EventCardControlChanged + World sync (wipe trap).
+        $game->addTurnControlToDude($owner, 1, $deedLocation, $owner->Id);
 
         $action = $owner->getActionById($this->Id);
         if ($action instanceof self) {

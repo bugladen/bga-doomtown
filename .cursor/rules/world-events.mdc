@@ -20,6 +20,8 @@ Whenever a game-state change is something **cards or framework code may need to 
 | Change | Event |
 |---|---|
 | Dude becomes / stops Wanted | `EventDudeBecameWanted` / `EventDudeNoLongerWanted` |
+| Dude bounty amount changes | `EventDudeBountyChanged` (any delta; via `setBountyOnDude`) |
+| Card control (ModifiedControl) changes | `EventCardControlChanged` (any delta; via `commitCardControlChange` — Dude Bonus|Turn helpers today, Deeds when needed) |
 | Dude joins a posse | `EventDudeJoinedPosse` |
 | Hex cast finishes | `EventHexCastResolved` |
 | Ability marked Used | `EventActionUsed` |
@@ -28,8 +30,8 @@ Whenever a game-state change is something **cards or framework code may need to 
 ## Do not
 
 - Invent a parallel “listener” path that only mutates + notifies while skipping the event loop (cards cannot react)
-- Assume every client notify already has a matching world event — e.g. Control Points currently only notify (`dudeControlChanged`); if something needs to react, **add** an event rather than polling only at refresh time
-- Fire noisy events on every incremental tick when the game care is an **edge** (Wanted fires 0→positive only — follow that pattern)
+- Assume every client notify already has a matching world event — if something needs to react, **add** an event rather than polling only at refresh time
+- Fire noisy events on every incremental tick when the game care is an **edge** (Wanted status fires 0↔positive only — follow that pattern). Amount-keyed facts (bounty totals, ModifiedControl) use a change event (`EventDudeBountyChanged`, `EventCardControlChanged`), not a re-fire of an edge.
 
 ## Out of scope
 
