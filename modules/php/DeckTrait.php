@@ -335,8 +335,11 @@ trait DeckTrait
             && $card->TurnControlLocation !== $location
         ) {
             $lostTurnControl = $card->clearTurnControl();
+            // WHY refresh: continuous CP-gated influence (Miranda _24082) must drop with the CP.
+            $this->refreshDudeAttachmentBonuses($card);
+        } else {
+            $this->updateCardObjectInDb($card);
         }
-        $this->updateCardObjectInDb($card);
         // WHY: Keep World RAM coherent so a later IsUpdated flush cannot rewrite
         // a pre-move Location over the deck seat.
         if (isset($this->world)) {

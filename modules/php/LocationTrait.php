@@ -413,9 +413,9 @@ trait LocationTrait
 
     /**
      * Rebuild Dude ModifiedBullets / ModifiedInfluence / ModifiedControl from
-     * printed values plus permanent BonusControl plus attached goods bonuses
-     * (DT2e card anatomy). Null printed goods stats contribute nothing; 0 still
-     * counts as a bonus of 0.
+     * printed values plus permanent BonusControl / TurnControl plus attached goods
+     * bonuses plus continuous ability bonuses (DT2e card anatomy). Null printed
+     * goods stats contribute nothing; 0 still counts as a bonus of 0.
      */
     public function refreshDudeAttachmentBonuses(Dude $dude): void
     {
@@ -435,6 +435,30 @@ trait LocationTrait
             }
             if ($goods->Control !== null) {
                 $dude->ModifiedControl += (int) $goods->Control;
+            }
+        }
+
+        // WHY after control + goods: "While has a control point" (Miranda _24082) must
+        // see the rebuilt ModifiedControl; a flag ±N would be wiped on the next attach.
+        $newInfBonus = $dude->getAbilityInfluenceBonus();
+        $newBulletBonus = $dude->getAbilityBulletBonus();
+        $dude->ModifiedInfluence += $newInfBonus;
+        $dude->ModifiedBullets += $newBulletBonus;
+
+        $oldInfBonus = $dude->AppliedAbilityInfluenceBonus;
+        $oldBulletBonus = $dude->AppliedAbilityBulletBonus;
+        if ($newInfBonus !== $oldInfBonus || $newBulletBonus !== $oldBulletBonus) {
+            $dude->AppliedAbilityInfluenceBonus = $newInfBonus;
+            $dude->AppliedAbilityBulletBonus = $newBulletBonus;
+            // WHY skip leave-play: discard/ace already log; a second "loses +1 influence" is noise.
+            if (!$this->isDiscardOrBootHillLocation($dude->Location)) {
+                $dude->notifyAbilityStatBonusChanged(
+                    $this,
+                    $oldInfBonus,
+                    $newInfBonus,
+                    $oldBulletBonus,
+                    $newBulletBonus
+                );
             }
         }
 
@@ -458,6 +482,8 @@ trait LocationTrait
                 'card_id' => $dude->Id,
                 'dude' => $dude->getPropertyArray($this),
                 'control' => $this->getTotalControlForPlayer($playerId),
+                // WHY: CP loss can drop continuous influence (Miranda _24082); panel must move.
+                'influence' => $this->getTotalInfluenceForPlayer($playerId),
             ]
         );
     }
@@ -475,8 +501,9 @@ trait LocationTrait
                 continue;
             }
             $dude->clearTurnControl();
-            $dude->IsUpdated = true;
-            $this->updateCardObjectInDb($dude);
+            // WHY refresh: clearTurnControl only adjusts ModifiedControl; continuous
+            // "While has a CP" influence (Miranda _24082) must drop too.
+            $this->refreshDudeAttachmentBonuses($dude);
             if (isset($this->world)) {
                 $this->world->addCardToWorld($dude);
             }

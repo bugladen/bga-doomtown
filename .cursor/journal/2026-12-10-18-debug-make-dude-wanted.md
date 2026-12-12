@@ -1,5 +1,7 @@
 # debug_MakeDudeWanted
 
+**Superseded 2026-12-12:** renamed to `debug_AddBounty(cardId, amount=1)` — see `2026-12-12-07-debug-add-bounty.md`. Stacking on already-wanted is now allowed (Miranda bounty thresholds); Became-wanted still only on 0→positive.
+
 User asked for a Studio debug fn to make a Dude wanted and make sure the right event fires.
 
 ## Decisions / WHY

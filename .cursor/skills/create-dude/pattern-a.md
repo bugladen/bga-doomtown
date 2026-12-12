@@ -104,7 +104,19 @@ Do not reuse `cardDiscardedFromHand` (that removes hand UI nodes).
 
 ### Continuous "While …" clauses
 
-Still Pattern A — listen for events that change the condition (join/leave posse, shootout end, control change). Prefer mutating durable fields / notifying on **edge** transitions rather than recomputing every tick without a no-op gate.
+Still Pattern A. Prefer mutating durable fields / notifying on **edge** transitions rather than recomputing every tick without a no-op gate.
+
+#### Self-stat While on durable fields (canonical — Miranda Clarke `_24082`)
+
+Printed: *While Miranda has a control point, she gets +1 influence. While Miranda has at least 2 bounty, she gets +2 bullets.*
+
+**WHY fold into `refreshDudeAttachmentBonuses`, not a 7s Ise flag ±N:** Doomtown rebuilds `Modified*` from printed + BonusControl/TurnControl + goods on every attach/CP grant. A flag delta would be wiped unless also re-applied there — so put the bonus **in** the rebuild via `getAbilityInfluenceBonus()` / `getAbilityBulletBonus()` (base Dude returns 0; card overrides). Call order: rebuild control → goods → ability bonuses (so "While has a CP" can read `ModifiedControl`).
+
+**WHY no `handleEvent` on Wanted alone:** `EventDudeBecameWanted` fires only on the 0→positive edge. Miranda's bullet threshold is **≥ 2**, so `addBountyToDude` (and bounty clear) must call `refreshDudeAttachmentBonuses`. CP grant paths already refresh; TurnControl clear (`moveCard` leave + `endTurnControlForPlayer`) must refresh too so influence drops with the CP.
+
+**Client:** `dudeControlChanged` should pass `influence` (not only `control`) — CP can unlock continuous influence and stale `gamedatas.players.influence` would lie.
+
+**Log:** override `notifyAbilityStatBonusChanged` — refresh tracks `AppliedAbilityInfluenceBonus` / `AppliedAbilityBulletBonus` and calls the hook only on edges (skip discard/Boot Hill). Use `message` + `getInjectCode()` (e.g. "gets +1 influence" / "no longer gets +2 bullets").
 
 ### Forced choice ("pay 1 GR or discard him")
 

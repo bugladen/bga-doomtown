@@ -48,6 +48,14 @@ abstract class Dude extends Card
     /** Ghost rock on this Dude from bounty (wanted while > 0). */
     public int $Bounty = 0;
 
+    /**
+     * Last influence / bullet ability bonuses folded into Modified* (Miranda _24082).
+     * WHY persist: refresh must detect edges after clearTurnControl already dropped
+     * ModifiedControl — comparing getAbility* before/after rebuild would miss the loss.
+     */
+    public int $AppliedAbilityInfluenceBonus = 0;
+    public int $AppliedAbilityBulletBonus = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -68,6 +76,40 @@ abstract class Dude extends Card
         $this->ModifiedControl = $this->Control + $this->BonusControl;
         $this->ModifiedUpkeep = $this->Upkeep;
         $this->Bounty = 0;
+        $this->AppliedAbilityInfluenceBonus = 0;
+        $this->AppliedAbilityBulletBonus = 0;
+    }
+
+    /**
+     * Continuous card-text influence bonus (e.g. Miranda _24082 "While … has a control
+     * point"). Folded into ModifiedInfluence by refreshDudeAttachmentBonuses after
+     * control + goods so attachment rebuild cannot wipe the While.
+     */
+    public function getAbilityInfluenceBonus(): int
+    {
+        return 0;
+    }
+
+    /**
+     * Continuous card-text bullet bonus (e.g. Miranda _24082 "While … has at least 2
+     * bounty"). Folded into ModifiedBullets by refreshDudeAttachmentBonuses.
+     */
+    public function getAbilityBulletBonus(): int
+    {
+        return 0;
+    }
+
+    /**
+     * Game-log hook when continuous ability Inf/Bullet bonuses change (edge only).
+     * Override on cards that print those Whiles (Miranda _24082).
+     */
+    public function notifyAbilityStatBonusChanged(
+        Game $game,
+        int $oldInfluenceBonus,
+        int $newInfluenceBonus,
+        int $oldBulletBonus,
+        int $newBulletBonus
+    ): void {
     }
 
     /**

@@ -13,8 +13,17 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\cards\Dude;
 
+/**
+ * Miranda Clarke — continuous While traits on control / bounty.
+ *
+ * WHY no handleEvent: predicates are durable fields already mutated through
+ * refreshDudeAttachmentBonuses (CP grant/clear, goods, addBountyToDude). Folding
+ * ability bonuses into that choke point matches 7s Ise's "do not wipe attachments"
+ * constraint without a flag ±N that refresh would clobber.
+ */
 class _24082 extends Dude
 {
     public function __construct()
@@ -47,5 +56,54 @@ class _24082 extends Dude
         $this->Shooter = clienttranslate('Stud');
 
         $this->resetCard();
+    }
+
+    /**
+     * While Miranda has a control point, she gets +1 influence.
+     * Reads ModifiedControl after refresh rebuilds printed + Bonus/Turn + goods.
+     */
+    public function getAbilityInfluenceBonus(): int
+    {
+        return $this->ModifiedControl > 0 ? 1 : 0;
+    }
+
+    /**
+     * While Miranda has at least 2 bounty, she gets +2 bullets.
+     */
+    public function getAbilityBulletBonus(): int
+    {
+        return $this->Bounty >= 2 ? 2 : 0;
+    }
+
+    public function notifyAbilityStatBonusChanged(
+        Game $game,
+        int $oldInfluenceBonus,
+        int $newInfluenceBonus,
+        int $oldBulletBonus,
+        int $newBulletBonus
+    ): void {
+        if ($newInfluenceBonus !== $oldInfluenceBonus) {
+            $game->notifyAllPlayers(
+                'message',
+                $newInfluenceBonus > $oldInfluenceBonus
+                    ? clienttranslate('${card_inject_code} gets +1 influence')
+                    : clienttranslate('${card_inject_code} no longer gets +1 influence'),
+                [
+                    'card_inject_code' => $this->getInjectCode(),
+                ]
+            );
+        }
+
+        if ($newBulletBonus !== $oldBulletBonus) {
+            $game->notifyAllPlayers(
+                'message',
+                $newBulletBonus > $oldBulletBonus
+                    ? clienttranslate('${card_inject_code} gets +2 bullets')
+                    : clienttranslate('${card_inject_code} no longer gets +2 bullets'),
+                [
+                    'card_inject_code' => $this->getInjectCode(),
+                ]
+            );
+        }
     }
 }

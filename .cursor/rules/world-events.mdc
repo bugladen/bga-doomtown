@@ -1,0 +1,36 @@
+---
+description: Prefer typed world Event classes under modules/php/world/events for game-state changes cards may react to
+alwaysApply: true
+---
+
+# World events: prefer Event classes
+
+Whenever a game-state change is something **cards or framework code may need to react to** (or that should share one hub path for UI sync), use / create a typed event under `modules/php/world/events/` instead of only a client notify or an ad-hoc side effect.
+
+## Do
+
+1. **Reuse** an existing event when the meaning matches (`EventDudeBecameWanted`, `EventCardBooted`, `EventJobSucceeded`, …) — check `modules/php/world/Events.php` and `EventFactory.php` first.
+2. **Create** a new `Event…` class in `modules/php/world/events/` when nothing fits (Pascal Case filename = class name; extend `Event`).
+3. **Register the short name** on `world\Events` and add an `EventFactory` constructor (prefer factory over raw `World::createEvent`).
+4. **Raise** via the factory, then let `World::runEvents` / `EventHub` drain it so card `handleEvent` and hub handlers see it.
+5. **Keep client notifies** — events do not replace BGA notifies; hub or callers still send `dudeControlChanged`-style payloads when the UI needs them.
+
+## Exemplars
+
+| Change | Event |
+|---|---|
+| Dude becomes / stops Wanted | `EventDudeBecameWanted` / `EventDudeNoLongerWanted` |
+| Dude joins a posse | `EventDudeJoinedPosse` |
+| Hex cast finishes | `EventHexCastResolved` |
+| Ability marked Used | `EventActionUsed` |
+| Job announced / succeeded | `EventJobAnnounced` / `EventJobSucceeded` |
+
+## Do not
+
+- Invent a parallel “listener” path that only mutates + notifies while skipping the event loop (cards cannot react)
+- Assume every client notify already has a matching world event — e.g. Control Points currently only notify (`dudeControlChanged`); if something needs to react, **add** an event rather than polling only at refresh time
+- Fire noisy events on every incremental tick when the game care is an **edge** (Wanted fires 0→positive only — follow that pattern)
+
+## Out of scope
+
+Pure UI chrome, debug Studio helpers that intentionally do not advance the machine, and internal bookkeeping with no card/framework observers may stay notify-only — but default to an event when in doubt.

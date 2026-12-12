@@ -6,6 +6,7 @@
 |---|---|
 | `modules/php/cards/Dude.php` | Base dude: Bullets/Influence/Control/`BonusControl`/Upkeep/Shooter/`Bounty`; `getInPlayValue`; `canBeInStartingGang` (Gadget). |
 | `modules/php/cards/Card.php` | `hasKeyword`, `getKeywordRating`, `Conditions`, `handleEvent` → Actions, `getInjectCode`. |
+| `modules/php/cards/dt2/_24082.php` | **Canonical continuous While on durable stats.** `getAbilityInfluenceBonus` / `getAbilityBulletBonus` folded into `refreshDudeAttachmentBonuses`; bounty refresh in `addBountyToDude`; TurnControl clear refresh; `dudeControlChanged` carries `influence`. |
 | `modules/php/cards/dt2/_24095.php` | **Canonical Dude Pattern A.** Posse-join mill; Kung Fu 1; Corncob-shaped announce + `discardTopCardsFromPlayerDeck`. |
 | `modules/php/world/events/EventDudeJoinedPosse.php` | Shared join trigger (`dudeId`, `playerId`, `side`, `context`). |
 | `modules/php/EventFactory.php` (`createDudeJoinedPosseEvent`) | Typed constructor. |
@@ -45,7 +46,7 @@
 | `modules/php/JobTrait.php` (`aceDudeFromPlayByEffect`, `awardBountyToPlayer`, `announceJobSuccess`, `stJobResolve`) | Card-effect ace (actor claims bounty), `EventJobSucceeded` before posse goes home. |
 | `modules/php/cards/Card.php` (`getEffectiveCost`, `getHandPropertyArray`) | Cost modifiers + hand-only `effectiveCost` payload. |
 | `modules/php/ShootoutTrait.php` (`addBountyToDude`) + `world/events/EventDudeBecameWanted.php` / `EventDudeNoLongerWanted.php` + `EventHub` (`handleDudeWantedChanged`, `captureWantedBeforeLeavingPlay`) | Wanted edge events; sole path for adding bounty. |
-| `modules/php/DebugTrait.php` (`debug_MakeDudeWanted`, `debug_ClearDudeWanted`) | Studio helpers that prove the Wanted events fire. |
+| `modules/php/DebugTrait.php` (`debug_SetBounty`) | Studio helper that proves Wanted events fire / absolute bounty set (0 clears). |
 | `modules/js/Setup.js` (`applyHandCostOverlay`, `syncHandCostOverlays`) + `Notifications.js` (`notif_handCostsChanged`, `notif_cardAced`) | Hand cost badge, live updates, ace-to-Boot-Hill with splay refresh. |
 | `tests/regression/framework/DudeWanted_Test.php` | Wanted events: 0→positive edge, loss on ace/discard, hub notifs. |
 | `modules/php/cards/dt2/_24026.php` | Stub — *When Irving joins a posse, gain 1 GR* (same event; Pattern A next). |
@@ -74,6 +75,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 
 | You are implementing… | Start from |
 |---|---|
+| "While has a CP / bounty ≥ N → +stat" | `_24082` + `getAbility*Bonus` in refresh ([pattern-a.md](pattern-a.md) § Miranda) |
 | Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
 | Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
 | Noon Job printed on a Dude / "ace the mark" | `_24090` + `Action_24090` + [pattern-c.md](pattern-c.md) (hand Jobs: `create-action` `_24216`) |

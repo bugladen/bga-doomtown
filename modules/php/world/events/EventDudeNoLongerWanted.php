@@ -9,8 +9,8 @@
  * -----
  *
  * A Wanted Dude stopped being Wanted. Today the only way is leaving play (ace / discard
- * resets bounty to 0, plus Studio debug_ClearDudeWanted); fire it from any future
- * bounty-removal path too.
+ * resets bounty to 0, plus Studio debug_SetBounty(..., 0)); fire it from any future
+ * production bounty-removal path too.
  */
 
 declare(strict_types=1);

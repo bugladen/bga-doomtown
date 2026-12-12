@@ -1442,7 +1442,9 @@ trait ShootoutTrait
         $wasWanted = (int) $dude->Bounty > 0;
         $dude->Bounty += $amount;
         $dude->IsUpdated = true;
-        $this->updateCardObjectInDb($dude);
+        // WHY refresh here: continuous "While bounty ≥ N" traits (Miranda _24082) need
+        // ModifiedBullets updated on every amount change — Wanted events only fire 0→positive.
+        $this->refreshDudeAttachmentBonuses($dude);
 
         // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB and
         // drops this instance (see Action_24085's note on the Allie/Baker wipe trap).

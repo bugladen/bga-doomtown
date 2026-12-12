@@ -48,10 +48,10 @@ Hand Jobs → [`create-action`](../create-action/SKILL.md) (`pattern-job.md`). T
 Anything that depends on "wanted dudes" (cost, Jobs, future cards) must be driven by events, not recount-on-open.
 
 - **Gain:** `ShootoutTrait::addBountyToDude($dude, $amount, $sourceId)` is the **one** way to add bounty. It persists, `buildWorld()` + `addCardToWorld` (wipe trap), and queues `EventDudeBecameWanted` on the **0 → positive edge only**. Callers `runEvents(true)`. Never write `$dude->Bounty += n` directly (silently skips the event). Sites already converted: private shootout, Baker `_24085`, Sloane Gang `_24009`.
-- **Lose:** bounty is never lowered in place; it vanishes because `resetCard()` zeroes it on ace/discard. EventHub captures bounty **before** `resetCard` (`captureWantedBeforeLeavingPlay`) and queues `EventDudeNoLongerWanted`. A future "remove bounty" effect must fire the event itself (promote `debug_ClearDudeWanted` to a `removeBountyFromDude` helper).
+- **Lose:** bounty is never lowered in place; it vanishes because `resetCard()` zeroes it on ace/discard. EventHub captures bounty **before** `resetCard` (`captureWantedBeforeLeavingPlay`) and queues `EventDudeNoLongerWanted`. A future "remove bounty" effect must fire the event itself (promote `debug_SetBounty(..., 0)` to a `removeBountyFromDude` / `setBounty` helper).
 - Both events use `runEventHubAfterCards = true` (bounty already persisted; cards react first, hub syncs UI). Two classes, not one with a flag, so cards `instanceof` like other events.
 - Hub `handleDudeWantedChanged` → public `dudeWantedChanged` (empty log) + private `handCostsChanged` to the controller.
-- Studio helpers: `debug_MakeDudeWanted(cardId, bounty=1)` / `debug_ClearDudeWanted(cardId)` — reject when there is no edge (already wanted / not wanted) so a debug "success" never hides a missing event.
+- Studio helper: `debug_SetBounty(cardId, amount)` — absolute set (0 clears); Became-wanted / No-longer-wanted only on 0↔positive edges; amount-only changes while already Wanted do not re-fire.
 - Not covered: controller change of a Wanted Dude.
 
 ### 5. Tests (`_NNNNN_Test.php`)

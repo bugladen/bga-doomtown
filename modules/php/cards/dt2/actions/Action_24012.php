@@ -336,7 +336,8 @@ class Action_24012 extends CardAction
         $dude->BonusControl += 1;
         $game->refreshDudeAttachmentBonuses($dude);
 
-        // WHY: Client needs dude props for the CP badge plus panel Control total.
+        // WHY: Client needs dude props for the CP badge plus panel Control / Influence totals
+        // (CP can unlock continuous influence — Miranda _24082).
         $control = $game->getTotalControlForPlayer($playerId);
         $game->notifyAllPlayers(
             'dudeControlChanged',
@@ -349,6 +350,7 @@ class Action_24012 extends CardAction
                 'card_id' => $dude->Id,
                 'dude' => $dude->getPropertyArray($game),
                 'control' => $control,
+                'influence' => $game->getTotalInfluenceForPlayer($playerId),
             ]
         );
     }

@@ -132,17 +132,20 @@ trait DebugTrait
     }
 
     /**
-     * Make a Dude in play Wanted by putting bounty on it (Studio only).
+     * Set a Dude's bounty to an exact value (Studio only).
      *
-     * Goes through addBountyToDude — the single production path — so the real
-     * EventDudeBecameWanted fires (hand-cost sync, "wanted dudes you control" cards,
-     * dudeWantedChanged notify). Mutating `Bounty` directly would skip all of that.
+     * Absolute set (not +=) so Studio can dial bounty up or down without Clear + Add —
+     * same pattern as debug_SetControl / debug_SetStash. Pass 0 to clear Wanted.
+     * Fires EventDudeBecameWanted on 0 → positive and EventDudeNoLongerWanted on
+     * positive → 0 (hand-cost sync, dudeWantedChanged). Amount-only changes while
+     * already Wanted do not re-fire those edges but still refresh attachment bonuses
+     * (Miranda _24082 bounty-threshold bullets).
      */
     #[Debug]
-    public function debug_MakeDudeWanted(int $cardId, int $bounty = 1): void
+    public function debug_SetBounty(int $cardId, int $amount): void
     {
-        if ($bounty <= 0) {
-            throw new UserException(clienttranslate('Bounty must be at least 1'));
+        if ($amount < 0) {
+            throw new UserException(clienttranslate('Bounty cannot be negative'));
         }
 
         $this->world->buildWorld();
@@ -150,26 +153,45 @@ trait DebugTrait
         if (!$dude instanceof Dude) {
             throw new UserException(clienttranslate('Dude not found'));
         }
-        // WHY reject: Became-wanted only fires on the 0 → positive edge. Stacking bounty on
-        // an already-wanted Dude would "succeed" silently without kicking off the event the
-        // caller is trying to test.
-        if ((int) $dude->Bounty > 0) {
-            throw new UserException(clienttranslate('Dude is already wanted'));
-        }
 
-        $this->addBountyToDude($dude, $bounty, 0);
+        $previous = (int) $dude->Bounty;
+        // WHY absolute: Set means bounty is exactly $amount (dial up/down without two verbs).
+        $dude->Bounty = $amount;
+        $dude->IsUpdated = true;
+        // WHY refresh: continuous "While bounty ≥ N" (Miranda _24082) — Wanted events
+        // only fire 0↔positive edges.
+        $this->refreshDudeAttachmentBonuses($dude);
+        // WHY: keep World RAM on the refreshed instance (rebuild-from-DB wipe trap).
+        $this->world->addCardToWorld($dude);
+
+        $controllerId = (int) $dude->ControllerId;
+        if ($previous <= 0 && $amount > 0) {
+            $this->world->queueEvent(EventFactory::createDudeBecameWantedEvent(
+                $dude->Id,
+                $controllerId,
+                $amount,
+                0
+            ));
+        } elseif ($previous > 0 && $amount === 0) {
+            $this->world->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
+                $dude->Id,
+                $controllerId,
+                $previous,
+                0
+            ));
+        }
         // WHY skipTransitions: debug runs mid-state; do not advance the game machine.
         $this->world->runEvents(true);
 
-        $controllerId = (int) $dude->ControllerId;
         $this->notifyAllPlayers(
             'dudeBountyChanged',
-            clienttranslate('DEBUG: ${card_inject_code} is now Wanted (bounty: ${bounty})'),
+            clienttranslate('DEBUG: ${card_inject_code} bounty set to ${amount}'),
             [
                 'player_id' => $controllerId,
                 'player_name' => $this->getPlayerNameById($controllerId),
                 'card_id' => $dude->Id,
                 'card_inject_code' => $dude->getInjectCode(),
+                'amount' => $amount,
                 'bounty' => $dude->Bounty,
                 'dude' => $dude->getPropertyArray($this),
             ]
@@ -177,54 +199,54 @@ trait DebugTrait
     }
 
     /**
-     * Clear a Dude's Wanted status by removing all of its bounty (Studio only).
+     * Set a Dude's permanent (BonusControl) control points to an exact value (Studio only).
      *
-     * Fires the real EventDudeNoLongerWanted (hand-cost recount, dudeWantedChanged).
-     * Mirror of debug_MakeDudeWanted; no production bounty-removal path exists yet, so the
-     * persist/sync steps here copy addBountyToDude's.
+     * Same path as Allie / Sloane Gang CP rewards: BonusControl + refresh so
+     * ModifiedControl / continuous "While has a control point" influence (Miranda
+     * _24082) stay correct, then dudeControlChanged for the CP badge + panel totals.
+     * Printed Control is never mutated. Pass 0 to clear effect-granted control
+     * (BonusControl + TurnControl).
      */
     #[Debug]
-    public function debug_ClearDudeWanted(int $cardId): void
+    public function debug_SetControl(int $cardId, int $amount): void
     {
+        if ($amount < 0) {
+            throw new UserException(clienttranslate('Control cannot be negative'));
+        }
+
         $this->world->buildWorld();
         $dude = $this->world->getCardById($cardId);
         if (!$dude instanceof Dude) {
             throw new UserException(clienttranslate('Dude not found'));
         }
-        // WHY reject: No-longer-wanted only fires on the positive → 0 edge; a no-op clear
-        // would silently skip the event the caller is trying to test.
-        $lostBounty = (int) $dude->Bounty;
-        if ($lostBounty <= 0) {
-            throw new UserException(clienttranslate('Dude is not wanted'));
-        }
 
-        $dude->Bounty = 0;
-        $dude->IsUpdated = true;
-        $this->updateCardObjectInDb($dude);
-        // WHY buildWorld + addCardToWorld: keeps the World RAM copy the persisted instance
-        // (see addBountyToDude / Action_24085 on the rebuild-from-DB wipe trap).
-        $this->world->buildWorld();
+        // WHY: Permanent CP lives on BonusControl — printed Control must survive
+        // attachment rebuild (same as Action_24078 / Action_24012). Absolute set
+        // (not +=) so Studio can dial CP up or down without Clear + Add.
+        $dude->BonusControl = $amount;
+        // WHY always drop TurnControl: Set means effect-granted CP is exactly
+        // $amount; leaving temporary CP would make ModifiedControl lie about the set.
+        $dude->clearTurnControl();
+        $this->refreshDudeAttachmentBonuses($dude);
+        // WHY: keep World RAM on the refreshed instance (rebuild-from-DB wipe trap).
         $this->world->addCardToWorld($dude);
 
         $controllerId = (int) $dude->ControllerId;
-        $this->world->queueEvent(EventFactory::createDudeNoLongerWantedEvent(
-            $dude->Id,
-            $controllerId,
-            $lostBounty,
-            0
-        ));
-        $this->world->runEvents(true);
-
         $this->notifyAllPlayers(
-            'dudeBountyChanged',
-            clienttranslate('DEBUG: ${card_inject_code} is no longer Wanted (bounty: ${bounty})'),
+            'dudeControlChanged',
+            clienttranslate('DEBUG: ${card_inject_code} BonusControl set to ${amount} (control: ${modified_control})'),
             [
                 'player_id' => $controllerId,
                 'player_name' => $this->getPlayerNameById($controllerId),
                 'card_id' => $dude->Id,
                 'card_inject_code' => $dude->getInjectCode(),
-                'bounty' => $dude->Bounty,
+                'dude_inject_code' => $dude->getInjectCode(),
+                'amount' => $amount,
+                'modified_control' => $dude->ModifiedControl,
                 'dude' => $dude->getPropertyArray($this),
+                'control' => $this->getTotalControlForPlayer($controllerId),
+                // WHY: CP can unlock / drop continuous influence (Miranda _24082).
+                'influence' => $this->getTotalInfluenceForPlayer($controllerId),
             ]
         );
     }

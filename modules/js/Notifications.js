@@ -2136,11 +2136,16 @@ export class Notifications extends Utilities {
         if (args.player_id !== undefined && args.control !== undefined) {
             const playerId = Number(args.player_id);
             const player = this.gamedatas.players?.[playerId] || {};
+            // Prefer server influence when present — CP changes can unlock continuous
+            // influence bonuses (Miranda _24082); stale gamedatas.players.influence would lie.
+            const influence = args.influence !== undefined
+                ? Number(args.influence)
+                : Number(player.influence ?? 0);
             if (typeof this.updateControlInfluence === 'function') {
                 this.updateControlInfluence(
                     playerId,
                     Number(args.control),
-                    Number(player.influence ?? 0)
+                    influence
                 );
             }
         }

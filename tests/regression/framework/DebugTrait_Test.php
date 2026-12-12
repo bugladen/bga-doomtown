@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\DebugTraitHost;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
@@ -167,7 +168,7 @@ class DebugTrait_Test extends TestCase
                 }
             },
 
-            'debug_MakeDudeWanted puts bounty on the dude and fires Became-wanted' => function () {
+            'debug_SetBounty puts bounty on the dude and fires Became-wanted' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);
                 $jessica = $game->createCardInLocation('24090', $game->getPlayerHandName(1), 1, 1);
@@ -176,7 +177,7 @@ class DebugTrait_Test extends TestCase
                 $game->eventRows = [];
                 $game->gamestate->transitions = [];
 
-                $game->debug_MakeDudeWanted($dude->Id);
+                $game->debug_SetBounty($dude->Id, 1);
 
                 Assert::same(1, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'bounty in db');
                 Assert::same(1, (int) $game->world->getCardById($dude->Id)->Bounty, 'bounty in world');
@@ -205,66 +206,50 @@ class DebugTrait_Test extends TestCase
                 Assert::count(1, $log, 'debug log notify');
                 Assert::same((int) $dude->Id, (int) $log[0]['args']['card_id'], 'log card id');
                 Assert::same($dude->getInjectCode(), $log[0]['args']['card_inject_code'], 'inject code');
+                Assert::same(1, (int) $log[0]['args']['amount'], 'amount set');
             },
 
-            'debug_MakeDudeWanted honours the bounty amount' => function () {
+            'debug_SetBounty sets an exact amount' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);
 
                 $game->notify->messages = [];
-                $game->debug_MakeDudeWanted($dude->Id, 3);
+                $game->debug_SetBounty($dude->Id, 3);
 
                 Assert::same(3, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'bounty');
                 $wanted = $game->notifsOfType('dudeWantedChanged');
                 Assert::count(1, $wanted, 'one edge');
                 Assert::same(3, (int) $wanted[0]['args']['bounty'], 'payload bounty');
+                Assert::same(3, (int) $game->notifsOfType('dudeBountyChanged')[0]['args']['amount'], 'amount in log');
             },
 
-            'debug_MakeDudeWanted rejects an already-wanted dude without re-firing' => function () {
+            'debug_SetBounty replaces prior bounty absolutely without re-firing Became-wanted' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);
-                $game->debug_MakeDudeWanted($dude->Id);
+                $game->debug_SetBounty($dude->Id, 1);
 
                 $game->notify->messages = [];
-                try {
-                    $game->debug_MakeDudeWanted($dude->Id);
-                    Assert::true(false, 'expected UserException');
-                } catch (UserException $e) {
-                    Assert::contains('already wanted', $e->getMessage(), 'message');
-                }
-                Assert::same(1, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'bounty unchanged');
-                Assert::count(0, $game->notifsOfType('dudeWantedChanged'), 'no second event');
+                $game->debug_SetBounty($dude->Id, 3);
+
+                Assert::same(3, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'replaced not stacked');
+                Assert::count(0, $game->notifsOfType('dudeWantedChanged'), 'no second Became-wanted');
+                $log = $game->notifsOfType('dudeBountyChanged');
+                Assert::count(1, $log, 'set log notify');
+                Assert::same(3, (int) $log[0]['args']['amount'], 'amount set');
+                Assert::same(3, (int) $log[0]['args']['bounty'], 'total bounty');
             },
 
-            'debug_MakeDudeWanted rejects missing / non-dude cards and bad bounty' => function () {
-                $game = new DebugTraitHost();
-                $dude = $this->seatDudeAtHome($game);
-                $outfit = $game->createCardInLocation('24012', $game->getPlayerHomeName(1), 1, 1);
-                $game->world->getAllCards();
-
-                foreach ([[999999, 1, 'Dude not found'], [(int) $outfit->Id, 1, 'Dude not found'], [(int) $dude->Id, 0, 'at least 1']] as [$id, $bounty, $msg]) {
-                    try {
-                        $game->debug_MakeDudeWanted($id, $bounty);
-                        Assert::true(false, 'expected UserException');
-                    } catch (UserException $e) {
-                        Assert::contains($msg, $e->getMessage(), 'message');
-                    }
-                }
-                Assert::same(0, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'no bounty');
-                Assert::count(0, $game->notifsOfType('dudeWantedChanged'), 'no event');
-            },
-
-            'debug_ClearDudeWanted clears bounty and fires No-longer-wanted' => function () {
+            'debug_SetBounty zero clears bounty and fires No-longer-wanted' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);
                 $jessica = $game->createCardInLocation('24090', $game->getPlayerHandName(1), 1, 1);
-                $game->debug_MakeDudeWanted($dude->Id, 2);
+                $game->debug_SetBounty($dude->Id, 2);
 
                 $game->notify->messages = [];
                 $game->eventRows = [];
                 $game->gamestate->transitions = [];
 
-                $game->debug_ClearDudeWanted($dude->Id);
+                $game->debug_SetBounty($dude->Id, 0);
 
                 Assert::same(0, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'bounty cleared in db');
                 Assert::same(0, (int) $game->world->getCardById($dude->Id)->Bounty, 'bounty cleared in world');
@@ -289,40 +274,150 @@ class DebugTrait_Test extends TestCase
 
                 $log = $game->notifsOfType('dudeBountyChanged');
                 Assert::count(1, $log, 'debug log notify');
+                Assert::same(0, (int) $log[0]['args']['amount'], 'amount 0');
                 Assert::same(0, (int) $log[0]['args']['bounty'], 'log bounty 0');
                 Assert::same(0, (int) $log[0]['args']['dude']['bounty'], 'dude payload bounty 0');
             },
 
-            'debug_ClearDudeWanted rejects non-wanted and non-dude cards' => function () {
+            'debug_SetBounty zero on already-clear is a no-op edge' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $game->world->getAllCards();
+
+                $game->notify->messages = [];
+                $game->debug_SetBounty($dude->Id, 0);
+
+                Assert::same(0, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'still 0');
+                Assert::count(0, $game->notifsOfType('dudeWantedChanged'), 'no No-longer-wanted');
+                Assert::count(1, $game->notifsOfType('dudeBountyChanged'), 'set notify still fires');
+            },
+
+            'debug_SetBounty rejects missing / non-dude cards and negative amount' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);
                 $outfit = $game->createCardInLocation('24012', $game->getPlayerHomeName(1), 1, 1);
                 $game->world->getAllCards();
 
-                foreach ([[(int) $dude->Id, 'not wanted'], [(int) $outfit->Id, 'Dude not found'], [999999, 'Dude not found']] as [$id, $msg]) {
+                foreach ([[999999, 1, 'Dude not found'], [(int) $outfit->Id, 1, 'Dude not found'], [(int) $dude->Id, -1, 'cannot be negative']] as [$id, $amount, $msg]) {
                     try {
-                        $game->debug_ClearDudeWanted($id);
+                        $game->debug_SetBounty($id, $amount);
                         Assert::true(false, 'expected UserException');
                     } catch (UserException $e) {
                         Assert::contains($msg, $e->getMessage(), 'message');
                     }
                 }
+                Assert::same(0, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'no bounty');
                 Assert::count(0, $game->notifsOfType('dudeWantedChanged'), 'no event');
             },
 
-            'debug_MakeDudeWanted works again after debug_ClearDudeWanted' => function () {
+            'debug_SetBounty works again after clearing to zero' => function () {
                 $game = new DebugTraitHost();
                 $dude = $this->seatDudeAtHome($game);
-                $game->debug_MakeDudeWanted($dude->Id);
-                $game->debug_ClearDudeWanted($dude->Id);
+                $game->debug_SetBounty($dude->Id, 1);
+                $game->debug_SetBounty($dude->Id, 0);
 
                 $game->notify->messages = [];
-                $game->debug_MakeDudeWanted($dude->Id);
+                $game->debug_SetBounty($dude->Id, 1);
 
                 Assert::same(1, (int) $game->getCardObjectFromDb($dude->Id)->Bounty, 'wanted again');
                 $wanted = $game->notifsOfType('dudeWantedChanged');
                 Assert::count(1, $wanted, 'edge fires again');
                 Assert::true($wanted[0]['args']['wanted'], 'became wanted');
+            },
+
+            'debug_SetControl sets BonusControl and notifies' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $printed = (int) $dude->Control;
+
+                $game->notify->messages = [];
+                $game->debug_SetControl($dude->Id, 1);
+
+                $fresh = $game->getCardObjectFromDb($dude->Id);
+                Assert::same(1, (int) $fresh->BonusControl, 'bonus control in db');
+                Assert::same($printed, (int) $fresh->Control, 'printed control unchanged');
+                Assert::same($printed + 1, (int) $fresh->ModifiedControl, 'modified control');
+                Assert::same(1, (int) $game->world->getCardById($dude->Id)->BonusControl, 'world');
+
+                $cp = $game->notifsOfType('dudeControlChanged');
+                Assert::count(1, $cp, 'one control notify');
+                Assert::same((int) $dude->Id, (int) $cp[0]['args']['card_id'], 'card_id');
+                Assert::same($dude->getInjectCode(), $cp[0]['args']['card_inject_code'], 'inject');
+                Assert::same(1, (int) $cp[0]['args']['amount'], 'amount');
+                Assert::same($printed + 1, (int) $cp[0]['args']['modified_control'], 'modified in log');
+                Assert::same(1, (int) $cp[0]['args']['dude']['bonusControl'], 'dude payload');
+                Assert::true(isset($cp[0]['args']['control']), 'panel control');
+                Assert::true(isset($cp[0]['args']['influence']), 'panel influence');
+            },
+
+            'debug_SetControl replaces prior BonusControl absolutely' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $printed = (int) $dude->Control;
+
+                $game->debug_SetControl($dude->Id, 3);
+                Assert::same(3, (int) $game->getCardObjectFromDb($dude->Id)->BonusControl, 'set 3');
+
+                $game->notify->messages = [];
+                $game->debug_SetControl($dude->Id, 1);
+
+                $fresh = $game->getCardObjectFromDb($dude->Id);
+                Assert::same(1, (int) $fresh->BonusControl, 'replaced not stacked');
+                Assert::same($printed + 1, (int) $fresh->ModifiedControl, 'modified absolute');
+                $cp = $game->notifsOfType('dudeControlChanged');
+                Assert::count(1, $cp, 'set notify');
+                Assert::same(1, (int) $cp[0]['args']['amount'], 'amount in log');
+                Assert::same($printed + 1, (int) $cp[0]['args']['modified_control'], 'total modified');
+            },
+
+            'debug_SetControl zero clears BonusControl and TurnControl' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $printed = (int) $dude->Control;
+                $game->debug_SetControl($dude->Id, 2);
+                $dude = $game->getCardObjectFromDb($dude->Id);
+                $dude->TurnControl = 1;
+                $dude->TurnControlLocation = Game::LOCATION_TOWN_SQUARE;
+                $game->refreshDudeAttachmentBonuses($dude);
+                $game->world->addCardToWorld($dude);
+
+                $game->notify->messages = [];
+                $game->debug_SetControl($dude->Id, 0);
+
+                $fresh = $game->getCardObjectFromDb($dude->Id);
+                Assert::same(0, (int) $fresh->BonusControl, 'bonus cleared');
+                Assert::same(0, (int) $fresh->TurnControl, 'turn cleared');
+                Assert::same('', (string) $fresh->TurnControlLocation, 'turn location cleared');
+                Assert::same($printed, (int) $fresh->Control, 'printed unchanged');
+                Assert::same($printed, (int) $fresh->ModifiedControl, 'modified = printed only');
+                Assert::same(0, (int) $game->world->getCardById($dude->Id)->BonusControl, 'world');
+
+                $cp = $game->notifsOfType('dudeControlChanged');
+                Assert::count(1, $cp, 'one clear notify');
+                Assert::same((int) $dude->Id, (int) $cp[0]['args']['card_id'], 'card_id');
+                Assert::same(0, (int) $cp[0]['args']['amount'], 'amount 0');
+                Assert::same($printed, (int) $cp[0]['args']['modified_control'], 'modified in log');
+                Assert::same(0, (int) $cp[0]['args']['dude']['bonusControl'], 'dude payload');
+                Assert::true(isset($cp[0]['args']['control']), 'panel control');
+                Assert::true(isset($cp[0]['args']['influence']), 'panel influence');
+            },
+
+            'debug_SetControl rejects missing / non-dude cards and negative amount' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $outfit = $game->createCardInLocation('24012', $game->getPlayerHomeName(1), 1, 1);
+                $game->world->getAllCards();
+
+                foreach ([[999999, 1, 'Dude not found'], [(int) $outfit->Id, 1, 'Dude not found'], [(int) $dude->Id, -1, 'cannot be negative']] as [$id, $amount, $msg]) {
+                    try {
+                        $game->debug_SetControl($id, $amount);
+                        Assert::true(false, 'expected UserException');
+                    } catch (UserException $e) {
+                        Assert::contains($msg, $e->getMessage(), 'message');
+                    }
+                }
+                Assert::same(0, (int) $game->getCardObjectFromDb($dude->Id)->BonusControl, 'no bonus');
+                Assert::count(0, $game->notifsOfType('dudeControlChanged'), 'no notify');
             },
 
             'debug_ForceCheatinHand makes a legal GamblingHand evaluate as cheatin\'' => function () {

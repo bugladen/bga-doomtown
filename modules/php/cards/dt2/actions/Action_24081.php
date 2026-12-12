@@ -177,6 +177,7 @@ class Action_24081 extends CardAction
                 'card_id' => $owner->Id,
                 'dude' => $owner->getPropertyArray($game),
                 'control' => $game->getTotalControlForPlayer($playerId),
+                'influence' => $game->getTotalInfluenceForPlayer($playerId),
             ]
         );
 
