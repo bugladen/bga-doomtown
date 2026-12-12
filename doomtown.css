@@ -773,10 +773,18 @@
 .dt-location-stack > .dt-location-anchor {
     position: relative;
     z-index: 20;
+    opacity: 1;
+    transition: opacity 0.25s ease;
 }
 
 .dt-location-stack.dt-location-stack-has-occupants > .dt-location-anchor {
     cursor: pointer;
+}
+
+/* WHY: Open fan focuses on dudes; dim the Outfit/deed so it steps back
+ * (mirrors collapsed occupant opacity: 0.5). */
+.dt-location-stack.dt-location-stack-splayed > .dt-location-anchor {
+    opacity: 0.5;
 }
 
 /*
@@ -846,10 +854,18 @@
 .dt-goods-stack > .dt-goods-anchor {
     position: relative;
     z-index: 20;
+    opacity: 1;
+    transition: opacity 0.25s ease;
 }
 
 .dt-goods-stack.dt-goods-stack-has-occupants > .dt-goods-anchor {
     cursor: pointer;
+}
+
+/* WHY: Open goods fan focuses on attachments; dim the Dude so it steps back
+ * (same 0.5 language as splayed location anchors). */
+.dt-goods-stack.dt-goods-stack-splayed > .dt-goods-anchor {
+    opacity: 0.5;
 }
 
 .street-deeds:has(.dt-goods-stack-splayed),
