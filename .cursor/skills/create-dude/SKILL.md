@@ -10,7 +10,8 @@ description: >-
   keywords (Kung Fu, Gadget, skills), Noon Actin' (self / deed / Conditions),
   temporary Rowdy-style stamps, temporary location-bounded control (TurnControl),
   per-dude bullets-for-deed-control (not Rowdy) + board reminder, confirm-only
-  Shootout Stud, deck mill helpers, Dude-printed Noon Jobs (in-play Job entry,
+  Shootout Stud, casualty-ace remaining reduction (Take Your Lumps hook, not
+  EventDudeAced), deck mill helpers, Dude-printed Noon Jobs (in-play Job entry,
   auto-mark, ace on success), "costs N less" cost modifiers + hand cost overlay,
   Wanted/bounty events, and regression tests under tests/regression/<expansion>/.
 ---
@@ -32,7 +33,7 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 
 | File | Read when |
 |---|---|
-| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` (posse join, While…, When…, **React after Hex cast**) |
+| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` **or** Dude hooks folded into framework math (posse join, While…, When…, casualty-ace bonus, **React after Hex cast**) |
 | [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); timed Conditions; **temporary control** (`TurnControl`); confirm-only Shootout Stud (`_24094`) |
 | [pattern-c.md](pattern-c.md) | **Noon Job printed on the Dude** (in-play Job, auto-mark/tie, ace mark), **"costs N less"** cost modifiers + hand overlay, **Wanted / bounty** events (Jessica `_24090`) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
@@ -129,6 +130,7 @@ Field notes:
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
 | **"While … has a control point / bounty ≥ N → +N influence/bullets"** | Pattern A — override `Dude::getAbilityInfluenceBonus` / `getAbilityBulletBonus`; fold into `refreshDudeAttachmentBonuses`. Canonical: `_24082`. Do **not** use a 7s flag ±N alone — refresh would wipe it. |
 | **"uses his bullet rating to determine control … instead of influence"** (this Dude only) | Pattern A — override `Dude::contributesBulletsToDeedControl`; fold into `getControlContestTotalsAtDeed`. Board reminder = props + client location gate + `dudeBulletsForControlChanged` via `moveCard` — **not** a Condition / not deed Rowdy. Canonical: `_24094`. |
+| **"When you ace … to cover casualties … reduce remaining by N"** | Pattern A **hook** (not `handleEvent`) — override `Dude::getCasualtyAceRemainingReduction`; Take Your Lumps ace path only (not ability-aces / Job aces). Fold `aceBonus` into coverage / allowed modes: **base** ace must fit entirely, bonus may **partial-fill**. Canonical: `_24042`. Do **not** use `EventDudeAced` — legality needs the bonus before the click. |
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |

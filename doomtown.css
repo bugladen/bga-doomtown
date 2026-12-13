@@ -2364,14 +2364,17 @@ html[data-theme='dark'] .dt-log-suit-red {
     display: flex;
     align-items: center;
     justify-content: center;
-    /* Room so the absolute toggle does not cover the centered title. */
+    /* Equal side padding so the title shares the panel center with job/location
+       lines below; right slot also keeps the absolute toggle off the title. */
     min-height: 32px;
+    padding-left: 36px;
     padding-right: 36px;
 }
 
 .dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-header {
     justify-content: flex-start;
     gap: 8px;
+    padding-left: 0;
     padding-right: 0;
 }
 

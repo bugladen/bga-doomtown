@@ -14,6 +14,10 @@
 | `modules/js/Utilities.js` (`isDudeUsingBulletsForDeedControl`, `createDudeBulletsForControlBadgeHtml`, `createDudeInfluenceBadgeHtml`, `getShootoutPanelBulletTypeChanges`) | Location-gated reminder + influence-as-bullets chip; pulse only changed panel badges. |
 | `modules/js/Notifications.js` (`notif_dudeBulletsForControlChanged`, `notif_moveDude` repaint, `notif_shootoutPanelBulletTypes`) | Move activate/deactivate + post-place stats; filtered bullet-type pulse. |
 | `tests/regression/dt2/_24094_Test.php` | Contest metric, props, move notifs (enter/leave/deed→deed quiet), Shootout availability + Used + Stud flag. |
+| `modules/php/cards/dt2/_24042.php` | **Casualty-ace remaining reduction (Pattern A hook, not handleEvent).** `getCasualtyAceRemainingReduction` → Take Your Lumps only; Abomination = targeting-only. |
+| `modules/php/cards/Dude.php` (`getCasualtyAceRemainingReduction`) | Default 0; WHY comment — legality before click, not `EventDudeAced`. |
+| `modules/php/ShootoutTrait.php` (`applyShootoutCasualty`, `getCasualtyCoverageModel`, `maxCasualtyCoverage`, `getCasualtyAllowedModes`) | Brute hook: base excess gate; bonus partial-fill; leftover-reduce notify only when leftover shrank. |
+| `tests/regression/dt2/_24042_Test.php` | Lone Brute vs 4/3/2/1; non-Brute no bonus (second posse dude so remaining stays visible); coverage unit including partial-fill. |
 | `modules/php/cards/dt2/_24095.php` | **Canonical Dude Pattern A.** Posse-join mill; Kung Fu 1; Corncob-shaped announce + `discardTopCardsFromPlayerDeck`. |
 | `modules/php/world/events/EventDudeJoinedPosse.php` | Shared join trigger (`dudeId`, `playerId`, `side`, `context`). |
 | `modules/php/EventFactory.php` (`createDudeJoinedPosseEvent`) | Typed constructor. |
@@ -98,6 +102,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Noon Boot that targets a **deed** | `_24079` + `actinDeedIds` / `actSelectActinDeed` |
 | Temporary stamp until after next Production | `_24079` Condition + EventHub `EventProductionPhaseEnd` sweep |
 | Give / check **Rowdy** (bullets for deed control) | `isDeedRowdy` + board `.dt-card-rowdy` ([keywords.md](keywords.md)) |
+| "Ace to cover casualties → reduce remaining by N" | `_24042` `getCasualtyAceRemainingReduction` + ShootoutTrait `aceBonus` (base exact / bonus partial-fill; not `EventDudeAced`) — [pattern-a.md](pattern-a.md) + [wiring.md](wiring.md) |
 | One Dude contests deed control with **his** bullets (deed not Rowdy) | `_24094` `contributesBulletsToDeedControl` in `getControlContestTotalsAtDeed` |
 | Board reminder for bullets-for-control (no Condition) | `_24094` props + location gate + `dudeBulletsForControlChanged` via `moveCard` ([wiring.md](wiring.md)) |
 | Confirm-only Shootout → Stud until shootout end | `_24094` + `Action_24094` + `markDudeStudUntilShootoutEnd` (gate opposing posse size at use; no Jacqueline Condition) |

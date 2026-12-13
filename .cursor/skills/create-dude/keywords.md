@@ -18,7 +18,7 @@ Do not invent a second keyword parser per card.
 | **Kung Fu N** | Rating adds to dude **value** while in play; enables Techniques (not a skill). | `Dude::getInPlayValue()` = Rank + KF rating; props `inPlayValue`. Techniques / pulls consume this later. |
 | **Gadget** | Invented by a Mad Scientist; illegal in starting gang unless card allows. | `Dude::canBeInStartingGang()` already returns false when `hasKeyword('Gadget')`. Recruit/buy paths must invent, not normal Noon recruit. |
 | **Harrowed** | Special casualty options (home booted covers 1, etc.). | Casualties in `ShootoutTrait` — extend there when coding Harrowed text; keyword alone is display + future gates. |
-| **Abomination** | Trait many cards target; not always "loaded" with default rules. | Prefer `hasKeyword('Abomination')` for targeting. Rattler `_24094` ships the keyword for targeting only — no extra rules to implement beyond constructor Keywords. |
+| **Abomination** | Trait many cards target; not always "loaded" with default rules. | Prefer `hasKeyword('Abomination')` for targeting. Rattler `_24094` / The Brute `_24042` ship it for targeting only — Brute's casualty Text is a separate Pattern A **Dude hook** (`getCasualtyAceRemainingReduction` in Take Your Lumps math), not an Abomination rule and not `EventDudeAced`. |
 | **Non-Unique** | Overrides Dude default Unique. | `Card::isUnique()`. |
 | **Unique** | Default for Dudes — one owned in play. | Already default via `isUnique()`. |
 | **Transient** | Check rulebook / card text when implementing; do not invent. | — |

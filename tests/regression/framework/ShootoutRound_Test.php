@@ -717,6 +717,7 @@ class ShootoutRound_Test extends TestCase
                 $plain = ['id' => 1, 'harrowed' => false, 'sidekicks' => 0];
                 $harrowed = ['id' => 2, 'harrowed' => true, 'sidekicks' => 0];
                 $withSidekick = ['id' => 3, 'harrowed' => false, 'sidekicks' => 1];
+                $aceBonus = ['id' => 4, 'harrowed' => false, 'sidekicks' => 0, 'aceBonus' => 2];
 
                 Assert::same(0, $game->maxCasualtyCoverage([], 3), 'empty posse');
                 Assert::same(0, $game->maxCasualtyCoverage([$plain], 0), 'nothing owed');
@@ -727,6 +728,7 @@ class ShootoutRound_Test extends TestCase
                 Assert::same(4, $game->maxCasualtyCoverage([$plain, $plain], 4), 'two dudes, 4');
                 Assert::same(2, $game->maxCasualtyCoverage([$plain, $plain], 2), 'two dudes, 2');
                 Assert::same(2, $game->maxCasualtyCoverage([$withSidekick], 2), 'sidekick + dude still max 2');
+                Assert::same(4, $game->maxCasualtyCoverage([$aceBonus], 5), 'aceBonus covers 4');
             },
 
             'stand and fight chambers another round when both posses remain' => function () {

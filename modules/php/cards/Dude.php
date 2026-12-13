@@ -113,6 +113,21 @@ abstract class Dude extends Card
     }
 
     /**
+     * Extra casualties cleared after this Dude is aced to cover shootout lumps
+     * (The Brute _24042: reduce remaining by 2). Base ace cover stays 2 (or 3 if
+     * Harrowed); this is applied only on the Take Your Lumps ace path — not when
+     * aced by a card ability.
+     *
+     * WHY on Dude (not EventDudeAced handleEvent): "suffer all you can" /
+     * maxCasualtyCoverage / allowed modes need the bonus before the click is legal,
+     * and remaining is updated after aceDudeFromPosseAsCasualty already ran events.
+     */
+    public function getCasualtyAceRemainingReduction(): int
+    {
+        return 0;
+    }
+
+    /**
      * Game-log hook when continuous ability Inf/Bullet bonuses change (edge only).
      * Override on cards that print those Whiles (Miranda _24082).
      */

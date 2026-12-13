@@ -1,8 +1,10 @@
 > Part of **create-dude**. Open from [SKILL.md](SKILL.md) only when the shape table routes here — keep WHYs intact.
 
-## Pattern A — Passive / Forced via `handleEvent`
+## Pattern A — Passive / Forced (`handleEvent` **or** Dude hooks)
 
-For Dude text with **no Actin' / Shootout-play menu choice** ("Whenever … joins a posse", "While …", "When …"), override `handleEvent` on the Dude class. Always call `parent::handleEvent($event)` first (forwards to Actions when the card also has Pattern B).
+For Dude text with **no Actin' / Shootout-play menu choice** ("Whenever … joins a posse", "While …", "When …"), prefer `handleEvent` on the Dude class. Always call `parent::handleEvent($event)` first (forwards to Actions when the card also has Pattern B).
+
+**Exception — framework-math hooks:** some printed forced traits must be known *before* a click is legal (casualty cover, deed-control metric, continuous While bonuses). Those override a `Dude::` method folded into ShootoutTrait / LocationTrait / refresh — **not** `handleEvent` on a leave-play event. Exemplars: `_24042` casualty ace, `_24094` bullets-for-control, `_24082` ability Inf/Bullet bonuses.
 
 ```php
 public function handleEvent(Event $event): void
@@ -136,6 +138,40 @@ Printed: *While Rattler Young 'Un is at a deed, he uses his bullet rating to det
 
 **Second clause is Pattern B:** printed `<b>Shootout:</b> If there is only one dude in the opposing posse…` is a hub Action (`Action_24094`), not a continuous While. Gate opposing size at **use** time; after resolve he stays Stud even if backups join. Duration = end of shootout → `markDudeStudUntilShootoutEnd` (Jacqueline helper). No join Condition — Shootout Plays already have a panel. See [pattern-b.md](pattern-b.md) § Confirm-only Shootout + [wiring.md](wiring.md).
 
+### Casualty-ace remaining reduction (canonical — The Brute `_24042`)
+
+Printed: *When you ace The Brute to cover casualties in a shootout, reduce your remaining casualties by 2.*
+
+This is Pattern A **without** `handleEvent` — a Dude hook folded into Take Your Lumps cover math. Same family as Harrowed (baked into cover), not Mahogany (post-join mill) or Job/Soul Blast aces.
+
+**WHY not `EventDudeAced` handleEvent:** Take Your Lumps subtracts cover *after* `aceDudeFromPosseAsCasualty` (which already `runEvents`). "Suffer all you can" / `maxCasualtyCoverage` / `getCasualtyAllowedModes` must know the extra −2 *before* the click is legal. An after-ace event is too late for the legality model and races the cover subtract.
+
+**WHY Dude hook, not hardcode `24042` in ShootoutTrait:** `Dude::getCasualtyAceRemainingReduction()` default 0; card overrides. Coverage model carries `aceBonus`. Ace-via-ability (Soul Blast, Job success, etc.) does **not** call this — only `applyShootoutCasualty` mode `ace` ("to cover casualties").
+
+| Piece | Habit |
+|---|---|
+| Excess gate | Still **base** ace cover (2 / Harrowed 3) — cannot ace for 1 remaining (bonus does not relax the gate) |
+| Effective cover | `min(base + bonus, remaining)` for maximize asserts |
+| Apply | `$remaining -= base; $remaining = max(0, $remaining - bonus)`; leftover-reduce notify only when leftover was actually reduced |
+| `maxCasualtyCoverage` | Base ace must fit **entirely**; bonus may **partial-fill** up to the limit (`min($limit, $sum + $baseAce + $aceBonus)`) |
+
+**WHY partial-fill (mid-impl trap):** first draft treated ace as a fixed leave option `2 + bonus` that had to fit the limit entirely. Lone Brute vs 3 → options `{0,1,4}` → max=1 (discard only!) — ace illegal under "suffer all you can" inverted. Correct: base is exact (same as excess); bonus may clip to the remaining. Same distinction as "cannot partial-apply the base 2."
+
+Abomination keyword on this card is targeting-only — see [keywords.md](keywords.md). Wiring: [wiring.md](wiring.md) § Casualty-ace remaining reduction.
+
+#### Tests (`_24042_Test`)
+
+| Case | Expect |
+|---|---|
+| Lone Brute vs 4 | modes = ace only; ace clears; leftover-reduce notify amount 2 |
+| Lone Brute vs 3 | modes = ace only; ace clears (bonus eats leftover 1); notify amount 1 |
+| Lone Brute vs 2 | ace clears; **no** leftover-reduce notify |
+| Lone Brute vs 1 | ace illegal (excess); discard only; discard does **not** trigger bonus |
+| Ace a non-Brute | remaining −2 only; no Brute message |
+| `maxCasualtyCoverage` unit | Brute alone: 4@5, 3@3 (partial), 2@2, 1@1 (cannot ace); + plain discard; plain alone unchanged |
+
+**Harness gotcha:** empty posse clears shortfall to 0 (existing Take Your Lumps behavior). To assert "leaves 2 remaining" after a plain ace, keep a **second** posse dude so remaining stays visible.
+
 ### Forced choice ("pay 1 GR or discard him")
 
 Do **not** put player menus inside `handleEvent`. Queue `EventFactory::createTransitionEvent` into a short GameState (Outfit Nightfall choice pattern) so `stRunEvents` can re-enter an activeplayer state.
@@ -217,3 +253,5 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Guess the phase when a user reports "no visual indication" — ask whether it was job posse formation, call-out posse, or the shootout panel; the cue lives in different places.
 - Stamp Rowdy on a deed (or Condition) for "this Dude uses bullets for control" — override `contributesBulletsToDeedControl` instead (`_24094`).
 - Place/clear a Condition on every move for location-gated board reminders — gate the client on `location` + a props flag; sync edges from `moveCard`.
+- Put "ace to cover casualties → reduce remaining" on `EventDudeAced` handleEvent or hardcode a card id in ShootoutTrait — override `getCasualtyAceRemainingReduction` and fold `aceBonus` into the coverage model (`_24042`).
+- Treat aceBonus as a fixed leave option that must fit the limit entirely — base ace is exact; bonus may partial-fill (otherwise lone Brute vs 3 cannot reach best=3).

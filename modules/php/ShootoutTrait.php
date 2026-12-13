@@ -2520,6 +2520,7 @@ trait ShootoutTrait
 
         $card = $this->getCardObjectFromDb($cardId);
         $cover = 0;
+        $aceBonus = 0;
 
         if ($card instanceof Dude) {
             $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
@@ -2537,10 +2538,14 @@ trait ShootoutTrait
                 $this->discardDudeFromPosseAsCasualty($card, $side);
             } elseif ($mode === 'ace') {
                 $cover = $harrowed ? 3 : 2;
+                $aceBonus = max(0, $card->getCasualtyAceRemainingReduction());
                 if ($cover > $remaining) {
                     throw new UserException(clienttranslate('That would suffer excess casualties'));
                 }
-                $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, $card->Id, null);
+                // WHY effective cover for maximize: Brute-style ace clears base + bonus
+                // remaining, but excess gate above still uses base cover only.
+                $effectiveCover = min($cover + $aceBonus, $remaining);
+                $this->assertCasualtyChoiceMaximizes($side, $remaining, $effectiveCover, $card->Id, null);
                 $this->aceDudeFromPosseAsCasualty($card, $side);
             } elseif ($mode === 'sendHome') {
                 if (!$harrowed) {
@@ -2574,6 +2579,19 @@ trait ShootoutTrait
         }
 
         $remaining -= $cover;
+        // Printed "reduce remaining casualties by N" after acing to cover lumps (The Brute).
+        if ($aceBonus > 0 && $remaining > 0) {
+            $reduced = min($aceBonus, $remaining);
+            $remaining -= $reduced;
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${card_inject_code} reduces remaining casualties by ${amount}'),
+                [
+                    'card_inject_code' => $card->getInjectCode(),
+                    'amount' => $reduced,
+                ]
+            );
+        }
         $this->globals->set(Game::SHOOTOUT_CASUALTIES_REMAINING, $remaining);
         if ($side === 'leader') {
             $this->globals->set(Game::SHOOTOUT_LEADER_CASUALTIES, $remaining);
@@ -2635,7 +2653,7 @@ trait ShootoutTrait
      * Posse as a casualty-coverage model: one entry per Dude with how many of its
      * attached Sidekicks are still discardable.
      *
-     * @return list<array{id: int, harrowed: bool, sidekicks: int}>
+     * @return list<array{id: int, harrowed: bool, sidekicks: int, aceBonus: int}>
      */
     protected function getCasualtyPosseModel(string $side): array
     {
@@ -2658,6 +2676,7 @@ trait ShootoutTrait
                 'id' => (int) $dude->Id,
                 'harrowed' => $dude->hasKeyword('Harrowed'),
                 'sidekicks' => $sidekicks,
+                'aceBonus' => max(0, $dude->getCasualtyAceRemainingReduction()),
             ];
         }
 
@@ -2668,10 +2687,12 @@ trait ShootoutTrait
      * Largest total casualty coverage a posse can reach without exceeding $limit.
      *
      * Each Dude contributes either (a) it stays and discards 0..N of its Sidekicks
-     * (1 each), or (b) it leaves: discard 1 / ace 2, or for Harrowed send home 1 /
-     * discard 2 / ace 3 — taking its Sidekicks with it.
+     * (1 each), or (b) it leaves: discard / send-home exact covers, or ace where
+     * the base ace (2 / Harrowed 3) must fit entirely and aceBonus may partially
+     * fill up to $limit (The Brute — cannot ace for 1 remaining, but can ace for 3
+     * when bonus would have been 4).
      *
-     * @param list<array{id: int, harrowed: bool, sidekicks: int}> $model
+     * @param list<array{id: int, harrowed: bool, sidekicks: int, aceBonus?: int}> $model
      */
     public function maxCasualtyCoverage(array $model, int $limit): int
     {
@@ -2680,20 +2701,27 @@ trait ShootoutTrait
         }
         $reach = [0 => true];
         foreach ($model as $dude) {
-            $options = range(0, (int) $dude['sidekicks']);
-            $options[] = 1;
-            $options[] = 2;
-            if ($dude['harrowed']) {
-                $options[] = 3;
-            }
-            $options = array_values(array_unique($options));
+            $aceBonus = max(0, (int) ($dude['aceBonus'] ?? 0));
+            $baseAce = !empty($dude['harrowed']) ? 3 : 2;
+            $exactLeaves = !empty($dude['harrowed']) ? [1, 2] : [1];
+            $sidekickOpts = range(0, (int) $dude['sidekicks']);
             $next = [];
             foreach (array_keys($reach) as $sum) {
-                foreach ($options as $option) {
-                    $total = $sum + $option;
+                foreach ($sidekickOpts as $sidekicks) {
+                    $total = $sum + $sidekicks;
                     if ($total <= $limit) {
                         $next[$total] = true;
                     }
+                }
+                foreach ($exactLeaves as $leave) {
+                    $total = $sum + $leave;
+                    if ($total <= $limit) {
+                        $next[$total] = true;
+                    }
+                }
+                // Ace: base cover cannot partially apply (excess rule); bonus can.
+                if ($sum + $baseAce <= $limit) {
+                    $next[min($limit, $sum + $baseAce + $aceBonus)] = true;
                 }
             }
             $reach = $next;
@@ -2750,15 +2778,23 @@ trait ShootoutTrait
         $allowed = [];
         foreach ($this->getCasualtyPosseModel($side) as $entry) {
             $modes = [];
+            $aceBonus = max(0, (int) ($entry['aceBonus'] ?? 0));
+            // Excess gate uses base ace cover; maximize uses effective (base + bonus).
             $options = $entry['harrowed']
-                ? ['sendHome' => 1, 'discard' => 2, 'ace' => 3]
-                : ['discard' => 1, 'ace' => 2];
-            foreach ($options as $mode => $cover) {
-                if ($cover > $remaining) {
+                ? ['sendHome' => [1, 1], 'discard' => [2, 2], 'ace' => [3, 3 + $aceBonus]]
+                : ['discard' => [1, 1], 'ace' => [2, 2 + $aceBonus]];
+            foreach ($options as $mode => [$baseCover, $effectiveCover]) {
+                if ($baseCover > $remaining) {
                     continue;
                 }
                 try {
-                    $this->assertCasualtyChoiceMaximizes($side, $remaining, $cover, $entry['id'], null);
+                    $this->assertCasualtyChoiceMaximizes(
+                        $side,
+                        $remaining,
+                        min($effectiveCover, $remaining),
+                        $entry['id'],
+                        null
+                    );
                     $modes[] = $mode;
                 } catch (UserException $e) {
                     // Not legal under the "suffer all you can" rule.
@@ -2781,11 +2817,8 @@ trait ShootoutTrait
             if (!$dude instanceof Dude) {
                 continue;
             }
-            if ($dude->hasKeyword('Harrowed')) {
-                $max = max($max, 3);
-            } else {
-                $max = max($max, 2);
-            }
+            $baseAce = $dude->hasKeyword('Harrowed') ? 3 : 2;
+            $max = max($max, $baseAce + max(0, $dude->getCasualtyAceRemainingReduction()));
             foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
                 if ($goods->hasKeyword('Sidekick')) {
                     $max = max($max, 1);

@@ -49,4 +49,12 @@ class _24042 extends Dude
 
         $this->resetCard();
     }
+
+    /**
+     * When aced to cover casualties: reduce remaining by 2 (on top of normal ace cover).
+     */
+    public function getCasualtyAceRemainingReduction(): int
+    {
+        return 2;
+    }
 }

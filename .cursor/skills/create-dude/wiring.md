@@ -58,6 +58,22 @@ Spell Action::finishCast (effects + Used)
 
 **Coupled Hex tests:** if the Hex suite hosts on a React Dude (Soul Blast uses Dave), decline the React before asserting `['next']`, or assert `['24086']` then resolve.
 
+## Casualty-ace remaining reduction (`_24042`)
+
+Printed "when you ace … to cover casualties, reduce remaining by N" — **not** an event listener. Hook into Take Your Lumps cover math so legality ("suffer all you can") sees the bonus before the click. Full WHY + test matrix: [pattern-a.md](pattern-a.md) § Casualty-ace.
+
+| Piece | Where |
+|---|---|
+| Dude hook | `Dude::getCasualtyAceRemainingReduction()` default 0; card override returns N |
+| Coverage model | `getCasualtyCoverageModel` → each entry `aceBonus` |
+| Max / modes | `maxCasualtyCoverage` / `getCasualtyAllowedModes` — base ace exact; bonus may partial-fill |
+| Apply | `applyShootoutCasualty` mode `ace` — subtract base, then `max(0, remaining - bonus)`; leftover-reduce `message` notify only when leftover shrank |
+| Scope | Take Your Lumps ace **only** — not Soul Blast / Job / other ability aces |
+| Excess | Gate on **base** cover only (cannot ace for 1 just because bonus exists) |
+| Keyword | Abomination (if present) is targeting-only — not the casualty rule |
+
+**Do not:** `EventDudeAced` handleEvent for this text; hardcode a card id in ShootoutTrait; treat `2+bonus` as a single fixed leave option that must fit the limit entirely.
+
 ## Deck mill helper
 
 `DeckTrait::discardTopCardsFromPlayerDeck(int $playerId, int $count): array`
