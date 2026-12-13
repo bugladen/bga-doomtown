@@ -1064,10 +1064,50 @@ export class Utilities {
     }
 
     /**
+     * Collapse other open attachment fans that share this Dude's location
+     * (same deed/Outfit stack, or Town Square row).
+     *
+     * WHY: One goods splay per location keeps the board readable — two fans
+     * at the same seat cover each other and neighboring peeks. Mirrors
+     * openLocationStackSplay collapsing sibling location fans on a street.
+     *
+     * @param {HTMLElement} stack
+     */
+    closeOtherGoodsSplaysAtLocation(stack) {
+        const location = stack.closest('.dt-location-stack');
+        const townSquare = !location
+            ? stack.closest('#town-square-cards, .town-square-cards')
+            : null;
+        const container = location || townSquare;
+        if (!container) {
+            return;
+        }
+        container
+            .querySelectorAll('.dt-goods-stack.dt-goods-stack-splayed')
+            .forEach((other) => {
+                if (other === stack) {
+                    return;
+                }
+                other.classList.remove('dt-goods-stack-splayed');
+                // Location parent gets one refresh after open/toggle; TS stacks
+                // measure themselves.
+                if (!location) {
+                    this.refreshGoodsStackMetrics(other);
+                }
+            });
+    }
+
+    /**
      * @param {HTMLElement} stack
      */
     toggleGoodsStackSplay(stack) {
-        stack.classList.toggle('dt-goods-stack-splayed');
+        const isOpen = stack.classList.contains('dt-goods-stack-splayed');
+        if (isOpen) {
+            stack.classList.remove('dt-goods-stack-splayed');
+        } else {
+            this.closeOtherGoodsSplaysAtLocation(stack);
+            stack.classList.add('dt-goods-stack-splayed');
+        }
         const parentStack = stack.closest('.dt-location-stack');
         if (parentStack) {
             this.refreshLocationStackMetrics(parentStack);
@@ -1080,6 +1120,7 @@ export class Utilities {
      * @param {HTMLElement} stack
      */
     openGoodsStackSplay(stack) {
+        this.closeOtherGoodsSplaysAtLocation(stack);
         stack.classList.add('dt-goods-stack-splayed');
         const parentStack = stack.closest('.dt-location-stack');
         if (parentStack) {
