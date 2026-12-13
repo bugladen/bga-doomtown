@@ -408,11 +408,11 @@ trait LocationTrait
             $fromDude = $this->getCardObjectFromDb($fromDudeId);
             if ($fromDude instanceof Dude) {
                 $previous = (int) $fromDude->ModifiedControl;
-                $this->commitCardControlChange($fromDude, $previous, 0);
+                $this->commitCardControlChange($fromDude, $previous, $goods->Id);
             }
         }
         $previousTo = (int) $toDude->ModifiedControl;
-        $this->commitCardControlChange($toDude, $previousTo, 0);
+        $this->commitCardControlChange($toDude, $previousTo, $goods->Id);
     }
 
     /**
@@ -430,7 +430,8 @@ trait LocationTrait
     public function commitCardControlChange(Card $card, int $previousModifiedControl, int $sourceId = 0): void
     {
         if ($card instanceof Dude) {
-            $this->refreshDudeAttachmentBonuses($card);
+            // WHY pass sourceId: Miranda influence unlock from a CP grant should credit the source.
+            $this->refreshDudeAttachmentBonuses($card, $sourceId);
         } elseif ($card instanceof Deed) {
             // WHY: Deeds have no attachment/TurnControl rebuild yet — persist caller mutation.
             $this->updateCardObjectInDb($card);
@@ -541,9 +542,15 @@ trait LocationTrait
      * printed values plus permanent BonusControl / TurnControl plus attached goods
      * bonuses plus continuous ability bonuses (DT2e card anatomy). Null printed
      * goods stats contribute nothing; 0 still counts as a bonus of 0.
+     *
+     * Queues EventCardInfluenceChanged when ModifiedInfluence actually changes
+     * (goods attach/detach, Miranda While, etc.). Skip leave-play locations — same
+     * WHY as ability-bonus log noise.
      */
-    public function refreshDudeAttachmentBonuses(Dude $dude): void
+    public function refreshDudeAttachmentBonuses(Dude $dude, int $sourceId = 0): void
     {
+        $previousInfluence = (int) $dude->ModifiedInfluence;
+
         $dude->ModifiedBullets = $dude->Bullets;
         $dude->ModifiedInfluence = $dude->Influence;
         // WHY: Control stays printed; BonusControl is permanent card-effect CP.
@@ -588,6 +595,21 @@ trait LocationTrait
         }
 
         $this->updateCardObjectInDb($dude);
+
+        $influence = (int) $dude->ModifiedInfluence;
+        if (
+            $previousInfluence !== $influence
+            && isset($this->world)
+            && !$this->isDiscardOrBootHillLocation($dude->Location)
+        ) {
+            $this->world->queueEvent(EventFactory::createCardInfluenceChangedEvent(
+                $dude->Id,
+                (int) $dude->ControllerId,
+                $previousInfluence,
+                $influence,
+                $sourceId
+            ));
+        }
     }
 
     /**

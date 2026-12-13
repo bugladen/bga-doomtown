@@ -276,6 +276,17 @@ class EventFactory_Test extends TestCase
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
 
+            'createCardInfluenceChangedEvent' => function () {
+                $event = EventFactory::createCardInfluenceChangedEvent(42, 7, 1, 3, 9);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventCardInfluenceChanged::class, $event, 'type');
+                Assert::same(42, $event->cardId, 'card');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same(1, $event->previousInfluence, 'previous');
+                Assert::same(3, $event->influence, 'new influence');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
             'createDudeJoinedPosseEvent' => function () {
                 $event = EventFactory::createDudeJoinedPosseEvent(42, 7, 'leader', 'shootout');
                 Assert::instanceOf(EventDudeJoinedPosse::class, $event, 'type');

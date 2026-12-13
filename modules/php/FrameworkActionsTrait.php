@@ -1460,7 +1460,8 @@ trait FrameworkActionsTrait
         $goods->Booted = false;
         $this->moveCard($goods->Id, $location, $order, $goods);
         $this->updateCardObjectInDb($goods);
-        $this->refreshDudeAttachmentBonuses($dude);
+        // WHY goods Id as source: InfluenceChanged / future reacts credit the attached card.
+        $this->refreshDudeAttachmentBonuses($dude, $goods->Id);
     }
 
     /**

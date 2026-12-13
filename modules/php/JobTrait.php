@@ -192,7 +192,7 @@ trait JobTrait
         if ($hostDudeId !== null) {
             $host = $this->getCardObjectFromDb($hostDudeId);
             if ($host instanceof Dude) {
-                $this->refreshDudeAttachmentBonuses($host);
+                $this->refreshDudeAttachmentBonuses($host, $card->Id);
             }
         }
 

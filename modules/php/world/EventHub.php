@@ -28,6 +28,7 @@ use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
+use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventNightfallRefresh;
@@ -70,6 +71,11 @@ trait EventHub
             case $event instanceof EventCardControlChanged:
                 // Card reacts only today (Miranda refreshes at mutate time via
                 // commitCardControlChange). Hub reserved for future CP-keyed UI sync.
+                break;
+
+            case $event instanceof EventCardInfluenceChanged:
+                // Card reacts only today (queued from refreshDudeAttachmentBonuses).
+                // Hub reserved for future influence-keyed UI sync.
                 break;
 
             case $event instanceof EventCardBooted:

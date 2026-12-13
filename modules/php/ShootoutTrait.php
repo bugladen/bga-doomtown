@@ -1451,7 +1451,8 @@ trait ShootoutTrait
         $dude->IsUpdated = true;
         // WHY refresh here: continuous "While bounty ≥ N" traits (Miranda _24082) need
         // ModifiedBullets updated on every amount change — Wanted events only fire 0↔positive.
-        $this->refreshDudeAttachmentBonuses($dude);
+        // sourceId threads to EventCardInfluenceChanged if a future While keys off bounty.
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
 
         // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB and
         // drops this instance (see Action_24085's note on the Allie/Baker wipe trap).
@@ -2854,7 +2855,7 @@ trait ShootoutTrait
         if (preg_match('/^Dude-(\d+)$/', $from, $m) === 1) {
             $host = $this->getCardObjectFromDb((int) $m[1]);
             if ($host instanceof Dude) {
-                $this->refreshDudeAttachmentBonuses($host);
+                $this->refreshDudeAttachmentBonuses($host, $goods->Id);
             }
         }
     }
