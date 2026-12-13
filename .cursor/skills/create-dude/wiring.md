@@ -122,18 +122,36 @@ Sloane `_24012` remains the hover-only Condition exemplar (no board token). Ike 
 | Advance | `advanceShootoutResolutionAfterPlay` (clears pass streak) |
 | Hand rank | `raiseShootoutHandRank` + `evaluateGamblingHandWithMods` in compare |
 
-### Shootout Plays Actions (first spell: `_24181`)
+### Shootout Plays Actions (first spell: `_24181`; first Dude confirm-only: `_24094`)
 
 | Piece | Where |
 |---|---|
 | `CardAction::isShootoutAction()` | Return true; Noon + Resolution scanners skip |
 | Hub | `shootoutPlays` — `actShootoutPlayChosen` + `actions` args |
-| Dispatch | `transitionToChosenShootoutAction` |
+| Dispatch | `transitionToChosenShootoutAction` (`instanceof` branch + `"NNNNN"` in `states.inc.php`) |
 | Advance | `advanceShootoutPlaysAfterPlay` (empty posse → end, no flee) |
 | Full cast / skill test | [`../create-spell/`](../create-spell/SKILL.md) |
 | Dude pick UI | Overlay posse only — `.cursor/rules/shootout-panel-select.mdc`; mirror `applyShootout24181Highlights` |
+| Confirm-only Dude (no pick) | `_24094` — Confirm/Back only; no board actin seats; Stud via `markDudeStudUntilShootoutEnd`; gate opposing posse size at use; `addCardToWorld` before `setUsed` |
+| State id | `States::SHOOTOUT_NNNNN` = `402NNNN` pattern (`4024094`); uniqueness checklist + integrity test |
 
-### Shootout bullet-type changes (panel reminder — `_24086`)
+### Per-dude bullets-for-control board reminder (`_24094`)
+
+Location-gated UI for "this Dude contests deed control with bullets" — **not** a Condition, **not** deed Rowdy. Rules still live in `contributesBulletsToDeedControl` + contest totals ([pattern-a.md](pattern-a.md) § Rattler).
+
+| Piece | Where |
+|---|---|
+| Props | `Dude::getPropertyArray` → `contributesBulletsToDeedControl` |
+| Client gate | `Utilities.isDudeUsingBulletsForDeedControl` = flag && `/^Deed-\d+$/` |
+| Reminder token | `createDudeBulletsForControlBadgeHtml` → `.dt-card-bullets-for-control` (reuses `rowdy.png`; distinct title) |
+| Influence chip | `createDudeInfluenceBadgeHtml` — digit = `modifiedBullets` while active; class `dt-card-influence-uses-bullets`; real ModifiedInfluence unchanged |
+| Move choke | `DeckTrait::moveCard` → `LocationTrait::notifyDudeBulletsForControlIfChanged` (edge-only; skip leave-play) |
+| Notif | Empty-log `dudeBulletsForControlChanged` + full `dude` props → `notif_dudeBulletsForControlChanged` → `updateDudeInPlayStats` |
+| After place | `notif_moveDude` always repaints stats from final props (activate notif can race mid-flight) |
+| CSS | `.dt-card-bullets-for-control` / `.dt-card-influence-uses-bullets` in `doomtown.css` |
+| Register | Add notif name to Notifications.js `notifs` list |
+
+### Shootout bullet-type changes (panel reminder — `_24086` / per-dude `_24094` / `_24103`)
 
 Any ability that changes Stud/Draw for dudes **in the shootout** must refresh the Shootout panel badges so players see the effective type. Board street/home seats stay printed (same rule as `.cursor/rules/shootout-panel-select.mdc` § Bullet type reminders).
 
@@ -144,10 +162,11 @@ Any ability that changes Stud/Draw for dudes **in the shootout** must refresh th
 | Overrides map | `getShootoutPanelBulletTypeOverrides()` — extend for per-dude future effects; blanket uses `allDrawRound` |
 | Client state | `getShootoutClientState()` → `allDrawRound` + `panelBulletTypes` |
 | Notif / paint | `notif_shootoutPanelBulletTypes` → `applyShootoutPanelBulletTypes`; render via `withShootoutPanelBulletType` |
-| Swap anim | Pulse **old** icon first (`beginShootoutPanelBulletTypeTransition`), then apply overrides — do not snap-swap |
+| Swap anim | Pulse **old** icon first (`beginShootoutPanelBulletTypeTransition`), then apply overrides — do not snap-swap. Pulse **only** dudes whose visual type changed (`getShootoutPanelBulletTypeChanges`) — not every panel badge. WHY: Dave all-Draw pulses everyone (correct); Rattler/Jacqueline per-dude Stud must not false-pulse the lone opposing dude |
+| Empty change set | Apply overrides without anim (still hold the panel during rebuild-safe transitions) |
 | Do not | `updateDudeInPlayStats` / mutate board `cardProperties.shooter` for temporary shootout-only type changes |
-| Per-dude, shootout lifetime | `SHOOTOUT_STUD_UNTIL_END` list + `markDude…` / `unmarkDude…` / `clearStudUntilShootoutEnd` (Jacqueline `_24103`); panel map merges Stud per dude, blanket Draw on top |
-| Set before the panel exists (job form) | Hover Condition + **board-seat** icon via `STUD_UNTIL_END_CONDITION` (`createDudeBulletsBadgeHtml`; `_bulletTypeOverridden` makes panel overrides win) — the one sanctioned exception to "board seats stay printed" |
+| Per-dude, shootout lifetime | `SHOOTOUT_STUD_UNTIL_END` list + `markDude…` / `unmarkDude…` / `clearStudUntilShootoutEnd` (Jacqueline `_24103`, Rattler `_24094` Confirm); panel map merges Stud per dude, blanket Draw on top |
+| Set before the panel exists (job form) | Hover Condition + **board-seat** icon via `STUD_UNTIL_END_CONDITION` (`createDudeBulletsBadgeHtml`; `_bulletTypeOverridden` makes panel overrides win) — the one sanctioned exception to "board seats stay printed". Shootout-play grants (`_24094`) skip the Condition — panel already open |
 | Panel state set before it opens | Also put `all_draw_round` / `bullet_types` in the **`shootoutStarted`** payload (call-out + job); `notif_shootoutStarted` rebuilds `gamedatas.shootout` and drops anything that arrived earlier |
 
 **Test the payload the client rebuilds from** (`shootoutStarted` args), not only server globals — the first Jacqueline pass had green tests and an invisible badge because only globals were asserted.

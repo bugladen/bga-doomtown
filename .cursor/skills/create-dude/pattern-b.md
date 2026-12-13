@@ -2,14 +2,14 @@
 
 ## Pattern B — Player-choice Actions on a Dude
 
-Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
+Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Confirm-only Shootout Stud: **Rattler Young 'Un `_24094`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
 
 ### Classify the timing word
 
 | Printed timing | Rough home |
 |---|---|
 | `<b>Noon…</b>` | High Noon Actin'-like choose → card GameState (mirror create-outfit Pattern B) |
-| `<b>Shootout…</b>` | Shootout Plays hub — `isShootoutAction()` (canonical Dude Resolutions use Resolution hub; **spell** Shootout Hexes → [`create-spell`](../create-spell/SKILL.md) `_24181`) |
+| `<b>Shootout…</b>` | Shootout Plays hub — `isShootoutAction()` (confirm-only Dude: `_24094`; **spell** Shootout Hexes → [`create-spell`](../create-spell/SKILL.md) `_24181`; Resolutions use the Resolution hub) |
 | `<b>React…</b> After … casts a Shootout Hex` | **Not Pattern B** — Pattern A + `IHasReacts` + `React_NNNNN` + `EventHexCastResolved` + confirm/decline GameState. Canonical: `_24086` / `React_24086`. See [pattern-a.md](pattern-a.md). |
 | `<b>React…</b>` other windows | Prefer Pattern A (`React_NNNNN` on shared World event + short GameState). Full `playerReaction` suite is still a scaffold — do not invent a parallel hub. |
 | `<b>Resolution…</b>` | Shootout Resolution hub (`shootoutResolution`) → card GameState. Canonical: `_24085` Baker. Not Cheatin' Resolution (opponent punish). |
@@ -83,13 +83,31 @@ Lawrence `_24081`: **Noon, Boot:** If at a deed you do not own, give him 1 contr
 
 Do **not** invent a second temporary-CP field, or clear TurnControl only from the card class — future "until he leaves X / end of turn" CP cards reuse `TurnControl` + the existing moveCard / Nightfall hooks.
 
+### Confirm-only Shootout Action (canonical — Rattler `_24094`)
+
+Printed: *`<b>Shootout:</b> If there is only one dude in the opposing posse, Rattler Young 'Un becomes a stud`*
+
+| Piece | Habit |
+|---|---|
+| Timing word | `<b>Shootout:</b>` = hub play (`isShootoutAction`), **not** a continuous "While opposing posse has one dude" |
+| Availability | In own posse + `count(getOpposingPosseDudeIds) === 1` (+ `!Used`) |
+| Gate timing | Opposing size checked at **use** — after Confirm he stays Stud even if backups join later |
+| Duration | Rulebook § Shootout Plays → until end of shootout → `markDudeStudUntilShootoutEnd` (Jacqueline). **Not** Dave's `SHOOTOUT_ALL_DRAW_ROUND` |
+| Condition / board icon | **Skip** — ability resolves during Shootout Plays; panel already exists. Jacqueline's Condition was only for job-form-before-panel |
+| UX | Confirm / Back only; no board actin seats / no posse pick highlights |
+| Advance | `advanceShootoutPlaysAfterPlay` |
+| Used wipe | `world->addCardToWorld($owner)` before `setUsed` even with no boot (Baker dodges via bounty helpers that sync World; confirm-only paths need the explicit add — Allie/Baker trap) |
+
+Passive half of the same card (bullets for deed control) is Pattern A — [pattern-a.md](pattern-a.md) § Rattler. Panel pulse must filter to **changed** dudes only ([wiring.md](wiring.md) § bullet-type) — Dave-era "pulse every panel badge" false-pulses the lone opposing dude on Rattler Confirm.
+
 ### Dude-specific traps
 
 - **Location** — eligibility must use Deck-synced Location (`getCardObjectFromDb`); dudes move.
 - **Booted** — many Noon/Shootout abilities require unbooted; "does not boot to join" React text does **not** let a booted dude join.
 - **In posse / nearby** — shootout abilities usually require the dude (or attachment) to be in the posse or at the shootout location; gate in `isAvailableToPlayer`.
 - **Shootout dude picks (JS)** — if the target is already in a posse, highlight **`#dt-shootout-overlay .dt-shootout-dude` only** — never board `#card-{id}` actin seats. Same rule for Resolution / Shootout plays / own or opposing posse. Exemplars: `applyShooterHighlights`, `applyShootout24181Highlights`. See `.cursor/rules/shootout-panel-select.mdc`.
-- **`addCardToWorld` before `setUsed`** — `setUsed` loads the owner from World RAM and writes it back. After boot events, re-load from DB **and** `addCardToWorld($owner)` before `setUsed`, or Used / BonusControl / TurnControl / pending fields get wiped (Allie `_24078`, Ike `_24079`, Lawrence `_24081`).
+- **Confirm-only Shootout** — no pick → Confirm/Back only; still gate "in posse" + printed prerequisites in `isAvailableToPlayer` (`_24094`).
+- **`addCardToWorld` before `setUsed`** — `setUsed` loads the owner from World RAM and writes it back. After boot events **or** any resolve that only holds a fresh `getOwningCard` instance, `addCardToWorld($owner)` before `setUsed`, or Used / BonusControl / TurnControl / pending fields get wiped (Allie `_24078`, Ike `_24079`, Lawrence `_24081`, Rattler `_24094`).
 - **Validate eligible ids before `getCardObjectFromDb`** — bogus target ids must fail against the legal set first; otherwise unserialize(null) warns and soft-fails.
 - **`__wakeup`** — **skip in pre-production / Studio testing.** Only needed later for live-table deploys that must revive Actions on already-serialized cards (same as outfits).
 - **Regression after `advanceHighNoonAfterPlay`** — that helper hands the active player to the next seat. Tests that resolve an Action and then act again as the same player must reset `activePlayerId` / `currentPlayerId`, or failures look like production "not yours" / "Action not available" bugs (`_24081_Test`).
@@ -108,3 +126,6 @@ Do **not** invent a second temporary-CP field, or clear TurnControl only from th
 - Implement leave-location expiry only on the source Dude, or only in `refreshDeedControlAfterMove` — use `DeckTrait::moveCard` so every leave path (move / discard / ace / go-home) is covered and World RAM cannot resurrect the bonus.
 - Add a hover Condition for temporary dude CP when the existing CP badge already shows `modifiedControl` — Condition only if players need the *why*.
 - Implement **"React: After … casts a Shootout Hex"** as a Shootout Action — that belongs in [pattern-a.md](pattern-a.md).
+- Treat `<b>Shootout:</b> If opposing posse has exactly one…` as a continuous While — it is a hub Action gated at use (`_24094`).
+- Stamp Jacqueline's Stud Condition for a Shootout-play grant — panel already exists; Condition was only for job-form-before-panel.
+- Pulse every shootout-panel bullet badge on per-dude Stud/Draw changes — filter via `getShootoutPanelBulletTypeChanges`.

@@ -78,6 +78,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24086':
                 this.showShootout24086(stateArgs);
                 break;
+            case 'shootout24094':
+                this.showShootout24094(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -466,6 +469,29 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24086() {
         ['actConfirm24086-btn', 'actDecline24086-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Rattler Young 'Un — confirm-only become a stud (opposing posse size 1).
+     *
+     * @param {object} args
+     */
+    showShootout24094(args) {
+        this.clearShootout24094();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        // WHY: Confirm/Back only — no board actin seats (posse pick rule); self-target.
+        this.refreshShootout24094Buttons();
+    }
+
+    clearShootout24094() {
+        ['actConfirm24094-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

@@ -320,6 +320,9 @@ trait DeckTrait
             $card = $this->getCardObjectFromDb($cardId);
         }
 
+        // WHY capture before overwrite: Rattler bullets-for-control UI edge needs from→to.
+        $previousLocation = (string) $card->Location;
+
         $card->Location = $location;
         if ($this->isDiscardOrBootHillLocation($location)) {
             $this->clearUsedAbilities($card);
@@ -348,6 +351,16 @@ trait DeckTrait
         // the refreshed control total, and a stats repaint for a leaving card is noise.
         if ($lostTurnControl > 0 && !$this->isDiscardOrBootHillLocation($location)) {
             $this->notifyDudeTurnControlEnded($card);
+        }
+        // WHY here (not only in actMoveDude): every path that seats a bullets-for-control
+        // Dude on/off a deed (job join, flee, shootout move) must refresh the influence chip
+        // + reminder token. Skip leave-play — the card node is going away.
+        if (
+            $card instanceof \Bga\Games\doomtown\cards\Dude
+            && $card->contributesBulletsToDeedControl()
+            && !$this->isDiscardOrBootHillLocation($location)
+        ) {
+            $this->notifyDudeBulletsForControlIfChanged($card, $previousLocation, $location);
         }
 
         return $card;

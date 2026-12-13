@@ -118,6 +118,24 @@ Printed: *While Miranda has a control point, she gets +1 influence. While Mirand
 
 **Log:** override `notifyAbilityStatBonusChanged` — refresh tracks `AppliedAbilityInfluenceBonus` / `AppliedAbilityBulletBonus` and calls the hook only on edges (skip discard/Boot Hill). Use `message` + `getInjectCode()` (e.g. "gets +1 influence" / "no longer gets +2 bullets").
 
+#### Per-dude deed-control metric (canonical — Rattler Young 'Un `_24094`)
+
+Printed: *While Rattler Young 'Un is at a deed, he uses his bullet rating to determine control of the deed instead of his influence.*
+
+**WHY not Rowdy on the deed:** Rowdy flips the *entire* location to bullets. Rattler's text only changes **his** contribution — other dudes at a non-Rowdy deed still add influence. Override `Dude::contributesBulletsToDeedControl()` (default false); `getControlContestTotalsAtDeed` uses bullets when the deed is Rowdy **or** the dude opts in. "While at a deed" is free — the contest loop only sums dudes already at that seat.
+
+**Board reminder (no Condition):** players need a cue when the ability is active. Do **not** place/clear a Condition on every move — `location` is already the source of truth (same as the contest loop). Ship `contributesBulletsToDeedControl` from `Dude::getPropertyArray`; client `isDudeUsingBulletsForDeedControl` = flag && `/^Deed-\d+$/`.
+
+| Piece | Habit |
+|---|---|
+| Props | `contributesBulletsToDeedControl` only when true (base Dude omits / false) |
+| Reminder token | `.dt-card-bullets-for-control` reuses `img/tokens/rowdy.png` art ("control with bullets") but **not** Rowdy class/title — hover says "Uses bullets for deed control" |
+| Influence chip | Keep influence chrome; digit swaps to `modifiedBullets` while active (`.dt-card-influence-uses-bullets`). Real `ModifiedInfluence` stays 0 for grit / town totals |
+| Move sync | `DeckTrait::moveCard` → `notifyDudeBulletsForControlIfChanged` (edge-only `wasAtDeed !== nowAtDeed`; empty-log `dudeBulletsForControlChanged` + full `dude` props; skip leave-play) |
+| Race with place | `notif_moveDude` always `updateDudeInPlayStats` after seat settles — activate notif may paint while the node is still at the old seat |
+
+**Second clause is Pattern B:** printed `<b>Shootout:</b> If there is only one dude in the opposing posse…` is a hub Action (`Action_24094`), not a continuous While. Gate opposing size at **use** time; after resolve he stays Stud even if backups join. Duration = end of shootout → `markDudeStudUntilShootoutEnd` (Jacqueline helper). No join Condition — Shootout Plays already have a panel. See [pattern-b.md](pattern-b.md) § Confirm-only Shootout + [wiring.md](wiring.md).
+
 ### Forced choice ("pay 1 GR or discard him")
 
 Do **not** put player menus inside `handleEvent`. Queue `EventFactory::createTransitionEvent` into a short GameState (Outfit Nightfall choice pattern) so `stRunEvents` can re-enter an activeplayer state.
@@ -197,3 +215,5 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Assume a panel-only notif reaches the client in order: anything that can fire before `shootoutStarted` (auto-join) must also be carried in that notif's payload.
 - Clear a join-granted condition before a code path that writes back a previously loaded card object (`actLeaveJobPosse` unboot refund).
 - Guess the phase when a user reports "no visual indication" — ask whether it was job posse formation, call-out posse, or the shootout panel; the cue lives in different places.
+- Stamp Rowdy on a deed (or Condition) for "this Dude uses bullets for control" — override `contributesBulletsToDeedControl` instead (`_24094`).
+- Place/clear a Condition on every move for location-gated board reminders — gate the client on `location` + a props flag; sync edges from `moveCard`.

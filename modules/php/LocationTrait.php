@@ -636,6 +636,37 @@ trait LocationTrait
     }
 
     /**
+     * Empty-log sync when a bullets-for-control Dude (Rattler _24094) enters or leaves a
+     * deed seat. Client repaints influence-as-bullets + reminder token from `dude` props.
+     *
+     * WHY edge-only: deed→deed stays active; no flash. Fired from moveCard so job / flee /
+     * Noon move all share one choke point.
+     */
+    public function notifyDudeBulletsForControlIfChanged(
+        Dude $dude,
+        string $fromLocation,
+        string $toLocation
+    ): void {
+        $wasAtDeed = $this->parseDeedIdFromLocation($fromLocation) !== null;
+        $nowAtDeed = $this->parseDeedIdFromLocation($toLocation) !== null;
+        if ($wasAtDeed === $nowAtDeed) {
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'dudeBulletsForControlChanged',
+            '',
+            [
+                'card_id' => $dude->Id,
+                'dude' => $dude->getPropertyArray($this),
+                'active' => $nowAtDeed,
+                'from_location' => $fromLocation,
+                'to_location' => $toLocation,
+            ]
+        );
+    }
+
+    /**
      * Nightfall: end every "until the end of the turn" control bonus this player's Dudes hold
      * (DT2e §6 — Nightfall "ends the effects of any ability or trait that lasts until the end
      * of the turn"). Reads Deck rows and re-syncs World RAM so a stale World copy cannot
@@ -1057,6 +1088,7 @@ trait LocationTrait
 
     /**
      * Sum of the control-contest metric at a deed (influence, or bullets when Rowdy).
+     * Per-dude overrides (Rattler _24094) can contribute bullets even on a non-Rowdy deed.
      *
      * @return array<int, int> playerId => total
      */
@@ -1078,7 +1110,9 @@ trait LocationTrait
             if ($playerId <= 0) {
                 continue;
             }
-            $amount = $useBullets
+            // WHY per-dude: Rattler uses bullets for his own contribution without Rowdy-ing
+            // the deed; other dudes at a normal deed still add influence.
+            $amount = ($useBullets || $card->contributesBulletsToDeedControl())
                 ? (int) $card->ModifiedBullets
                 : (int) $card->ModifiedInfluence;
             $totals[$playerId] = ($totals[$playerId] ?? 0) + $amount;

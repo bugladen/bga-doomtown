@@ -331,6 +331,14 @@ export class PlayerActions extends OnUpdateActionButtons {
         if (!this.bga.players.isCurrentPlayerActive() || !this._moveDudeSelectedId) {
             return;
         }
+        // WHY: Move often opens a location fan to reach a tucked Dude.
+        // Collapse on Confirm so the fan stays open while picking, then
+        // clears before destination highlights.
+        const dudeEl = this.getDudeHighlightElement(this._moveDudeSelectedId);
+        const locationStack = dudeEl?.closest?.('.dt-location-stack');
+        if (locationStack) {
+            this.closeLocationStackSplay(locationStack);
+        }
         this.bga.actions.performAction('actSelectMoveDude', {
             card_id: Number(this._moveDudeSelectedId),
         });
@@ -550,6 +558,13 @@ export class PlayerActions extends OnUpdateActionButtons {
             return;
         }
         this.bga.actions.performAction('actConfirm24086', {});
+    }
+
+    onConfirm24094() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24094', {});
     }
 
     onDecline24086() {

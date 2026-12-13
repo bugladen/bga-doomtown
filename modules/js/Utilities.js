@@ -235,6 +235,39 @@ export class Utilities {
     }
 
     /**
+     * Element that should wear the selection / seat outline for a play location.
+     *
+     * WHY: Deed/Outfit seats are `.dt-location-stack` boxes (square AABB). Painting
+     * outline+glow on the stack sits *behind* the rounded `.dt-card-face` and reads
+     * as a weird plate (Move destination / Trade / shootout seat). Call Out paints
+     * on the card face — do the same when an anchor card exists. Town Square has no
+     * single card; keep the frame from getPlayLocationElement.
+     *
+     * @param {string} location
+     * @returns {HTMLElement|null}
+     */
+    getPlayLocationHighlightElement(location) {
+        const deedMatch = /^Deed-(\d+)$/.exec(location || '');
+        if (deedMatch) {
+            const deedCard = document.getElementById('card-' + deedMatch[1]);
+            if (deedCard) {
+                return deedCard;
+            }
+        }
+        const homeMatch = /^Home-(\d+)$/.exec(location || '');
+        if (homeMatch) {
+            const outfitSlot = document.getElementById('street-outfit-' + homeMatch[1]);
+            const anchor =
+                outfitSlot?.querySelector?.(':scope > .dt-location-stack > .dt-location-anchor.dt-card') ||
+                outfitSlot?.querySelector?.('.dt-location-anchor.dt-card');
+            if (anchor) {
+                return anchor;
+            }
+        }
+        return this.getPlayLocationElement(location);
+    }
+
+    /**
      * After an occupant leaves a location stack, re-index peeks / clear empty splay.
      *
      * @param {HTMLElement|null} stack
@@ -251,45 +284,25 @@ export class Utilities {
     }
 
     /**
-     * True when a location stack is a street / out-of-town deed (not Outfit / TS).
+     * After a Dude moves: collapse the origin location stack and open the
+     * destination (deed / Outfit). Town Square has no stack — only the
+     * origin closes when leaving one.
      *
-     * @param {HTMLElement|null} stack
-     * @param {string} [location]
-     * @returns {boolean}
-     */
-    isDeedLocationStack(stack, location) {
-        if (/^Deed-\d+$/.test(location || '')) {
-            return true;
-        }
-        return !!(
-            stack &&
-            stack.closest &&
-            stack.closest('.street-deeds, .out-of-town-deeds')
-        );
-    }
-
-    /**
-     * When a Dude leaves a splayed deed for another deed, collapse the origin
-     * and open the destination so the fan follows the mover.
-     *
-     * WHY: Location splay is local UI focus. Leaving an open deed without
-     * transferring leaves a stale fan and a tucked arrival — follow the Dude.
-     * Only when the *previous* deed was already splayed (do not force-open on
-     * every move). Capture `fromWasSplayed` before place/refresh — empty origin
-     * stacks drop the class in refreshOriginLocationStack.
+     * WHY: Board focus should follow the mover. Leaving origin open shows a
+     * stale fan; arriving tucked hides who just landed. Always transfer —
+     * High Noon Move already collapses on Confirm, so destination would never
+     * open under the old “only if origin was still splayed” rule.
      *
      * @param {HTMLElement|null} fromStack
      * @param {HTMLElement|null} toStack
-     * @param {{ fromWasSplayed?: boolean, fromIsDeed?: boolean, toIsDeed?: boolean }} flags
      */
-    followDeedSplayOnDudeMove(fromStack, toStack, flags = {}) {
-        if (!toStack || !flags.fromWasSplayed || !flags.fromIsDeed || !flags.toIsDeed) {
-            return;
-        }
+    followLocationSplayOnDudeMove(fromStack, toStack) {
         if (fromStack?.isConnected && fromStack !== toStack) {
             this.closeLocationStackSplay(fromStack);
         }
-        this.openLocationStackSplay(toStack);
+        if (toStack) {
+            this.openLocationStackSplay(toStack);
+        }
     }
 
     /**
@@ -317,13 +330,6 @@ export class Utilities {
         }
         const fromRect = existing ? existing.getBoundingClientRect() : null;
         const wasBooted = !!(dude.booted || existing?.classList.contains('dt-booted'));
-        const toLocation = dude?.location || '';
-        const fromIsDeed = this.isDeedLocationStack(fromStack, fromLocation);
-        const toIsDeed = this.isDeedLocationStack(null, toLocation);
-        // Capture before place/refresh — empty origin clears splayed class.
-        const fromWasSplayed = !!fromStack?.classList?.contains(
-            'dt-location-stack-splayed'
-        );
 
         this.placeDudeAtLocation(dude);
         this.placeAttachmentsForDude(cardId);
@@ -335,11 +341,7 @@ export class Utilities {
         }
 
         const toStack = toEl.closest('.dt-location-stack');
-        this.followDeedSplayOnDudeMove(fromStack, toStack, {
-            fromWasSplayed,
-            fromIsDeed,
-            toIsDeed,
-        });
+        this.followLocationSplayOnDudeMove(fromStack, toStack);
         if (toStack && !toStack.classList.contains('dt-location-stack-splayed')) {
             this.refreshLocationStackMetrics(toStack);
         }
@@ -1439,6 +1441,7 @@ export class Utilities {
                 this.createDudeWantedBadgeHtml(card) +
                 this.createDudeJobLeaderBadgeHtml(card) +
                 this.createDudeJobMarkBadgeHtml(card) +
+                this.createDudeBulletsForControlBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'goods') {
             badges =
@@ -1497,15 +1500,52 @@ export class Utilities {
     }
 
     /**
-     * Influence chip + ModifiedInfluence under the bullets badge on an in-play Dude.
+     * True when this Dude contests deed control with bullets instead of influence
+     * (Rattler _24094) and is currently at a deed seat.
+     *
+     * @param {object} card
+     * @returns {boolean}
+     */
+    isDudeUsingBulletsForDeedControl(card) {
+        if (!card || !card.contributesBulletsToDeedControl) {
+            return false;
+        }
+        return /^Deed-\d+$/.test(card.location || '');
+    }
+
+    /**
+     * Influence chip under the bullets badge on an in-play Dude.
+     * While a bullets-for-control Dude is at a deed, the chip shows ModifiedBullets
+     * (same metric the contest loop uses) so the board matches deed control.
      *
      * @param {object} card
      * @returns {string}
      */
     createDudeInfluenceBadgeHtml(card) {
-        const influence = Number(card.modifiedInfluence ?? card.influence ?? 0);
-        const label = _('Influence');
-        return `<div class="dt-card-influence" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${influence}`)}">${influence}</div>`;
+        const usesBullets = this.isDudeUsingBulletsForDeedControl(card);
+        const influence = usesBullets
+            ? Number(card.modifiedBullets ?? card.bullets ?? 0)
+            : Number(card.modifiedInfluence ?? card.influence ?? 0);
+        const label = usesBullets
+            ? _('Influence (bullets for deed control)')
+            : _('Influence');
+        const extraClass = usesBullets ? ' dt-card-influence-uses-bullets' : '';
+        return `<div class="dt-card-influence${extraClass}" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${influence}`)}">${influence}</div>`;
+    }
+
+    /**
+     * Reminder token when a Dude is using bullets for deed control (rowdy.png art —
+     * same "control with bullets" cue as deed Rowdy, titled differently).
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeBulletsForControlBadgeHtml(card) {
+        if (!this.isDudeUsingBulletsForDeedControl(card)) {
+            return '';
+        }
+        const label = _('Uses bullets for deed control');
+        return `<div class="dt-card-bullets-for-control" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(label)}"></div>`;
     }
 
     /**
@@ -1724,13 +1764,87 @@ export class Utilities {
     }
 
     /**
+     * Visual Stud/Draw for a panel dude under a given override snapshot.
+     * Prefer override / all-Draw; else printed shooter from cardProperties.
+     *
+     * @param {string|number} dudeId
+     * @param {boolean} allDrawRound
+     * @param {Record<string, string>} bulletTypes
+     * @returns {string|null}
+     */
+    getShootoutPanelBulletVisualType(dudeId, allDrawRound, bulletTypes) {
+        if (allDrawRound) {
+            return 'Draw';
+        }
+        const id = String(dudeId);
+        const types = bulletTypes || {};
+        const override = types[id] ?? types[Number(id)];
+        if (override) {
+            return override;
+        }
+        const props =
+            this.cardProperties?.[id] || this.cardProperties?.[Number(id)] || null;
+        return props?.shooter || null;
+    }
+
+    /**
+     * Dude ids whose panel Stud/Draw icon actually changes between two snapshots.
+     * WHY: Pulse only those badges — Rattler (_24094) must not pop the lone opposing Draw.
+     *
+     * @param {boolean} prevAllDraw
+     * @param {Record<string, string>} prevTypes
+     * @param {boolean} nextAllDraw
+     * @param {Record<string, string>} nextTypes
+     * @returns {string[]}
+     */
+    getShootoutPanelBulletTypeChanges(prevAllDraw, prevTypes, nextAllDraw, nextTypes) {
+        const ids = new Set();
+        document
+            .querySelectorAll('#dt-shootout-overlay .dt-shootout-dude')
+            .forEach((node) => {
+                const id = String(node.dataset.cardId || '');
+                if (id) {
+                    ids.add(id);
+                }
+            });
+        Object.keys(prevTypes || {}).forEach((id) => ids.add(String(id)));
+        Object.keys(nextTypes || {}).forEach((id) => ids.add(String(id)));
+
+        const changed = [];
+        ids.forEach((id) => {
+            const before = this.getShootoutPanelBulletVisualType(
+                id,
+                prevAllDraw,
+                prevTypes || {}
+            );
+            const after = this.getShootoutPanelBulletVisualType(
+                id,
+                nextAllDraw,
+                nextTypes || {}
+            );
+            if (before !== after) {
+                changed.push(id);
+            }
+        });
+        return changed;
+    }
+
+    /**
      * Pulse current (pre-change) panel bullet badges, then swap Stud/Draw.
      * WHY: Telegraph the change on the old icon; apply overrides only after the pop.
+     * Only badges for `changedIds` pulse — hold still covers the whole panel so
+     * rebuilds mid-anim do not flash unchanged dudes.
+     *
+     * @param {string[]|number[]} [changedIds] Ids whose visual type changed.
+     *   Omitted on panel-rebuild restart → reuse `_shootoutPanelBulletPulseIds`.
      */
-    beginShootoutPanelBulletTypeTransition() {
+    beginShootoutPanelBulletTypeTransition(changedIds) {
         const gen = (this._shootoutPanelBulletTransitionGen || 0) + 1;
         this._shootoutPanelBulletTransitionGen = gen;
         this._shootoutPanelBulletTypePending = true;
+        if (Array.isArray(changedIds)) {
+            this._shootoutPanelBulletPulseIds = changedIds.map(String);
+        }
         // Snapshot once; rebuilds reuse it so the old icon survives innerHTML replace.
         this._shootoutPanelBulletHoldTypes = this.snapshotShootoutPanelBulletHoldTypes();
         this._shootoutPanelBulletVisualHold = true;
@@ -1739,11 +1853,19 @@ export class Utilities {
             if (gen !== this._shootoutPanelBulletTransitionGen) {
                 return;
             }
+            const pulseIds = new Set(this._shootoutPanelBulletPulseIds || []);
             const badges = [
                 ...document.querySelectorAll(
                     '#dt-shootout-overlay .dt-shootout-dude-art > .dt-card-bullets'
                 ),
-            ];
+            ].filter((badge) => {
+                if (pulseIds.size === 0) {
+                    return false;
+                }
+                const dude = badge.closest('.dt-shootout-dude');
+                const id = String(dude?.dataset.cardId || '');
+                return pulseIds.has(id);
+            });
             if (badges.length === 0) {
                 this.finishShootoutPanelBulletTypeTransition(gen);
                 return;
@@ -1773,6 +1895,7 @@ export class Utilities {
         this._shootoutPanelBulletVisualHold = false;
         this._shootoutPanelBulletTypePending = false;
         this._shootoutPanelBulletHoldTypes = null;
+        this._shootoutPanelBulletPulseIds = null;
         this.applyShootoutPanelBulletTypes();
     }
 
@@ -1788,7 +1911,7 @@ export class Utilities {
         }
         host
             .querySelectorAll(
-                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark'
+                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark, :scope > .dt-card-bullets-for-control'
             )
             .forEach((el) => el.remove());
 
@@ -1799,7 +1922,8 @@ export class Utilities {
             this.createDudeUpkeepBadgeHtml(card) +
             this.createDudeWantedBadgeHtml(card) +
             this.createDudeJobLeaderBadgeHtml(card) +
-            this.createDudeJobMarkBadgeHtml(card);
+            this.createDudeJobMarkBadgeHtml(card) +
+            this.createDudeBulletsForControlBadgeHtml(card);
         if (!badges) {
             return;
         }

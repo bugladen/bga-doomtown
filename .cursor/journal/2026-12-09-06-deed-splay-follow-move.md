@@ -1,5 +1,7 @@
 # Deed splay follows Dude on move
 
+> **SUPERSEDED 2026-12-13** by `2026-12-13-05-move-always-splay-dest.md` — always unsplay origin + splay destination (any location stack), not only deed→deed when origin was still open. Confirm-on-Move collapses origin first, which made the old gate a no-op for High Noon Move.
+
 ## Ask
 
 When a Dude moves to a new deed and the previous deed is splayed, collapse the previous deed and splay the destination.

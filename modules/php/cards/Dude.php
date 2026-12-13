@@ -100,6 +100,19 @@ abstract class Dude extends Card
     }
 
     /**
+     * When true, this Dude's contribution to a deed's control contest uses ModifiedBullets
+     * instead of ModifiedInfluence (Rattler Young 'Un _24094). Does not make the deed Rowdy
+     * — other dudes at a non-Rowdy deed still contest with influence.
+     *
+     * WHY on Dude (not a location Condition): the printed text only changes this Dude's
+     * metric; stamping Rowdy would flip the whole deed to bullets.
+     */
+    public function contributesBulletsToDeedControl(): bool
+    {
+        return false;
+    }
+
+    /**
      * Game-log hook when continuous ability Inf/Bullet bonuses change (edge only).
      * Override on cards that print those Whiles (Miranda _24082).
      */
@@ -184,6 +197,8 @@ abstract class Dude extends Card
         $properties['shooter'] = $this->Shooter;
         $properties['bounty'] = $this->Bounty;
         $properties['inPlayValue'] = $this->getInPlayValue();
+        // WHY: Client paints influence-as-bullets + reminder token while at a deed (Rattler).
+        $properties['contributesBulletsToDeedControl'] = $this->contributesBulletsToDeedControl();
         // WHY: Same as Outfit — hover / client need printed Action / React Used state.
         if ($this instanceof IHasActions) {
             $this->addActionProperties($game, $properties);

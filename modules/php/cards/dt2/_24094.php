@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24094;
 
-class _24094 extends Dude
+class _24094 extends Dude implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -48,6 +53,19 @@ class _24094 extends Dude
         $this->Upkeep = 1;
         $this->Shooter = clienttranslate('Draw');
 
+        $this->Actions = [
+            new Action_24094(),
+        ];
+
         $this->resetCard();
+    }
+
+    /**
+     * While at a deed — contest loop only sums dudes already at that seat, so the
+     * "at a deed" gate is free; opting in here swaps influence → bullets for him alone.
+     */
+    public function contributesBulletsToDeedControl(): bool
+    {
+        return true;
     }
 }

@@ -267,6 +267,11 @@ class States
      * Defined by GameState class State_shootout24086.
      */
     const SHOOTOUT_24086 = 4024086;
+    /**
+     * Rattler Young 'Un (_24094) Shootout — confirm become a stud (opposing posse size 1).
+     * Defined by GameState class State_shootout24094.
+     */
+    const SHOOTOUT_24094 = 4024094;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

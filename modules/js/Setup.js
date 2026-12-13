@@ -2546,6 +2546,10 @@ export class Setup extends Notifications {
         this._moveDudeDestinations = destinations;
         this._moveDudeSelectedDestination = null;
         this._moveDudeSelectedId = Number(args?.dudeId || 0) || null;
+        // WHY: Keep the staged mover yellow while picking a location (Buy Goods
+        // staged-hand pattern). Separate from destination .dt-move-selected so
+        // clicking a seat does not clear the Dude outline.
+        this.applyMoveDudeContextHighlight();
         this.applyMoveDestinationHighlights();
         this.refreshHighNoonMoveSelectDestinationButtons();
     }
@@ -2555,18 +2559,37 @@ export class Setup extends Notifications {
     }
 
     clearMoveDudeUi() {
-        document.querySelectorAll('.dt-move-selectable, .dt-move-selected').forEach((el) => {
-            el.classList.remove('dt-move-selectable', 'dt-move-selected');
-            el.removeAttribute('data-move-location');
-            if (el._dtMoveClick) {
-                el.removeEventListener('click', el._dtMoveClick);
-                delete el._dtMoveClick;
-            }
-        });
+        // Include [data-move-location] so destination *seats* (click hosts) clear
+        // even when the yellow outline lives on the deed/Outfit card instead.
+        document
+            .querySelectorAll(
+                '.dt-move-selectable, .dt-move-selected, .dt-move-context, [data-move-location]'
+            )
+            .forEach((el) => {
+                el.classList.remove('dt-move-selectable', 'dt-move-selected', 'dt-move-context');
+                el.removeAttribute('data-move-location');
+                if (el._dtMoveClick) {
+                    el.removeEventListener('click', el._dtMoveClick);
+                    delete el._dtMoveClick;
+                }
+            });
         this._moveDudeSelectableIds = null;
         this._moveDudeSelectedId = null;
         this._moveDudeDestinations = null;
         this._moveDudeSelectedDestination = null;
+    }
+
+    /** Yellow reminder on the locked-in mover during destination pick. */
+    applyMoveDudeContextHighlight() {
+        const id = this._moveDudeSelectedId;
+        if (!id) {
+            return;
+        }
+        const target = this.getDudeHighlightElement(id);
+        if (!target) {
+            return;
+        }
+        target.classList.add('dt-move-context');
     }
 
     applyMoveDudeHighlights() {
@@ -2599,33 +2622,33 @@ export class Setup extends Notifications {
     applyMoveDestinationHighlights() {
         const destinations = this._moveDudeDestinations || [];
         destinations.forEach((dest) => {
-            const target = this.getMoveDestinationElement(dest.location);
-            if (!target) {
+            // Seat = click host (stack / TS frame). Paint = rounded card face when
+            // a deed/Outfit anchor exists — see getPlayLocationHighlightElement WHY.
+            const seat = this.getPlayLocationElement(dest.location);
+            const paint = this.getPlayLocationHighlightElement(dest.location) || seat;
+            if (!seat || !paint) {
                 return;
             }
-            target.classList.add('dt-move-selectable');
-            target.dataset.moveLocation = dest.location;
+            paint.classList.add('dt-move-selectable');
+            seat.dataset.moveLocation = dest.location;
+            paint.dataset.moveLocation = dest.location;
             const handler = (event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 this._moveDudeSelectedDestination = dest;
-                document.querySelectorAll('.dt-move-selected').forEach((node) => {
+                // Only destination paints — leave .dt-move-context on the Dude.
+                document.querySelectorAll('[data-move-location].dt-move-selected').forEach((node) => {
                     node.classList.remove('dt-move-selected');
                 });
-                target.classList.add('dt-move-selected');
+                paint.classList.add('dt-move-selected');
                 this.refreshHighNoonMoveSelectDestinationButtons();
             };
-            target._dtMoveClick = handler;
-            target.addEventListener('click', handler);
+            if (seat._dtMoveClick) {
+                seat.removeEventListener('click', seat._dtMoveClick);
+            }
+            seat._dtMoveClick = handler;
+            seat.addEventListener('click', handler);
         });
-    }
-
-    /**
-     * @param {string} location
-     * @returns {HTMLElement|null}
-     */
-    getMoveDestinationElement(location) {
-        return this.getPlayLocationElement(location);
     }
 
     refreshHighNoonMoveSelectDudeButtons() {
@@ -2713,14 +2736,17 @@ export class Setup extends Notifications {
 
     clearTradeGoodsUi() {
         this.clearTradeDestinationHighlightsOnly();
-        document.querySelectorAll('.dt-trade-selectable, .dt-trade-selected').forEach((el) => {
-            el.classList.remove('dt-trade-selectable', 'dt-trade-selected');
-            el.removeAttribute('data-trade-location');
-            if (el._dtTradeClick) {
-                el.removeEventListener('click', el._dtTradeClick);
-                delete el._dtTradeClick;
-            }
-        });
+        // Include [data-trade-location] so seat click-hosts clear when paint is on the card.
+        document
+            .querySelectorAll('.dt-trade-selectable, .dt-trade-selected, [data-trade-location]')
+            .forEach((el) => {
+                el.classList.remove('dt-trade-selectable', 'dt-trade-selected');
+                el.removeAttribute('data-trade-location');
+                if (el._dtTradeClick) {
+                    el.removeEventListener('click', el._dtTradeClick);
+                    delete el._dtTradeClick;
+                }
+            });
         this._tradeSelectableLocations = null;
         this._tradeSelectedLocation = null;
         this._tradeMovableGoods = null;
@@ -2735,14 +2761,16 @@ export class Setup extends Notifications {
             if (!location) {
                 return;
             }
-            const target = this.getPlayLocationElement(location);
-            if (!target) {
+            const seat = this.getPlayLocationElement(location);
+            const paint = this.getPlayLocationHighlightElement(location) || seat;
+            if (!seat || !paint) {
                 return;
             }
-            target.classList.add('dt-trade-selectable');
-            target.dataset.tradeLocation = location;
+            paint.classList.add('dt-trade-selectable');
+            seat.dataset.tradeLocation = location;
+            paint.dataset.tradeLocation = location;
             if (this._tradeSelectedLocation === location) {
-                target.classList.add('dt-trade-selected');
+                paint.classList.add('dt-trade-selected');
             }
             const handler = (event) => {
                 event.preventDefault();
@@ -2751,16 +2779,16 @@ export class Setup extends Notifications {
                 document.querySelectorAll('.dt-trade-selected').forEach((node) => {
                     node.classList.remove('dt-trade-selected');
                 });
-                target.classList.add('dt-trade-selected');
+                paint.classList.add('dt-trade-selected');
                 this.refreshHighNoonTradeSelectLocationButtons();
             };
             // WHY: Replace any prior bind — overwriting _dtTradeClick without removeEventListener
             // leaves a ghost listener that double-fires refresh (Cancel/Confirm ×2).
-            if (target._dtTradeClick) {
-                target.removeEventListener('click', target._dtTradeClick);
+            if (seat._dtTradeClick) {
+                seat.removeEventListener('click', seat._dtTradeClick);
             }
-            target._dtTradeClick = handler;
-            target.addEventListener('click', handler);
+            seat._dtTradeClick = handler;
+            seat.addEventListener('click', handler);
         });
     }
 
@@ -4114,7 +4142,7 @@ export class Setup extends Notifications {
         if (!location) {
             return;
         }
-        const target = this.getPlayLocationElement(location);
+        const target = this.getPlayLocationHighlightElement(location);
         if (!target) {
             return;
         }
@@ -4178,6 +4206,7 @@ export class Setup extends Notifications {
                 this.createDudeWantedBadgeHtml(props) +
                 this.createDudeJobLeaderBadgeHtml(props) +
                 this.createDudeJobMarkBadgeHtml(props) +
+                this.createDudeBulletsForControlBadgeHtml(props) +
                 this.createControlMarkerHtml(props, {
                     id: `dt-shootout-dude-${dudeId}-player-color`,
                 });

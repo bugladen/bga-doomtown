@@ -83,6 +83,8 @@ export class Notifications extends Utilities {
             ['recruitDude', null],
             // moveDude: dynamic duration (flight animation)
             ['moveDude', null],
+            // UI-only: Rattler influence-as-bullets reminder (empty log)
+            ['dudeBulletsForControlChanged', 1],
             ['deedControlChanged', 500],
             ['dudeControlChanged', 500],
             ['sundownCheck', 500],
@@ -2046,32 +2048,43 @@ export class Notifications extends Utilities {
             } else if (typeof this.placeDudeAtLocation === 'function') {
                 const existing = document.getElementById('card-' + cardId);
                 const fromStack = existing?.closest?.('.dt-location-stack') || null;
-                const fromIsDeed =
-                    typeof this.isDeedLocationStack === 'function' &&
-                    this.isDeedLocationStack(fromStack, fromLocation);
-                const toIsDeed =
-                    typeof this.isDeedLocationStack === 'function' &&
-                    this.isDeedLocationStack(null, toLocation);
-                const fromWasSplayed = !!fromStack?.classList?.contains(
-                    'dt-location-stack-splayed'
-                );
                 this.placeDudeAtLocation(dude);
                 if (typeof this.refreshOriginLocationStack === 'function') {
                     this.refreshOriginLocationStack(fromStack);
                 }
                 const toEl = document.getElementById('card-' + cardId);
                 const toStack = toEl?.closest?.('.dt-location-stack') || null;
-                if (typeof this.followDeedSplayOnDudeMove === 'function') {
-                    this.followDeedSplayOnDudeMove(fromStack, toStack, {
-                        fromWasSplayed,
-                        fromIsDeed,
-                        toIsDeed,
-                    });
+                if (typeof this.followLocationSplayOnDudeMove === 'function') {
+                    this.followLocationSplayOnDudeMove(fromStack, toStack);
                 }
+            }
+            // WHY: Influence-as-bullets / reminder token depend on location; recreate
+            // during place may race the earlier dudeBulletsForControlChanged notif, so
+            // always repaint from final props after the seat settles.
+            if (typeof this.updateDudeInPlayStats === 'function') {
+                this.updateDudeInPlayStats(dude);
             }
         } finally {
             this.releaseNotifQueue(150);
         }
+    }
+
+    /**
+     * Rattler (_24094): enter/leave a deed toggles bullets-for-control UI
+     * (influence chip shows bullets + reminder token). Empty log.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_dudeBulletsForControlChanged(notif) {
+        debug('notif_dudeBulletsForControlChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        const dude = args.dude;
+        if (!dude?.id || typeof this.updateDudeInPlayStats !== 'function') {
+            return;
+        }
+        this.updateDudeInPlayStats(dude);
     }
 
     /**
@@ -2491,11 +2504,12 @@ export class Notifications extends Utilities {
             this.gamedatas.shootout = { active: true };
         }
         const prevAllDraw = !!this.gamedatas.shootout.allDrawRound;
-        const prevTypes = JSON.stringify(this.gamedatas.shootout.panelBulletTypes || {});
+        const prevTypes = this.gamedatas.shootout.panelBulletTypes || {};
         const nextAllDraw = !!args.all_draw_round;
         const nextTypes = args.bullet_types || {};
         const changed =
-            prevAllDraw !== nextAllDraw || prevTypes !== JSON.stringify(nextTypes);
+            prevAllDraw !== nextAllDraw
+            || JSON.stringify(prevTypes) !== JSON.stringify(nextTypes);
 
         this.gamedatas.shootout.allDrawRound = nextAllDraw;
         this.gamedatas.shootout.panelBulletTypes = nextTypes;
@@ -2503,8 +2517,21 @@ export class Notifications extends Utilities {
         if (!changed) {
             return;
         }
-        if (typeof this.beginShootoutPanelBulletTypeTransition === 'function') {
-            this.beginShootoutPanelBulletTypeTransition();
+        // WHY: Only pulse dudes whose visible Stud/Draw changed (Rattler vs lone opposing).
+        const changedIds =
+            typeof this.getShootoutPanelBulletTypeChanges === 'function'
+                ? this.getShootoutPanelBulletTypeChanges(
+                    prevAllDraw,
+                    prevTypes,
+                    nextAllDraw,
+                    nextTypes
+                )
+                : [];
+        if (
+            changedIds.length > 0
+            && typeof this.beginShootoutPanelBulletTypeTransition === 'function'
+        ) {
+            this.beginShootoutPanelBulletTypeTransition(changedIds);
         } else if (typeof this.applyShootoutPanelBulletTypes === 'function') {
             this.applyShootoutPanelBulletTypes();
         }
