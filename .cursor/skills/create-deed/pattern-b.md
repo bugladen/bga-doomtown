@@ -1,0 +1,171 @@
+> Part of **create-deed**. Open from [SKILL.md](SKILL.md) only when the shape table routes here — keep WHYs intact.
+
+## Pattern B — Controller Noon Actin' (`IHasActions` + `Action_NNNNN` + GameState)
+
+Printed **`<b>Controller Noon…</b>`** / **`<b>Controller Noon, Boot:</b>`** on a Deed is a High Noon **Actin'** Action — same hub as outfits/dudes.
+
+7s analogue: In-Play Action choose list → card-specific state. Doomtown: `actActin` → `HIGH_NOON_ACTIN_CHOOSE_ACTION` → `transitionToChosenNoonAction` → `State_highNoonNNNNN`.
+
+**Controller** is already gated by `CardAction::isAvailableToPlayer` (`ControllerId === $playerId`). Still re-check the owning card is this deed, unbooted (if Boot cost), and a **non-empty eligible set**.
+
+### Card class
+
+```php
+class _NNNNN extends Deed implements IHasActions
+{
+    use ActionTrait;
+
+    /** Mid-flow stash when multi-step (optional). */
+    public int $TargetDudeId = 0;
+
+    public function __construct()
+    {
+        parent::__construct();
+        // … fields …
+        $this->Actions = [
+            new Action_NNNNN(),
+        ];
+        $this->resetCard();
+    }
+}
+```
+
+**`__wakeup` — skip while developing / Studio testing.** Add only for live-table Action revival after deploy (empty `Actions` → restore + `updateActionOwnerIds`).
+
+### Action class
+
+Path: `modules/php/cards/<expansion>/actions/Action_NNNNN.php`  
+Extends `CardAction`. Set `$this->Name` with `clienttranslate` — that string is the Actin' list button.
+
+Required overrides:
+
+| Method | Role |
+|---|---|
+| `isAvailableToPlayer` | parent + deed unbooted (if Boot) + eligible targets exist |
+| `getArgsFromAction` | selectable ids / mode args per GameState id |
+| `actFromActionWithId` / resolve helpers | validate, events, notify, advance High Noon |
+
+```php
+public function isAvailableToPlayer(int $playerId, Game $game): bool
+{
+    if (!parent::isAvailableToPlayer($playerId, $game)) {
+        return false;
+    }
+    $owner = $this->getOwningCard($game);
+    if (!$owner instanceof _NNNNN || $owner->Booted) {
+        return false;
+    }
+    return $this->getEligibleTargets($game) !== [];
+}
+```
+
+WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPlayer` is non-empty. An Action that is "available" with zero picks opens a dead-end state.
+
+### Targeting — read the card, do not invent filters
+
+| Text says | Eligible set |
+|---|---|
+| "a wanted dude" (no nearby/opposing) | Any in-play dude with `Bounty > 0` (`getAllInPlayDudes`) — `_24113` |
+| "a nearby dude" | Dudes at this deed seat **or** adjacent locations (rulebook Nearby) |
+| "a dude at this location" | Dudes at `Deed-{this->Id}` only |
+| "opposing …" outside shootout | Opponent-controlled (`.cursor/rules/opposing-keyword.mdc`) |
+| "opposing …" in shootout | Opposing posse only |
+
+### Boot as cost
+
+Prefer `EventFactory::createCardBootedEvent` + `world->runEvents(true)` so EventHub mutates `Booted`, notifies `cardBooted` (client rotate), and keeps one log line.
+
+```php
+// WHY: Do NOT also notifyAllPlayers('message', … boots …) — EventHub already logs
+// "${player_name} boots ${card_inject_code}". Duplicate generic lines = `_24113` bug.
+$game->world->queueEvent(
+    EventFactory::createCardBootedEvent($playerId, $owner->Id, $owner->Id, $this->Id)
+);
+$game->world->runEvents(true);
+```
+
+Flavor messages that are **different** sentences ("boots X in Town Square") still exist on some Dude Actions — only avoid duplicating the **same** generic boots line.
+
+Call `$action->setUsed($game, true)` (not bare `$action->Used = true`), sync World (`addCardToWorld` before setUsed — wipe trap), `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`. See `.cursor/rules/ability-used.mdc`.
+
+### Multi-step / modal (canonical — B & B `_24113`)
+
+When the player picks a target **then** chooses a mode (give vs remove bounty):
+
+| Step | Constant | UX |
+|---|---|---|
+| 1 | `HIGH_NOON_NNNNN` = `4` + code | actinDude picker → stash `TargetDudeId` → `nextState('mode')` |
+| 2 | `HIGH_NOON_NNNNN_MODE` = `5` + code | Add / Remove (or other mode) buttons + Back |
+
+WHY multi-step vs one mega-action: reuses actinDude UX; Back from mode re-picks target without dumping the Actin list (same WHY as Law Dogs `_24009` boot step).
+
+**Boot timing:** Boot (and `setUsed`) on **mode resolve**, not on target stash — so Back from step 2 does not leave the deed booted.
+
+**Back semantics:**
+
+| From | Back should | How |
+|---|---|---|
+| Step 1 | Actin' choose list | `Game::actBack()` |
+| Step 2 | Re-pick step 1 inside Actin' | `clearTargetDude`; `$game->gamestate->nextState('back')` only — **not** `Game::actBack()` |
+
+Hub keys: only step 1 needs `"NNNNN"` on `HIGH_NOON` / `HIGH_NOON_ACTIN_CHOOSE_ACTION`. Step 2 is reached via the step-1 GameState transition map (`'mode' => …`).
+
+### Bounty / Wanted
+
+Rulebook: while a dude has bounty they are Wanted. Prefer production helpers:
+
+```php
+$game->addBountyToDude($dude, 1, $owner->Id);           // +N
+$game->setBountyOnDude($dude, (int) $dude->Bounty - 1, $owner->Id); // −N (0 clears Wanted)
+$game->world->runEvents(true); // drain BountyChanged / Wanted edges (Jessica hand costs)
+$game->notifyAllPlayers(
+    'dudeBountyChanged',
+    clienttranslate('${deed_inject_code}: ${dude_inject_code} … (bounty: ${bounty})'),
+    [
+        'deed_inject_code' => $owner->getInjectCode(),
+        'dude_inject_code' => $dude->getInjectCode(),
+        'card_id' => $dude->Id,
+        'bounty' => $dude->Bounty,
+        'dude' => $dude->getPropertyArray($game), // required for badge refresh
+    ]
+);
+```
+
+Removing the last bounty (1 → 0) must fire NoLongerWanted / `dudeWantedChanged` via `setBountyOnDude` — assert in regression.
+
+### Actin' choose list (do not short-circuit)
+
+`actActin` **always** enters `HIGH_NOON_ACTIN_CHOOSE_ACTION` when any Action is available. Wire:
+
+```php
+if ($action instanceof Action_NNNNN) {
+    $this->gamestate->nextState('NNNNN');
+    return;
+}
+```
+
+### GameState class
+
+Path: `modules/php/States/<expansion>/State_highNoonNNNNN.php`
+
+- `id`: `States::HIGH_NOON_NNNNN` (`4` + 5-digit code)
+- Step 2: `5` + code — grep uniqueness (`.cursor/rules/unique-state-ids.mdc`)
+- Transitions: `'back'`, `'next'`, `'done'`, plus `'mode'` / `'boot'` as needed
+- `#[PossibleAction]` → Action methods; implement `zombie()`
+
+### Availability traps (deed-specific)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Actin' missing though deed unbooted + legal targets | Deed not in `getInPlayCardsWithActionsForPlayer` | Must walk `getAllInPlayDeeds()` — streets are not in `getAllPlayLocations()`. **Do not** stuff streets into play-location seats. |
+| Hover missing Used / actions | `Deed::getPropertyArray` skipped Actions | Base `Deed` already calls `addActionProperties` when `IHasActions` — keep it. |
+| Actin' missing after deploy (live only) | Serialized `Actions === []` | `__wakeup` — N/A in Studio; restart table |
+| Step-2 Back dumps to High Noon | Called `Game::actBack()` mid-flow | `nextState('back')` + clear pending |
+| Duplicate "boots" log lines | Manual message + `EventCardBooted` | Drop the manual generic boots notify |
+| Deed boot snaps (no rotate) | `.dt-location-anchor` opacity-only `transition` | Include `transform` in the CSS transition (framework CSS — already fixed once; do not re-break) |
+
+### Log / i18n
+
+- Card names in logs: `${deed_inject_code}` / `${dude_inject_code}` via `getInjectCode()` — not Titles; not in `'i18n'`.
+- Exception messages: `clienttranslate(...)`.
+- Action `Name` and state descriptions: `clienttranslate(...)`.

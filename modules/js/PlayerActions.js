@@ -281,6 +281,26 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24081', {});
     }
 
+    onAddBounty24113() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actAddBounty24113', {});
+    }
+
+    onRemoveBounty24113() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actRemoveBounty24113', {});
+    }
+
+    onCancel24113Mode() {
+        // WHY: Dedicated Back so step-2 clears TargetDudeId via State_highNoon24113Mode::actBack
+        // (same pattern as Law Dogs boot step — not Game::actBack).
+        this.bga.actions.performAction('actBack', {});
+    }
+
     onSelectActinDeed() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._actinDeedSelectedId) {
             return;

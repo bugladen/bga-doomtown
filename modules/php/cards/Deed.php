@@ -47,6 +47,10 @@ abstract class Deed extends Card
         $properties['modifiedControl'] = $this->ModifiedControl;
         $properties['production'] = $this->Production;
         $properties['modifiedProduction'] = $this->ModifiedProduction;
+        // WHY: Same as Dude / Outfit — hover / client need printed Action Used state.
+        if ($this instanceof IHasActions) {
+            $this->addActionProperties($game, $properties);
+        }
 
         return $properties;
     }

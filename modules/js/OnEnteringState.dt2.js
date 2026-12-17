@@ -54,6 +54,12 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24081':
                 this.showHighNoon24081(stateArgs);
                 break;
+            case 'highNoon24113':
+                this.showHighNoon24113(stateArgs);
+                break;
+            case 'highNoon24113Mode':
+                this.showHighNoon24113Mode(stateArgs);
+                break;
             case 'highNoon24090':
                 this.showHighNoon24090(stateArgs);
                 break;
@@ -267,6 +273,53 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24081() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight Wanted Dudes for B & B Attorneys bounty adjust (single-select).
+     *
+     * @param {object} args
+     */
+    showHighNoon24113(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24113Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24113Buttons();
+    }
+
+    clearHighNoon24113() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Remind which Wanted Dude was chosen; Add / Remove bounty buttons.
+     *
+     * @param {object} args
+     */
+    showHighNoon24113Mode(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const targetId = Number(args?.targetDudeId || 0);
+        // WHY: Pre-select the stashed target as a board reminder (no second pick).
+        this._actinDudeSelectableIds = targetId > 0 ? new Set([targetId]) : new Set();
+        this._actinDudeSelectedId = targetId > 0 ? targetId : null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24113ModeButtons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24113ModeButtons();
+    }
+
+    clearHighNoon24113Mode() {
         this.clearActinDudeUi();
     }
 

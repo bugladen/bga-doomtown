@@ -224,6 +224,18 @@ class States
     const HIGH_NOON_24081 = 4024081;
 
     /**
+     * B & B Attorneys (_24113) Controller Noon Boot — choose a Wanted Dude.
+     * Defined by GameState class State_highNoon24113 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24113 = 4024113;
+
+    /**
+     * B & B Attorneys (_24113) Controller Noon Boot — give or remove 1 bounty.
+     * WHY: Step-2 id uses 5+code so it cannot collide with 4+code target pick.
+     */
+    const HIGH_NOON_24113_MODE = 5024113;
+
+    /**
      * Mugging (_24216) Noon Job — choose opposing Dude mark.
      * Defined by GameState class State_highNoon24216.
      */

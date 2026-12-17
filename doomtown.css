@@ -774,7 +774,9 @@
     position: relative;
     z-index: 20;
     opacity: 1;
-    transition: opacity 0.25s ease;
+    /* WHY: Must include transform — this rule beats `.dt-card { transition:
+     * transform }` on specificity, so opacity-only left deed/outfit boot snaps. */
+    transition: opacity 0.25s ease, transform 0.5s ease;
 }
 
 .dt-location-stack.dt-location-stack-has-occupants > .dt-location-anchor {
@@ -857,7 +859,8 @@
     position: relative;
     z-index: 20;
     opacity: 1;
-    transition: opacity 0.25s ease;
+    /* WHY: Same as location-anchor — Dude boot/unboot would snap without transform. */
+    transition: opacity 0.25s ease, transform 0.5s ease;
 }
 
 .dt-goods-stack.dt-goods-stack-has-occupants > .dt-goods-anchor {

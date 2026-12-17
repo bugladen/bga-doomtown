@@ -60,6 +60,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
                 // WHY: Only refresh buttons here — re-running show* would wipe selection chrome.
                 this.refreshHighNoon24081Buttons();
                 break;
+            case 'highNoon24113':
+                this.refreshHighNoon24113Buttons();
+                break;
+            case 'highNoon24113Mode':
+                this.refreshHighNoon24113ModeButtons();
+                break;
             case 'highNoon24090':
                 this.refreshHighNoon24090Buttons();
                 break;
@@ -266,6 +272,45 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24113Buttons() {
+        ['actSelectActinDude-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectActinDude(), {
+                id: 'actSelectActinDude-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24113ModeButtons() {
+        ['actAddBounty24113-btn', 'actRemoveBounty24113-btn', 'actBack-24113-mode-btn'].forEach(
+            (id) => {
+                document.getElementById(id)?.remove();
+            }
+        );
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Give 1 bounty'), () => this.onAddBounty24113(), {
+            id: 'actAddBounty24113-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Remove 1 bounty'), () => this.onRemoveBounty24113(), {
+            id: 'actRemoveBounty24113-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24113Mode(), {
+            id: 'actBack-24113-mode-btn',
             color: 'alert',
         });
     }

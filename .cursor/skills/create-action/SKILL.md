@@ -41,7 +41,7 @@ Most Action cards print **`<b>Noon Job:</b>`**. Jobs are Noon abilities (ruleboo
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dude Noon / Jobs printed on dudes. [`create-outfit`](../create-outfit/SKILL.md) for in-play Actin' habits. [`create-spell`](../create-spell/SKILL.md) for Hex casts. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s Risk / In-Hand Action pay seats as Doomtown recipes — DT collapses GR pay (see pattern-hand).
+> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for Dude Noon / Jobs printed on dudes. [`create-outfit`](../create-outfit/SKILL.md) for in-play Actin' habits. [`create-deed`](../create-deed/SKILL.md) for Deed Controller Noon / mark-this-deed Jobs. [`create-spell`](../create-spell/SKILL.md) for Hex casts. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s Risk / In-Hand Action pay seats as Doomtown recipes — DT collapses GR pay (see pattern-hand).
 
 ## Naming (card catalog exception)
 

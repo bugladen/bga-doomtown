@@ -78,7 +78,7 @@ Treat these as the backbone every feature must fit:
 ## Anti-patterns
 
 - Cloning `modules/php/theah/` wholesale and renaming files to “Weird West” while keeping city-claim / renown / duel-threat semantics.
-- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes. Use this repo’s [`create-outfit`](../create-outfit/SKILL.md) / [`create-dude`](../create-dude/SKILL.md) / [`create-action`](../create-action/SKILL.md) / [`create-spell`](../create-spell/SKILL.md) (and future create-deed) instead; borrow only progressive-disclosure *layout* from 7s.
+- Using 7s5s card skills (`create-character`, `create-risk`, …) as Doomtown card recipes — those encode 7s5s ability shapes. Use this repo’s [`create-outfit`](../create-outfit/SKILL.md) / [`create-dude`](../create-dude/SKILL.md) / [`create-deed`](../create-deed/SKILL.md) / [`create-action`](../create-action/SKILL.md) / [`create-spell`](../create-spell/SKILL.md) instead; borrow only progressive-disclosure *layout* from 7s.
 - Skipping Studio docs because “7s5s already does it.”
 - Mixing pirate flavor into Doomtown player-facing strings.
 - Naming new *framework* classes/files in snake_case, kebab-case, or inventing Pascal names for printed cards that must stay `_NNNNN.php` for DeckTrait routing.

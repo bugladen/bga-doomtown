@@ -1,0 +1,104 @@
+> Part of **create-deed**. Open from [SKILL.md](SKILL.md) when adding states, JS, Actin' discovery, or tests.
+
+## Street vs dude seats (read first)
+
+| What | Where | Helper |
+|---|---|---|
+| Deed **card** | `StreetLeft-{pid}` / `StreetRight-{pid}` / Out of Town | `getAllInPlayDeeds()` |
+| Dudes **at** the deed | `Deed-{deedInstanceId}` | `getDeedLocationName($id)` / `getAllPlayLocations()` |
+| Town Square / homes | fixed / `Home-{pid}` | `getAllPlayLocations()` |
+
+`getAllPlayLocations()` is **dude occupancy** (TS + homes + Deed seats). It deliberately does **not** list street piles.
+
+### Actin' discovery (must include deeds)
+
+`FrameworkActionsTrait::getInPlayCardsWithActionsForPlayer` walks:
+
+1. Cards in `getAllPlayLocations()` (outfits at home, dudes at seats)
+2. Attachments under controlled dudes
+3. **`getAllInPlayDeeds()`** for `IHasActions` + matching `ControllerId`
+
+WHY step 3: without it, Controller Noon on deeds never appears in Actin' (`_24113` first hit). Do **not** "fix" by adding streets to `getAllPlayLocations()`.
+
+Regression: assert `actHighNoonActinChosen` → `"NNNNN"` transition with the deed on a street and a legal target.
+
+### Hover / property array
+
+`Deed::getPropertyArray` calls `addActionProperties` when `instanceof IHasActions` (same as Dude/Outfit). Tippy needs `actions[]` + `available` for Used strikethrough. Do not bypass or reimplement.
+
+## Backend wiring checklist
+
+| Piece | Where |
+|---|---|
+| State constant | `modules/php/States.php` (`HIGH_NOON_NNNNN`, step 2 `5`+code) |
+| GameState class | `modules/php/States/<expansion>/State_<name>.php` |
+| Hub transition key | `states.inc.php` — `"NNNNN"` on **both** `HIGH_NOON` and `HIGH_NOON_ACTIN_CHOOSE_ACTION` |
+| Actin dispatch | `FrameworkActionsTrait::transitionToChosenNoonAction` |
+| Zombie | `zombie()` on the GameState class |
+| Regression | `tests/regression/<expansion>/_NNNNN_Test.php` |
+
+### State ID convention
+
+- Step 1: `4` + 5-digit code → `4024113` for `24113`
+- Step 2: `5` + 5-digit code → `5024113` for mode/boot
+- Grep `States.php` for the literal + run `States_Integrity_Test`
+
+### `states.inc.php` hub keys only
+
+```php
+"NNNNN" => States::HIGH_NOON_NNNNN,  // HIGH_NOON + HIGH_NOON_ACTIN_CHOOSE_ACTION
+```
+
+Step 2 is **not** a hub key — only a transition from step 1 (`'mode' => …`).
+
+## JS expansion layers
+
+Same `.dt2` chain as outfits:
+
+| File | Role |
+|---|---|
+| `OnEnteringState.dt2.js` | Enter `highNoonNNNNN` / mode — highlights |
+| `OnUpdateActionButtons.dt2.js` | Confirm / mode buttons — **refresh only** |
+| `OnLeavingState.dt2.js` | Clear highlights |
+| `PlayerActions.js` | `actAddBountyNNNNN` / etc. |
+
+### Dude-picker (step 1)
+
+Reuse Sloane/Law Dogs actinDude chrome: `actinDudeIds` → `_actinDudeSelectedId` → `actSelectActinDude`.
+
+### Mode buttons (step 2 — `_24113`)
+
+```js
+// Enter: pre-select stashed target as board reminder; no second pick
+// Buttons: Give 1 bounty / Remove 1 bounty / Back → actBack (GameState clears TargetDudeId)
+```
+
+Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
+
+### Notifications
+
+| Type | When |
+|---|---|
+| `cardBooted` | EventHub only for Boot cost |
+| `dudeBountyChanged` | After bounty mutate + `runEvents`; include full `dude` props |
+| `dudeWantedChanged` | Hub on Wanted edge (empty log) |
+| `actionUsed` | From `setUsed` → EventActionUsed |
+
+## Boot animation (CSS)
+
+Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transform in `transition`, or boot/unboot snaps with no rotate. Framework CSS was fixed for `_24113` playtests — if a future CSS edit drops `transform` from the anchor transition, deeds snap again. See journal `2026-12-17-01-deed-boot-rotate-transition.md`.
+
+## Tests (minimum for a Controller Noon deed)
+
+- Unavailable when booted / no legal targets / wrong controller
+- Available for the **broad** target case the text allows (e.g. opponent Wanted at their home — `_24113`)
+- Reject illegal target
+- `actHighNoonActinChosen` → hub key (proves street Actin' discovery)
+- Multi-step: stash + mode transition; Boot false until mode resolve
+- Resolve: Booted, Used, effect, `dudeBountyChanged` / equivalent; exactly one `cardBooted`
+- Nightfall refresh clears Used
+- `getPropertyArray` exposes `actions` + `available`
+- Private (if keyword): `hasKeyword` + `isPrivateLocation` on deed seat
+- State ids unique (`4`+code / `5`+code)
+
+Harness: place deed with `createCardInLocation` on `getPlayerStreetLeftName` + `moveCard` order (see `_24113_Test` / `_24079_Test` putDeed).

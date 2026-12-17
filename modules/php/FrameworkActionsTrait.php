@@ -2079,6 +2079,10 @@ trait FrameworkActionsTrait
             $this->gamestate->nextState('24081');
             return;
         }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24113) {
+            $this->gamestate->nextState('24113');
+            return;
+        }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24216) {
             $this->gamestate->nextState('24216');
             return;
@@ -2133,6 +2137,23 @@ trait FrameworkActionsTrait
                 $cards[] = $card;
                 $seen[$card->Id] = true;
             }
+        }
+
+        // WHY: Deed cards sit on StreetLeft/Right/OutOfTown — those streets are not in
+        // getAllPlayLocations() (that list is dude seats: Town Square, homes, Deed-{id}).
+        // Without this pass, Controller Noon Actions on deeds never appear in Actin'.
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            if (!$deed instanceof \Bga\Games\doomtown\cards\IHasActions) {
+                continue;
+            }
+            if ((int) $deed->ControllerId !== $playerId) {
+                continue;
+            }
+            if (isset($seen[$deed->Id])) {
+                continue;
+            }
+            $cards[] = $deed;
+            $seen[$deed->Id] = true;
         }
 
         return $cards;
