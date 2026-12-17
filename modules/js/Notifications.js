@@ -96,7 +96,8 @@ export class Notifications extends Utilities {
             ['gamblingHand', null],
             ['lowballHandReveal', 800],
             ['lowballTie', 500],
-            ['gamblingHandsDiscarded', 500],
+            // Dynamic: Lowball / shootout hands slide into the discard icon.
+            ['gamblingHandsDiscarded', null],
             ['playerDeckCount', 1],
             ['playerDiscardShuffled', 500],
             ['callOutIssued', 500],
@@ -1252,22 +1253,30 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Lowball resolved — draw hands move to discard piles; clear the gambling row.
+     * Lowball / shootout draw hands discarded — slide the visible gambling row
+     * into the local discard icon, then refresh all discard counts.
      *
      * @param {{ args: object }} notif
      */
-    notif_gamblingHandsDiscarded(notif) {
+    async notif_gamblingHandsDiscarded(notif) {
         debug('notif_gamblingHandsDiscarded');
         debug(notif);
 
-        const discards = notif.args?.discards || {};
-        Object.keys(discards).forEach((playerId) => {
-            this.updateDiscardCountDisplay(playerId, discards[playerId] || []);
-        });
-        if (typeof this.hideGamblingHand === 'function') {
-            void this.hideGamblingHand();
-        } else {
-            this.gamedatas.gamblingHand = [];
+        let played = false;
+        try {
+            if (typeof this.hideGamblingHand === 'function') {
+                played = !!(await this.hideGamblingHand({ toDiscard: true }));
+            } else {
+                this.gamedatas.gamblingHand = [];
+            }
+            // WHY after the slide: Tippy / count badge update once cards have left
+            // the row (same order as notif_cardDiscardedFromHand).
+            const discards = notif.args?.discards || {};
+            Object.keys(discards).forEach((playerId) => {
+                this.updateDiscardCountDisplay(playerId, discards[playerId] || []);
+            });
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
     }
 

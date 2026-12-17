@@ -3274,19 +3274,36 @@ export class Setup extends Notifications {
     }
 
     /**
-     * Clear the Lowball row after hands are discarded (DT2e end of Gambling).
+     * Clear the Lowball / shootout gambling row after hands are discarded.
      *
-     * @returns {Promise<void>}
+     * @param {{ toDiscard?: boolean }} [options]
+     *   toDiscard: slide remaining cards into the local player's discard icon
+     *   (same HandStock slideTo path as draw-bonus exchange).
+     * @returns {Promise<boolean>} true when a discard slide ran
      */
-    hideGamblingHand() {
+    hideGamblingHand(options = {}) {
         this.gamedatas.gamblingHand = [];
         this.setPlayHandBlurred(false);
         return this.queueGamblingHandMutation(async () => {
+            let played = false;
             const oldStock = this.gamblingHand;
             if (oldStock) {
                 const current = oldStock.getCards() || [];
                 if (current.length) {
-                    await oldStock.removeCards(current);
+                    // WHY HandStock slideTo (not animateCardToDiscardPile): stock owns
+                    // the card nodes — same as exchangeGamblingHandCards / hand discard.
+                    const animate =
+                        options.toDiscard === true &&
+                        this.areAnimationsActive?.() !== false;
+                    const playerId = this.bga.players.getCurrentPlayerId();
+                    const discardEl = animate
+                        ? document.getElementById(`${playerId}-discard`)
+                        : null;
+                    const removeSettings = discardEl
+                        ? { slideTo: discardEl }
+                        : {};
+                    await oldStock.removeCards(current, removeSettings);
+                    played = !!discardEl;
                 }
                 this.gamblingHand = null;
                 if (typeof this.cardsManager.removeStock === 'function') {
@@ -3317,6 +3334,7 @@ export class Setup extends Notifications {
                     wrapper.classList.add('starting-hand-not-floating');
                 }
             }
+            return played;
         });
     }
 

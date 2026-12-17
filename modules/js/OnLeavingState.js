@@ -37,8 +37,10 @@ export class OnLeavingState extends OnEnteringState {
                 this.setPlayHandBlurred(false);
                 break;
             case 'gamblinResolution':
-                // Server discards Lowball hands as the state finishes; clear the row if the notif raced.
-                void this.hideGamblingHand();
+                // Notif usually owns the slide-to-discard; leave is the race fallback.
+                // WHY toDiscard: whichever of notif / leave drains the stock first still
+                // animates (mutation queue serializes; the second call finds an empty hand).
+                void this.hideGamblingHand({ toDiscard: true });
                 break;
             case 'upkeepDiscardDudes':
                 this.hideUpkeepDiscardPanel();
