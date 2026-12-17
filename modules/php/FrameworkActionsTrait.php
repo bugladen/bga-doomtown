@@ -197,15 +197,20 @@ trait FrameworkActionsTrait
         }
 
         $deck = $this->getPlayerDeckName($playerId);
+        $returnedIds = [];
         foreach ($handCards as $id => $card) {
             if (isset($selected[$id])) {
                 continue;
             }
             $this->moveCard($card->Id, $deck, 0, $card);
+            $returnedIds[] = (int) $card->Id;
         }
+        $deckCount = (int) $this->cards->countCardsInLocation($deck);
 
         // WHY: Keep spend + board reveal private until every player finishes
         // (same simultaneous-choice pattern as actPickDeck → buildDecks).
+        // returned_ids + deckCount: client slides unpicked candidates into the Draw
+        // deck icon (HandStock slideTo) without waiting for the public reveal.
         $this->notifyPlayer(
             $playerId,
             'startingGangConfirmed',
@@ -213,8 +218,12 @@ trait FrameworkActionsTrait
             [
                 'player_id' => $playerId,
                 'pending_deed' => $pendingDeed,
+                'returned_ids' => $returnedIds,
+                'deckCount' => $deckCount,
             ]
         );
+        // Public icon for opponents/spectators (private notif already carries deckCount).
+        $this->notifyPlayerDeckCount($playerId);
 
         $this->gamestate->setPlayerNonMultiactive($playerId, 'startingDudesChosen');
     }

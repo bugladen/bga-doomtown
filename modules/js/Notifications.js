@@ -70,7 +70,8 @@ export class Notifications extends Utilities {
             ['condition24103Started', 1],
             ['condition24103Ended', 1],
             ['startingChoiceHand', 500],
-            ['startingGangConfirmed', 1],
+            // startingGangConfirmed: dynamic when unpicked cards slide into Draw deck
+            ['startingGangConfirmed', null],
             ['startingGang', 1000],
             // playDeed: dynamic when hand→street/OoT flight runs
             ['playDeed', null],
@@ -1317,7 +1318,8 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Private: this player finished choosing — clear the candidate hand only.
+     * Private: this player finished choosing — slide unpicked candidates into the
+     * Draw deck, fade hired cards, then clear the HandStock.
      * Public Ghost Rock / board reveal waits for notif_startingGang.
      *
      * @param {{ args: object }} notif
@@ -1327,14 +1329,29 @@ export class Notifications extends Utilities {
         debug(notif);
 
         const args = notif.args;
-        const currentId = this.bga.players.getCurrentPlayerId();
-        if (Number(args.player_id) !== Number(currentId)) {
-            return;
+        let played = false;
+        try {
+            const currentId = this.bga.players.getCurrentPlayerId();
+            if (Number(args.player_id) !== Number(currentId)) {
+                return;
+            }
+            if (typeof this.clearStartingHandStock === 'function') {
+                played = !!(await this.clearStartingHandStock({
+                    toDeck: true,
+                    returnIds: Array.isArray(args.returned_ids)
+                        ? args.returned_ids
+                        : [],
+                }));
+            }
+            this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
+            // WHY after the slide: count badge updates once cards have left the fan
+            // (same order as gamblingHandsDiscarded / cardDiscardedFromHand).
+            if (args.deckCount !== undefined) {
+                this.updateDeckCountDisplay(currentId, args.deckCount);
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
         }
-        if (typeof this.clearStartingHandStock === 'function') {
-            await this.clearStartingHandStock();
-        }
-        this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
     }
 
     /**

@@ -3339,12 +3339,19 @@ export class Setup extends Notifications {
     }
 
     /**
-     * @returns {Promise<void>}
+     * @param {{
+     *   toDeck?: boolean,
+     *   returnIds?: Array<number|string>,
+     * }} [options]
+     *   toDeck + returnIds: slide those cards into the Draw deck icon; fade the rest
+     *   (hired gang / pending Core deed — they do not go back into the deck).
+     * @returns {Promise<boolean>} true when a deck slide ran
      */
-    async hideStartingHand() {
+    async hideStartingHand(options = {}) {
+        let played = false;
         if (this.startingHand) {
             this.startingHand.setSelectionMode('none');
-            await this.clearStartingHandStock();
+            played = !!(await this.clearStartingHandStock(options));
         }
         const placeholder = document.getElementById('starting-hand-placeholder');
         if (placeholder) {
@@ -3355,19 +3362,61 @@ export class Setup extends Notifications {
         if (wrapper) {
             wrapper.classList.add('starting-hand-not-floating');
         }
+        return played;
     }
 
     /**
-     * @returns {Promise<void>}
+     * @param {{
+     *   toDeck?: boolean,
+     *   returnIds?: Array<number|string>,
+     * }} [options]
+     * @returns {Promise<boolean>} true when a deck slide ran
      */
-    clearStartingHandStock() {
+    clearStartingHandStock(options = {}) {
         return this.queueStartingHandMutation(async () => {
             if (!this.startingHand) {
-                return;
+                return false;
             }
             const current = this.startingHand.getCards() || [];
+            let played = false;
             if (current.length) {
-                await this.startingHand.removeCards(current);
+                // WHY HandStock slideTo (not a WAAPI flyer): stock owns the nodes —
+                // same as hideGamblingHand / cardDiscardedFromHand.
+                const animate =
+                    options.toDeck === true &&
+                    this.areAnimationsActive?.() !== false;
+                const returnIdSet =
+                    animate && Array.isArray(options.returnIds)
+                        ? new Set(options.returnIds.map((id) => Number(id)))
+                        : null;
+                const playerId = this.bga.players.getCurrentPlayerId();
+                const deckEl =
+                    returnIdSet && returnIdSet.size > 0
+                        ? document.getElementById(`${playerId}-deck-count`)
+                        : null;
+
+                if (deckEl && returnIdSet) {
+                    const toReturn = current.filter((c) =>
+                        returnIdSet.has(Number(c.id))
+                    );
+                    const toDrop = current.filter(
+                        (c) => !returnIdSet.has(Number(c.id))
+                    );
+                    // Fade hired first so only deck-bound cards fly.
+                    if (toDrop.length) {
+                        await this.startingHand.removeCards(toDrop, {
+                            fadeOut: true,
+                        });
+                    }
+                    if (toReturn.length) {
+                        await this.startingHand.removeCards(toReturn, {
+                            slideTo: deckEl,
+                        });
+                        played = true;
+                    }
+                } else {
+                    await this.startingHand.removeCards(current);
+                }
             }
             // Drop the stock so the next show starts clean (no deleted-* orphans).
             const oldStock = this.startingHand;
@@ -3379,6 +3428,7 @@ export class Setup extends Notifications {
             if (handEl) {
                 handEl.innerHTML = '';
             }
+            return played;
         });
     }
 

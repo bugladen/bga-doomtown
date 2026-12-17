@@ -278,6 +278,33 @@ class ChooseStartingDudes_Test extends TestCase
                         && $m['type'] === 'startingGangConfirmed'
                 ));
                 Assert::count(1, $private, 'private confirm');
+                $confirmArgs = $private[0]['args'] ?? [];
+                $pickIdSet = array_fill_keys(
+                    array_map(static fn(Dude $d) => (int) $d->Id, $pick),
+                    true
+                );
+                $returnedIds = array_map('intval', $confirmArgs['returned_ids'] ?? []);
+                Assert::true($returnedIds !== [], 'returned unpicked ids for deck slide');
+                foreach ($returnedIds as $rid) {
+                    Assert::false(isset($pickIdSet[$rid]), 'hired dude not in returned_ids');
+                    Assert::same(
+                        'Deck-1',
+                        $game->getCardObjectFromDb($rid)->Location,
+                        'unpicked back in deck'
+                    );
+                }
+                foreach ($dudes as $dude) {
+                    if (isset($pickIdSet[(int) $dude->Id])) {
+                        continue;
+                    }
+                    Assert::true(
+                        in_array((int) $dude->Id, $returnedIds, true),
+                        'every unpicked dude listed in returned_ids'
+                    );
+                }
+                $deckCount = (int) $game->cards->countCardsInLocation('Deck-1');
+                Assert::same($deckCount, (int) ($confirmArgs['deckCount'] ?? -1), 'deckCount on confirm');
+                Assert::count(1, $game->notifsOfType('playerDeckCount'), 'public deck count after return');
                 Assert::same(
                     [['playerId' => 1, 'transition' => 'startingDudesChosen']],
                     $game->gamestate->nonMultiactive,
