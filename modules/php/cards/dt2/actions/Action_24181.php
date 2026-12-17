@@ -86,7 +86,7 @@ class Action_24181 extends CardAction
             $targetId = (int) $game->globals->get(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
             $target = $targetId > 0 ? $game->getCardObjectFromDb($targetId) : null;
             $args['targetDudeId'] = $target instanceof Dude ? $target->Id : 0;
-            $args['difficulty'] = $target instanceof Dude ? $target->getGrit() : 0;
+            $args['difficulty'] = $target instanceof Dude ? $target->getGrit($game) : 0;
         }
 
         return $args;
@@ -144,7 +144,7 @@ class Action_24181 extends CardAction
                 'dude_id' => $target->Id,
                 'spell_inject_code' => $owner->getInjectCode(),
                 'dude_inject_code' => $target->getInjectCode(),
-                'grit' => $target->getGrit(),
+                'grit' => $target->getGrit($game),
             ]
         );
 
@@ -222,7 +222,7 @@ class Action_24181 extends CardAction
             throw new UserException(clienttranslate('Choose an opposing Dude'));
         }
 
-        $difficulty = $target->getGrit();
+        $difficulty = $target->getGrit($game);
         $result = $game->resolveSkillTest($host, 'Huckster', $difficulty, $pullValue);
 
         $pullId = (int) $game->globals->get(Game::PULL_CARD_ID, 0);

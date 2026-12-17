@@ -23,12 +23,14 @@ use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
+use Bga\Games\doomtown\world\events\EventCardValueChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventNightfallRefresh;
@@ -78,6 +80,14 @@ trait EventHub
                 // Hub reserved for future influence-keyed UI sync.
                 break;
 
+            case $event instanceof EventCardValueChanged:
+                // WHY hub owns cardValueChanged: hover Current Value must refresh on
+                // every ModifiedValue delta (Cattle Market move, future ±value). Caller
+                // already persisted + queued; refreshDudeLocationValue drains so UI
+                // does not wait on the next phase hub.
+                $this->handleCardValueChanged($event);
+                break;
+
             case $event instanceof EventCardBooted:
                 $this->handleCardBooted($event);
                 break;
@@ -118,6 +128,9 @@ trait EventHub
         $ownerId = $event->ownerId > 0 ? $event->ownerId : ($card->OwnerId ?: $card->ControllerId);
         $discardPile = $this->game->getPlayerDiscardName($ownerId);
         $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
+        // WHY capture before reset: TypeCode stays, but instanceof after reset is still Deed;
+        // keep the flag explicit so Ranch-leave refresh is intentional.
+        $wasDeed = $card instanceof Deed;
 
         $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
 
@@ -144,6 +157,12 @@ trait EventHub
                 'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
             ]
         );
+
+        // WHY after leave-play: Cattle Market (_24122) loses +1 CP when the last other
+        // Ranch leaves; refresh remaining street deeds only (discarded card already reset).
+        if ($wasDeed) {
+            $this->game->refreshAllDeedAbilityControl($event->cardId);
+        }
     }
 
     private function handleDudeDiscarded(EventDudeDiscarded $event): void
@@ -334,6 +353,62 @@ trait EventHub
         }
 
         $this->game->notifyPlayer($controllerId, 'handCostsChanged', '', ['costs' => $costs]);
+    }
+
+    /**
+     * Sync Tippy Current Value and log the ModifiedValue delta with cause when known.
+     * WHY name the source (Cattle Market): a bare from→to does not tell players *why*
+     * grit/hover moved; location folds are otherwise silent beside the move line.
+     */
+    private function handleCardValueChanged(EventCardValueChanged $event): void
+    {
+        $card = $this->getCardById($event->cardId);
+        if ($card === null) {
+            // Fall back to DB if World RAM missed the instance.
+            $card = $this->game->getCardObjectFromDb($event->cardId);
+        }
+        if ($card === null) {
+            return;
+        }
+
+        $args = [
+            'card_id' => $card->Id,
+            'card_inject_code' => $card->getInjectCode(),
+            'controller_id' => (int) $card->ControllerId,
+            'previous_value' => $event->previousValue,
+            'value' => $event->value,
+            'card' => $card->getPropertyArray($this->game),
+        ];
+
+        $delta = $event->value - $event->previousValue;
+        $source = null;
+        if ($event->sourceId > 0) {
+            $source = $this->getCardById($event->sourceId)
+                ?? $this->game->getCardObjectFromDb($event->sourceId);
+        }
+
+        if ($source !== null && $delta > 0) {
+            $message = clienttranslate('${card_inject_code} gets +${delta} value at ${source_inject_code}');
+            $args['delta'] = $delta;
+            $args['source_id'] = $source->Id;
+            $args['source_inject_code'] = $source->getInjectCode();
+            $args['source'] = $source->getPropertyArray($this->game);
+        } elseif ($source !== null && $delta < 0) {
+            $message = clienttranslate('${card_inject_code} no longer gets +${delta} value from ${source_inject_code}');
+            $args['delta'] = abs($delta);
+            $args['source_id'] = $source->Id;
+            $args['source_inject_code'] = $source->getInjectCode();
+            $args['source'] = $source->getPropertyArray($this->game);
+        } elseif ($source !== null) {
+            $message = clienttranslate('${card_inject_code}\'s value changes from ${previous_value} to ${value} (${source_inject_code})');
+            $args['source_id'] = $source->Id;
+            $args['source_inject_code'] = $source->getInjectCode();
+            $args['source'] = $source->getPropertyArray($this->game);
+        } else {
+            $message = clienttranslate('${card_inject_code}\'s value changes from ${previous_value} to ${value}');
+        }
+
+        $this->game->notifyAllPlayers('cardValueChanged', $message, $args);
     }
 
     private function handleCardBooted(EventCardBooted $event): void

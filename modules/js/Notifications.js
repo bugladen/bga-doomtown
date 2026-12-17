@@ -86,6 +86,10 @@ export class Notifications extends Utilities {
             // UI-only: Rattler influence-as-bullets reminder (empty log)
             ['dudeBulletsForControlChanged', 1],
             ['deedControlChanged', 500],
+            // Cattle Market (_24122): continuous deed CP amount (not controller flip)
+            ['deedControlPointsChanged', 500],
+            // ModifiedValue delta → log + Tippy Current Value (EventCardValueChanged / hub)
+            ['cardValueChanged', 500],
             ['dudeControlChanged', 500],
             ['sundownCheck', 500],
             ['victoryPoints', 500],
@@ -2169,6 +2173,67 @@ export class Notifications extends Utilities {
                     Number(args.control),
                     influence
                 );
+            }
+        }
+    }
+
+    /**
+     * ModifiedValue changed (EventCardValueChanged → EventHub). Sync props + Tippy.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardValueChanged(notif) {
+        debug('notif_cardValueChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = args.card;
+        if (!card?.id) {
+            return;
+        }
+        const cardId = Number(card.id);
+        const merged = {
+            ...(this.cardProperties?.[cardId] || {}),
+            ...card,
+            id: cardId,
+        };
+        this.cardProperties = this.cardProperties || {};
+        this.cardProperties[cardId] = merged;
+
+        if (typeof this.syncDudePropsInGamedatas === 'function' && merged.type === 'dude') {
+            this.syncDudePropsInGamedatas(merged);
+        }
+        if (typeof this.syncDeedPropsInGamedatas === 'function' && merged.type === 'deed') {
+            this.syncDeedPropsInGamedatas(merged);
+        }
+        if (typeof this.refreshTooltipForCard === 'function') {
+            this.refreshTooltipForCard(merged);
+        }
+    }
+
+    /**
+     * Continuous deed ModifiedControl amount change (Cattle Market _24122 Ranch CP).
+     * Distinct from deedControlChanged (controller flip).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_deedControlPointsChanged(notif) {
+        debug('notif_deedControlPointsChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (args.deed && typeof this.updateDeedInPlayStats === 'function') {
+            this.updateDeedInPlayStats(args.deed);
+        }
+
+        if (args.player_id !== undefined && args.control !== undefined) {
+            const playerId = Number(args.player_id);
+            const player = this.gamedatas.players?.[playerId] || {};
+            const influence = args.influence !== undefined
+                ? Number(args.influence)
+                : Number(player.influence ?? 0);
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(playerId, Number(args.control), influence);
             }
         }
     }

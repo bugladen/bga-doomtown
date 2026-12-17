@@ -1586,6 +1586,82 @@ export class Utilities {
     }
 
     /**
+     * Merge updated Deed props (e.g. Cattle Market continuous CP) and repaint badges.
+     *
+     * @param {object} deed
+     */
+    updateDeedInPlayStats(deed) {
+        if (!deed?.id) {
+            return;
+        }
+        const deedId = Number(deed.id);
+        const merged = {
+            ...(this.cardProperties?.[deedId] || {}),
+            ...deed,
+            id: deedId,
+            type: 'deed',
+        };
+        this.cardProperties[deedId] = merged;
+        this.syncDeedPropsInGamedatas(merged);
+        this.refreshDeedStatBadges(merged);
+    }
+
+    /**
+     * Keep street / OoT deed lists in sync with Modified* props.
+     *
+     * @param {object} deed
+     */
+    syncDeedPropsInGamedatas(deed) {
+        const deedId = Number(deed.id);
+        const syncList = (list) => {
+            if (!Array.isArray(list)) {
+                return;
+            }
+            const idx = list.findIndex((c) => Number(c.id) === deedId);
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], ...deed };
+            }
+        };
+        syncList(this.gamedatas?.streetCards);
+        syncList(this.gamedatas?.outOfTownCards);
+    }
+
+    /**
+     * Repaint Control / Production / Rowdy badges on an in-play Deed host.
+     *
+     * @param {object} card
+     */
+    refreshDeedStatBadges(card) {
+        if (!card?.id) {
+            return;
+        }
+        const host = document.getElementById('card-' + card.id);
+        if (!host) {
+            return;
+        }
+        host
+            .querySelectorAll(
+                ':scope > .dt-card-control, :scope > .dt-card-production, :scope > .dt-card-rowdy'
+            )
+            .forEach((el) => el.remove());
+
+        const badges =
+            this.createDeedControlBadgeHtml(card) +
+            this.createProductionBadgeHtml(card) +
+            this.createDeedRowdyBadgeHtml(card);
+        if (!badges) {
+            return;
+        }
+
+        const colorMarker = host.querySelector(':scope > .dt-card-player-color');
+        if (colorMarker) {
+            colorMarker.insertAdjacentHTML('beforebegin', badges);
+        } else {
+            host.insertAdjacentHTML('beforeend', badges);
+        }
+    }
+
+    /**
      * Keep home / street / town-square dude lists in sync with Modified* props.
      *
      * @param {object} dude
@@ -2442,6 +2518,33 @@ export class Utilities {
     }
 
     /**
+     * Printed Rank + current ModifiedValue for in-play hover (Cattle Market etc.).
+     * Skips when the card has no poker value (outfits / null Rank and no modifiedValue).
+     *
+     * @param {object} card
+     * @param {string[]} rows
+     * @param {(label: string, value: string|number, vtop?: boolean) => string} row
+     */
+    appendValueRows(card, rows, row) {
+        const hasRank = card.rank !== null && card.rank !== undefined && card.rank !== '';
+        const hasModified =
+            card.modifiedValue !== null &&
+            card.modifiedValue !== undefined &&
+            card.modifiedValue !== '';
+        if (!hasRank && !hasModified) {
+            return;
+        }
+        if (hasRank) {
+            rows.push(row(_('Printed&nbsp;Value'), card.rank));
+        }
+        // WHY always show Current Value when present: in-play value can differ from Rank
+        // (Kung Fu, Cattle Market) and Tippy must not lie after cardValueChanged.
+        if (hasModified) {
+            rows.push(row(_('Current&nbsp;Value'), card.modifiedValue));
+        }
+    }
+
+    /**
      * Append Conditions to the hover table (7s5s conditionsRow pattern).
      *
      * @param {object} card
@@ -2573,6 +2676,7 @@ export class Utilities {
             row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
             row(_('Cost'), card.cost ?? ''),
         );
+        this.appendValueRows(card, rows, row);
 
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
@@ -2606,6 +2710,7 @@ export class Utilities {
             row(_('Current&nbsp;Production'), card.modifiedProduction ?? ''),
             row(_('Cost'), card.cost ?? ''),
         ];
+        this.appendValueRows(card, rows, row);
 
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
@@ -2645,6 +2750,7 @@ export class Utilities {
             row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
             row(_('Cost'), card.cost ?? ''),
         ];
+        this.appendValueRows(card, rows, row);
 
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
@@ -2675,6 +2781,7 @@ export class Utilities {
             blank,
             row(_('Cost'), card.cost ?? ''),
         ];
+        this.appendValueRows(card, rows, row);
 
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
@@ -2705,6 +2812,7 @@ export class Utilities {
             blank,
             row(_('Cost'), card.cost ?? ''),
         ];
+        this.appendValueRows(card, rows, row);
 
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));

@@ -3,9 +3,9 @@
 ## When you finish
 
 1. **Text clauses** — each printed clause maps to exactly one pattern (constructor stats / Pattern A / Pattern B). Cost / Control / Production are not a "pattern."
-2. **Art check** — Title, Cost, Control, Production, Keywords, Text match the card JPG / catalog; `Code` / `Number` / `Image` match the filename. Watch Cost↔Production OCR swaps. Do not invent "nearby" or "opposing" when Text omits them.
-3. **`resetCard()`** after setting Control / Production (syncs Modified*).
-4. **Keywords** — Private / Public / Out of Town / Rowdy per [keywords.md](keywords.md); prefer `hasKeyword` over custom parsers.
+2. **Art check** — Title, Cost, Control, Production, Keywords, Text match the card JPG / DTDB; `Code` / `Number` / `Image` match the filename. Watch Cost↔Production OCR swaps **and** Control chip ↔ Production skull (`_24122`). Do not invent "nearby" or "opposing" when Text omits them.
+3. **`resetCard()`** after setting Control / Production (syncs ModifiedControl / ModifiedProduction / ModifiedValue).
+4. **Keywords** — Private / Public / Out of Town / Rowdy / trait tags (Ranch, …) per [keywords.md](keywords.md); prefer `hasKeyword` / `countOtherInPlayDeedsWithKeyword` over custom parsers.
 5. **i18n** — Title, Text, Keywords, Action `Name`, state descriptions, UserException messages, notify logs use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Controller Noon** — `implements IHasActions` + `ActionTrait` + `Action_NNNNN` in `$this->Actions`. Boot/Pay gated in `isAvailableToPlayer` on a **real legal set**.
 6b. **Reacts** (if any) — `IHasReacts` + `React_NNNNN`; not methods on the Deed class.
@@ -21,16 +21,27 @@
 15. **Boot cost** — `EventCardBooted` only for the generic boots log (no duplicate message notify). Flavor messages OK if they are different sentences.
 16. **Bounty / Wanted** — `addBountyToDude` / `setBountyOnDude`; `dudeBountyChanged` with full `dude` props; drain Wanted edges before advancing.
 17. **Owner vs Controller** — Controller Noon uses `ControllerId`; "own" / "do not own" uses `OwnerId`.
-18. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, rejection, Actin transition (street discovery), multi-step, Nightfall Used, hover actions, Private seat if keyword; run `php tests/run.php`.
-19. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (nearby-or-not, Boot timing, street Actin', duplicate log).
-20. **Pascal Case** — framework Pascal; printed files stay `_NNNNN.php`.
-21. **Card-number identifiers** — JS/PHP actions and notifs use `NNNNN`, not titles.
+18. **Pattern A continuous CP** (if printed) — `getAbilityControlBonus`; refresh on deed enter/leave; `playDeed` uses `ModifiedControl` for `control_gained`; skip duplicate notify on the new deed; `deedControlPointsChanged` ≠ `deedControlChanged`.
+19. **Pattern A location value** (if printed) — `getValueBonusForDudesHere`; fold via `refreshDudeLocationValue` / `EventCardValueChanged`; hub log names source (`at` / `from` inject); Tippy Current Value updates on `cardValueChanged`. Do not invent Dude `BonusValue`.
+20. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, rejection, Actin transition (street discovery), multi-step, Nightfall Used, hover actions, Private seat if keyword; Pattern A: alone vs another keyword, two-of-self, value enter/leave + cause log; run `php tests/run.php`.
+21. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (nearby-or-not, Boot timing, street Actin', duplicate log, "another Keyword", ModifiedValue source).
+22. **Pascal Case** — framework Pascal; printed files stay `_NNNNN.php`.
+23. **Card-number identifiers** — JS/PHP actions and notifs use `NNNNN`, not titles.
 
 ## Quick smoke (manual / table)
 
+### Pattern B (Controller Noon)
 - Build / place deed on street; controller sees **Actin'** when legal.
 - Actin' → action list → card state → Back returns to list.
 - Multi-step: step 1 → step 2; Back from step 2 returns to step 1 (still in Actin'); deed still unbooted until mode Confirm.
 - Resolve: one boots log line; Wanted strip / bounty updates; hover shows Used; Nightfall refreshes Used.
+
+### Pattern A (continuous — Cattle Market shape)
+- Alone: ability CP stays at printed Control.
+- Second Ranch (or second copy) in play: +N CP on board + panel; log / `deedControlPointsChanged`.
+- Dude moves onto deed: log `${dude} gets +N value at ${deed}`; Tippy Current Value updates.
+- Dude leaves: log `no longer gets +N value from ${deed}`; ModifiedValue / grit drop.
+
+### Shared
 - Private deed: foreign dude joining a posse there gains bounty (framework).
 - Deed boot/unboot rotates smoothly (location-anchor CSS includes transform).

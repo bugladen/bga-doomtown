@@ -96,7 +96,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | "Becomes a stud/draw until the end of the shootout" | `_24103` + `SHOOTOUT_STUD_UNTIL_END` (vs Dave: this round only) |
 | Join-granted state that must undo when the Dude leaves a forming job posse | `_24103` + `actLeaveJobPosse` (after unboot refund) |
 | Deck mill / look at top N | `discardTopCardsFromPlayerDeck` (+ Arnold `_24027` text later) |
-| Kung Fu / typed keyword rating | `getKeywordRating` + `getInPlayValue` |
+| Kung Fu / typed keyword rating | `getKeywordRating` → folded into `ModifiedValue` at `Dude::resetCard`; `getInPlayValue` / grit read that |
 | Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |
 | Noon / Shootout player choice | `_24078` (confirm self) + create-outfit `_24012` / `_24009` (pick / multi-step) |
 | Noon Boot that targets a **deed** | `_24079` + `actinDeedIds` / `actSelectActinDeed` |

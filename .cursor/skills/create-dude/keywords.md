@@ -15,7 +15,7 @@ Do not invent a second keyword parser per card.
 
 | Keyword | Rule (summary) | Code note |
 |---|---|---|
-| **Kung Fu N** | Rating adds to dude **value** while in play; enables Techniques (not a skill). | `Dude::getInPlayValue()` = Rank + KF rating; props `inPlayValue`. Techniques / pulls consume this later. |
+| **Kung Fu N** | Rating adds to dude **value** while in play; enables Techniques (not a skill). | Folded into `ModifiedValue` in `Dude::resetCard` (`Rank + KF`). `getInPlayValue` / grit read `ModifiedValue` (location bonuses fold via `AppliedLocationValueBonus`). Props: `modifiedValue` / `inPlayValue`. |
 | **Gadget** | Invented by a Mad Scientist; illegal in starting gang unless card allows. | `Dude::canBeInStartingGang()` already returns false when `hasKeyword('Gadget')`. Recruit/buy paths must invent, not normal Noon recruit. |
 | **Harrowed** | Special casualty options (home booted covers 1, etc.). | Casualties in `ShootoutTrait` — extend there when coding Harrowed text; keyword alone is display + future gates. |
 | **Abomination** | Trait many cards target; not always "loaded" with default rules. | Prefer `hasKeyword('Abomination')` for targeting. Rattler `_24094` / The Brute `_24042` ship it for targeting only — Brute's casualty Text is a separate Pattern A **Dude hook** (`getCasualtyAceRemainingReduction` in Take Your Lumps math), not an Abomination rule and not `EventDudeAced`. |

@@ -325,13 +325,19 @@ trait FrameworkActionsTrait
         $this->moveCard($deed->Id, $location, $playerId, $deed);
         $this->updateCardObjectInDb($deed);
         $this->setPendingCoreDeed($playerId, 0);
+        // WHY: same Ranch-enter edge as placeBuiltDeed (Cattle Market _24122).
+        $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
+        $deed = $this->getCardObjectFromDb($deed->Id);
+        if (!$deed instanceof Deed) {
+            throw new UserException(clienttranslate('Pending Core deed is invalid'));
+        }
 
         $props = $deed->getPropertyArray($this);
         $props['streetSide'] = $side;
         $props['ownerId'] = $playerId;
         $props['controllerId'] = $playerId;
 
-        $controlGained = $deed->Control;
+        $controlGained = (int) $deed->ModifiedControl;
         $control = $this->getTotalControlForPlayer($playerId);
 
         $this->notifyAllPlayers(
@@ -1295,7 +1301,12 @@ trait FrameworkActionsTrait
         );
 
         // Leave Hand-{id} and enter StreetLeft / StreetRight / OutOfTown.
+        // placeBuiltDeed refreshes continuous deed CP (Cattle Market Ranch edge).
         $this->placeBuiltDeed($deed, $playerId, $side);
+        $deed = $this->getCardObjectFromDb($deed->Id);
+        if (!$deed instanceof Deed) {
+            throw new UserException(clienttranslate('That deed could not be built'));
+        }
 
         $props = $deed->getPropertyArray($this);
         $props['streetSide'] = $side;
@@ -1305,7 +1316,8 @@ trait FrameworkActionsTrait
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
 
-        $controlGained = $deed->Control;
+        // WHY ModifiedControl: ability CP (another Ranch) must count in the build log.
+        $controlGained = (int) $deed->ModifiedControl;
         $control = $this->getTotalControlForPlayer($playerId);
 
         if ($side === 'outOfTown') {
@@ -1549,6 +1561,9 @@ trait FrameworkActionsTrait
         $deed->ControllerId = $playerId;
         $this->moveCard($deed->Id, $location, $order, $deed);
         $this->updateCardObjectInDb($deed);
+        // WHY: Cattle Market (_24122) continuous CP needs Ranch-count edges when any
+        // deed enters play. Skip notify on the new deed — playDeed owns that log line.
+        $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
     }
 
     /** After a successful Noon play: clear pass streak and advance. */

@@ -420,7 +420,8 @@ trait LocationTrait
      * sync World RAM, and queue EventCardControlChanged when ModifiedControl changed.
      *
      * Accepts Dude or Deed. Dude path rebuilds attachment / Bonus / TurnControl; Deed path
-     * persists ModifiedControl as-is (no deed CP rebuild helpers yet — mutate then commit).
+     * persists ModifiedControl as-is (callers use refreshDeedAbilityControl to recompute
+     * ability CP first — Cattle Market _24122).
      *
      * WHY central: Allie / Sloane / Lawrence / Studio / TurnControl clear / goods trade
      * must not hand-roll refresh + world sync and skip the event (Miranda reacts; wipe trap).
@@ -1220,6 +1221,196 @@ trait LocationTrait
         }
         foreach ($deedIds as $deedId) {
             $this->applyDeedControlCheck($deedId);
+        }
+    }
+
+    /**
+     * How many other in-play deeds (not $self) print the given keyword (e.g. Ranch).
+     */
+    public function countOtherInPlayDeedsWithKeyword(Deed $self, string $keyword): int
+    {
+        $count = 0;
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            if ((int) $deed->Id === (int) $self->Id) {
+                continue;
+            }
+            if ($deed->hasKeyword($keyword)) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Location value bonus for a Dude at a deed seat (Cattle Market _24122 +3).
+     * Homes / Town Square contribute 0.
+     */
+    public function getLocationValueBonusForDude(Dude $dude): int
+    {
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId === null) {
+            return 0;
+        }
+        $deed = $this->getCardObjectFromDb($deedId);
+        if (!$deed instanceof Deed) {
+            return 0;
+        }
+
+        return $deed->getValueBonusForDudesHere();
+    }
+
+    /**
+     * Fold the current seat's value bonus into Dude::ModifiedValue and persist.
+     *
+     * WHY here (not only lazy getInPlayValue): moves must leave ModifiedValue correct
+     * in the DB so grit / reconnect / later readers do not depend on a hover pass.
+     * Fired from moveCard — same choke as TurnControl / bullets-for-control.
+     *
+     * On delta: queues EventCardValueChanged and drains (skipTransitions) so EventHub
+     * can send cardValueChanged for Tippy Current Value without waiting on a phase hub.
+     *
+     * @return bool true when ModifiedValue or AppliedLocationValueBonus changed
+     */
+    public function refreshDudeLocationValue(Dude $dude, int $sourceId = 0): bool
+    {
+        $previousValue = (int) $dude->ModifiedValue;
+        $previousBonus = (int) $dude->AppliedLocationValueBonus;
+        $previousSourceId = (int) $dude->AppliedLocationValueSourceId;
+
+        $deedId = $this->isDiscardOrBootHillLocation($dude->Location)
+            ? null
+            : $this->parseDeedIdFromLocation($dude->Location);
+        $bonus = $deedId === null ? 0 : $this->getLocationValueBonusForDude($dude);
+        $newSourceId = ($bonus !== 0 && $deedId !== null) ? $deedId : 0;
+
+        $dude->applyLocationValueBonus($bonus, $newSourceId);
+
+        if ((int) $dude->ModifiedValue === $previousValue
+            && (int) $dude->AppliedLocationValueBonus === $previousBonus
+        ) {
+            return false;
+        }
+
+        // WHY log source: gain credits the new deed; loss credits the deed that had been
+        // granting (seat already changed). Explicit $sourceId from callers wins.
+        $logSourceId = $sourceId;
+        if ($logSourceId <= 0) {
+            if ($bonus > $previousBonus) {
+                $logSourceId = $newSourceId;
+            } elseif ($bonus < $previousBonus) {
+                $logSourceId = $previousSourceId;
+            } else {
+                $logSourceId = $newSourceId > 0 ? $newSourceId : $previousSourceId;
+            }
+        }
+
+        $this->commitCardValueChange($dude, $previousValue, $logSourceId);
+
+        return true;
+    }
+
+    /**
+     * After mutating a card's ModifiedValue (caller mutates first): persist, sync World,
+     * queue EventCardValueChanged when the amount changed, and drain so hub notifies.
+     *
+     * WHY central: location refresh / future ±value effects must not hand-roll persist
+     * + skip the event (cards cannot react; hover would stay stale).
+     */
+    public function commitCardValueChange(Card $card, int $previousModifiedValue, int $sourceId = 0): void
+    {
+        $this->updateCardObjectInDb($card);
+
+        if (isset($this->world)) {
+            // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB
+            // and drops this instance (same wipe trap as setBountyOnDude / BonusControl).
+            $this->world->buildWorld();
+            $this->world->addCardToWorld($card);
+        }
+
+        $value = (int) $card->ModifiedValue;
+        if ($previousModifiedValue === $value) {
+            return;
+        }
+
+        if (!isset($this->world)) {
+            return;
+        }
+
+        // Skip leave-play / hand — hover node is gone or never showed Current Value.
+        if ($this->isDiscardOrBootHillLocation($card->Location)
+            || str_starts_with($card->Location, 'Hand-')
+        ) {
+            return;
+        }
+
+        $this->world->queueEvent(EventFactory::createCardValueChangedEvent(
+            $card->Id,
+            (int) $card->ControllerId,
+            $previousModifiedValue,
+            $value,
+            $sourceId
+        ));
+        // WHY drain here: moveCard / grit readers do not always hit a later runEvents;
+        // hub must send cardValueChanged before the next client paint.
+        $this->world->runEvents(true);
+    }
+
+    /**
+     * Rebuild one deed's ModifiedControl from printed Control + ability bonus.
+     * Queues EventCardControlChanged on delta; optionally notifies via the deed hook.
+     *
+     * @return bool true when ModifiedControl changed
+     */
+    public function refreshDeedAbilityControl(
+        Deed $deed,
+        int $sourceId = 0,
+        bool $notify = true
+    ): bool {
+        // Skip leave-play / hand — only street / OoT deeds get continuous CP.
+        if ($this->isDiscardOrBootHillLocation($deed->Location)
+            || str_starts_with($deed->Location, 'Hand-')
+        ) {
+            return false;
+        }
+
+        $previous = (int) $deed->ModifiedControl;
+        $oldBonus = (int) $deed->AppliedAbilityControlBonus;
+        $newBonus = $deed->getAbilityControlBonus($this);
+        $newModified = (int) $deed->Control + $newBonus;
+
+        if ($newModified === $previous && $newBonus === $oldBonus) {
+            return false;
+        }
+
+        $deed->ModifiedControl = $newModified;
+        $deed->AppliedAbilityControlBonus = $newBonus;
+        $this->commitCardControlChange($deed, $previous, $sourceId);
+
+        if ($notify && $newBonus !== $oldBonus) {
+            // Re-read after commit so World / DB copies match what the notify ships.
+            $fresh = $this->getCardObjectFromDb($deed->Id);
+            if ($fresh instanceof Deed) {
+                $fresh->notifyAbilityControlBonusChanged($this, $oldBonus, $newBonus);
+            }
+        }
+
+        return $previous !== $newModified;
+    }
+
+    /**
+     * Recompute continuous ability CP on every in-play deed (Ranch enter/leave edges).
+     *
+     * @param int|null $skipNotifyDeedId when set, that deed still refreshes but skips
+     *        its ability-CP notify (e.g. freshly built deed already covered by playDeed).
+     */
+    public function refreshAllDeedAbilityControl(
+        int $sourceId = 0,
+        ?int $skipNotifyDeedId = null
+    ): void {
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            $notify = $skipNotifyDeedId === null || (int) $deed->Id !== $skipNotifyDeedId;
+            $this->refreshDeedAbilityControl($deed, $sourceId, $notify);
         }
     }
 }

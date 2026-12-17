@@ -25,6 +25,13 @@ abstract class Deed extends Card
     public int $Production = 0;
     public int $ModifiedProduction = 0;
 
+    /**
+     * Last continuous ability CP bonus folded into ModifiedControl (Cattle Market _24122).
+     * WHY persist: refresh must detect gain/loss edges after another Ranch enters/leaves —
+     * comparing only ModifiedControl would miss no-ops and double-notify.
+     */
+    public int $AppliedAbilityControlBonus = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -38,6 +45,36 @@ abstract class Deed extends Card
         parent::resetCard();
         $this->ModifiedControl = $this->Control;
         $this->ModifiedProduction = $this->Production;
+        $this->AppliedAbilityControlBonus = 0;
+    }
+
+    /**
+     * Continuous card-text control bonus (e.g. Cattle Market _24122 "If another Ranch…").
+     * Folded into ModifiedControl by refreshDeedAbilityControl.
+     */
+    public function getAbilityControlBonus(Game $game): int
+    {
+        return 0;
+    }
+
+    /**
+     * Value bonus granted to every Dude standing at this deed's seat (Cattle Market +3).
+     * Folded into Dude::ModifiedValue via refreshDudeLocationValue / AppliedLocationValueBonus.
+     */
+    public function getValueBonusForDudesHere(): int
+    {
+        return 0;
+    }
+
+    /**
+     * Game-log / client hook when continuous ability CP on this deed changes (edge only).
+     * Override on cards that print those Whiles (Cattle Market _24122).
+     */
+    public function notifyAbilityControlBonusChanged(
+        Game $game,
+        int $oldBonus,
+        int $newBonus
+    ): void {
     }
 
     public function getPropertyArray(Game $game): array

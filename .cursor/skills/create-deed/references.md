@@ -4,12 +4,21 @@
 
 | File | What it demonstrates |
 |---|---|
-| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getPropertyArray` + `IHasActions` hover. |
+| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere`; `getPropertyArray` + `IHasActions` hover. |
+| `modules/php/cards/dt2/_24122.php` | **Canonical Pattern A deed.** Private Ranch; +1 CP if another Ranch; +3 value at seat; ability-CP notify. |
+| `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl`; `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`. |
+| `modules/php/world/events/EventCardValueChanged.php` | ModifiedValue amount-delta event. |
+| `modules/php/world/EventHub.php` (`handleCardValueChanged`) | `cardValueChanged` log with cause (`at` / `from` source) + Tippy props. |
+| `modules/php/DeckTrait.php` (`moveCard`) | In-play Dude moves call `refreshDudeLocationValue`. |
+| `modules/js/Notifications.js` (`notif_cardValueChanged`, `notif_deedControlPointsChanged`) | Value hover sync; deed CP amount (≠ controller flip). |
+| `modules/js/Utilities.js` (`appendValueRows`, `updateDeedInPlayStats`) | Tippy Printed / Current Value; deed CP badge refresh. |
+| `tests/regression/dt2/_24122_Test.php` | Pattern A regression (Ranch CP, two Markets, build ModifiedControl, value move/clear, Private). |
+| `tests/regression/framework/CardValue_Test.php` | EventCardValueChanged + cause log + no-op. |
 | `modules/php/cards/dt2/_24113.php` | **Canonical Controller Noon Boot deed.** Private; `TargetDudeId`; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24113.php` | Wanted-any-location eligibility; multi-step stash; mode add/remove via `addBountyToDude` / `setBountyOnDude`; Boot via EventCardBooted only (no duplicate log); setUsed wipe trap. |
 | `modules/php/States/dt2/State_highNoon24113.php` | Step 1 wanted-dude picker; `'mode'` → step 2; Back → Actin list. |
 | `modules/php/States/dt2/State_highNoon24113Mode.php` | Step 2 Give/Remove; Back clears pending without `Game::actBack`; zombie prefers add. |
-| `modules/php/FrameworkActionsTrait.php` (`getInPlayCardsWithActionsForPlayer`, `transitionToChosenNoonAction`) | Street-deed Actin' scan + `instanceof Action_24113`. |
+| `modules/php/FrameworkActionsTrait.php` (`getInPlayCardsWithActionsForPlayer`, `transitionToChosenNoonAction`, `placeBuiltDeed`) | Street-deed Actin' scan; build path refreshes ability CP. |
 | `modules/php/ShootoutTrait.php` (`isPrivateLocation`, `setBountyOnDude`, `addBountyToDude`) | Private keyword → bounty on join; bounty mutate + Wanted events. |
 | `modules/php/LocationTrait.php` (`getAllInPlayDeeds`, `getDeedLocationName`, `isDeedRowdy`) | Street deeds vs dude seats; Rowdy contest. |
 | `states.inc.php` / `States.php` | Hub keys `"24113"`; `HIGH_NOON_24113` / `HIGH_NOON_24113_MODE`. |
@@ -17,21 +26,23 @@
 | `modules/js/OnUpdateActionButtons.dt2.js` | Confirm + Give/Remove/Back refresh-only. |
 | `modules/js/PlayerActions.js` | `onAddBounty24113` / `onRemoveBounty24113` / `onCancel24113Mode`. |
 | `doomtown.css` (`.dt-location-anchor`) | Boot rotate needs `transform` in transition. |
-| `tests/regression/dt2/_24113_Test.php` | Full regression (availability, elsewhere Wanted, Actin transition, mode, Wanted clear, Nightfall Used, Private seat, hover). |
+| `tests/regression/dt2/_24113_Test.php` | Full Pattern B regression (availability, elsewhere Wanted, Actin transition, mode, Wanted clear, Nightfall Used, Private seat, hover). |
 
 ### Related (not deed Actions — still useful)
 
 | File | What it demonstrates |
 |---|---|
+| `modules/php/cards/dt2/_24082.php` | Dude continuous While → ability bonuses in refresh (Miranda) — Pattern A mindset. |
 | `modules/php/cards/dt2/actions/Action_24079.php` | Dude Noon that **targets a deed** (Rowdy Condition) — create-dude Pattern B. |
 | `modules/php/cards/dt2/_24115.php` | Printed Rowdy + Private + Saloon Keywords (constructor-only until abilities). |
-| `modules/php/cards/dt2/_24114.php` | Private + Ranch + Out of Town stub layout. |
+| `modules/php/cards/dt2/_24114.php` | Private + Ranch + Out of Town stub layout (Ranch trait for Cattle Market tests). |
 | create-outfit `_24009` / `_24012` | Multi-step Actin' / Nightfall habits to reuse for richer deed Actions. |
 
 ## Which exemplar to mirror
 
 | You are implementing… | Start from |
 |---|---|
+| Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
 | Controller Noon Boot + pick dude + modal effect | `_24113` + both `State_highNoon24113*` |
 | Controller Noon Boot + single confirm / self effect | `_24113` Action shape + Allie `_24078` confirm-only UX |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24114`, `_24115`) + [keywords.md](keywords.md) |

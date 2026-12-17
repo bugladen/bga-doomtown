@@ -109,7 +109,7 @@ Field notes:
 - **`resetCard()`** syncs `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` / `ModifiedUpkeep` and clears `Bounty`.
 - **`Control` / `BonusControl`** — printed Control is rare; permanent CP from effects uses **`BonusControl`** (same as Outfit Pattern B). See create-outfit.
 - **`Bounty`** — Wanted while > 0; mutate + `dudeBountyChanged` (create-outfit `_24009`).
-- **`getInPlayValue()`** — Rank + Kung Fu rating (and later other value bonuses). Use for pulls / Techniques — not the poker-face Rank in a draw hand.
+- **`getInPlayValue()`** / **`ModifiedValue`** — current value (Kung Fu folded at `resetCard`; location bonuses via refresh). Use for pulls / Techniques / grit — not the poker-face Rank in a draw hand.
 - **Verify Title / stats / Text / Keywords against card art** before shipping.
 - All player-facing strings: `clienttranslate(...)`. Log card names use `$card->getInjectCode()` — see `.cursor/rules/game-log-card-inject.mdc`.
 

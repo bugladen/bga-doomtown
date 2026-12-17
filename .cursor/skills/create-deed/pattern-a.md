@@ -2,22 +2,79 @@
 
 ## Pattern A — Passive / Forced / deferred on a Deed
 
-Most DT2 deed abilities shipped so far are **Controller Noon** (Pattern B). Pattern A is for continuous or event-driven text with **no Actin' button**.
+Pattern A is for continuous or event-driven text with **no Actin' button**. Canonical shipped deed: **Cattle Market `_24122`**.
 
-Reuse the habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) and [`create-dude/pattern-a.md`](../create-dude/pattern-a.md): `handleEvent` / `eventCheck` on the deed class, prefer typed World events, clear pending on leave-play.
+Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) and [`create-dude/pattern-a.md`](../create-dude/pattern-a.md): prefer typed World events / framework refresh chokes over ad-hoc listeners; clear pending on leave-play. Miranda `_24082` (continuous While on durable fields) is the closest Dude analogue for CP/value folds.
 
 ### Typical deed Pattern A shapes
 
 | Phrase | Approach |
 |---|---|
+| **"If another [Keyword] is in play, this deed gets +N control"** | Override `Deed::getAbilityControlBonus(Game)` + `notifyAbilityControlBonusChanged`. Framework: `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl` at **deed enter** (`placeBuiltDeed`, Core place) and **deed discard-from-play** (EventHub). Persists via `ModifiedControl` + `AppliedAbilityControlBonus`; fires `EventCardControlChanged`. Client: `deedControlPointsChanged` + `updateDeedInPlayStats`. Canonical: `_24122`. |
+| **"Dudes at this deed get +N value"** | Override `Deed::getValueBonusForDudesHere()`. Fold into `Dude::ModifiedValue` via `refreshDudeLocationValue` on `moveCard` (`AppliedLocationValueBonus` + `AppliedLocationValueSourceId` → `commitCardValueChange` → `EventCardValueChanged` → hub `cardValueChanged`). Kung Fu is already in `ModifiedValue` from `Dude::resetCard` — do not re-add it. Canonical: `_24122`. |
 | **"While …" / "Your dudes at nearby locations …"** continuous | Bonus hooks or recompute on location/control edges — not per-tick spam. Nearby = this seat + adjacent (Out of Town: nowhere). |
 | **"… until after Nightfall / next Production"** started by a Noon Action | Pattern B Noon stashes pending → Pattern A listens `EventNightfallBegin` / `EventProductionPhaseEnd`. Prefer **EventHub sweep** when the deed may leave play (Ike Rowdy model on create-dude). |
 | **React printed on the deed** | `IHasReacts` + `React_NNNNN` — not `handleEvent` methods crammed on the Deed for optional you-may. |
+
+### Cattle Market recipe (`_24122`)
+
+Printed: *If another Ranch is in play, this deed gets +1 control points. Dudes at this deed get +3 value.* Private • Ranch. Cost 3 / Control **0** / Production **2**.
+
+| Clause | Hook |
+|---|---|
+| +1 CP if another Ranch | `getAbilityControlBonus` → `countOtherInPlayDeedsWithKeyword($this, 'Ranch') > 0 ? 1 : 0` |
+| CP edge notify | `notifyAbilityControlBonusChanged` → `deedControlPointsChanged` |
+| +3 value at seat | `getValueBonusForDudesHere` → `3` |
+| Value fold | Framework `refreshDudeLocationValue` (do not hand-roll on the deed) |
+
+**"Another Ranch"** excludes this instance. Two Cattle Markets each see the other → both get +1. Regression that case.
+
+### Continuous deed CP — choke points
+
+```
+deed enters play  → placeBuiltDeed / Core place → refreshAllDeedAbilityControl($id, skipNotify: $id)
+deed leaves play  → EventHub after EventCardDiscardedFromPlay → refreshAllDeedAbilityControl
+```
+
+- `playDeed` must ship `control_gained` from **`ModifiedControl`** (not printed `Control`) so ability CP shows in the build log.
+- Skip ability-CP notify on the **freshly built** deed (`skipNotifyDeedId`) — `playDeed` already narrates; other Cattle Markets still get `deedControlPointsChanged`.
+
+### Location value — choke points
+
+```
+Dude moveCard (in-play) → refreshDudeLocationValue
+  → applyLocationValueBonus(+N, deedId) or clear
+  → commitCardValueChange → EventCardValueChanged → runEvents(true)
+  → EventHub cardValueChanged (log + Tippy)
+```
+
+| Piece | Role |
+|---|---|
+| `Dude::ModifiedValue` | Durable current value (Rank + KF at reset; location folded on move) |
+| `AppliedLocationValueBonus` | Last location ±N so swap does not double-add / wipe KF |
+| `AppliedLocationValueSourceId` | Deed that granted the bonus — **survives seat change** so leave-log still names Cattle Market |
+| Hub log (gain) | `${dude} gets +${delta} value at ${source_inject_code}` |
+| Hub log (loss) | `${dude} no longer gets +${delta} value from ${source_inject_code}` |
+| Tippy | `appendValueRows` — Printed Value (Rank) + Current Value (`modifiedValue`) |
+
+WHY drain inside `commitCardValueChange`: `moveCard` does not always hit a later `runEvents`; hover + log must update before the next paint.
+
+WHY no parallel Dude `BonusValue` field: same Modified* pattern as bullets/influence; inventing a second durable field fights refresh.
+
+### Cattle Market WHYs (do not "simplify" away)
+
+1. **Central refresh, not only Cattle Market `handleEvent`** — any Ranch build/discard must wake every Cattle Market; one choke at enter/leave scales.
+2. **Skip notify on the freshly built deed** — `playDeed` already reports `control_gained` from `ModifiedControl`; ability notify would duplicate.
+3. **Value via ModifiedValue + AppliedLocationValueBonus** — durable; `moveCard` refreshes so grit does not depend on a hover pass.
+4. **`deedControlPointsChanged` ≠ `deedControlChanged`** — amount CP vs controller flip; different client handlers.
+5. **`AppliedLocationValueSourceId` for log why** — leave clears the bonus after the Dude already left `Deed-{id}`; without the stashed source id the hub cannot name Cattle Market.
+6. **Art Control vs Production** — blue poker chip in art is often **Control 0**; skull/+N is **Production**. Vision OCR and Cost↔Production swaps are common — prefer DTDB + JPG together. See `_24122` (Control 0 / Production 2).
 
 ### Do not
 
 - Put Controller Noon player choice in Pattern A — that is Pattern B Actin'.
 - Invent a parallel listener that mutates + notifies while skipping `World::runEvents` (cards cannot react).
 - Assume Private/Public need Pattern A code — Keywords + `isPrivateLocation` already handle shootout bounty.
-
-When a new deed Pattern A ships, add a row to [references.md](references.md) and thicken this file with the WHY from that journal.
+- Hand-roll `$dude->ModifiedValue += 3` on enter without `refreshDudeLocationValue` / `EventCardValueChanged` (hover + log + grit stay wrong).
+- Re-parse Kung Fu inside location value math — KF lives in `ModifiedValue` from `Dude::resetCard`.
+- Empty-log `cardValueChanged` — players need the cause (`at` / `from` source inject).

@@ -73,22 +73,27 @@ class Card_Base_Test extends TestCase
                 Assert::true(($propsUsed['actions'][0]['available'] ?? true) === false, 'used');
             },
 
-            'Dude resetCard syncs modified bullets influence control upkeep' => function () {
+            'Dude resetCard syncs modified bullets influence control upkeep value' => function () {
                 $dude = new _24095();
                 Assert::instanceOf(Dude::class, $dude, 'type');
                 Assert::same($dude->Bullets, $dude->ModifiedBullets, 'bullets after construct');
                 Assert::same($dude->Influence, $dude->ModifiedInfluence, 'influence after construct');
                 Assert::same($dude->Control, $dude->ModifiedControl, 'control after construct');
                 Assert::same($dude->Upkeep, $dude->ModifiedUpkeep, 'upkeep after construct');
+                // WHY Rank+KF: Dude::resetCard folds Kung Fu into ModifiedValue (in-play value).
+                $expectedValue = (int) $dude->Rank + (int) ($dude->getKeywordRating('Kung Fu') ?? 0);
+                Assert::same($expectedValue, $dude->ModifiedValue, 'value after construct');
                 $dude->ModifiedBullets = 99;
                 $dude->ModifiedInfluence = 99;
                 $dude->ModifiedControl = 99;
                 $dude->ModifiedUpkeep = 99;
+                $dude->ModifiedValue = 99;
                 $dude->resetCard();
                 Assert::same($dude->Bullets, $dude->ModifiedBullets, 'bullets reset');
                 Assert::same($dude->Influence, $dude->ModifiedInfluence, 'influence reset');
                 Assert::same($dude->Control, $dude->ModifiedControl, 'control reset');
                 Assert::same($dude->Upkeep, $dude->ModifiedUpkeep, 'upkeep reset');
+                Assert::same($expectedValue, $dude->ModifiedValue, 'value reset');
             },
 
             'Dude getPropertyArray exposes bullets influence control upkeep shooter' => function () {
@@ -109,10 +114,13 @@ class Card_Base_Test extends TestCase
                         $props['cost'],
                         $props['booted'],
                         $props['conditions'],
+                        $props['rank'],
+                        $props['modifiedValue'],
                         $props['inPlayValue']
                     ),
                     'dude props'
                 );
+                Assert::same(6, $props['modifiedValue'], 'modifiedValue includes Kung Fu');
                 Assert::same(0, $props['control'], 'printed control default');
                 Assert::same(0, $props['modifiedControl'], 'modified control default');
                 Assert::same(false, $props['booted'], 'unbooted by default');
@@ -127,6 +135,36 @@ class Card_Base_Test extends TestCase
                 Assert::same(1, $dude->getKeywordRating('Kung Fu'), 'rating 1');
                 Assert::same(null, $dude->getKeywordRating('Huckster'), 'missing');
                 Assert::same(6, $dude->getInPlayValue(), 'in-play value');
+            },
+
+            'Kung Fu lives in ModifiedValue; getInPlayValue does not re-add from keyword' => function () {
+                $dude = new _24095();
+                Assert::same(6, $dude->ModifiedValue, 'Rank 5 + KF 1 at reset');
+                // Durable bump — getInPlayValue must not rebuild from Rank+KF and wipe it.
+                $dude->ModifiedValue = 9;
+                Assert::same(9, $dude->getInPlayValue(), 'respects ModifiedValue');
+                Assert::same(9, $dude->ModifiedValue, 'unchanged without location');
+                Assert::same(0, $dude->AppliedLocationValueBonus, 'no location folded');
+            },
+
+            'getGrit uses ModifiedValue not getInPlayValue path' => function () {
+                $dude = new _24095();
+                // Rank 5 + KF 1 = 6; bullets 1; influence 1 → grit 8 at construct.
+                Assert::same(8, $dude->getGrit(), 'construct grit');
+                // Mutate ModifiedValue without touching Rank — grit must follow the durable field.
+                $dude->ModifiedValue = 10;
+                Assert::same(
+                    10 + max(0, $dude->ModifiedBullets) + max(0, $dude->ModifiedInfluence),
+                    $dude->getGrit(),
+                    'grit follows ModifiedValue'
+                );
+                // Clamp: ModifiedValue 20 → value contrib 13.
+                $dude->ModifiedValue = 20;
+                Assert::same(
+                    13 + max(0, $dude->ModifiedBullets) + max(0, $dude->ModifiedInfluence),
+                    $dude->getGrit(),
+                    'value clamp 13'
+                );
             },
 
             'Card Conditions add has remove are idempotent and ship in props' => function () {
@@ -198,15 +236,18 @@ class Card_Base_Test extends TestCase
                 );
             },
 
-            'Deed resetCard syncs ModifiedControl and ModifiedProduction' => function () {
+            'Deed resetCard syncs ModifiedControl ModifiedProduction ModifiedValue' => function () {
                 $deed = new _24113();
                 Assert::same($deed->Control, $deed->ModifiedControl, 'control ctor reset');
                 Assert::same($deed->Production, $deed->ModifiedProduction, 'production ctor reset');
+                Assert::same((int) $deed->Rank, $deed->ModifiedValue, 'value ctor reset');
                 $deed->ModifiedControl = 99;
                 $deed->ModifiedProduction = 99;
+                $deed->ModifiedValue = 99;
                 $deed->resetCard();
                 Assert::same($deed->Control, $deed->ModifiedControl, 'control reset');
                 Assert::same($deed->Production, $deed->ModifiedProduction, 'production reset');
+                Assert::same((int) $deed->Rank, $deed->ModifiedValue, 'value reset');
             },
 
             'Deed getPropertyArray exposes control and production' => function () {
@@ -219,12 +260,23 @@ class Card_Base_Test extends TestCase
                         $props['modifiedControl'],
                         $props['production'],
                         $props['modifiedProduction'],
+                        $props['modifiedValue'],
                         $props['cost']
                     ),
                     'deed props'
                 );
                 Assert::same($deed->Control, $props['modifiedControl'], 'modifiedControl');
                 Assert::same($deed->Production, $props['modifiedProduction'], 'modifiedProduction');
+                Assert::same((int) $deed->Rank, $props['modifiedValue'], 'modifiedValue');
+            },
+
+            'Outfit without Rank resets ModifiedValue to 0' => function () {
+                $outfit = new _24012();
+                Assert::same(null, $outfit->Rank, 'no rank');
+                Assert::same(0, $outfit->ModifiedValue, 'value after construct');
+                $outfit->ModifiedValue = 7;
+                $outfit->resetCard();
+                Assert::same(0, $outfit->ModifiedValue, 'value reset');
             },
 
             'Goods getPropertyArray exposes bullets influence control shooter' => function () {

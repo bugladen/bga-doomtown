@@ -362,6 +362,16 @@ trait DeckTrait
         ) {
             $this->notifyDudeBulletsForControlIfChanged($card, $previousLocation, $location);
         }
+        // WHY here: Cattle Market (_24122) +3 value lives on ModifiedValue. Every move
+        // path must fold/clear AppliedLocationValueBonus so grit does not need a prior hover.
+        // Leave-play skips — resetCard on discard/ace restores Rank+KF ModifiedValue.
+        if (
+            $card instanceof \Bga\Games\doomtown\cards\Dude
+            && !$this->isDiscardOrBootHillLocation($location)
+            && is_callable([$this, 'refreshDudeLocationValue'])
+        ) {
+            $this->refreshDudeLocationValue($card);
+        }
 
         return $card;
     }

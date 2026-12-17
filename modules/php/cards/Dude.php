@@ -55,6 +55,18 @@ abstract class Dude extends Card
      */
     public int $AppliedAbilityInfluenceBonus = 0;
     public int $AppliedAbilityBulletBonus = 0;
+    /**
+     * Last location value bonus folded into ModifiedValue (Cattle Market _24122).
+     * WHY persist: getInPlayValue must swap deed bonuses without re-deriving Kung Fu
+     * from the keyword (KF lives in ModifiedValue via resetCard) and without double-add.
+     */
+    public int $AppliedLocationValueBonus = 0;
+    /**
+     * Deed instance that granted AppliedLocationValueBonus (0 when none).
+     * WHY: leave-location clears the bonus after the Dude already left the seat —
+     * keep the source id so EventCardValueChanged can log *why* (Cattle Market).
+     */
+    public int $AppliedLocationValueSourceId = 0;
 
     public function __construct()
     {
@@ -78,6 +90,12 @@ abstract class Dude extends Card
         $this->Bounty = 0;
         $this->AppliedAbilityInfluenceBonus = 0;
         $this->AppliedAbilityBulletBonus = 0;
+        $this->AppliedLocationValueBonus = 0;
+        $this->AppliedLocationValueSourceId = 0;
+        // WHY: Kung Fu adds to value while in play (DT2e) — fold into ModifiedValue here
+        // so grit / readers never re-parse the keyword. Location bonuses fold later via
+        // AppliedLocationValueBonus in refreshDudeLocationValue / getInPlayValue($game).
+        $this->ModifiedValue = ($this->Rank ?? 0) + ($this->getKeywordRating('Kung Fu') ?? 0);
     }
 
     /**
@@ -159,24 +177,59 @@ abstract class Dude extends Card
     }
 
     /**
-     * Poker face value while in play (DT2e): printed Rank + Kung Fu rating.
-     * WHY: Kung Fu is not a skill — its rating adds to value for pulls / Techniques.
+     * Fold a location value bonus into ModifiedValue (Cattle Market _24122 +3).
+     *
+     * WHY AppliedLocationValueBonus: swap deed bonuses without double-add and without
+     * wiping Rank+KF (or other durable bumps already in ModifiedValue).
+     * $sourceId is the deed granting the bonus (0 when clearing).
      */
-    public function getInPlayValue(): int
+    public function applyLocationValueBonus(int $locationBonus, int $sourceId = 0): void
     {
-        $base = $this->Rank ?? 0;
-        $kungFu = $this->getKeywordRating('Kung Fu');
-
-        return $base + ($kungFu ?? 0);
+        $baseline = $this->ModifiedValue - $this->AppliedLocationValueBonus;
+        $this->ModifiedValue = $baseline + $locationBonus;
+        $this->AppliedLocationValueBonus = $locationBonus;
+        $this->AppliedLocationValueSourceId = $locationBonus !== 0 ? $sourceId : 0;
     }
 
     /**
-     * DT2e grit: current value + bullets + influence (with min/max applied).
-     * Value is clamped 1–13; bullets/influence floor at 0.
+     * Current in-play value (= ModifiedValue after optional location fold).
+     *
+     * WHY no Kung Fu math here: KF is folded into ModifiedValue in resetCard.
+     * Prefer Game::refreshDudeLocationValue on moves so ModifiedValue stays durable
+     * in the DB; this reader still folds when hover/grit pass $game before a refresh.
+     *
+     * WHY optional Game: no Game → strip location (unit / off-board reads).
      */
-    public function getGrit(): int
+    public function getInPlayValue(?Game $game = null): int
     {
-        $value = $this->getInPlayValue();
+        // WHY refresh when available: persists + EventCardValueChanged / hover notify.
+        // WHY is_callable: Card_Base_Test uses bare FakeGame (no LocationTrait).
+        if ($game !== null && is_callable([$game, 'refreshDudeLocationValue'])) {
+            $game->refreshDudeLocationValue($this);
+
+            return $this->ModifiedValue;
+        }
+
+        $locationBonus = ($game !== null && is_callable([$game, 'getLocationValueBonusForDude']))
+            ? $game->getLocationValueBonusForDude($this)
+            : 0;
+        $this->applyLocationValueBonus($locationBonus);
+
+        return $this->ModifiedValue;
+    }
+
+    /**
+     * DT2e grit: ModifiedValue + bullets + influence (with min/max applied).
+     * Value is clamped 1–13; bullets/influence floor at 0.
+     * Pass $game to refresh location into ModifiedValue before reading.
+     */
+    public function getGrit(?Game $game = null): int
+    {
+        if ($game !== null) {
+            $this->getInPlayValue($game);
+        }
+
+        $value = $this->ModifiedValue;
         if ($value < 1) {
             $value = 1;
         } elseif ($value > 13) {
@@ -211,7 +264,9 @@ abstract class Dude extends Card
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
         $properties['shooter'] = $this->Shooter;
         $properties['bounty'] = $this->Bounty;
-        $properties['inPlayValue'] = $this->getInPlayValue();
+        // WHY pass $game: refresh ModifiedValue so hover shows Cattle Market (+3) at that seat.
+        $properties['inPlayValue'] = $this->getInPlayValue($game);
+        $properties['modifiedValue'] = $this->ModifiedValue;
         // WHY: Client paints influence-as-bullets + reminder token while at a deed (Rattler).
         $properties['contributesBulletsToDeedControl'] = $this->contributesBulletsToDeedControl();
         // WHY: Same as Outfit — hover / client need printed Action / React Used state.

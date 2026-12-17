@@ -66,8 +66,18 @@ abstract class Card
 
     // --- Poker face (null / empty on outfits and jokers) ---
     public ?string $Suit = null;
+    /**
+     * Printed poker value (A=1 … K=13). Rulebook "value" — not the composite `$Value` string.
+     */
     public ?int $Rank = null;
+    /** Composite face id (e.g. Diams7); legacy / identity, not the live value stat. */
     public string $Value = '';
+    /**
+     * Current value while the card is in play (printed Rank ± modifiers).
+     * WHY durable like ModifiedBullets: effects change value without erasing Rank;
+     * resetCard restores printed. Kung Fu / location bonuses fold in via refresh readers.
+     */
+    public int $ModifiedValue = 0;
 
     // --- Cost (null on outfits and jokers) ---
     public ?int $Cost = null;
@@ -180,6 +190,8 @@ abstract class Card
     public function resetCard(): void
     {
         $this->Booted = false;
+        // WHY Rank (not $Value string): gameplay value is the numeric poker rank.
+        $this->ModifiedValue = $this->Rank ?? 0;
     }
 
     /** Veto illegal events by throwing; default allows everything. */
@@ -272,6 +284,7 @@ abstract class Card
             'illustrator' => $this->Illustrator,
             'suit' => $this->Suit,
             'rank' => $this->Rank,
+            'modifiedValue' => $this->ModifiedValue,
             'cost' => $this->Cost,
             'conditions' => array_values($this->Conditions),
         ];

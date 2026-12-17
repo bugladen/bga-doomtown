@@ -5,7 +5,7 @@
 1. **Text clauses** — each printed clause maps to exactly one pattern (constructor / Keywords / Pattern A / Pattern B). Stats are not a "pattern."
 2. **Art check** — Title, Gang, Cost, Bullets, Influence, Upkeep, Shooter, Suit/Rank, Text, Keywords match the card JPG / catalog; `Code` / `Number` / `Image` match `_NNNNN`.
 3. **`resetCard()`** called after setting printed stats.
-4. **Keywords** — Loaded keywords implemented per [keywords.md](keywords.md) (at least KF → `getInPlayValue`; Gadget → starting-gang gate already on base Dude).
+4. **Keywords** — Loaded keywords implemented per [keywords.md](keywords.md) (at least KF → `ModifiedValue` via base `Dude::resetCard`; Gadget → starting-gang gate already on base Dude).
 5. **i18n** — Title, Text, Gang, Keywords, Shooter, Suit, notify logs, UserExceptions use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Pattern A** — `parent::handleEvent` first when using events; identity + ControllerId gates; shared World event for shared triggers. Framework-math hooks (casualty ace, bullets-for-control, continuous While bonuses) override a `Dude::` method instead of `handleEvent`.
 6a. **Casualty-ace remaining reduction** (if any) — `getCasualtyAceRemainingReduction` + coverage `aceBonus`; Take Your Lumps ace **only** (not ability-aces). Excess gate = **base** cover; bonus may **partial-fill** in `maxCasualtyCoverage`. Leftover-reduce notify only when leftover shrank. Do **not** use `EventDudeAced` handleEvent. Tests: lone vs 4/3/2/1, non-Brute no bonus, coverage unit; keep a second posse dude when asserting leftover remaining (empty posse clears shortfall). Exemplar: `_24042`.
@@ -38,7 +38,7 @@
 
 - Dude in play with legal shootout: join as leader/mark or backup → ability log + expected GR / mill / stud.
 - Another dude joining does **not** fire this card's self-join text.
-- Kung Fu dude: hover / props show `inPlayValue` = Rank + KF (when UI shows it).
+- Kung Fu dude: hover / props show `modifiedValue` / `inPlayValue` = Rank + KF (when UI shows it).
 - Gadget dude: cannot be selected in starting gang.
 - Side-gated join Dude (Jacqueline): join the **opposing job posse** → board icon flips to Stud + hover Condition; **Remove** her → back to Draw; join the **leader's** posse → no change; shootout starts → panel shows Stud; shootout ends → Draw + Condition gone; abandon job before shootout → no leak into the next shootout.
 - Job Dude (Jessica-style): Actin' → she boots, single top-bullets opposing dude is auto-marked (tie → pick, no Back); success → posse home booted, mark flies to Boot Hill with **no ghost** in the splayed location, actor gets bounty; fail → nothing changes.

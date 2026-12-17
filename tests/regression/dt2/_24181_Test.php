@@ -155,11 +155,14 @@ class _24181_Test extends TestCase
     public function tests(): array
     {
         return [
-            'getGrit sums clamped value + bullets + influence' => function () {
+            'getGrit sums clamped ModifiedValue + bullets + influence' => function () {
                 $game = $this->game();
                 $host = $this->putHost($game, 1, Game::LOCATION_TOWN_SQUARE);
                 // Dave: Rank 7, bullets 1, influence 2 → grit 10
                 Assert::same(10, $host->getGrit(), 'dave grit');
+                Assert::same((int) $host->ModifiedValue, 7, 'ModifiedValue = Rank');
+                $host->ModifiedValue = 9;
+                Assert::same(12, $host->getGrit(), 'grit follows ModifiedValue');
             },
 
             'resolveSkillTest margin and success' => function () {

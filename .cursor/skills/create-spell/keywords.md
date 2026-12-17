@@ -15,7 +15,7 @@ Do not invent a second school parser. Extend `Spell::getRequiredSpellcasterSkill
 
 ## Skills vs Kung Fu
 
-Caster skills (Huckster / Blessed / Shaman / Mad Scientist) are typed keywords with ratings on **Dudes**. Kung Fu is **not** a skill (rulebook) — it adds to dude value via `getInPlayValue()` and thus to **grit**.
+Caster skills (Huckster / Blessed / Shaman / Mad Scientist) are typed keywords with ratings on **Dudes**. Kung Fu is **not** a skill (rulebook) — it adds to dude value via `ModifiedValue` (`Dude::resetCard`) and thus to **grit**.
 
 Skill tests use `Dude::getKeywordRating('Huckster')` (etc.). Missing skill → `null` → Action unavailable (do not cast with rating 0 unless the dude actually has `Huckster 0`).
 

@@ -4,11 +4,12 @@ description: >-
   Implement or finish a Doomtown Deed card (modules/php/cards/<expansion>/_NNNNN.php
   extending Deed). Use when the user asks to implement, finish, scaffold, or wire up
   a Deed / location, or references a stub whose class extends Deed (e.g. "finish
-  _24113", "implement B & B Attorneys", "wire this Controller Noon Boot deed").
-  Covers Controller Noon Actin' Actions (single- and multi-step / modal), Private /
-  Public / Out of Town / Rowdy keywords, bounty adjust, GameState classes, dt2 JS
-  expansion layers, street-vs-seat Actin' discovery, and regression tests under
-  tests/regression/<expansion>/.
+  _24113", "implement B & B Attorneys", "wire Cattle Market", "wire this Controller
+  Noon Boot deed"). Covers Controller Noon Actin' Actions (single- and multi-step /
+  modal), Pattern A continuous CP / location value (canonical _24122), Private /
+  Public / Out of Town / Rowdy / Ranch keywords, bounty adjust, GameState classes,
+  dt2 JS expansion layers, street-vs-seat Actin' discovery, and regression tests
+  under tests/regression/<expansion>/.
 ---
 
 # Creating a Deed
@@ -18,7 +19,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 ## How to use this skill (progressive disclosure)
 
 1. Confirm the stub `extends Deed` (not `Dude` / `Outfit` / `Goods` / `Action`).
-2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify Cost / Control / Production against the card JPG — OCR often swaps Cost ↔ Production.
+2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify Cost / Control / Production against the card JPG **and** DTDB — OCR / vision often swaps Cost ↔ Production **and** misreads the blue Control chip vs Production skull (`_24122`: Control 0 / Production 2).
 3. Classify each Text clause with **Pick the Right Ability Shape** below.
 4. **Read only the companion files that match** — do not load every pattern file.
 5. Mirror a code exemplar from [references.md](references.md) rather than inventing.
@@ -29,7 +30,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 | File | Read when |
 |---|---|
 | [pattern-b.md](pattern-b.md) | `<b>Controller Noon…</b>` / `<b>Noon…</b>` Actin' Action + GameState steps (canonical `_24113`) |
-| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` / deferred Nightfall on the deed |
+| [pattern-a.md](pattern-a.md) | Passive / Forced / continuous CP+value (canonical `_24122`) / deferred Nightfall |
 | [keywords.md](keywords.md) | Private, Public, Out of Town, Rowdy, Saloon, Casino, … |
 | [wiring.md](wiring.md) | Street vs dude seats, Actin' discovery, states, JS `.dt2`, boot log/CSS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
@@ -48,7 +49,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 - **React (when printed):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Deed class or as `Action_NNNNN`.
 - GameState: `modules/php/States/dt2/State_highNoon24113.php` (Pascal `State_*` prefix)
 - Multi-step: `State_highNoon24113.php` + `State_highNoon24113Mode.php` (step 2 keeps the same card code)
-- Test: `tests/regression/dt2/_24113_Test.php`
+- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A)
 
 New **framework** classes stay Pascal Case (`Deed.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
@@ -93,7 +94,7 @@ class _NNNNN extends Deed
         $this->Control = 1;
         $this->Production = 1;
 
-        $this->resetCard();                         // syncs ModifiedControl / ModifiedProduction
+        $this->resetCard();                         // syncs ModifiedControl / ModifiedProduction / ModifiedValue
     }
 }
 ```
@@ -101,10 +102,11 @@ class _NNNNN extends Deed
 Field notes:
 
 - **`Cost`** → Ghost Rock to build (High Noon Build Deed).
-- **`Control` / `ModifiedControl`** → victory points while you control the deed; control contest uses influence (or bullets if Rowdy) of dudes at `Deed-{id}`.
+- **`Control` / `ModifiedControl`** → victory points while you control the deed; control contest uses influence (or bullets if Rowdy) of dudes at `Deed-{id}`. Continuous ability CP (Cattle Market) folds via `getAbilityControlBonus` — printed `Control` stays 0.
 - **`Production` / `ModifiedProduction`** → Ghost Rock the controller gains in Production.
+- **`Rank` / `ModifiedValue`** → poker face value (A=1…K=13). `$Value` is the composite string (`Diams7`), not the live stat. Location value bonuses fold into **Dude** `ModifiedValue` at the seat — see [pattern-a.md](pattern-a.md).
 - **`OwnerId` vs `ControllerId`** — builder owns; control can flip. **Controller Noon** gates on `ControllerId` (`CardAction` already does). Text that says "own" / "you do not own" uses `OwnerId` (see Lawrence `_24081` on create-dude).
-- **Verify Cost / Control / Production / Keywords / Text against card art** — scaffolds and vision OCR invent wrong numbers (Cost↔Production swap is common).
+- **Verify Cost / Control / Production / Keywords / Text against card art + DTDB** — scaffolds and vision OCR invent wrong numbers (Cost↔Production swap; Control chip ↔ Production skull).
 - All player-facing strings: `clienttranslate(...)`. Log card names use `$card->getInjectCode()` — see `.cursor/rules/game-log-card-inject.mdc`.
 
 ### Deed location lifecycle
@@ -131,8 +133,10 @@ Field notes:
 | **"Give … or remove …" / modal choose-one after a target** | Pattern B — **two** GameStates; stash `TargetDudeId` on the deed; mode buttons on step 2. Boot on **mode resolve**, not target pick. Canonical: `_24113`. |
 | **"a wanted dude"** (no nearby / opposing) | Any in-play dude with `Bounty > 0`, any controller. Use `addBountyToDude` / `setBountyOnDude` + `dudeBountyChanged`. |
 | **"a nearby dude / location"** | This deed's seat + adjacent locations (TS adjacent to in-town deeds/homes). Out of Town → adjacent to nothing. Do **not** invent nearby when Text omits it. |
+| **"If another [Keyword] is in play, this deed gets +N control"** | Pattern A — `getAbilityControlBonus` + enter/leave refresh. Canonical: `_24122`. |
+| **"Dudes at this deed get +N value"** | Pattern A — `getValueBonusForDudesHere` + `ModifiedValue` on move. Canonical: `_24122`. |
 | **"While …" / continuous on controller's dudes** | Pattern A — `handleEvent` / bonus hooks; prefer edges over per-tick spam. |
-| **Private / Public / Out of Town / Rowdy** | [keywords.md](keywords.md) — usually constructor Keywords only; framework already reads `hasKeyword`. |
+| **Private / Public / Out of Town / Rowdy / Ranch / …** | [keywords.md](keywords.md) — usually constructor Keywords only; framework already reads `hasKeyword`. Trait tags matter when Text says "another Ranch". |
 | **Temporary Rowdy stamped by a Dude** | Not a deed ability — Ike `_24079` stamps Condition; see create-dude Pattern B. |
 
 When in doubt: **rulebook first**, then mirror [references.md](references.md).
@@ -140,12 +144,13 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 ## Finish (short)
 
 1. Each Text clause → exactly one pattern.
-2. Constructor: Code/Number/Image match; Cost/Control/Production/Keywords verified against **card JPG**; `resetCard()`.
-3. Controller Noon: `IHasActions` + `Action_NNNNN`; Actin' dispatch in `transitionToChosenNoonAction`; hub keys on High Noon **and** Actin choose. Skip `__wakeup` while pre-production.
-4. `Deed::getPropertyArray` already exposes Actions when `IHasActions` — do not bypass hover Used.
-5. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons.
-6. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
-7. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids).
-8. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery).
+2. Constructor: Code/Number/Image match; Cost/Control/Production/Keywords verified against **card JPG + DTDB**; `resetCard()`.
+3. **Pattern B** Controller Noon: `IHasActions` + `Action_NNNNN`; Actin' dispatch in `transitionToChosenNoonAction`; hub keys on High Noon **and** Actin choose. Skip `__wakeup` while pre-production.
+4. **Pattern A** continuous CP / value: override deed hooks only — do not invent parallel listeners; reuse enter/leave + `moveCard` chokes ([pattern-a.md](pattern-a.md)).
+5. `Deed::getPropertyArray` already exposes Actions when `IHasActions` — do not bypass hover Used.
+6. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons (Pattern B).
+7. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
+8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log.
+9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log).
 
 **Deep checklist:** [checklist.md](checklist.md)
