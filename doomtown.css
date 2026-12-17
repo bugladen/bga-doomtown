@@ -1356,6 +1356,11 @@ html[data-theme='dark'] .dt-log-suit-red {
     overflow-wrap: break-word;
 }
 
+/* WHY: Printed card flavor is italic; keep rules Text upright. */
+.tippy-box[data-theme~='dt'] .dt-card-tooltip-flavor {
+    font-style: italic;
+}
+
 /* Image left, properties table right */
 .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {
     display: flex;

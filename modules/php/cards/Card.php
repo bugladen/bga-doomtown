@@ -265,6 +265,8 @@ abstract class Card
             'booted' => $this->Booted,
             'image' => $this->Image,
             'text' => $this->Text,
+            // WHY: Tippy hover shows printed flavor when non-empty (all card types).
+            'flavor' => $this->Flavor,
             'keywords' => $this->Keywords,
             // WHY: Tippy hover credits; proper name — not wrapped for i18n on the client.
             'illustrator' => $this->Illustrator,

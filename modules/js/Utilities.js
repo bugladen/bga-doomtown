@@ -2412,6 +2412,36 @@ export class Utilities {
     }
 
     /**
+     * Append rules Text + Flavor rows when present (shared by every type tippy).
+     *
+     * @param {object} card
+     * @param {string[]} rows
+     * @param {(label: string, value: string|number, vtop?: boolean) => string} row
+     * @param {string} blank
+     */
+    appendTextAndFlavorRows(card, rows, row, blank) {
+        const text = typeof card?.text === 'string' ? card.text.trim() : '';
+        const flavor = typeof card?.flavor === 'string' ? card.flavor.trim() : '';
+        if (!text && !flavor) {
+            return;
+        }
+        rows.push(blank);
+        if (text) {
+            rows.push(row(_('Text'), _(text), true));
+        }
+        if (flavor) {
+            // WHY: Italic class matches printed card flavor styling vs rules text.
+            rows.push(
+                row(
+                    _('Flavor'),
+                    `<span class="dt-card-tooltip-flavor">${_(flavor)}</span>`,
+                    true
+                )
+            );
+        }
+    }
+
+    /**
      * Append Conditions to the hover table (7s5s conditionsRow pattern).
      *
      * @param {object} card
@@ -2501,9 +2531,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
@@ -2549,9 +2577,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
@@ -2584,9 +2610,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
@@ -2625,9 +2649,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
@@ -2657,9 +2679,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
@@ -2689,9 +2709,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }
@@ -2719,9 +2737,7 @@ export class Utilities {
         if (keywords) {
             rows.push(row(_('Keywords'), keywords, true));
         }
-        if (card.text) {
-            rows.push(blank, row(_('Text'), _(card.text), true));
-        }
+        this.appendTextAndFlavorRows(card, rows, row, blank);
         if (card.code) {
             rows.push(row(_('Card&nbsp;#'), card.code));
         }

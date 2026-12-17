@@ -304,6 +304,28 @@ class Card_Base_Test extends TestCase
                 Assert::same('Mario Wibisono', (new _24095())->getPropertyArray(new Game())['illustrator'], 'dude credit');
             },
 
+            'getPropertyArray ships flavor for hover on all types' => function () {
+                $samples = [
+                    new _24012(), // outfit (empty)
+                    new _24095(), // dude (non-empty)
+                    new _24113(), // deed (non-empty)
+                    new _24151(), // goods
+                    new _24196(), // spell
+                    new _24230(), // action (empty)
+                    new _24258(), // joker
+                ];
+                foreach ($samples as $card) {
+                    $props = $card->getPropertyArray(new Game());
+                    Assert::true(array_key_exists('flavor', $props), $card->TypeCode . ' key');
+                    Assert::same($card->Flavor, $props['flavor'], $card->TypeCode . ' value');
+                }
+                Assert::same('', (new _24012())->getPropertyArray(new Game())['flavor'], 'empty outfit');
+                Assert::true(
+                    (new _24113())->getPropertyArray(new Game())['flavor'] !== '',
+                    'deed flavor non-empty'
+                );
+            },
+
             'default eventCheck and handleEvent are no-ops' => function () {
                 $card = new _24012();
                 $event = new EventTableSetup();
