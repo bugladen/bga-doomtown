@@ -2564,7 +2564,8 @@ html[data-theme='dark'] .dt-log-suit-red {
 }
 
 /* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes.
-   Also used on the board seat when Jacqueline (_24103) joins / leaves a job posse. */
+   Also used on the board seat for Jacqueline (_24103) Stud changes and
+   Charlie's Place (_24116) ±2 bullet changes / Nightfall expiry. */
 .dt-shootout-dude-art > .dt-card-bullets.dt-shootout-bullet-type-pop,
 .dt-card-dude > .dt-card-bullets.dt-shootout-bullet-type-pop {
     z-index: 4;

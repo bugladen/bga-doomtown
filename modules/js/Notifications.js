@@ -95,7 +95,8 @@ export class Notifications extends Utilities {
             ['cardValueChanged', 500],
             ['dudeControlChanged', 500],
             ['dudeInfluenceChanged', 500],
-            ['dudeBulletsChanged', 500],
+            // Covers bullet badge pulse (~0.55s) on Charlie's Place ±2 and Nightfall expiry
+            ['dudeBulletsChanged', 650],
             ['sundownCheck', 500],
             ['victoryPoints', 500],
             ['victory', 500],
@@ -2290,7 +2291,8 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Repaints a Dude's bullets badge (e.g. Charlie's Place _24116 +2/-2 bullets / Nightfall end).
+     * Repaints a Dude's bullets badge and pulses it (e.g. Charlie's Place _24116
+     * +2/-2 bullets and Nightfall expiry).
      *
      * @param {{ args: object }} notif
      */
@@ -2301,9 +2303,35 @@ export class Notifications extends Utilities {
         const args = notif.args || {};
         if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
             this.updateDudeInPlayStats(args.dude);
-            if (typeof this.refreshTooltipForCard === 'function' && args.dude.id) {
-                this.refreshTooltipForCard(Number(args.dude.id));
+            const dudeId = Number(args.dude.id || args.card_id || 0);
+            if (dudeId) {
+                if (typeof this.refreshTooltipForCard === 'function') {
+                    this.refreshTooltipForCard(dudeId);
+                }
+                this.pulseDudeBulletBadges(dudeId);
             }
+        }
+    }
+
+    /**
+     * Scale-pop a Dude's bullets badge on the board seat (and Shootout panel copy,
+     * if present) so bullet value changes are immediately visible.
+     *
+     * @param {number} dudeId
+     */
+    pulseDudeBulletBadges(dudeId) {
+        if (!dudeId || typeof this.pulseShootoutPanelBulletBadge !== 'function') {
+            return;
+        }
+        const boardBadge = document.querySelector(`#card-${dudeId} > .dt-card-bullets`);
+        if (boardBadge) {
+            this.pulseShootoutPanelBulletBadge(boardBadge);
+        }
+        const panelBadge = document.querySelector(
+            `.dt-shootout-dude[data-card-id="${dudeId}"] .dt-shootout-dude-art > .dt-card-bullets`
+        );
+        if (panelBadge) {
+            this.pulseShootoutPanelBulletBadge(panelBadge);
         }
     }
 

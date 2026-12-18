@@ -33,3 +33,8 @@ Per the Cardinal Duration Rule (DT2e §4.7), Noon abilities without a printed du
 ## Follow-up: `condition24116Started` / `condition24116Ended`
 - Added `Action_24116::placeCondition24116` and `Action_24116::clearConditions24116` (persisting via `updateCardObjectInDb` + `addCardToWorld` and emitting `condition24116Started` / `condition24116Ended`), matching `Action_24012` / `Action_24079` / `_24103`.
 - WHY: Previously `Action_24116` only called `$target->addCondition($condition)` and relied on `dudeBulletsChanged` + `World::runEvents(true)` to flush `IsUpdated` to DB and sync hover. Explicitly persisting + emitting dedicated condition notifs ensures hover updates immediately even if no event is queued, and keeps all Condition stamps on one uniform client pattern (`Game.js` constants + `Notifications.js` handlers).
+
+## Follow-up: Bullet badge pulse on grant & Nightfall expiry
+- Updated `notif_dudeBulletsChanged` in `modules/js/Notifications.js` to call `pulseDudeBulletBadges(dudeId)`, which runs `pulseShootoutPanelBulletBadge` (`dt-shootout-bullet-type-pop`, `0.55s` scale pop) on `#card-${dudeId} > .dt-card-bullets` (and any shootout-panel copy if present).
+- Bumped `dudeBulletsChanged` synchronous notif duration from `500ms` to `650ms` (matching `shootoutPanelBulletTypes`) so the `0.55s` pulse completes before subsequent Nightfall or High Noon notifications run.
+- WHY: Both Charlie's Place grant (`Action_24116::resolveMode`) and Nightfall removal (`LocationTrait::notifyDudeTurnBulletsEnded`) flow through `dudeBulletsChanged`, so pulsing in `notif_dudeBulletsChanged` covers both paths with zero PHP changes and reuses the exact badge pop already used for Jacqueline (`_24103`) and Dave (`_24086`).
