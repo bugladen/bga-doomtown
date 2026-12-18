@@ -85,6 +85,7 @@ Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
 | `dudeBulletsChanged` | After `addTurnBulletsToDude` / Nightfall `endTurnBulletsForPlayer`; pass `dude` props; client calls `updateDudeInPlayStats` + `refreshTooltipForCard` (for Condition stamp) |
 | `dudeWantedChanged` | Hub on Wanted edge (empty log) |
 | `actionUsed` | From `setUsed` → EventActionUsed |
+| `stash` | After `addGhostRockToStash`; pass `card_id` (deed id) so `notif_stash` flies GR from `#card-{id}` to Stash via `animateGhostRockFromCard` |
 
 ## Boot animation (CSS)
 

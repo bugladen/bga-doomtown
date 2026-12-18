@@ -31,6 +31,10 @@
 | `modules/js/PlayerActions.js` | `onAddBounty24113` / `onRemoveBounty24113` / `onCancel24113Mode`. |
 | `doomtown.css` (`.dt-location-anchor`) | Boot rotate needs `transform` in transition. |
 | `tests/regression/dt2/_24113_Test.php` | Full Pattern B regression (availability, elsewhere Wanted, Actin transition, mode, Wanted clear, Nightfall Used, Private seat, hover). |
+| `modules/php/cards/dt2/_24114.php` | **Canonical confirm-only Controller Noon Boot deed.** Private Ranch Out of Town; Cost 2 / Control 0 / Production 1; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24114.php` | Non-Dealer gate (`Game::DEALER`); reloaded-card `setUsed` lookup; `addGhostRockToStash` + `stash` notify with `card_id` for card-to-stash GR flight. |
+| `modules/php/States/dt2/State_highNoon24114.php` | Confirm-only single-step GameState (`4024114`); `findAction()` honors `Game::CHOSEN_ACTION` for multi-copy deeds. |
+| `tests/regression/dt2/_24114_Test.php` | Full regression (Private/Ranch/Out of Town, Dealer/booted/controller gates, street Actin' transition, boot/Used/`stash`+`card_id`/Nightfall refresh, Dealer rejection). |
 | `modules/php/cards/dt2/_24116.php` | **Canonical location-scoped modal Controller Noon Boot deed.** Public Saloon; `TargetDudeId`; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24116.php` | Any dude at `Deed-{id}` (any controller); two-step `+2`/`-2` `TurnBullets` until Nightfall + hover `Condition` stamp (`Game::CHARLIES_PLACE_*_CONDITION`) + `EventCardBulletsChanged` + `dudeBulletsChanged`. |
 | `modules/php/world/events/EventCardBulletsChanged.php` | `ModifiedBullets` amount-delta world event (queued by `refreshDudeAttachmentBonuses`). |
@@ -43,7 +47,6 @@
 | `modules/php/cards/dt2/_24082.php` | Dude continuous While → ability bonuses in refresh (Miranda) — Pattern A mindset. |
 | `modules/php/cards/dt2/actions/Action_24079.php` | Dude Noon that **targets a deed** (Rowdy Condition) — create-dude Pattern B. |
 | `modules/php/cards/dt2/_24115.php` | Printed Rowdy + Private + Saloon Keywords (constructor-only until abilities). |
-| `modules/php/cards/dt2/_24114.php` | Private + Ranch + Out of Town stub layout (Ranch trait for Cattle Market tests). |
 | create-outfit `_24009` / `_24012` | Multi-step Actin' / Nightfall habits to reuse for richer deed Actions. |
 
 ## Which exemplar to mirror
@@ -51,9 +54,9 @@
 | You are implementing… | Start from |
 |---|---|
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
+| Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty) or `_24116` (at-location `TurnBullets` + Condition) |
-| Controller Noon Boot + single confirm / self effect | `_24113` Action shape + Allie `_24078` confirm-only UX |
-| Constructor / Keywords only (no ability yet) | Any stub deed (`_24114`, `_24115`) + [keywords.md](keywords.md) |
+| Constructor / Keywords only (no ability yet) | Any stub deed (`_24115`) + [keywords.md](keywords.md) |
 | Temporary Rowdy **from a Dude** | Ike `_24079` (create-dude) — not a deed Action |
 | Multi-step influence / Nightfall like an Outfit | create-outfit `_24009` / `_24012`, then port onto Deed + street Actin' scan |

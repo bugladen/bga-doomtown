@@ -63,6 +63,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24113Mode':
                 this.showHighNoon24113Mode(stateArgs);
                 break;
+            case 'highNoon24114':
+                this.showHighNoon24114(stateArgs);
+                break;
             case 'highNoon24116':
                 this.showHighNoon24116(stateArgs);
                 break;
@@ -282,6 +285,23 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24081() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Confirm booting Clanton Ranch (_24114) to gain 1 Ghost Rock.
+     *
+     * @param {object} _args
+     */
+    showHighNoon24114(_args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshHighNoon24114Buttons();
+    }
+
+    clearHighNoon24114() {
         this.clearActinDudeUi();
     }
 

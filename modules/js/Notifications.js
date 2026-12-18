@@ -239,13 +239,29 @@ export class Notifications extends Utilities {
 
         const args = notif.args;
         const amount = Number(args.amount ?? 0);
+        const flyFromCard =
+            args.card_id !== undefined &&
+            args.card_id !== null &&
+            Number(args.card_id) > 0 &&
+            Number.isFinite(amount) &&
+            amount > 0;
         const flyFromOutfit =
+            !flyFromCard &&
             args.outfit_id !== undefined &&
             args.outfit_id !== null &&
             Number.isFinite(amount) &&
             amount > 0;
         try {
             if (
+                flyFromCard &&
+                typeof this.animateGhostRockFromCard === 'function'
+            ) {
+                await this.animateGhostRockFromCard(
+                    args.player_id,
+                    amount,
+                    args.card_id
+                );
+            } else if (
                 flyFromOutfit &&
                 typeof this.animateGhostRockFromOutfit === 'function'
             ) {
@@ -257,7 +273,7 @@ export class Notifications extends Utilities {
             }
             this.updateStash(args.player_id, args.stash, args.bank_debt);
         } finally {
-            this.releaseNotifQueue(flyFromOutfit ? 150 : 1);
+            this.releaseNotifQueue(flyFromCard || flyFromOutfit ? 150 : 1);
         }
     }
 
@@ -282,8 +298,8 @@ export class Notifications extends Utilities {
             if (args.stash !== undefined) {
                 this.updateStash(args.player_id, args.stash, args.bank_debt);
             }
-            if (typeof this.updateAnteDisplay === 'function') {
-                this.updateAnteDisplay(args.ante ?? 0);
+            if (args.ante !== undefined && typeof this.updateAnteDisplay === 'function') {
+                this.updateAnteDisplay(args.ante);
             }
         } finally {
             // WHY: dynamic sync — wait for pot flight (or a short beat for coin-toss dealer).

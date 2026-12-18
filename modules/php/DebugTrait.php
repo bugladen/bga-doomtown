@@ -24,6 +24,33 @@ use Bga\Games\doomtown\cards\Dude;
 trait DebugTrait
 {
     /**
+     * Set the current Dealer to the given player and notify clients to move the Dealer chip.
+     */
+    #[Debug]
+    public function debug_SetDealer(int $playerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        if ($playerId <= 0 || !isset($players[$playerId])) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+
+        // WHY: Only update the DEALER global + notify UI; do not change active player
+        // mid-state (same rule as other Studio debug helpers).
+        $this->globals->set(Game::DEALER, $playerId);
+
+        $this->notifyAllPlayers(
+            'dealer',
+            clienttranslate('DEBUG: ${player_name} is now the ${role}'),
+            [
+                'i18n' => ['role'],
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'],
+                'role' => clienttranslate('Dealer'),
+            ]
+        );
+    }
+
+    /**
      * Set a player's Stash (Ghost Rock) to an exact value.
      */
     #[Debug]

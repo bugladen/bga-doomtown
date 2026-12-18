@@ -466,6 +466,38 @@ class DebugTrait_Test extends TestCase
                     Assert::contains('Invalid player', $e->getMessage(), 'message');
                 }
             },
+
+            'debug_SetDealer updates DEALER global and notifies dealer' => function () {
+                $game = new DebugTraitHost();
+                $game->globals->set(Game::DEALER, 1);
+
+                $game->debug_SetDealer(2);
+
+                Assert::same(2, (int) $game->globals->get(Game::DEALER, 0), 'dealer updated');
+                $notifs = $game->notifsOfType('dealer');
+                Assert::count(1, $notifs, 'one dealer notif');
+                Assert::same(2, (int) $notifs[0]['args']['player_id'], 'player_id');
+                Assert::same('Player Two', $notifs[0]['args']['player_name'], 'player_name');
+                Assert::same('Dealer', $notifs[0]['args']['role'], 'role');
+                Assert::same(['role'], $notifs[0]['args']['i18n'], 'i18n');
+            },
+
+            'debug_SetDealer rejects unknown or non-positive player' => function () {
+                $game = new DebugTraitHost();
+                $game->globals->set(Game::DEALER, 1);
+
+                foreach ([0, 999] as $badId) {
+                    try {
+                        $game->debug_SetDealer($badId);
+                        Assert::true(false, "expected UserException for {$badId}");
+                    } catch (UserException $e) {
+                        Assert::contains('Invalid player', $e->getMessage(), 'message');
+                    }
+                }
+
+                Assert::same(1, (int) $game->globals->get(Game::DEALER, 0), 'dealer unchanged');
+                Assert::count(0, $game->notifsOfType('dealer'), 'no dealer notif');
+            },
         ];
     }
 

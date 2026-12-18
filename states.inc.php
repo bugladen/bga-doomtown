@@ -615,6 +615,7 @@ $machinestates = [
             "24081" => States::HIGH_NOON_24081,
             "24112" => States::HIGH_NOON_24112,
             "24113" => States::HIGH_NOON_24113,
+            "24114" => States::HIGH_NOON_24114,
             "24116" => States::HIGH_NOON_24116,
             "24216" => States::HIGH_NOON_24216,
             "next" => States::HIGH_NOON,
@@ -641,6 +642,7 @@ $machinestates = [
             "24081" => States::HIGH_NOON_24081,
             "24112" => States::HIGH_NOON_24112,
             "24113" => States::HIGH_NOON_24113,
+            "24114" => States::HIGH_NOON_24114,
             "24116" => States::HIGH_NOON_24116,
             "24216" => States::HIGH_NOON_24216,
             // In-play Dude Job (Jessica Patchett): startInPlayJob runs from this seat, so it

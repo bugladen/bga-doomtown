@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24114;
 
-class _24114 extends Deed
+class _24114 extends Deed implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -46,6 +51,10 @@ class _24114 extends Deed
         $this->Cost = 2;
         $this->Control = 0;
         $this->Production = 1;
+
+        $this->Actions = [
+            new Action_24114(),
+        ];
 
         $this->resetCard();
     }

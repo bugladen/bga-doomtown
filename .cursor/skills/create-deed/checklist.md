@@ -9,17 +9,17 @@
 5. **i18n** — Title, Text, Keywords, Action `Name`, state descriptions, UserException messages, notify logs use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Controller Noon** — `implements IHasActions` + `ActionTrait` + `Action_NNNNN` in `$this->Actions`. Boot/Pay gated in `isAvailableToPlayer` on a **real legal set**.
 6b. **Reacts** (if any) — `IHasReacts` + `React_NNNNN`; not methods on the Deed class.
-6c. **Used** — `setUsed($game, true)` + `runEvents` (not bare `$action->Used = true`); Nightfall refresh on `CardAction`. `.cursor/rules/ability-used.mdc`.
+6c. **Used** — `setUsed($game, true)` + `runEvents` (not bare `$action->Used = true`); if `$owner` was reloaded from DB after `EventCardBooted`, resolve the matching `$candidate->Id === $this->Id` on the reloaded `$owner` before calling `setUsed` (`_24114` stale-`$this` trap); Nightfall refresh on `CardAction`. `.cursor/rules/ability-used.mdc`.
 7. **`__wakeup`** — skip while pre-production / Studio testing.
 8. **Actin' hub** — never short-circuit `actActin`; add `instanceof` in `transitionToChosenNoonAction`.
 9. **Street Actin' discovery** — deed Actions must appear via `getInPlayCardsWithActionsForPlayer` → `getAllInPlayDeeds()` (already framework — regression proves it). Do not move streets into `getAllPlayLocations()`.
 10. **Hover** — `Deed::getPropertyArray` exposes Actions when `IHasActions` (keep base Deed behavior).
 11. **Hub keys** — `"NNNNN"` on `HIGH_NOON` **and** `HIGH_NOON_ACTIN_CHOOSE_ACTION`. Multi-step step 2 is **not** a hub key.
-12. **GameState** — under `States/<expansion>/`, unique ids (`4`+code / `5`+code), `zombie()`, named transitions. Grep + `States_Integrity_Test`.
+12. **GameState** — under `States/<expansion>/`, unique ids (`4`+code / `5`+code), `zombie()`, named transitions. `findAction()` matches `Game::CHOSEN_ACTION` first for multi-copy deeds (`_24114`). Grep + `States_Integrity_Test`.
 13. **JS** — enter owns highlights; button updates **only** refresh; leave clears; `PlayerActions.js` for new `act*`.
 14. **Mid-flow Back** — step 2 clears pending + `nextState('back')` without `Game::actBack()`.
 15. **Boot cost** — `EventCardBooted` only for the generic boots log (no duplicate message notify). Flavor messages OK if they are different sentences.
-16. **Bounty / Wanted** — `addBountyToDude` / `setBountyOnDude`; `dudeBountyChanged` with full `dude` props; drain Wanted edges before advancing.
+16. **Bounty / Wanted / Ghost Rock** — `addBountyToDude` / `setBountyOnDude`; `dudeBountyChanged` with full `dude` props; drain Wanted edges before advancing. For GR gain from a deed, use `addGhostRockToStash` + `stash` notify with `card_id` (`_24114`) so `notif_stash` animates GR flight from `#card-{id}` to Stash.
 16b. **Noon duration, TurnInfluence & TurnBullets** — Cardinal rule: Noon abilities last until end of turn (Nightfall), Shootout until end of shootout, Reacts/Resolutions specify.
 - ±influence: `addTurnInfluenceToDude` (`TurnInfluence` → `EventCardInfluenceChanged` + `applyDeedControlCheck` + `dudeInfluenceChanged` with target controller's `player_id`). Exemplar: `_24112`.
 - ±bullets: `addTurnBulletsToDude` (`TurnBullets` → `EventCardBulletsChanged` + `applyDeedControlCheck` + `dudeBulletsChanged` with `refreshTooltipForCard`). Zero `TurnBullets` without pre-mutating `ModifiedBullets` in `clearTurnBulletsOnDude` so Nightfall expiry emits `EventCardBulletsChanged`. Stamp a hover `Condition` (`Game::*_CONDITION`, mirrored on `FakeGame`) and clear it at Nightfall. In World-spy tests, call `buildWorld()` before `addCardToWorld($spy)`. Exemplar: `_24116`.

@@ -942,6 +942,16 @@
     background: rgba(58, 36, 20, 0.04);
 }
 
+/*
+ * WHY: Boot is rotate(90deg) only — the flex item stays --dt-card-width, so a
+ * sideways deed overhangs (height − width) / 2 on each side, overflowing the
+ * 8px left edge (and adjacent out-of-town deeds). Reserve that half-delta on
+ * both sides so the visual edge stays padded from the container border.
+ */
+.out-of-town-deeds > .dt-location-stack:has(> .dt-location-anchor.dt-booted) {
+    margin-inline: calc((var(--dt-card-height, 140px) - var(--dt-card-width, 100px)) / 2);
+}
+
 /********* In-play cards *********/
 
 .dt-card {

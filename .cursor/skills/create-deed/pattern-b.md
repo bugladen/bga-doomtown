@@ -87,7 +87,16 @@ $game->world->runEvents(true);
 
 Flavor messages that are **different** sentences ("boots X in Town Square") still exist on some Dude Actions — only avoid duplicating the **same** generic boots line.
 
-Call `$action->setUsed($game, true)` (not bare `$action->Used = true`), sync World (`addCardToWorld` before setUsed — wipe trap), `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`. See `.cursor/rules/ability-used.mdc`.
+Call `$usedAction->setUsed($game, true)` (not bare `$action->Used = true`), sync World (`addCardToWorld` before setUsed — wipe trap), `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`. See `.cursor/rules/ability-used.mdc`.
+
+**Reloaded-card `setUsed` trap (`_24114`):** After `EventCardBooted` + `runEvents(true)`, calling `$owner = $game->getCardObjectFromDb($owner->Id)` returns a **fresh** `Action_NNNNN` object inside `$owner->getActions()`. Calling `$this->setUsed($game, true)` mutates the stale `$this` while World/DB keeps the fresh action with `Used = false`. Look up the matching `$candidate->Id === $this->Id` on the reloaded `$owner` and call `$usedAction->setUsed($game, true)`.
+
+### Confirm-only / Dealer-gated / Ghost Rock gain (canonical — Clanton Ranch `_24114`)
+
+- **No-target confirm state:** Single GameState (`4`+code) with `actConfirmNNNNN` + `actBack`; JS `showHighNoonNNNNN` clears actin highlights and shows `Confirm` / `Back` (no dude selection needed).
+- **Dealer gate:** For `"If you are not the Dealer, …"`, gate `isAvailableToPlayer` (and re-check on resolve) with `(int) $game->globals->get(Game::DEALER, 0) !== $playerId` so Actin' does not offer a dead-end boot when the controller is Dealer.
+- **Multiple copies in play (`Quantity = 2`):** In `State_highNoonNNNNN::findAction()`, match `(string) $this->game->globals->get(Game::CHOSEN_ACTION, '')` against `$action->Id` first before falling back to the first matching `Action_NNNNN`, so choosing copy #2 resolves copy #2.
+- **Ghost Rock gain + flight animation:** Use `$stash = $game->addGhostRockToStash($playerId, $amount)` and emit `notifyAllPlayers('stash', …)` with `'card_id' => $owner->Id`, `'deed_inject_code' => $owner->getInjectCode()`, `'amount' => $amount`, `'stash' => $stash`. Client `notif_stash` flies Ghost Rock from `#card-{card_id}` into `#ghostrock-{playerId}` via `Utilities.animateGhostRockFromCard`.
 
 ### Multi-step / modal (canonical — B & B `_24113`)
 

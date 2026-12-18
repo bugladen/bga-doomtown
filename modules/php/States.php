@@ -242,6 +242,12 @@ class States
     const HIGH_NOON_24113_MODE = 5024113;
 
     /**
+     * Clanton Ranch (_24114) Controller Noon Boot — gain 1 Ghost Rock when not Dealer.
+     * Defined by GameState class State_highNoon24114 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24114 = 4024114;
+
+    /**
      * Charlie's Place (_24116) Controller Noon Boot — choose a Dude at this location.
      * Defined by GameState class State_highNoon24116 (not a states.inc.php body).
      */
