@@ -31,6 +31,10 @@
 | `modules/js/PlayerActions.js` | `onAddBounty24113` / `onRemoveBounty24113` / `onCancel24113Mode`. |
 | `doomtown.css` (`.dt-location-anchor`) | Boot rotate needs `transform` in transition. |
 | `tests/regression/dt2/_24113_Test.php` | Full Pattern B regression (availability, elsewhere Wanted, Actin transition, mode, Wanted clear, Nightfall Used, Private seat, hover). |
+| `modules/php/cards/dt2/_24116.php` | **Canonical location-scoped modal Controller Noon Boot deed.** Public Saloon; `TargetDudeId`; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24116.php` | Any dude at `Deed-{id}` (any controller); two-step `+2`/`-2` `TurnBullets` until Nightfall + hover `Condition` stamp (`Game::CHARLIES_PLACE_*_CONDITION`) + `EventCardBulletsChanged` + `dudeBulletsChanged`. |
+| `modules/php/world/events/EventCardBulletsChanged.php` | `ModifiedBullets` amount-delta world event (queued by `refreshDudeAttachmentBonuses`). |
+| `tests/regression/dt2/_24116_Test.php` | Full regression (Public/Saloon metadata, location-only gate, street Actin' transition, Back-without-boot, `+2`/`-2` `TurnBullets`, Condition stamp/clear, World spy for `EventCardBulletsChanged` on resolve + Nightfall). |
 
 ### Related (not deed Actions — still useful)
 
@@ -48,7 +52,7 @@
 |---|---|
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
-| Controller Noon Boot + pick dude + modal effect | `_24113` + both `State_highNoon24113*` |
+| Controller Noon Boot + pick dude + modal effect | `_24113` (bounty) or `_24116` (at-location `TurnBullets` + Condition) |
 | Controller Noon Boot + single confirm / self effect | `_24113` Action shape + Allie `_24078` confirm-only UX |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24114`, `_24115`) + [keywords.md](keywords.md) |
 | Temporary Rowdy **from a Dude** | Ike `_24079` (create-dude) — not a deed Action |

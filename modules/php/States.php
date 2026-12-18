@@ -242,6 +242,17 @@ class States
     const HIGH_NOON_24113_MODE = 5024113;
 
     /**
+     * Charlie's Place (_24116) Controller Noon Boot — choose a Dude at this location.
+     * Defined by GameState class State_highNoon24116 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24116 = 4024116;
+
+    /**
+     * Charlie's Place (_24116) Controller Noon Boot — give +2 or -2 bullets.
+     */
+    const HIGH_NOON_24116_MODE = 5024116;
+
+    /**
      * Mugging (_24216) Noon Job — choose opposing Dude mark.
      * Defined by GameState class State_highNoon24216.
      */

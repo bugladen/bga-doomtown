@@ -177,6 +177,15 @@ $game->notifyAllPlayers(
 
 Nightfall cleanup is already wired in `EventHub` (`EventNightfallRefresh` → `endTurnInfluenceForPlayer`), so expiry never depends on the source deed still being in play and automatically re-checks deed control + notifies `dudeInfluenceChanged`.
 
+### TurnBullets, `EventCardBulletsChanged` & Hover Conditions (canonical — Charlie's Place `_24116`)
+
+For Noon ±bullets (`_24116` two-step modal — `4024116` pick dude at `Deed-{id}` → `5024116` `+2` / `-2` bullets):
+
+- **Helpers:** `addTurnBulletsToDude($target, $delta, $owner->Id)` folds `Dude::$TurnBullets` inside `LocationTrait::refreshDudeAttachmentBonuses()` (before goods and continuous bonuses), auto-queues `EventCardBulletsChanged` on any `ModifiedBullets` delta (skipping discard/Boot Hill), syncs World RAM, and re-runs `applyDeedControlCheck` (Rowdy / bullets-for-control seats).
+- **Algebraic sum:** `ModifiedBullets` can go negative (e.g. 1-bullet dude getting -2 → -1); `Dude::getGrit()` and `ShootoutTrait` already clamp with `max(0, $dude->ModifiedBullets)`.
+- **Pre-clear delta trap:** `clearTurnBulletsOnDude()` zeroes `$dude->TurnBullets` **without** pre-mutating `ModifiedBullets` before `refreshDudeAttachmentBonuses()`, so Nightfall expiry sees `$previousBullets !== $bullets` and emits `EventCardBulletsChanged` (swept by `EventHub` on `EventNightfallRefresh` → `endTurnBulletsForPlayer`).
+- **Hover Condition stamp:** Temporary stat modifiers on a dude should stamp a `Condition` (`Game::CHARLIES_PLACE_*_CONDITION`, mirrored on `tests/harness/FakeGame.php`) so hovering explains *why* the stat changed. Clear the condition in `clearTurnBulletsOnDude()`, and call `refreshTooltipForCard()` in `notif_dudeBulletsChanged` so Tippy updates immediately.
+
 ### Actin' choose list (do not short-circuit)
 
 `actActin` **always** enters `HIGH_NOON_ACTIN_CHOOSE_ACTION` when any Action is available. Wire:

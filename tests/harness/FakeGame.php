@@ -21,6 +21,8 @@ class Game
     final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
     final const ROWDY_CONDITION = 'Rowdy';
     final const STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
+    final const CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
+    final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
     final const DEALER = 'dealer';
     final const DAY = 'day';
     final const PHASE = 'phase';

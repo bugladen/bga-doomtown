@@ -69,6 +69,8 @@ export class Notifications extends Utilities {
             ['condition24079Ended', 1],
             ['condition24103Started', 1],
             ['condition24103Ended', 1],
+            ['condition24116Started', 1],
+            ['condition24116Ended', 1],
             ['startingChoiceHand', 500],
             // startingGangConfirmed: dynamic when unpicked cards slide into Draw deck
             ['startingGangConfirmed', null],
@@ -93,6 +95,7 @@ export class Notifications extends Utilities {
             ['cardValueChanged', 500],
             ['dudeControlChanged', 500],
             ['dudeInfluenceChanged', 500],
+            ['dudeBulletsChanged', 500],
             ['sundownCheck', 500],
             ['victoryPoints', 500],
             ['victory', 500],
@@ -1124,6 +1127,50 @@ export class Notifications extends Utilities {
         );
         this.refreshTooltipForCard(card);
         this.repaintDudeBulletsAfterStudCondition(card);
+    }
+
+    /**
+     * Charlie's Place (_24116): hover Condition while ±2 bullets lasts until Nightfall.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_condition24116Started(notif) {
+        debug('notif_condition24116Started');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        const condition = typeof args.condition === 'string' ? args.condition : '';
+        if (!card || !condition) {
+            return;
+        }
+        if (!Array.isArray(card.conditions)) {
+            card.conditions = [];
+        }
+        if (!card.conditions.includes(condition)) {
+            card.conditions.push(condition);
+        }
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24116Ended(notif) {
+        debug('notif_condition24116Ended');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        if (!card) {
+            return;
+        }
+        card.conditions = (card.conditions || []).filter(
+            (c) =>
+                c !== this.CHARLIES_PLACE_PLUS_BULLETS_CONDITION &&
+                c !== this.CHARLIES_PLACE_MINUS_BULLETS_CONDITION
+        );
+        this.refreshTooltipForCard(card);
     }
 
     /**
@@ -2222,6 +2269,24 @@ export class Notifications extends Utilities {
                     control,
                     Number(args.influence)
                 );
+            }
+        }
+    }
+
+    /**
+     * Repaints a Dude's bullets badge (e.g. Charlie's Place _24116 +2/-2 bullets / Nightfall end).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_dudeBulletsChanged(notif) {
+        debug('notif_dudeBulletsChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.dude);
+            if (typeof this.refreshTooltipForCard === 'function' && args.dude.id) {
+                this.refreshTooltipForCard(Number(args.dude.id));
             }
         }
     }

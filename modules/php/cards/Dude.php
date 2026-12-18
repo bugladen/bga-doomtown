@@ -22,6 +22,12 @@ abstract class Dude extends Card
 {
     public int $Bullets = 0;
     public int $ModifiedBullets = 0;
+    /**
+     * Temporary bullet modifiers that end at Nightfall (DT2e §4.7: Noon abilities
+     * last until end of the day, e.g. Charlie's Place _24116). Folded into
+     * ModifiedBullets on refresh; never into printed Bullets.
+     */
+    public int $TurnBullets = 0;
     public int $Influence = 0;
     public int $ModifiedInfluence = 0;
     /**
@@ -85,6 +91,7 @@ abstract class Dude extends Card
     public function resetCard(): void
     {
         parent::resetCard();
+        $this->TurnBullets = 0;
         $this->ModifiedBullets = $this->Bullets;
         $this->TurnInfluence = 0;
         $this->ModifiedInfluence = $this->Influence;
@@ -163,6 +170,22 @@ abstract class Dude extends Card
         int $oldBulletBonus,
         int $newBulletBonus
     ): void {
+    }
+
+    /**
+     * Drop temporary bullet modifiers and take them back out of ModifiedBullets.
+     *
+     * @return int bullet delta removed (0 when none were active)
+     */
+    public function clearTurnBullets(): int
+    {
+        $removed = $this->TurnBullets;
+        $this->TurnBullets = 0;
+        if ($removed !== 0) {
+            $this->ModifiedBullets -= $removed;
+        }
+
+        return $removed;
     }
 
     /**
@@ -277,6 +300,7 @@ abstract class Dude extends Card
         $properties = parent::getPropertyArray($game);
         $properties['bullets'] = $this->Bullets;
         $properties['modifiedBullets'] = $this->ModifiedBullets;
+        $properties['turnBullets'] = $this->TurnBullets;
         $properties['influence'] = $this->Influence;
         $properties['modifiedInfluence'] = $this->ModifiedInfluence;
         $properties['turnInfluence'] = $this->TurnInfluence;

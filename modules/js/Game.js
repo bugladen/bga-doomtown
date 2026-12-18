@@ -56,5 +56,7 @@ export class Game extends PlayerActions {
         this.SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
         this.ROWDY_CONDITION = 'Rowdy';
         this.STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
+        this.CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
+        this.CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
     }
 }

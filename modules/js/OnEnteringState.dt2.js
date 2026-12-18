@@ -63,6 +63,12 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24113Mode':
                 this.showHighNoon24113Mode(stateArgs);
                 break;
+            case 'highNoon24116':
+                this.showHighNoon24116(stateArgs);
+                break;
+            case 'highNoon24116Mode':
+                this.showHighNoon24116Mode(stateArgs);
+                break;
             case 'highNoon24090':
                 this.showHighNoon24090(stateArgs);
                 break;
@@ -347,6 +353,53 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24113Mode() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight Dudes at Charlie's Place (_24116) for +2 or -2 bullets.
+     *
+     * @param {object} args
+     */
+    showHighNoon24116(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24116Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24116Buttons();
+    }
+
+    clearHighNoon24116() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Remind which Dude was chosen at Charlie's Place; +2 / -2 bullets buttons.
+     *
+     * @param {object} args
+     */
+    showHighNoon24116Mode(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const targetId = Number(args?.targetDudeId || 0);
+        // WHY: Pre-select the stashed target as a board reminder (no second pick).
+        this._actinDudeSelectableIds = targetId > 0 ? new Set([targetId]) : new Set();
+        this._actinDudeSelectedId = targetId > 0 ? targetId : null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24116ModeButtons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24116ModeButtons();
+    }
+
+    clearHighNoon24116Mode() {
         this.clearActinDudeUi();
     }
 

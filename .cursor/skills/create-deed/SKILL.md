@@ -134,6 +134,7 @@ Field notes:
 | **"a wanted dude"** (no nearby / opposing) | Any in-play dude with `Bounty > 0`, any controller. Use `addBountyToDude` / `setBountyOnDude` + `dudeBountyChanged`. |
 | **"a dude"** (no nearby / opposing / your) | Any in-play dude (`getAllInPlayDudes()`), any controller, any location. Canonical: `_24112`. |
 | **"Give a dude +N influence"** (Noon, no duration printed) | Pattern B single-step picker — Noon abilities last **until end of turn (Nightfall)**. Use `addTurnInfluenceToDude` (`TurnInfluence`) + `dudeInfluenceChanged` (target controller's `player_id`). Canonical: `_24112`. |
+| **"Give a dude at this location +N or -N bullets"** (Noon modal) | Pattern B two-step modal (`4`+code / `5`+code) — filter to `Deed-{this->OwnerId}` (any controller), use `addTurnBulletsToDude` (`TurnBullets` + `EventCardBulletsChanged`) + hover `Condition` stamp + `dudeBulletsChanged` (`refreshTooltipForCard`). Canonical: `_24116`. |
 | **"a nearby dude / location"** | This deed's seat + adjacent locations (TS adjacent to in-town deeds/homes). Out of Town → adjacent to nothing. Do **not** invent nearby when Text omits it. |
 | **"If another [Keyword] is in play, this deed gets +N control"** | Pattern A — `getAbilityControlBonus` + enter/leave refresh. Canonical: `_24122`. |
 | **"Dudes at this deed get +N value"** | Pattern A — `getValueBonusForDudesHere` + `ModifiedValue` on move. Canonical: `_24122`. |

@@ -69,6 +69,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24113Mode':
                 this.refreshHighNoon24113ModeButtons();
                 break;
+            case 'highNoon24116':
+                this.refreshHighNoon24116Buttons();
+                break;
+            case 'highNoon24116Mode':
+                this.refreshHighNoon24116ModeButtons();
+                break;
             case 'highNoon24090':
                 this.refreshHighNoon24090Buttons();
                 break;
@@ -332,6 +338,45 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24113Mode(), {
             id: 'actBack-24113-mode-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24116Buttons() {
+        ['actSelectActinDude-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectActinDude(), {
+                id: 'actSelectActinDude-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24116ModeButtons() {
+        ['actPlusBullets24116-btn', 'actMinusBullets24116-btn', 'actBack-24116-mode-btn'].forEach(
+            (id) => {
+                document.getElementById(id)?.remove();
+            }
+        );
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('+2 bullets'), () => this.onPlusBullets24116(), {
+            id: 'actPlusBullets24116-btn',
+        });
+        this.bga.statusBar.addActionButton(_('-2 bullets'), () => this.onMinusBullets24116(), {
+            id: 'actMinusBullets24116-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24116Mode(), {
+            id: 'actBack-24116-mode-btn',
             color: 'alert',
         });
     }

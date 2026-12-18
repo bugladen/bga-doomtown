@@ -550,9 +550,12 @@ trait LocationTrait
      */
     public function refreshDudeAttachmentBonuses(Dude $dude, int $sourceId = 0): void
     {
+        $previousBullets = (int) $dude->ModifiedBullets;
         $previousInfluence = (int) $dude->ModifiedInfluence;
 
-        $dude->ModifiedBullets = $dude->Bullets;
+        // WHY: Bullets stays printed; TurnBullets is temporary (until end of turn)
+        // and must be rebuilt here so attachment / CP refreshes do not drop it mid-turn.
+        $dude->ModifiedBullets = $dude->Bullets + $dude->TurnBullets;
         // WHY: Influence stays printed; TurnInfluence is temporary (until end of turn)
         // and must be rebuilt here so attachment / CP refreshes do not drop it mid-turn.
         $dude->ModifiedInfluence = $dude->Influence + $dude->TurnInfluence;
@@ -598,6 +601,21 @@ trait LocationTrait
         }
 
         $this->updateCardObjectInDb($dude);
+
+        $bullets = (int) $dude->ModifiedBullets;
+        if (
+            $previousBullets !== $bullets
+            && isset($this->world)
+            && !$this->isDiscardOrBootHillLocation($dude->Location)
+        ) {
+            $this->world->queueEvent(EventFactory::createCardBulletsChangedEvent(
+                $dude->Id,
+                (int) $dude->ControllerId,
+                $previousBullets,
+                $bullets,
+                $sourceId
+            ));
+        }
 
         $influence = (int) $dude->ModifiedInfluence;
         if (
@@ -770,6 +788,94 @@ trait LocationTrait
             }
             $this->clearTurnInfluenceOnDude($dude, 0);
             $this->notifyDudeTurnInfluenceEnded($dude);
+        }
+    }
+
+    /**
+     * Grant temporary bullets (+ or -) that last until end of turn (Nightfall), e.g.
+     * Noon abilities like Charlie's Place (_24116). Rebuilds ModifiedBullets, syncs
+     * World RAM, and re-evaluates deed control if standing at a deed seat (Rowdy /
+     * bullets-for-control dudes).
+     */
+    public function addTurnBulletsToDude(Dude $dude, int $amount, int $sourceId = 0): void
+    {
+        if ($amount === 0) {
+            return;
+        }
+
+        $dude->TurnBullets += $amount;
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId !== null) {
+            $this->applyDeedControlCheck($deedId);
+        }
+    }
+
+    /**
+     * Clear temporary bullets on a Dude, rebuild ModifiedBullets, sync World RAM,
+     * and re-evaluate deed control if at a deed seat.
+     */
+    public function clearTurnBulletsOnDude(Dude $dude, int $sourceId = 0): int
+    {
+        if ($dude->TurnBullets === 0) {
+            return 0;
+        }
+
+        // WHY: Zero TurnBullets without pre-mutating ModifiedBullets so
+        // refreshDudeAttachmentBonuses sees the previous → new delta and queues
+        // EventCardBulletsChanged for Nightfall expiry.
+        $removed = $dude->TurnBullets;
+        $dude->TurnBullets = 0;
+        \Bga\Games\doomtown\cards\dt2\actions\Action_24116::clearConditions24116($this, $dude);
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId !== null) {
+            $this->applyDeedControlCheck($deedId);
+        }
+
+        return $removed;
+    }
+
+    /**
+     * Tell clients a Dude's temporary bullets ended at Nightfall. Repaints the
+     * Dude bullets badge.
+     */
+    public function notifyDudeTurnBulletsEnded(Dude $dude): void
+    {
+        $playerId = (int) $dude->ControllerId;
+        $this->notifyAllPlayers(
+            'dudeBulletsChanged',
+            clienttranslate('${dude_inject_code}\'s temporary bullets end'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'dude_inject_code' => $dude->getInjectCode(),
+                'card_id' => $dude->Id,
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
+    }
+
+    /**
+     * Nightfall: end every "until the end of the turn" bullet modifier this player's
+     * Dudes hold (DT2e §4.7 / §6).
+     */
+    public function endTurnBulletsForPlayer(int $playerId): void
+    {
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            if ($dude->TurnBullets === 0) {
+                continue;
+            }
+            $this->clearTurnBulletsOnDude($dude, 0);
+            $this->notifyDudeTurnBulletsEnded($dude);
         }
     }
 

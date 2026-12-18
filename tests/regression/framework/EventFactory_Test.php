@@ -287,6 +287,17 @@ class EventFactory_Test extends TestCase
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
 
+            'createCardBulletsChangedEvent' => function () {
+                $event = EventFactory::createCardBulletsChangedEvent(42, 7, 1, 3, 9);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventCardBulletsChanged::class, $event, 'type');
+                Assert::same(42, $event->cardId, 'card');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same(1, $event->previousBullets, 'previous');
+                Assert::same(3, $event->bullets, 'new bullets');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
             'createCardValueChangedEvent' => function () {
                 $event = EventFactory::createCardValueChangedEvent(42, 7, 5, 8, 9);
                 Assert::instanceOf(\Bga\Games\doomtown\world\events\EventCardValueChanged::class, $event, 'type');

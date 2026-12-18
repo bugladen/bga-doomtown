@@ -2111,6 +2111,10 @@ trait FrameworkActionsTrait
             $this->gamestate->nextState('24113');
             return;
         }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24116) {
+            $this->gamestate->nextState('24116');
+            return;
+        }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24216) {
             $this->gamestate->nextState('24216');
             return;

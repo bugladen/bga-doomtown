@@ -48,6 +48,9 @@ class Game extends Table
     // WHY: Jacqueline (_24103) can become a stud during Job posse formation, before any
     // Shootout panel exists — the hover Condition is the only visible cue until then.
     final const STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
+    // WHY: Surfaces Charlie's Place (_24116) ±2 bullets on the Dude's hover until Nightfall.
+    final const CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
+    final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
 
     // Globals
     final const DEALER = 'dealer';

@@ -28,6 +28,7 @@ use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
+use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
@@ -426,6 +427,25 @@ class EventFactory
             $event->controllerId = $controllerId;
             $event->previousInfluence = $previousInfluence;
             $event->influence = $influence;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createCardBulletsChangedEvent(
+        int $cardId,
+        int $controllerId,
+        int $previousBullets,
+        int $bullets,
+        int $sourceId = 0
+    ): EventCardBulletsChanged {
+        $event = self::createEvent(Events::CardBulletsChanged);
+        if ($event instanceof EventCardBulletsChanged) {
+            $event->cardId = $cardId;
+            $event->controllerId = $controllerId;
+            $event->previousBullets = $previousBullets;
+            $event->bullets = $bullets;
             $event->sourceId = $sourceId;
         }
 
