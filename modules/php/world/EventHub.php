@@ -108,9 +108,10 @@ trait EventHub
 
             case $event instanceof EventNightfallRefresh:
                 // WHY: Nightfall ends "until the end of the turn" effects (DT2e §6). Temporary
-                // control (Lawrence _24081) is sweep-cleared here so expiry never depends on
-                // the source Dude's own handler.
+                // control (Lawrence _24081) and temporary influence (Yan Li's Tailoring _24112)
+                // are sweep-cleared here so expiry never depends on the source card still being in play.
                 $this->game->endTurnControlForPlayer((int) $event->playerId);
+                $this->game->endTurnInfluenceForPlayer((int) $event->playerId);
                 break;
 
             default:

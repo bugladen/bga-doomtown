@@ -553,7 +553,9 @@ trait LocationTrait
         $previousInfluence = (int) $dude->ModifiedInfluence;
 
         $dude->ModifiedBullets = $dude->Bullets;
-        $dude->ModifiedInfluence = $dude->Influence;
+        // WHY: Influence stays printed; TurnInfluence is temporary (until end of turn)
+        // and must be rebuilt here so attachment / CP refreshes do not drop it mid-turn.
+        $dude->ModifiedInfluence = $dude->Influence + $dude->TurnInfluence;
         // WHY: Control stays printed; BonusControl is permanent card-effect CP.
         // TurnControl is temporary CP (until end of turn / leaving a location) — it must be
         // rebuilt here too or any attachment refresh would silently drop it mid-turn.
@@ -682,6 +684,92 @@ trait LocationTrait
             // WHY clearTurnControlOnDude: refresh + EventCardControlChanged + World sync.
             $this->clearTurnControlOnDude($dude, 0);
             $this->notifyDudeTurnControlEnded($dude);
+        }
+    }
+
+    /**
+     * Grant temporary influence that lasts until end of turn (Nightfall), e.g. Noon
+     * abilities like Yan Li's Tailoring (_24112). Rebuilds ModifiedInfluence (which
+     * queues EventCardInfluenceChanged), syncs World RAM, and re-evaluates deed
+     * control if the Dude is standing at a deed seat.
+     */
+    public function addTurnInfluenceToDude(Dude $dude, int $amount = 1, int $sourceId = 0): void
+    {
+        if ($amount === 0) {
+            return;
+        }
+
+        $dude->TurnInfluence += $amount;
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId !== null) {
+            $this->applyDeedControlCheck($deedId);
+        }
+    }
+
+    /**
+     * Clear temporary influence on a Dude, rebuild ModifiedInfluence (queuing
+     * EventCardInfluenceChanged), sync World RAM, and re-evaluate deed control
+     * if at a deed seat.
+     */
+    public function clearTurnInfluenceOnDude(Dude $dude, int $sourceId = 0): int
+    {
+        if ($dude->TurnInfluence === 0) {
+            return 0;
+        }
+
+        $removed = $dude->clearTurnInfluence();
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId !== null) {
+            $this->applyDeedControlCheck($deedId);
+        }
+
+        return $removed;
+    }
+
+    /**
+     * Tell clients a Dude's temporary influence ended at Nightfall. Repaints the
+     * Dude influence badge and the controller's panel Influence total.
+     */
+    public function notifyDudeTurnInfluenceEnded(Dude $dude): void
+    {
+        $playerId = (int) $dude->ControllerId;
+        $this->notifyAllPlayers(
+            'dudeInfluenceChanged',
+            clienttranslate('${dude_inject_code}\'s temporary influence ends'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'dude_inject_code' => $dude->getInjectCode(),
+                'card_id' => $dude->Id,
+                'dude' => $dude->getPropertyArray($this),
+                'control' => $this->getTotalControlForPlayer($playerId),
+                'influence' => $this->getTotalInfluenceForPlayer($playerId),
+            ]
+        );
+    }
+
+    /**
+     * Nightfall: end every "until the end of the turn" influence modifier this player's
+     * Dudes hold (DT2e §4.7 / §6).
+     */
+    public function endTurnInfluenceForPlayer(int $playerId): void
+    {
+        foreach ($this->getInPlayDudesForPlayer($playerId) as $dude) {
+            if ($dude->TurnInfluence === 0) {
+                continue;
+            }
+            $this->clearTurnInfluenceOnDude($dude, 0);
+            $this->notifyDudeTurnInfluenceEnded($dude);
         }
     }
 

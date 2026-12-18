@@ -14,7 +14,11 @@
 | `modules/js/Utilities.js` (`appendValueRows`, `updateDeedInPlayStats`) | Tippy Printed / Current Value; deed CP badge refresh. |
 | `tests/regression/dt2/_24122_Test.php` | Pattern A regression (Ranch CP, two Markets, build ModifiedControl, value move/clear, Private). |
 | `tests/regression/framework/CardValue_Test.php` | EventCardValueChanged + cause log + no-op. |
-| `modules/php/cards/dt2/_24113.php` | **Canonical Controller Noon Boot deed.** Private; `TargetDudeId`; `IHasActions`. |
+| `modules/php/cards/dt2/_24112.php` | **Canonical single-step Controller Noon Boot deed.** Private; Cost 3 / Control 2 / Production 1; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24112.php` | Any in-play dude target ("a dude"); `addTurnInfluenceToDude` (`TurnInfluence` until Nightfall); deed control re-check; `dudeInfluenceChanged` keyed on target controller `player_id`. |
+| `modules/php/States/dt2/State_highNoon24112.php` | Single-step dude picker (`4024112`) — resolves immediately on Confirm; Back → Actin list. |
+| `tests/regression/dt2/_24112_Test.php` | Full regression (stats/Private, opponent dude at home, street Actin' transition, Boot/Used/TurnInfluence, World spy for `EventCardInfluenceChanged`, deed control flip + Nightfall revert). |
+| `modules/php/cards/dt2/_24113.php` | **Canonical multi-step/modal Controller Noon Boot deed.** Private; `TargetDudeId`; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24113.php` | Wanted-any-location eligibility; multi-step stash; mode add/remove via `addBountyToDude` / `setBountyOnDude`; Boot via EventCardBooted only (no duplicate log); setUsed wipe trap. |
 | `modules/php/States/dt2/State_highNoon24113.php` | Step 1 wanted-dude picker; `'mode'` → step 2; Back → Actin list. |
 | `modules/php/States/dt2/State_highNoon24113Mode.php` | Step 2 Give/Remove; Back clears pending without `Game::actBack`; zombie prefers add. |
@@ -43,6 +47,7 @@
 | You are implementing… | Start from |
 |---|---|
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
+| Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + pick dude + modal effect | `_24113` + both `State_highNoon24113*` |
 | Controller Noon Boot + single confirm / self effect | `_24113` Action shape + Allie `_24078` confirm-only UX |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24114`, `_24115`) + [keywords.md](keywords.md) |

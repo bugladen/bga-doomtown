@@ -54,6 +54,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24081':
                 this.showHighNoon24081(stateArgs);
                 break;
+            case 'highNoon24112':
+                this.showHighNoon24112(stateArgs);
+                break;
             case 'highNoon24113':
                 this.showHighNoon24113(stateArgs);
                 break;
@@ -273,6 +276,30 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24081() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight in-play Dudes for Yan Li's Tailoring +1 influence (single-select).
+     *
+     * @param {object} args
+     */
+    showHighNoon24112(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24112Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24112Buttons();
+    }
+
+    clearHighNoon24112() {
         this.clearActinDudeUi();
     }
 

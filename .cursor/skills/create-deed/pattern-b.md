@@ -65,6 +65,7 @@ WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPl
 
 | Text says | Eligible set |
 |---|---|
+| "a dude" (no nearby/opposing/your) | Any in-play dude (`getAllInPlayDudes()`), any controller — `_24112` |
 | "a wanted dude" (no nearby/opposing) | Any in-play dude with `Bounty > 0` (`getAllInPlayDudes`) — `_24113` |
 | "a nearby dude" | Dudes at this deed seat **or** adjacent locations (rulebook Nearby) |
 | "a dude at this location" | Dudes at `Deed-{this->Id}` only |
@@ -132,6 +133,49 @@ $game->notifyAllPlayers(
 ```
 
 Removing the last bounty (1 → 0) must fire NoLongerWanted / `dudeWantedChanged` via `setBountyOnDude` — assert in regression.
+
+### Cardinal Duration Rule & TurnInfluence (canonical — Yan Li's Tailoring `_24112`)
+
+DT2e duration defaults when card text omits a duration:
+
+| Timing | Default duration |
+|---|---|
+| **Noon** (incl. Controller Noon) | **Until end of turn (Nightfall)** (`TurnInfluence` / `TurnControl`) |
+| **Shootout** | **Until end of shootout** |
+| **React / Resolution** | Card text specifies |
+
+Only make a stat bonus **permanent** (`BonusControl`, etc.) when the card text says "permanent" (or equivalent).
+
+For Noon ±influence (`_24112` single-step picker — one GameState `4` + code, no stash/step 2):
+
+```php
+// WHY addTurnInfluenceToDude (never $dude->ModifiedInfluence += 1):
+// 1) Folds TurnInfluence in refreshDudeAttachmentBonuses so goods/CP rebuilds keep it
+// 2) Automatically queues EventCardInfluenceChanged with $owner->Id as source
+// 3) Re-runs applyDeedControlCheck if the Dude stands at a Deed-{id} seat
+$game->addTurnInfluenceToDude($target, 1, $owner->Id);
+$game->world->runEvents(true);
+
+// WHY $targetControllerId (not $playerId): boosting an opponent's dude changes
+// THEIR panel influence total, not the actor's.
+$targetControllerId = (int) $target->ControllerId;
+$game->notifyAllPlayers(
+    'dudeInfluenceChanged',
+    clienttranslate('${deed_inject_code}: ${dude_inject_code} gets +1 influence until Nightfall'),
+    [
+        'player_id' => $targetControllerId,
+        'player_name' => $game->getPlayerNameById($targetControllerId),
+        'deed_inject_code' => $owner->getInjectCode(),
+        'dude_inject_code' => $target->getInjectCode(),
+        'card_id' => $target->Id,
+        'dude' => $target->getPropertyArray($game),
+        'control' => $game->getTotalControlForPlayer($targetControllerId),
+        'influence' => $game->getTotalInfluenceForPlayer($targetControllerId),
+    ]
+);
+```
+
+Nightfall cleanup is already wired in `EventHub` (`EventNightfallRefresh` → `endTurnInfluenceForPlayer`), so expiry never depends on the source deed still being in play and automatically re-checks deed control + notifies `dudeInfluenceChanged`.
 
 ### Actin' choose list (do not short-circuit)
 

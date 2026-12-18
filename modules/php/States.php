@@ -224,6 +224,12 @@ class States
     const HIGH_NOON_24081 = 4024081;
 
     /**
+     * Yan Li's Tailoring (_24112) Controller Noon Boot — choose a Dude to get +1 influence.
+     * Defined by GameState class State_highNoon24112 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24112 = 4024112;
+
+    /**
      * B & B Attorneys (_24113) Controller Noon Boot — choose a Wanted Dude.
      * Defined by GameState class State_highNoon24113 (not a states.inc.php body).
      */

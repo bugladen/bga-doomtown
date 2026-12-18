@@ -20,6 +20,7 @@
 14. **Mid-flow Back** — step 2 clears pending + `nextState('back')` without `Game::actBack()`.
 15. **Boot cost** — `EventCardBooted` only for the generic boots log (no duplicate message notify). Flavor messages OK if they are different sentences.
 16. **Bounty / Wanted** — `addBountyToDude` / `setBountyOnDude`; `dudeBountyChanged` with full `dude` props; drain Wanted edges before advancing.
+16b. **Noon duration & TurnInfluence** — Cardinal rule: Noon abilities last until end of turn (Nightfall), Shootout until end of shootout, Reacts/Resolutions specify. For Noon ±influence use `addTurnInfluenceToDude` (`TurnInfluence` folded in `refreshDudeAttachmentBonuses` → auto `EventCardInfluenceChanged` + `applyDeedControlCheck`, swept by EventHub on `EventNightfallRefresh`). Send `dudeInfluenceChanged` with **target controller's** `player_id`. Exemplar: `_24112`.
 17. **Owner vs Controller** — Controller Noon uses `ControllerId`; "own" / "do not own" uses `OwnerId`.
 18. **Pattern A continuous CP** (if printed) — `getAbilityControlBonus`; refresh on deed enter/leave; `playDeed` uses `ModifiedControl` for `control_gained`; skip duplicate notify on the new deed; `deedControlPointsChanged` ≠ `deedControlChanged`.
 19. **Pattern A location value** (if printed) — `getValueBonusForDudesHere`; fold via `refreshDudeLocationValue` / `EventCardValueChanged`; hub log names source (`at` / `from` inject); Tippy Current Value updates on `cardValueChanged`. Do not invent Dude `BonusValue`.

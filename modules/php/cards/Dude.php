@@ -24,6 +24,12 @@ abstract class Dude extends Card
     public int $ModifiedBullets = 0;
     public int $Influence = 0;
     public int $ModifiedInfluence = 0;
+    /**
+     * Temporary influence modifiers that end at Nightfall (DT2e §4.7: Noon abilities
+     * last until end of the day, e.g. Yan Li's Tailoring _24112). Folded into
+     * ModifiedInfluence on refresh; never into printed Influence.
+     */
+    public int $TurnInfluence = 0;
     public int $Control = 0;
     public int $ModifiedControl = 0;
     /**
@@ -80,6 +86,7 @@ abstract class Dude extends Card
     {
         parent::resetCard();
         $this->ModifiedBullets = $this->Bullets;
+        $this->TurnInfluence = 0;
         $this->ModifiedInfluence = $this->Influence;
         // WHY: Control is printed-only; permanent bonuses live on BonusControl.
         // Temporary TurnControl never survives a reset (leaving play / fresh card).
@@ -156,6 +163,22 @@ abstract class Dude extends Card
         int $oldBulletBonus,
         int $newBulletBonus
     ): void {
+    }
+
+    /**
+     * Drop temporary influence modifiers and take them back out of ModifiedInfluence.
+     *
+     * @return int influence delta removed (0 when none were active)
+     */
+    public function clearTurnInfluence(): int
+    {
+        $removed = $this->TurnInfluence;
+        $this->TurnInfluence = 0;
+        if ($removed !== 0) {
+            $this->ModifiedInfluence -= $removed;
+        }
+
+        return $removed;
     }
 
     /**
@@ -256,6 +279,7 @@ abstract class Dude extends Card
         $properties['modifiedBullets'] = $this->ModifiedBullets;
         $properties['influence'] = $this->Influence;
         $properties['modifiedInfluence'] = $this->ModifiedInfluence;
+        $properties['turnInfluence'] = $this->TurnInfluence;
         $properties['control'] = $this->Control;
         $properties['modifiedControl'] = $this->ModifiedControl;
         $properties['bonusControl'] = $this->BonusControl;

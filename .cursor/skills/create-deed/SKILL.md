@@ -132,6 +132,8 @@ Field notes:
 | **`<b>Controller Shootout…</b>` / `<b>Controller React…</b>`** | Pattern B Shootout Action **or** `IHasReacts` + `React_NNNNN` — not methods on the Deed class. |
 | **"Give … or remove …" / modal choose-one after a target** | Pattern B — **two** GameStates; stash `TargetDudeId` on the deed; mode buttons on step 2. Boot on **mode resolve**, not target pick. Canonical: `_24113`. |
 | **"a wanted dude"** (no nearby / opposing) | Any in-play dude with `Bounty > 0`, any controller. Use `addBountyToDude` / `setBountyOnDude` + `dudeBountyChanged`. |
+| **"a dude"** (no nearby / opposing / your) | Any in-play dude (`getAllInPlayDudes()`), any controller, any location. Canonical: `_24112`. |
+| **"Give a dude +N influence"** (Noon, no duration printed) | Pattern B single-step picker — Noon abilities last **until end of turn (Nightfall)**. Use `addTurnInfluenceToDude` (`TurnInfluence`) + `dudeInfluenceChanged` (target controller's `player_id`). Canonical: `_24112`. |
 | **"a nearby dude / location"** | This deed's seat + adjacent locations (TS adjacent to in-town deeds/homes). Out of Town → adjacent to nothing. Do **not** invent nearby when Text omits it. |
 | **"If another [Keyword] is in play, this deed gets +N control"** | Pattern A — `getAbilityControlBonus` + enter/leave refresh. Canonical: `_24122`. |
 | **"Dudes at this deed get +N value"** | Pattern A — `getValueBonusForDudesHere` + `ModifiedValue` on move. Canonical: `_24122`. |

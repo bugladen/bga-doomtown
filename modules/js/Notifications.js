@@ -92,6 +92,7 @@ export class Notifications extends Utilities {
             // ModifiedValue delta → log + Tippy Current Value (EventCardValueChanged / hub)
             ['cardValueChanged', 500],
             ['dudeControlChanged', 500],
+            ['dudeInfluenceChanged', 500],
             ['sundownCheck', 500],
             ['victoryPoints', 500],
             ['victory', 500],
@@ -2189,6 +2190,37 @@ export class Notifications extends Utilities {
                     playerId,
                     Number(args.control),
                     influence
+                );
+            }
+        }
+    }
+
+    /**
+     * Repaints a Dude's influence badge and the controller's panel Influence total
+     * (e.g. Yan Li's Tailoring _24112 +1 influence / Nightfall end).
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_dudeInfluenceChanged(notif) {
+        debug('notif_dudeInfluenceChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+            this.updateDudeInPlayStats(args.dude);
+        }
+
+        if (args.player_id !== undefined && args.influence !== undefined) {
+            const playerId = Number(args.player_id);
+            const player = this.gamedatas.players?.[playerId] || {};
+            const control = args.control !== undefined
+                ? Number(args.control)
+                : Number(player.control ?? 0);
+            if (typeof this.updateControlInfluence === 'function') {
+                this.updateControlInfluence(
+                    playerId,
+                    control,
+                    Number(args.influence)
                 );
             }
         }

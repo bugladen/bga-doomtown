@@ -81,6 +81,7 @@ Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
 |---|---|
 | `cardBooted` | EventHub only for Boot cost |
 | `dudeBountyChanged` | After bounty mutate + `runEvents`; include full `dude` props |
+| `dudeInfluenceChanged` | After `addTurnInfluenceToDude` / Nightfall `endTurnInfluenceForPlayer`; pass target controller's `player_id`, `dude` props, `control`, `influence` |
 | `dudeWantedChanged` | Hub on Wanted edge (empty log) |
 | `actionUsed` | From `setUsed` → EventActionUsed |
 
@@ -99,6 +100,7 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Nightfall refresh clears Used
 - `getPropertyArray` exposes `actions` + `available`
 - Private (if keyword): `hasKeyword` + `isPrivateLocation` on deed seat
+- Turn-duration influence (if applicable): `TurnInfluence` + `EventCardInfluenceChanged` (observe via World listener spy — `runEvents(true)` drains `eventRows`), contested deed control flip, Nightfall clear + revert
 - State ids unique (`4`+code / `5`+code)
 
 Harness: place deed with `createCardInLocation` on `getPlayerStreetLeftName` + `moveCard` order (see `_24113_Test` / `_24079_Test` putDeed).
