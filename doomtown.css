@@ -1258,7 +1258,7 @@
     pointer-events: none;
 }
 
-/* Controller color chip — bottom-left of Dude / Deed (control marker). */
+/* Controller color chip — bottom-left of Dude / Deed / Outfit (control marker). */
 .dt-card-player-color {
     position: absolute;
     z-index: 2;

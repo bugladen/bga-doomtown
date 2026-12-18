@@ -1455,7 +1455,9 @@ export class Utilities {
                 this.createDeedRowdyBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         } else if (card.type === 'outfit') {
-            badges = this.createProductionBadgeHtml(card);
+            badges =
+                this.createProductionBadgeHtml(card) +
+                this.createControlMarkerHtml(card);
         }
 
         // id / data-card-id = DB card_id (Studio debug_BootCard etc.). Face also
@@ -2254,7 +2256,7 @@ export class Utilities {
     }
 
     /**
-     * Colored controller chip in the bottom-left of an in-play Dude or Deed
+     * Colored controller chip in the bottom-left of an in-play Dude, Deed, or Outfit
      * (7s5s character marker pattern / Doomtown control marker).
      *
      * @param {object} card
