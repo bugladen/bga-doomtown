@@ -259,6 +259,12 @@ class States
     const HIGH_NOON_24116_MODE = 5024116;
 
     /**
+     * Hunter Protections (_24123) Controller Noon Boot — choose your dude without a control point here.
+     * Defined by GameState class State_highNoon24123 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24123 = 4024123;
+
+    /**
      * Mugging (_24216) Noon Job — choose opposing Dude mark.
      * Defined by GameState class State_highNoon24216.
      */

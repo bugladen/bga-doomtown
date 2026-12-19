@@ -69,6 +69,7 @@ WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPl
 | "a wanted dude" (no nearby/opposing) | Any in-play dude with `Bounty > 0` (`getAllInPlayDudes`) — `_24113` |
 | "a nearby dude" | Dudes at this deed seat **or** adjacent locations (rulebook Nearby) |
 | "a dude at this location" | Dudes at `Deed-{this->Id}` only |
+| "your dude without a control point at this location" | `Location === Deed-{id}`, `ControllerId === deed->ControllerId`, `!$dude->Booted`, `(int) $dude->ModifiedControl <= 0` (current CP, not printed `Control`) — `_24123` |
 | "opposing …" outside shootout | Opponent-controlled (`.cursor/rules/opposing-keyword.mdc`) |
 | "opposing …" in shootout | Opposing posse only |
 
@@ -86,6 +87,8 @@ $game->world->runEvents(true);
 ```
 
 Flavor messages that are **different** sentences ("boots X in Town Square") still exist on some Dude Actions — only avoid duplicating the **same** generic boots line.
+
+**Booting both deed (cost) and chosen dude (effect) (`_24123`):** Queue both `EventFactory::createCardBootedEvent(...)` calls before a single `runEvents(true)` so EventHub logs one boots line per card. When chaining further event drains (`setUsed` → `addBountyToDude` → `addBonusControlToDude`), reload the owner/target from DB between drains so a stale instance never overwrites an earlier mutation.
 
 Call `$usedAction->setUsed($game, true)` (not bare `$action->Used = true`), sync World (`addCardToWorld` before setUsed — wipe trap), `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`. See `.cursor/rules/ability-used.mdc`.
 
@@ -154,6 +157,8 @@ DT2e duration defaults when card text omits a duration:
 | **React / Resolution** | Card text specifies |
 
 Only make a stat bonus **permanent** (`BonusControl`, etc.) when the card text says "permanent" (or equivalent).
+
+**Permanent CP on a dude (`_24123`):** Use `$game->addBonusControlToDude($target, $amount, $owner->Id)` + `runEvents(true)`. `EventHub` does **not** send a client notify on `EventCardControlChanged`, so emit `dudeControlChanged` (with `player_id`, `card_id`, `dude`, `control`, `influence`) for the CP badge and panel totals. Permanent `BonusControl` survives Nightfall.
 
 For Noon ±influence (`_24112` single-step picker — one GameState `4` + code, no stash/step 2):
 

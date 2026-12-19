@@ -66,6 +66,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24114':
                 this.showHighNoon24114(stateArgs);
                 break;
+            case 'highNoon24123':
+                this.showHighNoon24123(stateArgs);
+                break;
             case 'highNoon24116':
                 this.showHighNoon24116(stateArgs);
                 break;
@@ -326,6 +329,30 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24112() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight your unbooted Dudes without a control point at this deed (single-select).
+     *
+     * @param {object} args
+     */
+    showHighNoon24123(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24123Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24123Buttons();
+    }
+
+    clearHighNoon24123() {
         this.clearActinDudeUi();
     }
 

@@ -39,6 +39,10 @@
 | `modules/php/cards/dt2/actions/Action_24116.php` | Any dude at `Deed-{id}` (any controller); two-step `+2`/`-2` `TurnBullets` until Nightfall + hover `Condition` stamp (`Game::CHARLIES_PLACE_*_CONDITION`) + `EventCardBulletsChanged` + `dudeBulletsChanged`. |
 | `modules/php/world/events/EventCardBulletsChanged.php` | `ModifiedBullets` amount-delta world event (queued by `refreshDudeAttachmentBonuses`). |
 | `tests/regression/dt2/_24116_Test.php` | Full regression (Public/Saloon metadata, location-only gate, street Actin' transition, Back-without-boot, `+2`/`-2` `TurnBullets`, Condition stamp/clear, World spy for `EventCardBulletsChanged` on resolve + Nightfall). |
+| `modules/php/cards/dt2/_24123.php` | **Canonical "boot a CP-less dude here" Controller Noon deed.** Private; Cost 3 / Control 1 / Production 1; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24123.php` | Single-step dude picker: unbooted controller dude at `Deed-{id}` with `ModifiedControl <= 0`; boots deed + dude via `EventCardBooted`; `addBountyToDude(+2)` + `addBonusControlToDude(+1)` (permanent); `dudeBountyChanged` + `dudeControlChanged`. |
+| `modules/php/States/dt2/State_highNoon24123.php` | Single-step picker (`4024123`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
+| `tests/regression/dt2/_24123_Test.php` | Gates (CP / opponent / booted / elsewhere rejected), street Actin' transition, double boot + Used + bounty + permanent CP, Nightfall keeps CP. |
 
 ### Related (not deed Actions — still useful)
 

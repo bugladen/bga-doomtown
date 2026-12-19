@@ -81,6 +81,7 @@ Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
 |---|---|
 | `cardBooted` | EventHub only for Boot cost |
 | `dudeBountyChanged` | After bounty mutate + `runEvents`; include full `dude` props |
+| `dudeControlChanged` | After `addBonusControlToDude` / `addTurnControlToDude` + `runEvents` (`EventHub` does not notify on `EventCardControlChanged`); pass `player_id`, `card_id`, `dude` props, `control`, `influence` (`_24123`) |
 | `dudeInfluenceChanged` | After `addTurnInfluenceToDude` / Nightfall `endTurnInfluenceForPlayer`; pass target controller's `player_id`, `dude` props, `control`, `influence` |
 | `dudeBulletsChanged` | After `addTurnBulletsToDude` / Nightfall `endTurnBulletsForPlayer`; pass `dude` props; client calls `updateDudeInPlayStats` + `refreshTooltipForCard` (for Condition stamp) |
 | `dudeWantedChanged` | Hub on Wanted edge (empty log) |
