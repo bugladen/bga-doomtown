@@ -667,7 +667,7 @@ $machinestates = [
     // Hand Action: choose Job / ability leader (pay+trigger folds into Confirm).
     States::HIGH_NOON_IN_HAND_ACTION_CHOOSE_LEADER => [
         "name" => "highNoonInHandActionChooseLeader",
-        "description" => clienttranslate('${actplayer} must choose a Dude to lead'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to lead'),
         "type" => "activeplayer",
         "args" => "argHighNoonInHandActionChooseLeader",
@@ -747,7 +747,7 @@ $machinestates = [
     // DT2e 4.9: choose an unbooted Dude to issue a callout.
     States::HIGH_NOON_CALL_OUT_SELECT_LEADER => [
         "name" => "highNoonCallOutSelectLeader",
-        "description" => clienttranslate('${actplayer} must choose a Dude to call out with'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to call out with'),
         "type" => "activeplayer",
         "args" => "argHighNoonCallOutSelectLeader",
@@ -764,7 +764,7 @@ $machinestates = [
     // DT2e 4.9: choose an opposing Dude at the same location (not at their home).
     States::HIGH_NOON_CALL_OUT_SELECT_MARK => [
         "name" => "highNoonCallOutSelectMark",
-        "description" => clienttranslate('${actplayer} must choose a Dude to call out'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to call out'),
         "type" => "activeplayer",
         "args" => "argHighNoonCallOutSelectMark",
@@ -1006,7 +1006,7 @@ $machinestates = [
     // DT2e 4.1: choose an affordable Dude from the play hand to recruit at home.
     States::HIGH_NOON_RECRUIT_DUDE => [
         "name" => "highNoonRecruitDude",
-        "description" => clienttranslate('${actplayer} must choose a Dude to recruit'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to recruit'),
         "type" => "activeplayer",
         "args" => "argHighNoonRecruitDude",
@@ -1024,7 +1024,7 @@ $machinestates = [
     // DT2e 4.5: choose a buildable deed from the play hand.
     States::HIGH_NOON_BUILD_DEED => [
         "name" => "highNoonBuildDeed",
-        "description" => clienttranslate('${actplayer} must choose a deed to play'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a deed to play'),
         "type" => "activeplayer",
         "args" => "argHighNoonBuildDeed",
@@ -1042,7 +1042,7 @@ $machinestates = [
     // DT2e 4.6: choose an unbooted Dude to move.
     States::HIGH_NOON_MOVE_SELECT_DUDE => [
         "name" => "highNoonMoveSelectDude",
-        "description" => clienttranslate('${actplayer} must choose a Dude to move'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to move'),
         "type" => "activeplayer",
         "args" => "argHighNoonMoveSelectDude",
@@ -1059,7 +1059,7 @@ $machinestates = [
     // DT2e 4.6: choose destination (deed / home / Town Square).
     States::HIGH_NOON_MOVE_SELECT_DESTINATION => [
         "name" => "highNoonMoveSelectDestination",
-        "description" => clienttranslate('${actplayer} must choose where to move'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose where to move'),
         "type" => "activeplayer",
         "args" => "argHighNoonMoveSelectDestination",
@@ -1077,7 +1077,7 @@ $machinestates = [
     // DT2e 4.2: choose an affordable goods from the play hand.
     States::HIGH_NOON_BUY_GOODS_SELECT_GOODS => [
         "name" => "highNoonBuyGoodsSelectGoods",
-        "description" => clienttranslate('${actplayer} must choose a goods to buy'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a goods to buy'),
         "type" => "activeplayer",
         "args" => "argHighNoonBuyGoodsSelectGoods",
@@ -1094,7 +1094,7 @@ $machinestates = [
     // DT2e 4.2: choose an unbooted Dude at a controlled location to attach the goods.
     States::HIGH_NOON_BUY_GOODS_SELECT_DUDE => [
         "name" => "highNoonBuyGoodsSelectDude",
-        "description" => clienttranslate('${actplayer} must choose a Dude to attach the goods to'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to attach the goods to'),
         "type" => "activeplayer",
         "args" => "argHighNoonBuyGoodsSelectDude",
@@ -1112,7 +1112,7 @@ $machinestates = [
     // DT2e 4.4: choose an affordable spell from the play hand.
     States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL => [
         "name" => "highNoonLearnSpellSelectSpell",
-        "description" => clienttranslate('${actplayer} must choose a spell to learn'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a spell to learn'),
         "type" => "activeplayer",
         "args" => "argHighNoonLearnSpellSelectSpell",
@@ -1129,7 +1129,7 @@ $machinestates = [
     // DT2e 4.4: choose an unbooted matching spellcaster at a controlled location.
     States::HIGH_NOON_LEARN_SPELL_SELECT_DUDE => [
         "name" => "highNoonLearnSpellSelectDude",
-        "description" => clienttranslate('${actplayer} must choose a Dude to learn the spell'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Dude to learn the spell'),
         "type" => "activeplayer",
         "args" => "argHighNoonLearnSpellSelectDude",
@@ -1147,7 +1147,7 @@ $machinestates = [
     // DT2e p. 29: choose an affordable Gadget from the play hand to invent.
     States::HIGH_NOON_INVENT_GADGET_SELECT_GADGET => [
         "name" => "highNoonInventGadgetSelectGadget",
-        "description" => clienttranslate('${actplayer} must choose a Gadget to invent'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a Gadget to invent'),
         "type" => "activeplayer",
         "args" => "argHighNoonInventGadgetSelectGadget",
@@ -1164,7 +1164,7 @@ $machinestates = [
     // DT2e p. 29: choose an unbooted Mad Scientist at a controlled location to boot and invent.
     States::HIGH_NOON_INVENT_GADGET_SELECT_INVENTOR => [
         "name" => "highNoonInventGadgetSelectInventor",
-        "description" => clienttranslate('${actplayer} must choose a Mad Scientist to invent the Gadget'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose an unbooted Mad Scientist at a controlled location'),
         "type" => "activeplayer",
         "args" => "argHighNoonInventGadgetSelectInventor",
@@ -1217,7 +1217,7 @@ $machinestates = [
     // DT2e 4.3: choose a controlled location; all your Dudes there may trade.
     States::HIGH_NOON_TRADE_SELECT_LOCATION => [
         "name" => "highNoonTradeSelectLocation",
-        "description" => clienttranslate('${actplayer} must choose a location to trade goods'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must choose a location to trade goods'),
         "type" => "activeplayer",
         "args" => "argHighNoonTradeSelectLocation",
@@ -1234,7 +1234,7 @@ $machinestates = [
     // DT2e 4.3: move any number of goods among Dudes at the locked controlled location.
     States::HIGH_NOON_TRADE_MOVE_GOODS => [
         "name" => "highNoonTradeMoveGoods",
-        "description" => clienttranslate('${actplayer} is trading goods'),
+        "description" => clienttranslate('${actplayer} is choosing options for a Noon Action'),
         "descriptionmyturn" => clienttranslate('${you} must select a Good and a Dude, then Confirm to activate the trade.  Click Done when all trades are complete.'),
         "type" => "activeplayer",
         "args" => "argHighNoonTradeMoveGoods",
