@@ -498,6 +498,66 @@ class DebugTrait_Test extends TestCase
                 Assert::same(1, (int) $game->globals->get(Game::DEALER, 0), 'dealer unchanged');
                 Assert::count(0, $game->notifsOfType('dealer'), 'no dealer notif');
             },
+
+            'debug_PlayDude seats a Dude at Home-{id} and notifies recruitDude' => function () {
+                $game = new DebugTraitHost();
+                $game->players[1]['player_stash'] = 5;
+
+                $game->debug_PlayDude('24095', 1);
+
+                Assert::same(1, $game->cards->countCardsInLocation('Home-1'), 'seated at home');
+                $rows = $game->cards->getCardsInLocation('Home-1');
+                $row = reset($rows);
+                $dude = $game->getCardObjectFromDb((int) $row['id']);
+                Assert::true($dude instanceof Dude, 'is a Dude');
+                Assert::same('24095', $dude->Code, 'code');
+                Assert::same(1, $dude->OwnerId, 'owner');
+                Assert::same(1, $dude->ControllerId, 'controller');
+                Assert::same('Home-1', $dude->Location, 'location');
+                Assert::false($dude->Booted, 'unbooted');
+                Assert::same(5, (int) $game->players[1]['player_stash'], 'stash untouched');
+
+                $notifs = $game->notifsOfType('recruitDude');
+                Assert::count(1, $notifs, 'one recruitDude notif');
+                Assert::same(1, (int) $notifs[0]['args']['player_id'], 'player_id');
+                Assert::same('Player One', $notifs[0]['args']['player_name'], 'player_name');
+                Assert::same($dude->getInjectCode(), $notifs[0]['args']['dude_inject_code'], 'inject code');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['dude']['id'], 'dude id');
+                Assert::false(isset($notifs[0]['args']['stash']), 'stash omitted');
+                Assert::same($game->getTotalInfluenceForPlayer(1), (int) $notifs[0]['args']['influence'], 'influence');
+                Assert::same($game->getTotalControlForPlayer(1), (int) $notifs[0]['args']['control'], 'control');
+            },
+
+            'debug_PlayDude rejects invalid player, unknown card, and non-Dude' => function () {
+                $game = new DebugTraitHost();
+
+                foreach ([0, -1, 999] as $badId) {
+                    try {
+                        $game->debug_PlayDude('24095', $badId);
+                        Assert::true(false, "expected UserException for player {$badId}");
+                    } catch (UserException $e) {
+                        Assert::contains('Invalid player', $e->getMessage(), 'invalid player msg');
+                    }
+                }
+
+                try {
+                    $game->debug_PlayDude('99999', 1);
+                    Assert::true(false, 'expected UserException for unknown card');
+                } catch (UserException $e) {
+                    Assert::contains('Card not found', $e->getMessage(), 'unknown card msg');
+                }
+
+                // 24113 is a Deed (B & B Attorneys), not a Dude.
+                try {
+                    $game->debug_PlayDude('24113', 1);
+                    Assert::true(false, 'expected UserException for non-Dude');
+                } catch (UserException $e) {
+                    Assert::contains('Card is not a Dude', $e->getMessage(), 'non-Dude msg');
+                }
+
+                Assert::same(0, $game->cards->countCardsInLocation('Home-1'), 'no card seated');
+                Assert::count(0, $game->notifsOfType('recruitDude'), 'no recruitDude notif');
+            },
         ];
     }
 

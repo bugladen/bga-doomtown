@@ -112,6 +112,43 @@ class DeckTrait_Pull_Test extends TestCase
                 );
                 Assert::count(1, $host->notifsOfType('cardAced'), 'ace notif');
             },
+
+            'startSkillPull logs needed_pull BEFORE cardPulled (clamped at 0)' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'Alice', 'player_color' => 'aa0000']]);
+                $deck = $host->getPlayerDeckName(1);
+                $pull = $host->createCardInLocation('24155', $deck, 1, 1); // Rank 5
+                $madSci = $host->createCardInLocation('24027', $host->getPlayerHomeName(1), 1, 1); // Mad Scientist 1
+
+                $host->notify->messages = [];
+                $pulled = $host->startSkillPull(1, $madSci, 'Mad Scientist', 5);
+                Assert::same($pull->Id, $pulled->Id, 'pulled top card');
+
+                // The needed_pull message must appear BEFORE cardPulled so Joker pulls see it first.
+                $neededIdx = null;
+                $pulledIdx = null;
+                foreach ($host->notify->messages as $idx => $n) {
+                    if ($n['type'] === 'message' && array_key_exists('needed_pull', $n['args'] ?? [])) {
+                        $neededIdx = $idx;
+                    }
+                    if ($n['type'] === 'cardPulled') {
+                        $pulledIdx = $idx;
+                    }
+                }
+                Assert::true($neededIdx !== null && $pulledIdx !== null, 'both needed_pull message and cardPulled emitted');
+                Assert::true($neededIdx < $pulledIdx, 'needed_pull message logged BEFORE cardPulled');
+                Assert::same(4, $host->notify->messages[$neededIdx]['args']['needed_pull'], 'needed_pull = 5 - 1 = 4');
+                Assert::same(1, $host->notify->messages[$neededIdx]['args']['rating'], 'skill rating = 1');
+                Assert::same(5, $host->notify->messages[$neededIdx]['args']['difficulty'], 'difficulty = 5');
+                Assert::true(
+                    str_contains((string) $host->notify->messages[$neededIdx]['message'], '${needed_pull}'),
+                    'message contains needed_pull placeholder'
+                );
+
+                // Skill rating >= difficulty clamps neededPull to 0.
+                $clamped = $host->resolveSkillTest($madSci, 'Mad Scientist', 1, 3);
+                Assert::same(0, $clamped['neededPull'], 'neededPull clamped at 0');
+            },
         ];
     }
 }

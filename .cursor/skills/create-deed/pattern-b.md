@@ -200,6 +200,16 @@ For Noon ±bullets (`_24116` two-step modal — `4024116` pick dude at `Deed-{id
 - **Pre-clear delta trap:** `clearTurnBulletsOnDude()` zeroes `$dude->TurnBullets` **without** pre-mutating `ModifiedBullets` before `refreshDudeAttachmentBonuses()`, so Nightfall expiry sees `$previousBullets !== $bullets` and emits `EventCardBulletsChanged` (swept by `EventHub` on `EventNightfallRefresh` → `endTurnBulletsForPlayer`).
 - **Hover Condition stamp:** Temporary stat modifiers on a dude should stamp a `Condition` (`Game::CHARLIES_PLACE_*_CONDITION`, mirrored on `tests/harness/FakeGame.php`) so hovering explains *why* the stat changed. Clear the condition in `clearTurnBulletsOnDude()`, and call `refreshTooltipForCard()` in `notif_dudeBulletsChanged` so Tippy updates immediately.
 
+### Hand-card attach & Inventing via Card Effect (canonical — Long Strides Ranch `_24117`)
+
+When a Controller Noon deed plays/attaches a Goods (or Dude/Deed) from hand — e.g. `_24117` (`4024117` pick Horse from hand → `5024117` pick your dude → `6024117` pick Mad Scientist if Gadget → `7024117` Joker value if Joker pulled):
+
+- **Hand privacy in `getArgsFromAction()`:** Never put the active player's hand into public `$args['hand']` (leaks hand to opponents via `showPlayHand`) and never call nonexistent `getCardPropertiesAtLocation()`. Use `$game->getCardPropertiesInPlayerHand($pid)` inside `'_private' => [$pid => ['hand' => ..., ...]]` (matching `ArgumentsTrait::argHighNoon()`), and read from `_private` in JS.
+- **"your dude" ≠ controlled location:** Unlike `4.2 Buy a Goods`, "to your dude" allows any in-play dude controlled by `$playerId` (including Town Square or opposing deeds).
+- **Inventing via Card Effect (DT2e p. 29):** Gadgets still require booting a Mad Scientist and passing a skill pull, **but** *"the inventor can be at any location (allowed by the card), and does not need to control that location!"* — `(allowed by the card)` is a *narrowing* qualifier, not a requirement for an exemption. Use `LocationTrait::getEligibleMadScientistsForPlayer($playerId, $requireControlledLocation = false, ?array $allowedLocations = null, bool $requireUnbooted = true)`. A Gadget goods does **not** need to attach to the inventor. On failed pull, call `FrameworkActionsTrait::discardGadgetFromHandOnFailedInvention()`.
+- **Skill pull + pre-pull needed-value log:** Always use `DeckTrait::startSkillPull($playerId, $inventor, 'Mad Scientist', $difficulty)` + `DeckTrait::completeSkillPull()` so the needed pull value (`max(0, difficulty - rating)`) is logged **before** `cardPulled` (crucial when a Joker pauses in the 1–13 picker). Reuse `renderJokerPullValueButtons()` / `clearJokerPullValueButtons()` in `OnUpdateActionButtons.dt2.js`.
+- **Defer boot + `setUsed`:** Stash `SelectedHorseId` (step 1) and `TargetDudeId` (step 2 for Gadgets) without booting; boot deed (and inventor) + `setUsed` only when resolving, so Back never leaves cards booted.
+
 ### Actin' choose list (do not short-circuit)
 
 `actActin` **always** enters `HIGH_NOON_ACTIN_CHOOSE_ACTION` when any Action is available. Wire:

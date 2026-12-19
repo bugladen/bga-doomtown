@@ -69,6 +69,18 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24123':
                 this.showHighNoon24123(stateArgs);
                 break;
+            case 'highNoon24117':
+                void this.showHighNoon24117(stateArgs);
+                break;
+            case 'highNoon24117Dude':
+                this.showHighNoon24117Dude(stateArgs);
+                break;
+            case 'highNoon24117Inventor':
+                this.showHighNoon24117Inventor(stateArgs);
+                break;
+            case 'highNoon24117Joker':
+                this.showHighNoon24117Joker(stateArgs);
+                break;
             case 'highNoon24116':
                 this.showHighNoon24116(stateArgs);
                 break;
@@ -354,6 +366,119 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearHighNoon24123() {
         this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight eligible Horses in hand for Long Strides Ranch (_24117) step 1.
+     *
+     * @param {object} args
+     */
+    async showHighNoon24117(args) {
+        const resolved = this.resolveHighNoonArgs(args || {});
+        await this.showPlayHand(resolved.hand);
+        if (!this.startingHand) {
+            return;
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            this.clearHighNoonBuyGoodsHand();
+            return;
+        }
+        const playerId = this.bga.players.getCurrentPlayerId();
+        const privateBucket =
+            args?._private?.[playerId] ||
+            args?._private?.[String(playerId)] ||
+            args?._private ||
+            {};
+        const rawIds = Array.isArray(privateBucket?.horseIds)
+            ? privateBucket.horseIds
+            : Array.isArray(args?.horseIds)
+              ? args.horseIds
+              : [];
+        const ids = rawIds.map((id) => Number(id));
+        this._highNoonBuyableGoodsIds = new Set(ids);
+        this.startingHand.setSelectionMode('single');
+        this.applyHandBuyGoodsHighlights();
+        this.startingHand.onSelectionChange = () => {
+            const selected = this.startingHand.getSelection?.() || [];
+            if (
+                selected.length === 1 &&
+                this._highNoonBuyableGoodsIds &&
+                !this._highNoonBuyableGoodsIds.has(Number(selected[0].id))
+            ) {
+                if (typeof this.startingHand.unselectCard === 'function') {
+                    this.startingHand.unselectCard(selected[0]);
+                } else if (typeof this.startingHand.unselectAll === 'function') {
+                    this.startingHand.unselectAll();
+                }
+                return;
+            }
+            this.refreshHighNoon24117Buttons();
+        };
+        this.refreshHighNoon24117Buttons();
+    }
+
+    clearHighNoon24117() {
+        this.clearHighNoonBuyGoodsHand();
+    }
+
+    /**
+     * Highlight your in-play Dudes for Long Strides Ranch (_24117) step 2.
+     *
+     * @param {object} args
+     */
+    showHighNoon24117Dude(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24117DudeButtons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24117DudeButtons();
+    }
+
+    clearHighNoon24117Dude() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight unbooted Mad Scientists for Long Strides Ranch (_24117) Gadget invention.
+     *
+     * @param {object} args
+     */
+    showHighNoon24117Inventor(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24117InventorButtons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24117InventorButtons();
+    }
+
+    clearHighNoon24117Inventor() {
+        this.clearActinDudeUi();
+    }
+
+    showHighNoon24117Joker() {
+        this.clearHighNoon24117Joker();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshHighNoon24117JokerButtons();
+    }
+
+    clearHighNoon24117Joker() {
+        this.clearJokerPullValueButtons('act24117Joker-');
     }
 
     /**

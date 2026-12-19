@@ -91,6 +91,7 @@ export class Notifications extends Utilities {
             ['deedControlChanged', 500],
             // Cattle Market (_24122): continuous deed CP amount (not controller flip)
             ['deedControlPointsChanged', 500],
+            ['deedProductionChanged', 500],
             // ModifiedValue delta → log + Tippy Current Value (EventCardValueChanged / hub)
             ['cardValueChanged', 500],
             ['dudeControlChanged', 500],
@@ -2393,6 +2394,16 @@ export class Notifications extends Utilities {
             if (typeof this.updateControlInfluence === 'function') {
                 this.updateControlInfluence(playerId, Number(args.control), influence);
             }
+        }
+    }
+
+    notif_deedProductionChanged(notif) {
+        debug('notif_deedProductionChanged');
+        debug(notif);
+
+        const args = notif.args || {};
+        if (args.deed && typeof this.updateDeedInPlayStats === 'function') {
+            this.updateDeedInPlayStats(args.deed);
         }
     }
 

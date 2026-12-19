@@ -1398,6 +1398,10 @@ trait LocationTrait
             ]
         );
 
+        // WHY: Controller-dependent continuous production (Long Strides Ranch _24117)
+        // must recompute when the deed changes hands.
+        $this->refreshDeedAbilityProduction($deed, $deedId);
+
         return true;
     }
 
@@ -1605,6 +1609,130 @@ trait LocationTrait
         foreach ($this->getAllInPlayDeeds() as $deed) {
             $notify = $skipNotifyDeedId === null || (int) $deed->Id !== $skipNotifyDeedId;
             $this->refreshDeedAbilityControl($deed, $sourceId, $notify);
+        }
+    }
+
+    /**
+     * In-play Dudes controlled by $playerId with the Mad Scientist skill.
+     *
+     * DT2e p. 29:
+     * - Normal Noon inventing ("Inventing Gadgets"): pass $requireControlledLocation = true
+     *   (unbooted Mad Scientist at a location you control).
+     * - Inventing via card effect ("Inventing via Card Effect"): default
+     *   $requireControlledLocation = false — the inventor can be at any location allowed by
+     *   the card and does NOT need to control that location. Pass $allowedLocations when a
+     *   card restricts the location (e.g. "at this location"), or $requireUnbooted = false
+     *   when a card explicitly says "without booting".
+     *
+     * @param list<string>|null $allowedLocations Optional whitelist of play locations allowed by the card.
+     * @return list<Dude>
+     */
+    public function getEligibleMadScientistsForPlayer(
+        int $playerId,
+        bool $requireControlledLocation = false,
+        ?array $allowedLocations = null,
+        bool $requireUnbooted = true
+    ): array {
+        $eligible = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ((int) $dude->ControllerId !== $playerId) {
+                continue;
+            }
+            if ($requireUnbooted && $dude->Booted) {
+                continue;
+            }
+            if ($dude->getKeywordRating('Mad Scientist') === null) {
+                continue;
+            }
+            if ($allowedLocations !== null && !in_array($dude->Location, $allowedLocations, true)) {
+                continue;
+            }
+            if ($requireControlledLocation && !$this->playerControlsLocation($playerId, $dude->Location)) {
+                continue;
+            }
+            $eligible[] = $dude;
+        }
+
+        return $eligible;
+    }
+
+    /**
+     * Count in-play attachments (attached to in-play Dudes) controlled by $playerId
+     * that carry $keyword (e.g. 'Horse' for Long Strides Ranch _24117).
+     */
+    public function countInPlayAttachmentsWithKeywordForPlayer(
+        int $playerId,
+        string $keyword
+    ): int {
+        if ($playerId <= 0) {
+            return 0;
+        }
+        $count = 0;
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $attachLoc = $this->getDudeAttachmentLocationName($dude->Id);
+            foreach ($this->cards->getCardsInLocation($attachLoc) as $row) {
+                $att = $this->getCardObjectFromDb((int) $row['id']);
+                if ($att !== null && (int) $att->ControllerId === $playerId && $att->hasKeyword($keyword)) {
+                    $count++;
+                }
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Recompute continuous ability Production on a single in-play deed.
+     *
+     * @return bool true when ModifiedProduction changed
+     */
+    public function refreshDeedAbilityProduction(
+        Deed $deed,
+        int $sourceId = 0,
+        bool $notify = true
+    ): bool {
+        unset($sourceId);
+        if ($this->isDiscardOrBootHillLocation($deed->Location)
+            || str_starts_with($deed->Location, 'Hand-')
+        ) {
+            return false;
+        }
+
+        $previous = (int) $deed->ModifiedProduction;
+        $oldBonus = (int) $deed->AppliedAbilityProductionBonus;
+        $newBonus = $deed->getAbilityProductionBonus($this);
+        $newModified = (int) $deed->Production + $newBonus;
+
+        if ($newModified === $previous && $newBonus === $oldBonus) {
+            return false;
+        }
+
+        $deed->ModifiedProduction = $newModified;
+        $deed->AppliedAbilityProductionBonus = $newBonus;
+        $deed->IsUpdated = true;
+        $this->updateCardObjectInDb($deed);
+        $this->world->addCardToWorld($deed);
+
+        if ($notify && $newBonus !== $oldBonus) {
+            $fresh = $this->getCardObjectFromDb($deed->Id);
+            if ($fresh instanceof Deed) {
+                $fresh->notifyAbilityProductionBonusChanged($this, $oldBonus, $newBonus);
+            }
+        }
+
+        return $previous !== $newModified;
+    }
+
+    /**
+     * Recompute continuous ability Production on every in-play deed.
+     */
+    public function refreshAllDeedAbilityProduction(
+        int $sourceId = 0,
+        ?int $skipNotifyDeedId = null
+    ): void {
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            $notify = $skipNotifyDeedId === null || (int) $deed->Id !== $skipNotifyDeedId;
+            $this->refreshDeedAbilityProduction($deed, $sourceId, $notify);
         }
     }
 }

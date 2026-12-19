@@ -327,6 +327,60 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    onSelectHorse24117() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectHorse24117', {
+            card_id: Number(selected[0].id),
+        });
+    }
+
+    onAttachHorse24117() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actAttachHorse24117', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    onCancel24117Dude() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actBack', {});
+    }
+
+    onSelectInventor24117() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectInventor24117', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    onCancel24117Inventor() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actBack', {});
+    }
+
+    onChoose24117JokerValue(value) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actChoose24117JokerValue', {
+            value: Number(value),
+        });
+    }
+
     onSelectActinDeed() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._actinDeedSelectedId) {
             return;

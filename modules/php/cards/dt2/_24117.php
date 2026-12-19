@@ -13,10 +13,29 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24117;
 
-class _24117 extends Deed
+/**
+ * Long Strides Ranch — continuous +2 production while controlling 2+ Horses (Pattern A)
+ * + Controller Noon, Boot: attach a Horse from hand to your dude at -2 cost (Pattern B).
+ */
+class _24117 extends Deed implements IHasActions
 {
+    use ActionTrait;
+
+    /** Mid-flow stash between step 1 (pick Horse from hand) and step 2 (pick your dude). */
+    public int $SelectedHorseId = 0;
+
+    /** Mid-flow stash for Gadget Horses: dude the Horse will attach to if invented. */
+    public int $TargetDudeId = 0;
+
+    /** Mid-flow stash for Gadget Horses: Mad Scientist booting to make the skill pull. */
+    public int $InventorDudeId = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -48,6 +67,54 @@ class _24117 extends Deed
         $this->Control = 0;
         $this->Production = 1;
 
+        $this->Actions = [
+            new Action_24117(),
+        ];
+
         $this->resetCard();
+    }
+
+    /**
+     * While you control at least two Horses, this deed gets +2 production.
+     */
+    public function getAbilityProductionBonus(Game $game): int
+    {
+        $controllerId = (int) $this->ControllerId;
+        if ($controllerId <= 0) {
+            return 0;
+        }
+
+        return $game->countInPlayAttachmentsWithKeywordForPlayer($controllerId, 'Horse') >= 2
+            ? 2
+            : 0;
+    }
+
+    public function notifyAbilityProductionBonusChanged(
+        Game $game,
+        int $oldBonus,
+        int $newBonus
+    ): void {
+        if ($newBonus === $oldBonus) {
+            return;
+        }
+
+        $controllerId = (int) $this->ControllerId;
+        $players = $game->loadPlayersBasicInfos();
+        $playerName = $players[$controllerId]['player_name']
+            ?? ($controllerId > 0 ? $game->getPlayerNameById($controllerId) : '');
+
+        $game->notifyAllPlayers(
+            'deedProductionChanged',
+            $newBonus > $oldBonus
+                ? clienttranslate('${deed_inject_code} gets +2 production (at least two Horses in play)')
+                : clienttranslate('${deed_inject_code} no longer gets +2 production (fewer than two Horses in play)'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $playerName,
+                'deed_id' => $this->Id,
+                'deed_inject_code' => $this->getInjectCode(),
+                'deed' => $this->getPropertyArray($game),
+            ]
+        );
     }
 }

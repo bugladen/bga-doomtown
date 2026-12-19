@@ -26,19 +26,21 @@ class States_Integrity_Test extends TestCase
     }
 
     /**
-     * Numeric ids declared on GameState classes under modules/php/States/
-     * (card-specific states skip states.inc.php bodies — 7s pattern).
+     * Instantiate every GameState class under modules/php/States/ (same path BGA
+     * Studio runs in GamestateMachine->addGameStateClasses) so undefined States::*
+     * constants, bad constructor args, or broken transitions fail locally.
      *
-     * @return list<int>
+     * @return list<\Bga\GameFramework\States\GameState>
      */
-    private function loadGameStateClassIds(): array
+    private function instantiateGameStateClasses(): array
     {
         $root = dirname(__DIR__, 3) . '/modules/php/States';
         if (!is_dir($root)) {
             return [];
         }
 
-        $ids = [];
+        $game = new \Bga\Games\doomtown\Game();
+        $states = [];
         $iterator = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
         );
@@ -46,15 +48,31 @@ class States_Integrity_Test extends TestCase
             if (!$file->isFile() || $file->getExtension() !== 'php') {
                 continue;
             }
-            $contents = (string) file_get_contents($file->getPathname());
-            if (preg_match_all('/\bid:\s*States::([A-Z0-9_]+)/', $contents, $matches) === 0) {
-                continue;
-            }
-            foreach ($matches[1] as $constName) {
-                if (defined(States::class . '::' . $constName)) {
-                    $ids[] = (int) constant(States::class . '::' . $constName);
-                }
-            }
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+            $relative = str_replace(['/', '\\'], '\\', substr($relative, 0, -4));
+            $class = 'Bga\\Games\\doomtown\\States\\' . $relative;
+            $instance = new $class($game);
+            Assert::true(
+                $instance instanceof \Bga\GameFramework\States\GameState,
+                "{$class} extends GameState"
+            );
+            $states[] = $instance;
+        }
+
+        return $states;
+    }
+
+    /**
+     * Numeric ids declared on GameState classes under modules/php/States/
+     * (card-specific states skip states.inc.php bodies — 7s pattern).
+     *
+     * @return list<int>
+     */
+    private function loadGameStateClassIds(): array
+    {
+        $ids = [];
+        foreach ($this->instantiateGameStateClasses() as $state) {
+            $ids[] = $state->id;
         }
 
         return array_values(array_unique($ids));
@@ -150,6 +168,38 @@ class States_Integrity_Test extends TestCase
                         Assert::true(
                             method_exists($actionsGame, $possible),
                             "possibleaction {$possible} exists"
+                        );
+                    }
+                }
+            },
+
+            'every GameState class instantiates cleanly and has valid transitions' => function () {
+                $machinestates = $this->loadMachineStates();
+                $gameStates = $this->instantiateGameStateClasses();
+                Assert::true(count($gameStates) > 0, 'at least one GameState class loaded');
+
+                $stateIds = array_merge(
+                    array_keys($machinestates),
+                    array_map(static fn($s) => $s->id, $gameStates)
+                );
+
+                $seen = [];
+                foreach ($gameStates as $state) {
+                    Assert::true($state->name !== '', get_class($state) . ' has non-empty name');
+                    Assert::false(
+                        isset($seen[$state->id]),
+                        "duplicate GameState id {$state->id} on " . get_class($state)
+                    );
+                    Assert::false(
+                        array_key_exists($state->id, $machinestates),
+                        "GameState id {$state->id} collides with states.inc.php"
+                    );
+                    $seen[$state->id] = true;
+
+                    foreach ($state->transitions as $transition => $target) {
+                        Assert::true(
+                            in_array($target, $stateIds, true),
+                            get_class($state) . " transition '{$transition}' -> {$target}"
                         );
                     }
                 }

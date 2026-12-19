@@ -39,6 +39,10 @@
 | `modules/php/cards/dt2/actions/Action_24116.php` | Any dude at `Deed-{id}` (any controller); two-step `+2`/`-2` `TurnBullets` until Nightfall + hover `Condition` stamp (`Game::CHARLIES_PLACE_*_CONDITION`) + `EventCardBulletsChanged` + `dudeBulletsChanged`. |
 | `modules/php/world/events/EventCardBulletsChanged.php` | `ModifiedBullets` amount-delta world event (queued by `refreshDudeAttachmentBonuses`). |
 | `tests/regression/dt2/_24116_Test.php` | Full regression (Public/Saloon metadata, location-only gate, street Actin' transition, Back-without-boot, `+2`/`-2` `TurnBullets`, Condition stamp/clear, World spy for `EventCardBulletsChanged` on resolve + Nightfall). |
+| `modules/php/cards/dt2/_24117.php` | **Canonical hybrid Pattern A (continuous production) + Pattern B (hand attach + Gadget inventing) deed.** Private Ranch Out of Town; `getAbilityProductionBonus` (+2 production with 2+ controlled Horses); `SelectedHorseId` / `TargetDudeId`. |
+| `modules/php/cards/dt2/actions/Action_24117.php` | `_private` hand args (`getCardPropertiesInPlayerHand`), attach Horse from hand (-2 cost) to any controlled dude, Gadget Horse inventing via `getEligibleMadScientistsForPlayer($pid, false)`, `startSkillPull` / `completeSkillPull`, `discardGadgetFromHandOnFailedInvention`. |
+| `modules/php/States/dt2/State_highNoon24117*.php` | 4-step flow (`4024117` Horse → `5024117` Dude → `6024117` Inventor → `7024117` Joker); shared JS `renderJokerPullValueButtons()`. |
+| `tests/regression/dt2/_24117_Test.php` | Full regression (2+ Horses production + control flip + discard, normal & Gadget Horse attach, uncontrolled Mad Scientist inventor, `needed_pull` pre-pull log + Joker pull, `getArgs()` on all 4 states). |
 | `modules/php/cards/dt2/_24123.php` | **Canonical "boot a CP-less dude here" Controller Noon deed.** Private; Cost 3 / Control 1 / Production 1; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24123.php` | Single-step dude picker: unbooted controller dude at `Deed-{id}` with `ModifiedControl <= 0`; boots deed + dude via `EventCardBooted`; `addBountyToDude(+2)` + `addBonusControlToDude(+1)` (permanent); `dudeBountyChanged` + `dudeControlChanged`. |
 | `modules/php/States/dt2/State_highNoon24123.php` | Single-step picker (`4024123`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
@@ -58,6 +62,7 @@
 | You are implementing… | Start from |
 |---|---|
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
+| Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty) or `_24116` (at-location `TurnBullets` + Condition) |

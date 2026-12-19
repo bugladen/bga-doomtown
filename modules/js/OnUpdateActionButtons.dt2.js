@@ -66,6 +66,18 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24123':
                 this.refreshHighNoon24123Buttons();
                 break;
+            case 'highNoon24117':
+                this.refreshHighNoon24117Buttons();
+                break;
+            case 'highNoon24117Dude':
+                this.refreshHighNoon24117DudeButtons();
+                break;
+            case 'highNoon24117Inventor':
+                this.refreshHighNoon24117InventorButtons();
+                break;
+            case 'highNoon24117Joker':
+                this.refreshHighNoon24117JokerButtons();
+                break;
             case 'highNoon24113':
                 this.refreshHighNoon24113Buttons();
                 break;
@@ -164,8 +176,14 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         });
     }
 
-    refreshShootout24181JokerButtons() {
-        document.querySelectorAll('[id^="act24181Joker-"]').forEach((el) => el.remove());
+    /**
+     * Reusable A–K (1–13) Joker pull value button bar for skill tests.
+     *
+     * @param {string} idPrefix
+     * @param {(value: number) => void} onChoose
+     */
+    renderJokerPullValueButtons(idPrefix, onChoose) {
+        this.clearJokerPullValueButtons(idPrefix);
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
@@ -177,10 +195,21 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         };
         for (let v = 1; v <= 13; v++) {
             const label = labels[v] || String(v);
-            this.bga.statusBar.addActionButton(label, () => this.onChoose24181JokerValue(v), {
-                id: `act24181Joker-${v}-btn`,
+            this.bga.statusBar.addActionButton(label, () => onChoose(v), {
+                id: `${idPrefix}${v}-btn`,
             });
         }
+    }
+
+    /**
+     * @param {string} idPrefix
+     */
+    clearJokerPullValueButtons(idPrefix) {
+        document.querySelectorAll(`[id^="${idPrefix}"]`).forEach((el) => el.remove());
+    }
+
+    refreshShootout24181JokerButtons() {
+        this.renderJokerPullValueButtons('act24181Joker-', (v) => this.onChoose24181JokerValue(v));
     }
 
     refreshShootoutResolution24085Buttons() {
@@ -341,6 +370,68 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             id: 'actBack-actin-btn',
             color: 'alert',
         });
+    }
+
+    refreshHighNoon24117Buttons() {
+        ['actSelectHorse24117-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (
+            selected.length === 1 &&
+            this._highNoonBuyableGoodsIds?.has(Number(selected[0].id))
+        ) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectHorse24117(), {
+                id: 'actSelectHorse24117-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24117DudeButtons() {
+        ['actAttachHorse24117-btn', 'actBack-24117-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onAttachHorse24117(), {
+                id: 'actAttachHorse24117-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24117Dude(), {
+            id: 'actBack-24117-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24117InventorButtons() {
+        ['actSelectInventor24117-btn', 'actBack-24117-inventor-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectInventor24117(), {
+                id: 'actSelectInventor24117-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24117Inventor(), {
+            id: 'actBack-24117-inventor-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24117JokerButtons() {
+        this.renderJokerPullValueButtons('act24117Joker-', (v) => this.onChoose24117JokerValue(v));
     }
 
     refreshHighNoon24113Buttons() {

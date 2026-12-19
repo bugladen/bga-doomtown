@@ -134,6 +134,7 @@ trait EventHub
         // WHY capture before reset: TypeCode stays, but instanceof after reset is still Deed;
         // keep the flag explicit so Ranch-leave refresh is intentional.
         $wasDeed = $card instanceof Deed;
+        $wasGoods = $card instanceof \Bga\Games\doomtown\cards\Goods;
 
         $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
 
@@ -165,6 +166,10 @@ trait EventHub
         // Ranch leaves; refresh remaining street deeds only (discarded card already reset).
         if ($wasDeed) {
             $this->game->refreshAllDeedAbilityControl($event->cardId);
+        }
+        // WHY: Long Strides Ranch (_24117) loses +2 production when a controlled Horse leaves.
+        if ($wasGoods) {
+            $this->game->refreshAllDeedAbilityProduction($event->cardId);
         }
     }
 

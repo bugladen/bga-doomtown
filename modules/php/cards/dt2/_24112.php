@@ -48,7 +48,7 @@ class _24112 extends Deed implements IHasActions
         $this->Value = 'Diams3';
         $this->Cost = 3;
         $this->Control = 1;
-        $this->Production = 1;
+        $this->Production = 2;
 
         $this->Actions = [
             new Action_24112(),

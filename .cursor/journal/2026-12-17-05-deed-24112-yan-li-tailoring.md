@@ -3,7 +3,7 @@
 ## Context
 Printed text on `24112.jpg`: **Controller Noon, Boot:** Give a dude +1 influence.
 Keyword: **Private** (already handled by `isPrivateLocation`).
-Stats verified against JPG: **Cost 3 / Control 2 / Production 1** — stub had Control 1 and Production 2 swapped (classic OCR/scaffold swap).
+Stats verified against JPG: **Cost 3 / Control 1 / Production 2** (blue/white poker chip on left = 1 Control, bottom-right Ghost Rock = +2 Production, bottom-left coin = 3 Cost). *(Corrected 2026-12-19: the original 2026-12-17 note misread the JPG as Control 2 / Production 1 and changed `Production` to `1` while leaving `Control` at `1`, causing `_24112_Test` to fail.)*
 
 ## Decisions (WHY)
 

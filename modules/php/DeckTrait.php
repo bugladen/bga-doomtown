@@ -515,21 +515,127 @@ trait DeckTrait
     }
 
     /**
+     * Reusable pull start for skill tests (Gadgets, Spells, card effects):
+     * draws the top card of Deck-{playerId} (reshuffling discard if empty),
+     * logs `cardPulled`, and stashes `Game::PULL_CARD_ID` for finish/Joker flow.
+     */
+    public function startPull(int $playerId): Card
+    {
+        $pull = $this->pullTopCardFromPlayerDeck($playerId);
+        $this->globals->set(Game::PULL_CARD_ID, $pull->Id);
+
+        return $pull;
+    }
+
+    /**
+     * Start a skill-test pull: log the skill test + needed pull value BEFORE
+     * revealing the pulled card (so if a Joker is pulled, the player already sees
+     * the target value in the game log before choosing 1–13), then draw & stash via `startPull`.
+     */
+    public function startSkillPull(int $playerId, Dude $dude, string $skill, int $difficulty): Card
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+        $rating = $dude->getKeywordRating($skill) ?? 0;
+        $neededPull = max(0, $difficulty - $rating);
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} attempts a ${skill} skill test with ${dude_inject_code} (difficulty ${difficulty}, skill ${rating} — needs pull ${needed_pull}+)'),
+            [
+                'i18n' => ['skill'],
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'skill' => $skill,
+                'dude_inject_code' => $dude->getInjectCode(),
+                'difficulty' => $difficulty,
+                'rating' => $rating,
+                'needed_pull' => $neededPull,
+            ]
+        );
+
+        return $this->startPull($playerId);
+    }
+
+    /**
+     * Complete a skill-test pull started by `startSkillPull` / `startPull`:
+     * optionally announces Joker value, evaluates pullValue + skill rating vs difficulty,
+     * discards/aces the pulled card via `finishPull`, clears `PULL_CARD_ID`, and logs outcome.
+     *
+     * @return array{total: int, success: bool, margin: int, rating: int, neededPull: int}
+     */
+    public function completeSkillPull(
+        int $playerId,
+        Dude $dude,
+        string $skill,
+        int $difficulty,
+        int $pullValue,
+        bool $announceJoker = false
+    ): array {
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+
+        if ($announceJoker) {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${player_name} sets the Joker pull to value ${value}'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'value' => $pullValue,
+                ]
+            );
+        }
+
+        $result = $this->resolveSkillTest($dude, $skill, $difficulty, $pullValue);
+
+        $pullId = (int) $this->globals->get(Game::PULL_CARD_ID, 0);
+        if ($pullId > 0) {
+            $pull = $this->getCardObjectFromDb($pullId);
+            if ($pull !== null) {
+                $this->finishPull($playerId, $pull);
+            }
+            $this->globals->set(Game::PULL_CARD_ID, 0);
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} ${skill} skill test: ${total} vs ${difficulty} (${outcome})'),
+            [
+                'i18n' => ['skill', 'outcome'],
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'skill' => $skill,
+                'total' => $result['total'],
+                'difficulty' => $difficulty,
+                'outcome' => $result['success']
+                    ? clienttranslate('success')
+                    : clienttranslate('failure'),
+            ]
+        );
+
+        return $result;
+    }
+
+    /**
      * DT2e skill test: pull value + skill rating vs difficulty.
      * Rating missing → treat as 0 (caller should gate on skill presence).
      *
-     * @return array{total: int, success: bool, margin: int}
+     * @return array{total: int, success: bool, margin: int, rating: int, neededPull: int}
      */
     public function resolveSkillTest(Dude $caster, string $skill, int $difficulty, int $pullValue): array
     {
         $rating = $caster->getKeywordRating($skill) ?? 0;
         $total = $pullValue + $rating;
         $margin = $total - $difficulty;
+        $neededPull = max(0, $difficulty - $rating);
 
         return [
             'total' => $total,
             'success' => $total >= $difficulty,
             'margin' => $margin,
+            'rating' => $rating,
+            'neededPull' => $neededPull,
         ];
     }
 

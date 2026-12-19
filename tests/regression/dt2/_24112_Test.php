@@ -96,8 +96,8 @@ class _24112_Test extends TestCase
                 $deed = $this->putDeed($game, 1);
 
                 Assert::same(3, $deed->Cost, 'Cost 3');
-                Assert::same(2, $deed->Control, 'Control 2');
-                Assert::same(1, $deed->Production, 'Production 1');
+                Assert::same(1, $deed->Control, 'Control 1');
+                Assert::same(2, $deed->Production, 'Production 2');
                 Assert::true($deed->hasKeyword('Private'), 'Private keyword');
                 Assert::true($game->isPrivateLocation($game->getDeedLocationName($deed->Id)), 'private seat');
             },

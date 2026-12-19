@@ -32,6 +32,12 @@ abstract class Deed extends Card
      */
     public int $AppliedAbilityControlBonus = 0;
 
+    /**
+     * Last continuous ability Production bonus folded into ModifiedProduction
+     * (e.g. Long Strides Ranch _24117).
+     */
+    public int $AppliedAbilityProductionBonus = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -46,6 +52,7 @@ abstract class Deed extends Card
         $this->ModifiedControl = $this->Control;
         $this->ModifiedProduction = $this->Production;
         $this->AppliedAbilityControlBonus = 0;
+        $this->AppliedAbilityProductionBonus = 0;
     }
 
     /**
@@ -53,6 +60,15 @@ abstract class Deed extends Card
      * Folded into ModifiedControl by refreshDeedAbilityControl.
      */
     public function getAbilityControlBonus(Game $game): int
+    {
+        return 0;
+    }
+
+    /**
+     * Continuous card-text production bonus (e.g. Long Strides Ranch _24117).
+     * Folded into ModifiedProduction by refreshDeedAbilityProduction.
+     */
+    public function getAbilityProductionBonus(Game $game): int
     {
         return 0;
     }
@@ -71,6 +87,17 @@ abstract class Deed extends Card
      * Override on cards that print those Whiles (Cattle Market _24122).
      */
     public function notifyAbilityControlBonusChanged(
+        Game $game,
+        int $oldBonus,
+        int $newBonus
+    ): void {
+    }
+
+    /**
+     * Game-log / client hook when continuous ability Production on this deed changes (edge only).
+     * Override on cards that print those Whiles (Long Strides Ranch _24117).
+     */
+    public function notifyAbilityProductionBonusChanged(
         Game $game,
         int $oldBonus,
         int $newBonus

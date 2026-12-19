@@ -31,6 +31,53 @@ namespace Bga\GameFramework\Components {
     }
 }
 
+namespace Bga\GameFramework\States {
+    use Bga\GameFramework\StateType;
+
+    #[\Attribute(\Attribute::TARGET_METHOD)]
+    class PossibleAction
+    {
+    }
+
+    abstract class GameState
+    {
+        public int $id;
+        public StateType $type;
+        public string $name;
+        public string $description;
+        public string $descriptionMyTurn;
+        /** @var array<string, int|string> */
+        public array $transitions;
+        public bool $updateGameProgression;
+        public ?int $initialPrivate;
+
+        /**
+         * @param array<string, int|string> $transitions
+         */
+        public function __construct(
+            object $game,
+            int $id,
+            StateType $type,
+            string $name = '',
+            string $description = '',
+            string $descriptionMyTurn = '',
+            array $transitions = [],
+            bool $updateGameProgression = false,
+            ?int $initialPrivate = null,
+        ) {
+            unset($game);
+            $this->id = $id;
+            $this->type = $type;
+            $this->name = $name;
+            $this->description = $description;
+            $this->descriptionMyTurn = $descriptionMyTurn;
+            $this->transitions = $transitions;
+            $this->updateGameProgression = $updateGameProgression;
+            $this->initialPrivate = $initialPrivate;
+        }
+    }
+}
+
 namespace {
     if (!function_exists('clienttranslate')) {
         function clienttranslate(string $text): string

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
@@ -336,6 +337,7 @@ trait FrameworkActionsTrait
         $this->setPendingCoreDeed($playerId, 0);
         // WHY: same Ranch-enter edge as placeBuiltDeed (Cattle Market _24122).
         $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
+        $this->refreshAllDeedAbilityProduction($deed->Id, $deed->Id);
         $deed = $this->getCardObjectFromDb($deed->Id);
         if (!$deed instanceof Deed) {
             throw new UserException(clienttranslate('Pending Core deed is invalid'));
@@ -1469,10 +1471,41 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Discard a Gadget from hand after a failed invention skill pull (DT2e p. 29).
+     */
+    public function discardGadgetFromHandOnFailedInvention(Card $gadget, int $playerId): void
+    {
+        $ownerId = $gadget->OwnerId > 0 ? $gadget->OwnerId : $playerId;
+        $discardPile = $this->getPlayerDiscardName($ownerId);
+        $this->moveCard($gadget->Id, $discardPile, $ownerId, $gadget);
+        $gadget->resetCard();
+        $gadget->Location = $discardPile;
+        $gadget->IsUpdated = true;
+        $this->updateCardObjectInDb($gadget);
+        $this->world->addCardToWorld($gadget);
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+
+        $this->notifyAllPlayers(
+            'cardDiscardedFromHand',
+            clienttranslate('${player_name} fails to invent ${card_inject_code} and discards it'),
+            [
+                'player_id' => $ownerId,
+                'player_name' => $playerName,
+                'card_id' => $gadget->Id,
+                'card_inject_code' => $gadget->getInjectCode(),
+                'card' => $gadget->getPropertyArray($this),
+                'discard' => $this->getCardPropertiesInPlayerDiscard($ownerId),
+            ]
+        );
+    }
+
+    /**
      * Move a paid-for goods from hand onto a Dude (location Dude-{id}), unbooted.
      * Applies printed goods bullet / influence / control bonuses to Modified*.
      */
-    protected function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId): void
+    public function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId): void
     {
         $location = $this->getDudeAttachmentLocationName($dude->Id);
         $order = (int) $this->cards->countCardsInLocation($location) + 1;
@@ -1483,6 +1516,8 @@ trait FrameworkActionsTrait
         $this->updateCardObjectInDb($goods);
         // WHY goods Id as source: InfluenceChanged / future reacts credit the attached card.
         $this->refreshDudeAttachmentBonuses($dude, $goods->Id);
+        // WHY: Long Strides Ranch (_24117) gains +2 production at 2+ controlled Horses.
+        $this->refreshAllDeedAbilityProduction($goods->Id);
     }
 
     /**
@@ -1573,6 +1608,7 @@ trait FrameworkActionsTrait
         // WHY: Cattle Market (_24122) continuous CP needs Ranch-count edges when any
         // deed enters play. Skip notify on the new deed — playDeed owns that log line.
         $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
+        $this->refreshAllDeedAbilityProduction($deed->Id, $deed->Id);
     }
 
     /** After a successful Noon play: clear pass streak and advance. */
@@ -2121,6 +2157,10 @@ trait FrameworkActionsTrait
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24123) {
             $this->gamestate->nextState('24123');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24117) {
+            $this->gamestate->nextState('24117');
             return;
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24216) {

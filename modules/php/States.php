@@ -265,6 +265,32 @@ class States
     const HIGH_NOON_24123 = 4024123;
 
     /**
+     * Long Strides Ranch (_24117) Controller Noon Boot — step 1: choose a Horse from hand.
+     * Defined by GameState class State_highNoon24117 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24117 = 4024117;
+
+    /**
+     * Long Strides Ranch (_24117) Controller Noon Boot — step 2: choose your dude to attach to.
+     * Defined by GameState class State_highNoon24117Dude (not a states.inc.php body).
+     */
+    const HIGH_NOON_24117_DUDE = 5024117;
+
+    /**
+     * Long Strides Ranch (_24117) Controller Noon Boot — step 3 (Gadget Horse only):
+     * choose an unbooted Mad Scientist to boot and invent the Gadget.
+     * Defined by GameState class State_highNoon24117Inventor (not a states.inc.php body).
+     */
+    const HIGH_NOON_24117_INVENTOR = 6024117;
+
+    /**
+     * Long Strides Ranch (_24117) Controller Noon Boot — step 4 (Joker pull during Gadget invention):
+     * choose Joker pull value (1–13).
+     * Defined by GameState class State_highNoon24117Joker (not a states.inc.php body).
+     */
+    const HIGH_NOON_24117_JOKER = 7024117;
+
+    /**
      * Mugging (_24216) Noon Job — choose opposing Dude mark.
      * Defined by GameState class State_highNoon24216.
      */

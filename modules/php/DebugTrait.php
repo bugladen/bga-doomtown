@@ -127,6 +127,52 @@ trait DebugTrait
     }
 
     /**
+     * Create a Dude by printed code (e.g. 24095) and play it at the player's Outfit (Home-{id}).
+     * Studio use: seat a Dude directly in play without paying Ghost Rock or advancing the state machine.
+     */
+    #[Debug]
+    public function debug_PlayDude(string $cardCode, int $playerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        if ($playerId <= 0 || !isset($players[$playerId])) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+
+        $className = $this->getCardClassName($cardCode);
+        if (!class_exists($className)) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+        if (!is_subclass_of($className, Dude::class)) {
+            throw new UserException(clienttranslate('Card is not a Dude'));
+        }
+
+        $home = $this->getPlayerHomeName($playerId);
+        $dude = $this->createCardInLocation($cardCode, $home, $playerId, $playerId);
+
+        $props = $dude->getPropertyArray($this);
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $influence = $this->getTotalInfluenceForPlayer($playerId);
+        $control = $this->getTotalControlForPlayer($playerId);
+
+        // WHY: Reuse recruitDude so clients place the Dude at Home-{id} and refresh
+        // control/influence without touching stash (stash is omitted) or the state machine.
+        $this->notifyAllPlayers(
+            'recruitDude',
+            clienttranslate('DEBUG: ${player_name} plays ${dude_inject_code} at home'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'],
+                'dude_inject_code' => $dude->getInjectCode(),
+                'dude' => $props,
+                'influence' => $influence,
+                'control' => $control,
+            ]
+        );
+    }
+
+    /**
      * Boot a card in play (same mechanism as 7s5s engage).
      */
     #[Debug]
