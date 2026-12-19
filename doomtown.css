@@ -357,6 +357,10 @@
 .town-square-cards > .dt-town-square-dude {
     position: relative;
     flex-shrink: 0;
+    opacity: 1;
+    /* WHY: Must include transform — this rule beats `.dt-card { transition:
+     * transform }` on specificity, so opacity-only left bare TS dude boot snaps. */
+    transition: opacity 0.25s ease, transform 0.5s ease;
 }
 
 /*
@@ -783,9 +787,15 @@
     cursor: pointer;
 }
 
-/* WHY: Open fan focuses on dudes; dim the Outfit/deed so it steps back
- * (mirrors collapsed occupant opacity: 0.5). */
-.dt-location-stack.dt-location-stack-splayed > .dt-location-anchor {
+/* WHY: Open fan focuses on the splayed location and its dudes; dim sibling
+ * locations on the same row so neighboring deeds/Outfit step back while the
+ * splayed anchor stays full opacity to anchor which location owns the fan. */
+.street-row:has(.dt-location-stack-splayed)
+    .dt-location-stack:not(.dt-location-stack-splayed)
+    > .dt-location-anchor,
+.out-of-town-deeds:has(.dt-location-stack-splayed)
+    .dt-location-stack:not(.dt-location-stack-splayed)
+    > .dt-location-anchor {
     opacity: 0.5;
 }
 
@@ -867,9 +877,15 @@
     cursor: pointer;
 }
 
-/* WHY: Open goods fan focuses on attachments; dim the Dude so it steps back
- * (same 0.5 language as splayed location anchors). */
-.dt-goods-stack.dt-goods-stack-splayed > .dt-goods-anchor {
+/* WHY: Open goods fan focuses on the splayed Dude and its attachments; dim
+ * sibling dudes at the same location so they step back. The splayed Dude
+ * itself stays full opacity (same as splayed locations keeping their anchor). */
+.dt-location-stack.dt-location-stack-splayed:has(> .dt-goods-stack-splayed)
+    > .dt-location-occupant:not(.dt-goods-stack-splayed),
+.town-square-cards:has(> .dt-goods-stack-splayed)
+    > .dt-town-square-dude:not(.dt-goods-stack-splayed),
+.dt-shootout-posse:has(> .dt-goods-stack-splayed)
+    > .dt-goods-stack:not(.dt-goods-stack-splayed) {
     opacity: 0.5;
 }
 
@@ -968,10 +984,11 @@
 }
 
 /*
- * WHY: A sideways location sits a bit low relative to the open fan. Nudge it
- * up only while splayed so the collapsed tuck layout stays unchanged.
+ * WHY: A sideways location or Dude sits a bit low relative to the open fan.
+ * Nudge it up only while splayed so the collapsed tuck layout stays unchanged.
  */
-.dt-location-stack.dt-location-stack-splayed > .dt-location-anchor.dt-booted {
+.dt-location-stack.dt-location-stack-splayed > .dt-location-anchor.dt-booted,
+.dt-goods-stack.dt-goods-stack-splayed > .dt-goods-anchor.dt-booted {
     transform: translateY(-20px) rotate(90deg);
 }
 
@@ -2516,6 +2533,8 @@ html[data-theme='dark'] .dt-log-suit-red {
     /* Room for left-hanging bullets / influence chips (same as board). */
     margin-left: 6px;
     overflow: visible;
+    opacity: 1;
+    transition: opacity 0.25s ease;
 }
 
 .dt-shootout-posse > .dt-goods-stack.dt-goods-stack-has-occupants {
@@ -2732,6 +2751,14 @@ html[data-theme='dark'] .dt-log-suit-red {
 .dt-shootout-dude-booted .dt-shootout-dude-art {
     transform: rotate(90deg);
     transform-origin: center center;
+}
+
+.dt-shootout-posse
+    > .dt-goods-stack.dt-goods-stack-splayed
+    > .dt-shootout-dude-booted
+    .dt-shootout-dude-art {
+    /* Scale board booted-anchor nudge (-20px on 140) onto 110px panel art. */
+    transform: translateY(-16px) rotate(90deg);
 }
 
 .dt-shootout-dude-booted .dt-shootout-shooter-badge {
