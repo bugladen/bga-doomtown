@@ -592,6 +592,7 @@ $machinestates = [
             "actPlayDeed",
             "actBuyGoods",
             "actLearnSpell",
+            "actInventGadget",
             "actRecruitDude",
             "actMoveDude",
             "actTradeGoods",
@@ -603,6 +604,7 @@ $machinestates = [
             "buildDeed" => States::HIGH_NOON_BUILD_DEED,
             "buyGoods" => States::HIGH_NOON_BUY_GOODS_SELECT_GOODS,
             "learnSpell" => States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL,
+            "inventGadget" => States::HIGH_NOON_INVENT_GADGET_SELECT_GADGET,
             "recruitDude" => States::HIGH_NOON_RECRUIT_DUDE,
             "moveDude" => States::HIGH_NOON_MOVE_SELECT_DUDE,
             "tradeGoods" => States::HIGH_NOON_TRADE_SELECT_LOCATION,
@@ -1138,6 +1140,76 @@ $machinestates = [
         "transitions" => [
             "next" => States::HIGH_NOON,
             "back" => States::HIGH_NOON_LEARN_SPELL_SELECT_SPELL,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e p. 29: choose an affordable Gadget from the play hand to invent.
+    States::HIGH_NOON_INVENT_GADGET_SELECT_GADGET => [
+        "name" => "highNoonInventGadgetSelectGadget",
+        "description" => clienttranslate('${actplayer} must choose a Gadget to invent'),
+        "descriptionmyturn" => clienttranslate('${you} must choose a Gadget to invent'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonInventGadgetSelectGadget",
+        "possibleactions" => [
+            "actSelectInventGadget",
+            "actBack",
+        ],
+        "transitions" => [
+            "selectInventor" => States::HIGH_NOON_INVENT_GADGET_SELECT_INVENTOR,
+            "back" => States::HIGH_NOON,
+        ],
+    ],
+
+    // DT2e p. 29: choose an unbooted Mad Scientist at a controlled location to boot and invent.
+    States::HIGH_NOON_INVENT_GADGET_SELECT_INVENTOR => [
+        "name" => "highNoonInventGadgetSelectInventor",
+        "description" => clienttranslate('${actplayer} must choose a Mad Scientist to invent the Gadget'),
+        "descriptionmyturn" => clienttranslate('${you} must choose an unbooted Mad Scientist at a controlled location'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonInventGadgetSelectInventor",
+        "possibleactions" => [
+            "actConfirmInventGadget",
+            "actBack",
+        ],
+        "transitions" => [
+            "joker" => States::HIGH_NOON_INVENT_GADGET_JOKER,
+            "placeDeed" => States::HIGH_NOON_INVENT_GADGET_PLACE_DEED,
+            "next" => States::HIGH_NOON,
+            "back" => States::HIGH_NOON_INVENT_GADGET_SELECT_GADGET,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e p. 29: choose Joker pull value (1–13) during Gadget invention.
+    States::HIGH_NOON_INVENT_GADGET_JOKER => [
+        "name" => "highNoonInventGadgetJoker",
+        "description" => clienttranslate('${actplayer} must choose a value for the Joker pull'),
+        "descriptionmyturn" => clienttranslate('${you} must choose the Joker\'s pull value (1–13)'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonInventGadgetJoker",
+        "possibleactions" => [
+            "actChooseInventGadgetJokerValue",
+        ],
+        "transitions" => [
+            "placeDeed" => States::HIGH_NOON_INVENT_GADGET_PLACE_DEED,
+            "next" => States::HIGH_NOON,
+            "done" => States::HIGH_NOON_END,
+        ],
+    ],
+
+    // DT2e p. 29: place a newly invented in-town Gadget Deed on left or right end of street.
+    States::HIGH_NOON_INVENT_GADGET_PLACE_DEED => [
+        "name" => "highNoonInventGadgetPlaceDeed",
+        "description" => clienttranslate('${actplayer} must choose where to place the invented Gadget Deed'),
+        "descriptionmyturn" => clienttranslate('${you} must choose which end of your street to place the Gadget Deed'),
+        "type" => "activeplayer",
+        "args" => "argHighNoonInventGadgetPlaceDeed",
+        "possibleactions" => [
+            "actPlaceInventedDeed",
+        ],
+        "transitions" => [
+            "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
         ],
     ],

@@ -177,6 +177,14 @@ class States
     const HIGH_NOON_LEARN_SPELL_SELECT_SPELL = 226;
     /** High Noon: choose an eligible spellcaster Dude to attach the spell (DT2e 4.4). */
     const HIGH_NOON_LEARN_SPELL_SELECT_DUDE = 227;
+    /** High Noon: choose a Gadget from hand to invent (DT2e p. 29). */
+    const HIGH_NOON_INVENT_GADGET_SELECT_GADGET = 231;
+    /** High Noon: choose an unbooted Mad Scientist at a controlled location to invent the Gadget. */
+    const HIGH_NOON_INVENT_GADGET_SELECT_INVENTOR = 232;
+    /** High Noon: choose Joker pull value (1–13) during Gadget invention. */
+    const HIGH_NOON_INVENT_GADGET_JOKER = 233;
+    /** High Noon: choose left or right street end for a newly invented in-town Gadget Deed. */
+    const HIGH_NOON_INVENT_GADGET_PLACE_DEED = 234;
     /** High Noon hand Action: choose a Dude to lead (Jobs / RequiresLeaderSelected). */
     const HIGH_NOON_IN_HAND_ACTION_CHOOSE_LEADER = 229;
     /** Job: leader forms posse (job join rules). */

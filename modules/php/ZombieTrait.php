@@ -119,6 +119,21 @@ trait ZombieTrait
                     $this->gamestate->nextState('back');
                     break;
 
+                case 'highNoonInventGadgetSelectGadget':
+                case 'highNoonInventGadgetSelectInventor':
+                    $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+                    $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+                    $this->gamestate->nextState('back');
+                    break;
+
+                case 'highNoonInventGadgetJoker':
+                    $this->resolveInventGadgetJokerValueForPlayer($activePlayer, 13);
+                    break;
+
+                case 'highNoonInventGadgetPlaceDeed':
+                    $this->placeInventedDeedForPlayer($activePlayer, 'left');
+                    break;
+
                 case 'highNoonRecruitDude':
                     // Abort recruit rather than inventing a hire.
                     $this->gamestate->nextState('back');

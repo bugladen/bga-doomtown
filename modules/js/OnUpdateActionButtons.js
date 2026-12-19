@@ -88,10 +88,12 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 this._highNoonBuildableIds = new Set(resolved.buildableDeedIds);
                 this._highNoonBuyableGoodsIds = new Set(resolved.buyableGoodsIds);
                 this._highNoonLearnableSpellIds = new Set(resolved.learnableSpellIds);
+                this._highNoonInventableGadgetIds = new Set(resolved.inventableGadgetIds);
                 this._highNoonRecruitableDudeIds = new Set(resolved.recruitableDudeIds);
                 this._highNoonCanPlayDeed = resolved.canPlayDeed;
                 this._highNoonCanBuyGoods = resolved.canBuyGoods;
                 this._highNoonCanLearnSpell = resolved.canLearnSpell;
+                this._highNoonCanInventGadget = resolved.canInventGadget;
                 this._highNoonCanRecruitDude = resolved.canRecruitDude;
                 this._highNoonCanTradeGoods = resolved.canTradeGoods;
                 this._highNoonTradeLocations = resolved.tradeLocations;
@@ -179,6 +181,39 @@ export class OnUpdateActionButtons extends OnLeavingState {
                         this.refreshHighNoonLearnSpellSelectDudeButtons();
                     }
                 });
+                break;
+            }
+            case 'highNoonInventGadgetSelectGadget': {
+                const inventArgs = args || {};
+                this._highNoonArgs = inventArgs;
+                const resolved = this.resolveHighNoonArgs(inventArgs);
+                this._highNoonInventableGadgetIds = new Set(resolved.inventableGadgetIds);
+                this._highNoonCanInventGadget = resolved.canInventGadget;
+                this.refreshHighNoonInventGadgetSelectGadgetButtons();
+                void this.showHighNoonInventGadgetHand(inventArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        this.applyHandInventGadgetHighlights();
+                        this.refreshHighNoonInventGadgetSelectGadgetButtons();
+                    }
+                });
+                break;
+            }
+            case 'highNoonInventGadgetSelectInventor': {
+                const invArgs = args || {};
+                void this.showHighNoonInventGadgetSelectInventor(invArgs).then(() => {
+                    if (this.bga.players.isCurrentPlayerActive()) {
+                        this.applyHandStagedInventGadgetHighlight();
+                        this.refreshHighNoonInventGadgetSelectInventorButtons();
+                    }
+                });
+                break;
+            }
+            case 'highNoonInventGadgetJoker': {
+                this.showHighNoonInventGadgetJoker(args || {});
+                break;
+            }
+            case 'highNoonInventGadgetPlaceDeed': {
+                this.showHighNoonInventGadgetPlaceDeed(args || {});
                 break;
             }
             case 'highNoonRecruitDude': {

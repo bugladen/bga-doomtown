@@ -214,6 +214,7 @@ trait ArgumentsTrait
         $activeBuildable = [];
         $activeBuyable = [];
         $activeLearnable = [];
+        $activeInventable = [];
         $activeRecruitable = [];
         $attachableDudes = $this->getGoodsAttachableDudesForPlayer($activeId);
         foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
@@ -225,6 +226,7 @@ trait ArgumentsTrait
             $buildable = [];
             $buyable = [];
             $learnable = [];
+            $inventable = [];
             $recruitable = [];
             foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
@@ -241,6 +243,9 @@ trait ArgumentsTrait
                 ) {
                     $learnable[] = $card->Id;
                 }
+                if ($this->canInventGadget($card, $playerId, $stash)) {
+                    $inventable[] = $card->Id;
+                }
                 if ($card instanceof Dude && $this->canRecruitDude($card, $playerId, $stash)) {
                     $recruitable[] = $card->Id;
                 }
@@ -249,6 +254,7 @@ trait ArgumentsTrait
                 $activeBuildable = $buildable;
                 $activeBuyable = $buyable;
                 $activeLearnable = $learnable;
+                $activeInventable = $inventable;
                 $activeRecruitable = $recruitable;
             }
             $private[$playerId] = [
@@ -257,9 +263,12 @@ trait ArgumentsTrait
                 'buildableDeedIds' => $buildable,
                 'buyableGoodsIds' => $buyable,
                 'learnableSpellIds' => $learnable,
+                'inventableGadgetIds' => $inventable,
                 'recruitableDudeIds' => $recruitable,
             ];
         }
+
+        $eligibleInventors = $this->getEligibleMadScientistsForPlayer($activeId, true);
 
         $movableIds = array_map(
             static fn($dude) => $dude->Id,
@@ -280,6 +289,8 @@ trait ArgumentsTrait
             'canBuyGoods' => $activeBuyable !== [] && $attachableDudes !== [],
             // WHY: DT2e 4.4 — affordable Hex/Miracle/Spirit with a matching unbooted caster.
             'canLearnSpell' => $activeLearnable !== [],
+            // WHY: DT2e p. 29 — affordable Gadget in hand AND an unbooted Mad Scientist at a controlled location.
+            'canInventGadget' => $activeInventable !== [] && $eligibleInventors !== [],
             // WHY: DT2e 4.1 — affordable (non-Gadget) Dude in the play hand.
             'canRecruitDude' => $activeRecruitable !== [],
             // WHY: DT2e 4.6 — Noon Move requires an unbooted controlled Dude.
@@ -484,6 +495,106 @@ trait ArgumentsTrait
             'spellId' => $spellId,
             'spell' => $spell,
             'attachableDudeIds' => $attachableIds,
+        ];
+    }
+
+    /**
+     * DT2e p. 29 — choose an affordable Gadget from hand to invent.
+     *
+     * @return array<string, mixed>
+     */
+    public function argHighNoonInventGadgetSelectGadget(): array
+    {
+        return $this->argHighNoon();
+    }
+
+    /**
+     * DT2e p. 29 — choose an unbooted Mad Scientist at a controlled location to invent the staged Gadget.
+     *
+     * @return array{
+     *   gadgetId: int,
+     *   gadget: array<string, mixed>|null,
+     *   difficulty: int,
+     *   inventorDudeIds: list<int>
+     * }
+     */
+    public function argHighNoonInventGadgetSelectInventor(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+        $gadgetId = (int) $this->globals->get(Game::INVENT_GADGET_CARD_ID, 0);
+        $gadget = null;
+        $difficulty = 0;
+        if ($gadgetId > 0) {
+            $card = $this->getCardObjectFromDb($gadgetId);
+            if ($card !== null && $card->hasKeyword('Gadget')) {
+                $gadget = $card->getPropertyArray($this);
+                $difficulty = (int) ($card->getKeywordRating('Gadget') ?? 0);
+            }
+        }
+        $inventorIds = array_map(
+            static fn($dude) => $dude->Id,
+            $this->getEligibleMadScientistsForPlayer($activeId, true)
+        );
+
+        return [
+            'gadgetId' => $gadgetId,
+            'gadget' => $gadget,
+            'difficulty' => $difficulty,
+            'inventorDudeIds' => $inventorIds,
+        ];
+    }
+
+    /**
+     * DT2e p. 29 — choose Joker pull value (1–13) during Gadget invention.
+     *
+     * @return array{
+     *   pullCardId: int,
+     *   gadgetId: int,
+     *   inventorDudeId: int,
+     *   difficulty: int
+     * }
+     */
+    public function argHighNoonInventGadgetJoker(): array
+    {
+        $gadgetId = (int) $this->globals->get(Game::INVENT_GADGET_CARD_ID, 0);
+        $difficulty = 0;
+        if ($gadgetId > 0) {
+            $card = $this->getCardObjectFromDb($gadgetId);
+            if ($card !== null) {
+                $difficulty = (int) ($card->getKeywordRating('Gadget') ?? 0);
+            }
+        }
+
+        return [
+            'pullCardId' => (int) $this->globals->get(Game::PULL_CARD_ID, 0),
+            'gadgetId' => $gadgetId,
+            'inventorDudeId' => (int) $this->globals->get(Game::INVENT_GADGET_INVENTOR_ID, 0),
+            'difficulty' => $difficulty,
+        ];
+    }
+
+    /**
+     * DT2e p. 29 — choose left or right street end for a newly invented in-town Gadget Deed.
+     *
+     * @return array{
+     *   gadgetId: int,
+     *   deed: array<string, mixed>|null
+     * }
+     */
+    public function argHighNoonInventGadgetPlaceDeed(): array
+    {
+        $gadgetId = (int) $this->globals->get(Game::INVENT_GADGET_CARD_ID, 0);
+        $deed = null;
+        if ($gadgetId > 0) {
+            $card = $this->getCardObjectFromDb($gadgetId);
+            if ($card instanceof Deed) {
+                $deed = $card->getPropertyArray($this);
+            }
+        }
+
+        return [
+            'gadgetId' => $gadgetId,
+            'deed' => $deed,
         ];
     }
 

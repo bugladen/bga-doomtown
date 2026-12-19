@@ -103,6 +103,14 @@ class Game extends Table
      */
     final const LEARN_SPELL_CARD_ID = 'learn_spell_card_id';
     /**
+     * Gadget card id chosen during HIGH_NOON_INVENT_GADGET_SELECT_GADGET (0 = none).
+     */
+    final const INVENT_GADGET_CARD_ID = 'invent_gadget_card_id';
+    /**
+     * Mad Scientist Dude id chosen during HIGH_NOON_INVENT_GADGET_SELECT_INVENTOR (0 = none).
+     */
+    final const INVENT_GADGET_INVENTOR_ID = 'invent_gadget_inventor_id';
+    /**
      * Anchor Dude id that picked the Trade Goods location (0 = none).
      */
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
@@ -381,6 +389,8 @@ class Game extends Table
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(self::LEARN_SPELL_CARD_ID, 0);
+        $this->globals->set(self::INVENT_GADGET_CARD_ID, 0);
+        $this->globals->set(self::INVENT_GADGET_INVENTOR_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
         $this->globals->set(self::TRADE_LOCATION, '');
         $this->globals->set(self::TRADE_MOVES_THIS_PLAY, 0);

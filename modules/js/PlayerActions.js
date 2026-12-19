@@ -101,6 +101,11 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actLearnSpell', {});
     }
 
+    /** Enter High Noon Inventing Gadgets — select Gadget from hand. */
+    onInventGadget() {
+        this.bga.actions.performAction('actInventGadget', {});
+    }
+
     /** Enter High Noon Recruit a Dude — select Dude from hand. */
     onRecruitDude() {
         this.bga.actions.performAction('actRecruitDude', {});
@@ -172,6 +177,50 @@ export class PlayerActions extends OnUpdateActionButtons {
     }
 
     onCancelLearnSpell() {
+        this.bga.actions.performAction('actBack', {});
+    }
+
+    onSelectInventGadget() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = this.startingHand?.getSelection?.() || [];
+        if (selected.length !== 1) {
+            return;
+        }
+        this.bga.actions.performAction('actSelectInventGadget', {
+            card_id: Number(selected[0].id),
+        });
+    }
+
+    onConfirmInventGadget() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._inventGadgetSelectedDudeId) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirmInventGadget', {
+            dude_id: Number(this._inventGadgetSelectedDudeId),
+        });
+    }
+
+    onChooseInventGadgetJokerValue(value) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actChooseInventGadgetJokerValue', {
+            value: Number(value),
+        });
+    }
+
+    onPlaceInventedDeed(side) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actPlaceInventedDeed', {
+            side: String(side),
+        });
+    }
+
+    onCancelInventGadget() {
         this.bga.actions.performAction('actBack', {});
     }
 

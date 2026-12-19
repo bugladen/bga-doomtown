@@ -10,6 +10,8 @@ use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Goods;
+use Bga\GameFramework\UserException;
 
 /**
  * DT2e p. 29 — Inventing Gadgets & Inventing via Card Effect:
@@ -152,6 +154,116 @@ final class Inventing_Test extends TestCase
                     $expected,
                     $this->ids($game->getEligibleMadScientistsForPlayer(10, false, null, false)),
                     'includes booted Mad Scientist when $requireUnbooted = false'
+                );
+            },
+
+            'argHighNoon exposes canInventGadget only with affordable Gadget + controlled unbooted Mad Scientist' => function () {
+                $game = $this->makeGame();
+                $game->DbQuery('UPDATE player SET player_stash = 10 WHERE player_id = 10');
+                // Put a Gadget Goods (_24150 = Gadget 3, cost 2) in Alice's hand.
+                $gadget = $game->createCardInLocation('24150', $game->getPlayerHandName(10), 10, 10);
+
+                // No Mad Scientist yet -> false.
+                $args = $game->argHighNoon();
+                Assert::false($args['canInventGadget'], 'false without Mad Scientist');
+
+                // Mad Scientist in Town Square (uncontrolled) -> still false.
+                $this->putDude($game, 10, Game::LOCATION_TOWN_SQUARE, '24027');
+                $args = $game->argHighNoon();
+                Assert::false($args['canInventGadget'], 'false when Mad Scientist is at uncontrolled location');
+
+                // Mad Scientist at Home (controlled) -> true!
+                $this->putDude($game, 10, $game->getPlayerHomeName(10), '24027');
+                $args = $game->argHighNoon();
+                Assert::true($args['canInventGadget'], 'true with Gadget + controlled Mad Scientist');
+                Assert::same([$gadget->Id], $args['_private'][10]['inventableGadgetIds'], 'lists gadget id');
+            },
+
+            'Inventing Gadget Goods (success): pays GR, boots Mad Scientist, attaches to inventor' => function () {
+                $game = $this->makeGame();
+                $game->DbQuery('UPDATE player SET player_stash = 10 WHERE player_id = 10');
+                $inventor = $this->putDude($game, 10, $game->getPlayerHomeName(10), '24027'); // Mad Scientist 1
+                $gadget = $game->createCardInLocation('24150', $game->getPlayerHandName(10), 10, 10); // Gadget 3
+                Assert::true($gadget instanceof Goods, 'gadget goods');
+                $cost = (int) ($gadget->Cost ?? 0);
+
+                // Seed deck with high-value card (Rank >= 3 so 1 + Rank >= 3 succeeds).
+                $pullCard = $game->createCardInLocation('24095', $game->getPlayerDeckName(10), 10, 10);
+                $game->moveCard($pullCard->Id, $game->getPlayerDeckName(10), 1, $pullCard);
+
+                $game->actInventGadget();
+                Assert::same(['inventGadget'], $game->gamestate->transitions, 'enters select gadget');
+
+                $game->actSelectInventGadget($gadget->Id);
+                Assert::same($gadget->Id, (int) $game->globals->get(Game::INVENT_GADGET_CARD_ID, 0), 'staged gadget');
+
+                $game->actConfirmInventGadget($inventor->Id);
+
+                Assert::same(10 - $cost, (int) $game->getUniqueValueFromDB('SELECT player_stash FROM player WHERE player_id = 10'), 'paid ghost rock');
+                $inventorAfter = $game->getCardObjectFromDb($inventor->Id);
+                Assert::true($inventorAfter instanceof Dude && $inventorAfter->Booted, 'inventor booted');
+                $gadgetAfter = $game->getCardObjectFromDb($gadget->Id);
+                Assert::same(
+                    $game->getDudeAttachmentLocationName($inventor->Id),
+                    $gadgetAfter->Location,
+                    'gadget attached to inventor'
+                );
+                Assert::same(0, (int) $game->globals->get(Game::INVENT_GADGET_CARD_ID, 0), 'staging cleared');
+            },
+
+            'Inventing Gadget Goods (failure): pays GR, boots Mad Scientist, discards Gadget' => function () {
+                $game = $this->makeGame();
+                $game->DbQuery('UPDATE player SET player_stash = 10 WHERE player_id = 10');
+                $inventor = $this->putDude($game, 10, $game->getPlayerHomeName(10), '24028'); // Mad Scientist 0
+                $gadget = $game->createCardInLocation('24171', $game->getPlayerHandName(10), 10, 10); // Gadget 9
+                $cost = (int) ($gadget->Cost ?? 0);
+
+                // Seed deck with low-value card (Rank < 9 so 0 + Rank < 9 fails).
+                $pullCard = $game->createCardInLocation('24027', $game->getPlayerDeckName(10), 10, 10); // 2 of Spades
+                $game->moveCard($pullCard->Id, $game->getPlayerDeckName(10), 1, $pullCard);
+
+                $game->globals->set(Game::INVENT_GADGET_CARD_ID, $gadget->Id);
+                $game->actConfirmInventGadget($inventor->Id);
+
+                Assert::same(10 - $cost, (int) $game->getUniqueValueFromDB('SELECT player_stash FROM player WHERE player_id = 10'), 'ghost rock still spent on failure');
+                $inventorAfter = $game->getCardObjectFromDb($inventor->Id);
+                Assert::true($inventorAfter instanceof Dude && $inventorAfter->Booted, 'inventor booted on failure');
+                $gadgetAfter = $game->getCardObjectFromDb($gadget->Id);
+                Assert::same($game->getPlayerDiscardName(10), $gadgetAfter->Location, 'gadget discarded on failure');
+            },
+
+            'Inventing Gadget Dude (success): enters play at inventor location (not Home)' => function () {
+                $game = $this->makeGame();
+                $game->DbQuery('UPDATE player SET player_stash = 15 WHERE player_id = 10');
+                $deed = $this->putDeed($game, 10);
+                $deedLoc = $game->getDeedLocationName($deed->Id);
+                $inventor = $this->putDude($game, 10, $deedLoc, '24029'); // Mad Scientist 2 at own deed
+                $gadgetDude = $game->createCardInLocation('24037', $game->getPlayerHandName(10), 10, 10); // POST-A-TRON Gadget 6
+                Assert::true($gadgetDude instanceof Dude, 'gadget dude');
+
+                // Seed deck with high-value card (2 + Rank >= 6).
+                $pullCard = $game->createCardInLocation('24095', $game->getPlayerDeckName(10), 10, 10);
+                $game->moveCard($pullCard->Id, $game->getPlayerDeckName(10), 1, $pullCard);
+
+                $game->globals->set(Game::INVENT_GADGET_CARD_ID, $gadgetDude->Id);
+                $game->actConfirmInventGadget($inventor->Id);
+
+                $after = $game->getCardObjectFromDb($gadgetDude->Id);
+                Assert::same($deedLoc, $after->Location, 'Gadget Dude enters at inventor location');
+                Assert::false($after->Booted, 'Gadget Dude enters unbooted');
+            },
+
+            'Inventing Gadget rejects Mad Scientist at uncontrolled location' => function () {
+                $game = $this->makeGame();
+                $game->DbQuery('UPDATE player SET player_stash = 10 WHERE player_id = 10');
+                $atTown = $this->putDude($game, 10, Game::LOCATION_TOWN_SQUARE, '24027');
+                $gadget = $game->createCardInLocation('24150', $game->getPlayerHandName(10), 10, 10);
+
+                $game->globals->set(Game::INVENT_GADGET_CARD_ID, $gadget->Id);
+                Assert::throws(
+                    fn() => $game->actConfirmInventGadget($atTown->Id),
+                    'location you control',
+                    'uncontrolled location rejected for normal Noon inventing'
                 );
             },
         ];

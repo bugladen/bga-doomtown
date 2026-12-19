@@ -43,6 +43,8 @@ class Game
     final const MOVE_DUDE_CARD_ID = 'move_dude_card_id';
     final const BUY_GOODS_CARD_ID = 'buy_goods_card_id';
     final const LEARN_SPELL_CARD_ID = 'learn_spell_card_id';
+    final const INVENT_GADGET_CARD_ID = 'invent_gadget_card_id';
+    final const INVENT_GADGET_INVENTOR_ID = 'invent_gadget_inventor_id';
     final const TRADE_DUDE_A_ID = 'trade_dude_a_id';
     final const TRADE_LOCATION = 'trade_location';
     final const TRADE_MOVES_THIS_PLAY = 'trade_moves_this_play';
@@ -155,6 +157,8 @@ class Game
         $this->globals->set(self::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(self::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(self::LEARN_SPELL_CARD_ID, 0);
+        $this->globals->set(self::INVENT_GADGET_CARD_ID, 0);
+        $this->globals->set(self::INVENT_GADGET_INVENTOR_ID, 0);
         $this->globals->set(self::TRADE_DUDE_A_ID, 0);
         $this->globals->set(self::TRADE_LOCATION, '');
         $this->globals->set(self::TRADE_MOVES_THIS_PLAY, 0);

@@ -812,6 +812,411 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Enter DT2e p. 29 Inventing Gadgets — only if an affordable Gadget is in hand
+     * AND the player has an unbooted Mad Scientist at a controlled location.
+     */
+    public function actInventGadget(): void
+    {
+        $this->checkAction('actInventGadget');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($this->getEligibleMadScientistsForPlayer($playerId, true) === []) {
+            throw new UserException(clienttranslate('You need an unbooted Mad Scientist at a location you control'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $hasInventable = false;
+        foreach ($this->cards->getCardsInLocation($this->getPlayerHandName($playerId)) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card !== null && $this->canInventGadget($card, $playerId, $stash)) {
+                $hasInventable = true;
+                break;
+            }
+        }
+        if (!$hasInventable) {
+            throw new UserException(clienttranslate('You have no Gadget you can invent'));
+        }
+
+        $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+        $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+        $this->gamestate->nextState('inventGadget');
+    }
+
+    /**
+     * DT2e p. 29 step 1: stage a Gadget from hand and advance to Mad Scientist selection.
+     */
+    public function actSelectInventGadget(int $card_id): void
+    {
+        $this->checkAction('actSelectInventGadget');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+        if ($card_id <= 0) {
+            throw new UserException(clienttranslate('Choose a Gadget from your hand'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $gadget = $this->getCardObjectFromDb($card_id);
+        if ($gadget === null || $gadget->Location !== $handLocation) {
+            throw new UserException(clienttranslate('That Gadget is not in your hand'));
+        }
+        if (!$gadget->hasKeyword('Gadget')) {
+            throw new UserException(clienttranslate('That card is not a Gadget'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canInventGadget($gadget, $playerId, $stash)) {
+            if ($gadget instanceof Goods && $gadget->hasKeyword('Improvement')) {
+                throw new UserException(clienttranslate('Improvements attach to deeds, not Dudes'));
+            }
+            $cost = $gadget instanceof Dude ? $gadget->getEffectiveCost($this, $playerId) : (int) ($gadget->Cost ?? 0);
+            if ($cost > $stash) {
+                throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+            }
+            if ($gadget->isUnique() && $this->isUniqueTitleAlreadyInPlay($gadget->Title, $gadget->Id)) {
+                throw new UserException(clienttranslate('That Unique Gadget is already in play'));
+            }
+            throw new UserException(clienttranslate('You cannot invent that Gadget'));
+        }
+
+        if ($this->getEligibleMadScientistsForPlayer($playerId, true) === []) {
+            throw new UserException(clienttranslate('You need an unbooted Mad Scientist at a location you control'));
+        }
+
+        $this->globals->set(Game::INVENT_GADGET_CARD_ID, $card_id);
+        $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+        $this->gamestate->nextState('selectInventor');
+    }
+
+    /**
+     * DT2e p. 29 step 2: pay Ghost Rock, boot the chosen Mad Scientist, and make the skill pull.
+     */
+    public function actConfirmInventGadget(int $dude_id): void
+    {
+        $this->checkAction('actConfirmInventGadget');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $gadgetId = (int) $this->globals->get(Game::INVENT_GADGET_CARD_ID, 0);
+        if ($gadgetId <= 0) {
+            throw new UserException(clienttranslate('Choose a Gadget from your hand'));
+        }
+        if ($dude_id <= 0) {
+            throw new UserException(clienttranslate('Choose an unbooted Mad Scientist at a location you control'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $gadget = $this->getCardObjectFromDb($gadgetId);
+        if ($gadget === null || $gadget->Location !== $handLocation || !$gadget->hasKeyword('Gadget')) {
+            throw new UserException(clienttranslate('That Gadget is not in your hand'));
+        }
+
+        $eligibleIds = array_map(
+            static fn(Dude $d) => $d->Id,
+            $this->getEligibleMadScientistsForPlayer($playerId, true)
+        );
+        if (!in_array($dude_id, $eligibleIds, true)) {
+            throw new UserException(clienttranslate('Choose an unbooted Mad Scientist at a location you control'));
+        }
+
+        $inventor = $this->getCardObjectFromDb($dude_id);
+        if (!$inventor instanceof Dude) {
+            throw new UserException(clienttranslate('Choose an unbooted Mad Scientist at a location you control'));
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        if (!$this->canInventGadget($gadget, $playerId, $stash)) {
+            throw new UserException(clienttranslate('You cannot invent that Gadget'));
+        }
+
+        // DT2e p. 29: Pay Ghost Rock and boot the Mad Scientist BEFORE making the skill pull.
+        $cost = $gadget instanceof Dude ? $gadget->getEffectiveCost($this, $playerId) : (int) ($gadget->Cost ?? 0);
+        $remaining = $stash - $cost;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, $inventor->Id);
+
+        $this->world->queueEvent(
+            EventFactory::createCardBootedEvent($playerId, $inventor->Id, 0, 'inventGadget')
+        );
+        $this->world->runEvents(true);
+
+        $inventor = $this->getCardObjectFromDb($dude_id);
+        if (!$inventor instanceof Dude) {
+            throw new UserException(clienttranslate('That Mad Scientist is no longer in play'));
+        }
+
+        $difficulty = (int) ($gadget->getKeywordRating('Gadget') ?? 0);
+        $pull = $this->startSkillPull($playerId, $inventor, 'Mad Scientist', $difficulty);
+        if ($pull instanceof \Bga\Games\doomtown\cards\Joker) {
+            $this->gamestate->nextState('joker');
+            return;
+        }
+
+        $this->finishInventGadget($playerId, $gadget, $inventor, (int) ($pull->Rank ?? 0), false);
+    }
+
+    /**
+     * DT2e p. 29 step 3 (Joker pull): apply chosen value 1–13 and finish invention.
+     */
+    public function actChooseInventGadgetJokerValue(int $value): void
+    {
+        $this->checkAction('actChooseInventGadgetJokerValue');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $this->resolveInventGadgetJokerValueForPlayer($playerId, $value);
+    }
+
+    /**
+     * Shared Joker resolution for both active player and zombie turns.
+     */
+    public function resolveInventGadgetJokerValueForPlayer(int $playerId, int $value): void
+    {
+        if ($value < 1 || $value > 13) {
+            throw new UserException(clienttranslate('Choose a value from 1 to 13'));
+        }
+
+        $gadgetId = (int) $this->globals->get(Game::INVENT_GADGET_CARD_ID, 0);
+        $inventorId = (int) $this->globals->get(Game::INVENT_GADGET_INVENTOR_ID, 0);
+        $gadget = $gadgetId > 0 ? $this->getCardObjectFromDb($gadgetId) : null;
+        $inventor = $inventorId > 0 ? $this->getCardObjectFromDb($inventorId) : null;
+        if ($gadget === null || !$inventor instanceof Dude) {
+            $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+            $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+            $this->advanceHighNoonAfterPlay();
+            return;
+        }
+
+        $this->finishInventGadget($playerId, $gadget, $inventor, $value, true);
+    }
+
+    /**
+     * DT2e p. 29 step 4 (in-town Gadget Deed): place on left or right end of street.
+     */
+    public function actPlaceInventedDeed(string $side): void
+    {
+        $this->checkAction('actPlaceInventedDeed');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $this->placeInventedDeedForPlayer($playerId, $side);
+    }
+
+    /**
+     * Shared Deed placement for both active player and zombie turns.
+     */
+    public function placeInventedDeedForPlayer(int $playerId, string $side): void
+    {
+        if ($side !== 'left' && $side !== 'right') {
+            throw new UserException(clienttranslate('Choose left or right of your Outfit'));
+        }
+
+        $gadgetId = (int) $this->globals->get(Game::INVENT_GADGET_CARD_ID, 0);
+        $deed = $gadgetId > 0 ? $this->getCardObjectFromDb($gadgetId) : null;
+        if (!$deed instanceof Deed) {
+            $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+            $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+            $this->advanceHighNoonAfterPlay();
+            return;
+        }
+
+        $this->finalizeInventedDeedPlacement($deed, $playerId, $side);
+    }
+
+    /**
+     * Complete the Mad Scientist skill pull for Inventing Gadgets (DT2e p. 29).
+     */
+    protected function finishInventGadget(
+        int $playerId,
+        Card $gadget,
+        Dude $inventor,
+        int $pullValue,
+        bool $announceJoker
+    ): void {
+        $difficulty = (int) ($gadget->getKeywordRating('Gadget') ?? 0);
+        $result = $this->completeSkillPull(
+            $playerId,
+            $inventor,
+            'Mad Scientist',
+            $difficulty,
+            $pullValue,
+            $announceJoker
+        );
+
+        if (!$result['success']) {
+            $this->discardGadgetFromHandOnFailedInvention($gadget, $playerId);
+            $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+            $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+            $this->advanceHighNoonAfterPlay();
+            return;
+        }
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $cost = $gadget instanceof Dude ? $gadget->getEffectiveCost($this, $playerId) : (int) ($gadget->Cost ?? 0);
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+
+        if ($gadget instanceof Goods) {
+            $this->attachGoodsToDude($gadget, $inventor, $playerId);
+            $props = $gadget->getPropertyArray($this);
+            $props['attachedToDudeId'] = $inventor->Id;
+            $props['ownerId'] = $playerId;
+            $props['controllerId'] = $playerId;
+
+            $inventor = $this->getCardObjectFromDb($inventor->Id) ?? $inventor;
+            $dudeProps = $inventor->getPropertyArray($this);
+            $dudeProps['ownerId'] = $playerId;
+            $dudeProps['controllerId'] = $playerId;
+
+            $this->notifyAllPlayers(
+                'attachGoods',
+                clienttranslate('${player_name} invents ${goods_inject_code} and attaches it to ${dude_inject_code} (pays ${cost} Ghost Rock)'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'goods_inject_code' => $gadget->getInjectCode(),
+                    'dude_inject_code' => $inventor->getInjectCode(),
+                    'goods' => $props,
+                    'dude' => $dudeProps,
+                    'dude_id' => $inventor->Id,
+                    'stash' => $stash,
+                    'cost' => $cost,
+                    'influence' => $this->getTotalInfluenceForPlayer($playerId),
+                    'control' => $this->getTotalControlForPlayer($playerId),
+                ]
+            );
+
+            $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+            $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+            $this->advanceHighNoonAfterPlay();
+            return;
+        }
+
+        if ($gadget instanceof Dude) {
+            $location = $inventor->Location;
+            $this->placeInventedDude($gadget, $playerId, $location);
+            $props = $gadget->getPropertyArray($this);
+            $props['ownerId'] = $playerId;
+            $props['controllerId'] = $playerId;
+
+            $locationLabel = $this->getPlayLocationLabel($location, $playerId);
+
+            $this->notifyAllPlayers(
+                'recruitDude',
+                clienttranslate('${player_name} invents ${dude_inject_code} at ${location_label} (pays ${cost} Ghost Rock)'),
+                [
+                    'i18n' => ['location_label'],
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'dude_inject_code' => $gadget->getInjectCode(),
+                    'location_label' => $locationLabel,
+                    'dude' => $props,
+                    'stash' => $stash,
+                    'cost' => $cost,
+                    'influence' => $this->getTotalInfluenceForPlayer($playerId),
+                    'control' => $this->getTotalControlForPlayer($playerId),
+                ]
+            );
+
+            $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+            $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+            $this->advanceHighNoonAfterPlay();
+            return;
+        }
+
+        if ($gadget instanceof Deed) {
+            if ($gadget->hasKeyword('Out of Town')) {
+                $this->finalizeInventedDeedPlacement($gadget, $playerId, 'outOfTown');
+                return;
+            }
+            $this->gamestate->nextState('placeDeed');
+            return;
+        }
+
+        $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+        $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
+     * Place an invented Gadget Deed into play and notify all players.
+     */
+    protected function finalizeInventedDeedPlacement(Deed $deed, int $playerId, string $side): void
+    {
+        $this->placeBuiltDeed($deed, $playerId, $side);
+        $deed = $this->getCardObjectFromDb($deed->Id) ?? $deed;
+
+        $props = $deed->getPropertyArray($this);
+        $props['streetSide'] = $side;
+        $props['ownerId'] = $playerId;
+        $props['controllerId'] = $playerId;
+
+        $stash = (int) $this->getUniqueValueFromDB(
+            "SELECT player_stash FROM player WHERE player_id = {$playerId}"
+        );
+        $cost = (int) ($deed->Cost ?? 0);
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+        $controlGained = (int) $deed->ModifiedControl;
+        $control = $this->getTotalControlForPlayer($playerId);
+
+        if ($side === 'outOfTown') {
+            $message = clienttranslate('${player_name} invents ${deed_inject_code} Out of Town (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
+            $sideLabel = clienttranslate('Out of Town');
+        } else {
+            $message = clienttranslate('${player_name} invents ${deed_inject_code} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
+            $sideLabel = $side === 'left' ? clienttranslate('left') : clienttranslate('right');
+        }
+
+        $this->notifyAllPlayers(
+            'playDeed',
+            $message,
+            [
+                'i18n' => ['side'],
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'deed_inject_code' => $deed->getInjectCode(),
+                'side' => $sideLabel,
+                'deed' => $props,
+                'stash' => $stash,
+                'cost' => $cost,
+                'control_gained' => $controlGained,
+                'control' => $control,
+            ]
+        );
+
+        $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+        $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
+        $this->advanceHighNoonAfterPlay();
+    }
+
+    /**
      * DT2e 4.1 — pay Ghost Rock and put the chosen Dude into play at home, unbooted.
      */
     public function actSelectRecruitDude(int $card_id): void
@@ -1471,6 +1876,32 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Whether $card in hand can be invented as a normal Noon play (DT2e p. 29).
+     * Caller still must verify an unbooted Mad Scientist at a controlled location is available.
+     */
+    public function canInventGadget(Card $card, int $playerId, int $stash): bool
+    {
+        if (!$card->hasKeyword('Gadget')) {
+            return false;
+        }
+        if (!($card instanceof Goods || $card instanceof Dude || $card instanceof Deed)) {
+            return false;
+        }
+        if ($card instanceof Goods && $card->hasKeyword('Improvement')) {
+            return false;
+        }
+        $cost = $card instanceof Dude ? $card->getEffectiveCost($this, $playerId) : (int) ($card->Cost ?? 0);
+        if ($cost > $stash) {
+            return false;
+        }
+        if ($card->isUnique() && $this->isUniqueTitleAlreadyInPlay($card->Title, $card->Id)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Discard a Gadget from hand after a failed invention skill pull (DT2e p. 29).
      */
     public function discardGadgetFromHandOnFailedInvention(Card $gadget, int $playerId): void
@@ -1540,7 +1971,14 @@ trait FrameworkActionsTrait
      */
     protected function placeRecruitedDude(Dude $dude, int $playerId): void
     {
-        $location = $this->getPlayerHomeName($playerId);
+        $this->placeInventedDude($dude, $playerId, $this->getPlayerHomeName($playerId));
+    }
+
+    /**
+     * Move a newly invented (or recruited) Dude from hand into play at $location, unbooted.
+     */
+    protected function placeInventedDude(Dude $dude, int $playerId, string $location): void
+    {
         $order = (int) $this->cards->countCardsInLocation($location) + 1;
         $dude->OwnerId = $playerId;
         $dude->ControllerId = $playerId;
@@ -2285,6 +2723,8 @@ trait FrameworkActionsTrait
         $this->globals->set(Game::MOVE_DUDE_CARD_ID, 0);
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
         $this->globals->set(Game::LEARN_SPELL_CARD_ID, 0);
+        $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
+        $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
         $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->globals->set(Game::CHOSEN_ACTION, '');

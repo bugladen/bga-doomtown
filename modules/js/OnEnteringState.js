@@ -87,6 +87,18 @@ export class OnEnteringState extends Setup {
             case 'highNoonLearnSpellSelectDude':
                 void this.showHighNoonLearnSpellSelectDude(args?.args ?? args ?? {});
                 break;
+            case 'highNoonInventGadgetSelectGadget':
+                void this.showHighNoonInventGadgetHand(args?.args ?? args ?? {});
+                break;
+            case 'highNoonInventGadgetSelectInventor':
+                void this.showHighNoonInventGadgetSelectInventor(args?.args ?? args ?? {});
+                break;
+            case 'highNoonInventGadgetJoker':
+                this.showHighNoonInventGadgetJoker(args?.args ?? args ?? {});
+                break;
+            case 'highNoonInventGadgetPlaceDeed':
+                this.showHighNoonInventGadgetPlaceDeed(args?.args ?? args ?? {});
+                break;
             case 'highNoonRecruitDude':
                 void this.showHighNoonRecruitDudeHand(args?.args ?? args ?? {});
                 break;
