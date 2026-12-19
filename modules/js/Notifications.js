@@ -90,12 +90,12 @@ export class Notifications extends Utilities {
             ['dudeBulletsForControlChanged', 1],
             ['deedControlChanged', 500],
             // Cattle Market (_24122): continuous deed CP amount (not controller flip)
-            ['deedControlPointsChanged', 500],
-            ['deedProductionChanged', 500],
+            ['deedControlPointsChanged', 650],
+            ['deedProductionChanged', 650],
             // ModifiedValue delta → log + Tippy Current Value (EventCardValueChanged / hub)
             ['cardValueChanged', 500],
-            ['dudeControlChanged', 500],
-            ['dudeInfluenceChanged', 500],
+            ['dudeControlChanged', 650],
+            ['dudeInfluenceChanged', 650],
             // Covers bullet badge pulse (~0.55s) on Charlie's Place ±2 and Nightfall expiry
             ['dudeBulletsChanged', 650],
             ['sundownCheck', 500],
@@ -118,7 +118,7 @@ export class Notifications extends Utilities {
             ['shootoutEnded', 500],
             ['posseJoined', 500],
             ['posseFormed', 500],
-            ['dudeBountyChanged', 500],
+            ['dudeBountyChanged', 650],
             // UI-only status edges (empty log): wanted flag + private hand-cost sync
             ['dudeWantedChanged', 1],
             ['handCostsChanged', 1],
@@ -1836,7 +1836,7 @@ export class Notifications extends Utilities {
             }
 
             if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-                this.updateDudeInPlayStats(args.dude);
+                this.updateDudeInPlayStats(args.dude, { pulseChanged: true });
             }
 
             if (!Array.isArray(this.gamedatas.dudeAttachments)) {
@@ -1947,7 +1947,7 @@ export class Notifications extends Utilities {
             }
 
             if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-                this.updateDudeInPlayStats(args.dude);
+                this.updateDudeInPlayStats(args.dude, { pulseChanged: true });
             }
 
             if (!Array.isArray(this.gamedatas.dudeAttachments)) {
@@ -2051,12 +2051,12 @@ export class Notifications extends Utilities {
         }
 
         if (args.from_dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.from_dude);
+            this.updateDudeInPlayStats(args.from_dude, { pulseChanged: true });
         }
         if (args.to_dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.to_dude);
+            this.updateDudeInPlayStats(args.to_dude, { pulseChanged: true });
         } else if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.dude);
+            this.updateDudeInPlayStats(args.dude, { pulseChanged: true });
         }
 
         if (!Array.isArray(this.gamedatas.dudeAttachments)) {
@@ -2180,7 +2180,7 @@ export class Notifications extends Utilities {
         if (!dude?.id || typeof this.updateDudeInPlayStats !== 'function') {
             return;
         }
-        this.updateDudeInPlayStats(dude);
+        this.updateDudeInPlayStats(dude, { pulseChanged: true });
     }
 
     /**
@@ -2239,7 +2239,7 @@ export class Notifications extends Utilities {
 
         const args = notif.args || {};
         if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.dude);
+            this.updateDudeInPlayStats(args.dude, { pulseChanged: true });
         }
 
         if (args.player_id !== undefined && args.control !== undefined) {
@@ -2272,7 +2272,7 @@ export class Notifications extends Utilities {
 
         const args = notif.args || {};
         if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(args.dude);
+            this.updateDudeInPlayStats(args.dude, { pulseChanged: true });
         }
 
         if (args.player_id !== undefined && args.influence !== undefined) {
@@ -2382,7 +2382,7 @@ export class Notifications extends Utilities {
 
         const args = notif.args || {};
         if (args.deed && typeof this.updateDeedInPlayStats === 'function') {
-            this.updateDeedInPlayStats(args.deed);
+            this.updateDeedInPlayStats(args.deed, { pulseChanged: true });
         }
 
         if (args.player_id !== undefined && args.control !== undefined) {
@@ -2403,7 +2403,7 @@ export class Notifications extends Utilities {
 
         const args = notif.args || {};
         if (args.deed && typeof this.updateDeedInPlayStats === 'function') {
-            this.updateDeedInPlayStats(args.deed);
+            this.updateDeedInPlayStats(args.deed, { pulseChanged: true });
         }
     }
 
@@ -2805,15 +2805,25 @@ export class Notifications extends Utilities {
     notif_handCostsChanged(notif) {
         debug('notif_handCostsChanged', notif);
         const costs = Array.isArray(notif.args?.costs) ? notif.args.costs : [];
+        const changedIds = [];
         costs.forEach((entry) => {
-            const card = this.cardProperties?.[Number(entry.id)];
+            const cardId = Number(entry.id);
+            const card = this.cardProperties?.[cardId];
             if (!card) {
                 return;
             }
+            const prevCost = card.effectiveCost !== undefined ? Number(card.effectiveCost) : Number(card.cost);
             if (entry.effectiveCost === null || entry.effectiveCost === undefined) {
                 delete card.effectiveCost;
+                if (prevCost !== Number(card.cost)) {
+                    changedIds.push(cardId);
+                }
             } else {
-                card.effectiveCost = Number(entry.effectiveCost);
+                const nextCost = Number(entry.effectiveCost);
+                card.effectiveCost = nextCost;
+                if (prevCost !== nextCost) {
+                    changedIds.push(cardId);
+                }
             }
         });
         // Keep gamedatas.hand in step so a hand re-mount doesn't resurrect the old price.
@@ -2833,6 +2843,16 @@ export class Notifications extends Utilities {
         if (typeof this.syncHandCostOverlays === 'function') {
             this.syncHandCostOverlays();
         }
+        if (typeof this.pulseBadge === 'function') {
+            changedIds.forEach((cardId) => {
+                const badge = document.querySelector(
+                    `#starting-hand .dt-hand-card-front[data-card-id="${cardId}"] > .dt-hand-cost-overlay`
+                );
+                if (badge) {
+                    this.pulseBadge(badge);
+                }
+            });
+        }
     }
 
     notif_dudeBountyChanged(notif) {
@@ -2842,10 +2862,16 @@ export class Notifications extends Utilities {
             return;
         }
         const cardId = Number(dude.id);
+        const prevBounty = this.cardProperties?.[cardId]
+            ? Number(this.cardProperties[cardId].bounty ?? 0)
+            : null;
+        const nextBounty = Number(dude.bounty ?? 0);
+        const bountyChanged = prevBounty === null || prevBounty !== nextBounty;
+
         if (typeof this.updateDudeInPlayStats === 'function') {
-            this.updateDudeInPlayStats(dude);
+            this.updateDudeInPlayStats(dude, { pulseChanged: true });
         } else if (this.cardProperties?.[cardId]) {
-            this.cardProperties[cardId].bounty = Number(dude.bounty || 0);
+            this.cardProperties[cardId].bounty = nextBounty;
         }
         if (typeof this.refreshTooltipForCard === 'function') {
             this.refreshTooltipForCard(this.cardProperties?.[cardId] || dude);
@@ -2862,6 +2888,14 @@ export class Notifications extends Utilities {
             this.gamedatas.shootout.leaderPosse = sync(this.gamedatas.shootout.leaderPosse);
             this.gamedatas.shootout.markPosse = sync(this.gamedatas.shootout.markPosse);
             this.showShootoutPanel(this.gamedatas.shootout);
+            if (bountyChanged && nextBounty > 0 && typeof this.pulseBadge === 'function') {
+                const panelBadge = document.querySelector(
+                    `.dt-shootout-dude[data-card-id="${cardId}"] .dt-shootout-dude-art > .dt-card-wanted > .dt-card-wanted-gr`
+                );
+                if (panelBadge) {
+                    this.pulseBadge(panelBadge);
+                }
+            }
         }
     }
 

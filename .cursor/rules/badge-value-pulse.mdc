@@ -1,0 +1,46 @@
+---
+description: Pulse stat badges when their value changes (bullets, influence, control, upkeep, production, bounty, hand cost)
+alwaysApply: true
+---
+
+# Badges: pulse on value change
+
+Whenever a notification changes a number shown on a card badge, the badge must scale-pop so the player notices the change. Applies to every new or changed `notif_*` that updates a badge value.
+
+## Badges covered
+
+| Badge | Class | Where it shows |
+|---|---|---|
+| Bullets (Stud / Draw) | `.dt-card-bullets` | Dude board seat + Shootout panel |
+| Influence | `.dt-card-influence` | Dude board seat + Shootout panel, Goods/Spell attach |
+| Control | `.dt-card-control` | Dude, Deed, Goods board seat + Shootout panel |
+| Upkeep | `.dt-card-upkeep` | Dude board seat + Shootout panel |
+| Production | `.dt-card-production` | Deed board seat |
+| Bounty (Wanted GR) | `.dt-card-wanted-gr` | Dude board seat + Shootout panel (only when bounty > 0) |
+| Hand cost overlay | `.dt-hand-cost-overlay` | Hand cards with a reduced `effectiveCost` |
+
+## Do
+
+- Pass `{ pulseChanged: true }` to `updateDudeInPlayStats(dude, …)` / `updateDeedInPlayStats(deed, …)` from the notif handler. The helper diffs the previous `this.cardProperties[id]` against the incoming props and pulses only the badge(s) whose value changed.
+- Reuse `pulseBadge(badge)` (`.dt-badge-pop`, 0.55s scale 1 → 1.55 → 1) for any badge that is not covered by the helper diff. `.dt-card-wanted-gr` already has its own `translateY(-50%)` keyframe — keep that class pairing.
+- Pulse the **board seat and the Shootout panel copy** for Dude badges (`pulseDudeStatBadge`). Do not pulse only one of them.
+- Ship the full changed `dude` / `deed` props in the notif args. The diff can only detect a change if the payload carries the new value.
+- Bump the notif queue duration in `Notifications.js` `notifs` list to at least `650` ms when the notif pulses a badge (animation 0.55s + margin), so the next notif does not swap the badge out mid-pulse.
+- For a hand cost change, call `pulseBadge` on the `.dt-hand-cost-overlay` **after** `syncHandCostOverlays()` rebuilds the hand.
+- When a panel rebuild (`showShootoutPanel`) replaces the panel node, re-query the new badge and pulse it after the rebuild.
+
+## Do not
+
+- Pulse on initial mounts, `moveDude` repaints, or full-prop refreshes where the value did not change. Keep those calls on `updateDudeInPlayStats(dude)` with no options.
+- Invent a second pulse keyframe for a stat badge. Use `.dt-badge-pop` (or the existing `.dt-shootout-bullet-type-pop` for bullet type swaps only).
+- Pulse by re-rendering the badge (`paintDudeStatBadges`) and hoping the CSS restarts. A re-render replaces the node, so the pulse must be applied to the new node after it is created.
+- Use a pulse as the only signal for a change. The log line, Tippy tooltip, and panel totals still update as usual.
+
+## Why
+
+Stat badges change silently during Nightfall, bounty changes, goods/spell attachments, and Cattle Market / Charlie's Place style effects. Without a pulse, players miss the change. The helper diff in `Utilities.js` keeps this to changed values only, so we avoid noisy pops on no-op repaints.
+
+## Related
+
+- Exemplars: `notif_dudeBulletsChanged` (Charlie's Place `_24116`), `notif_shootoutPanelBulletTypes` (Dave `_24086`, Jacqueline `_24103`), `notif_dudeBountyChanged`, `notif_handCostsChanged`.
+- Event-side rules (which PHP event to raise) are in `world-events.mdc`.

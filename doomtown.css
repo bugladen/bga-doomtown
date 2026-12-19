@@ -2565,12 +2565,20 @@ html[data-theme='dark'] .dt-log-suit-red {
 
 /* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes.
    Also used on the board seat for Jacqueline (_24103) Stud changes and
-   Charlie's Place (_24116) ±2 bullet changes / Nightfall expiry. */
+   Charlie's Place (_24116) ±2 bullet changes / Nightfall expiry.
+   .dt-badge-pop generalizes the same scale pop to any stat badge value change. */
+.dt-badge-pop,
 .dt-shootout-dude-art > .dt-card-bullets.dt-shootout-bullet-type-pop,
 .dt-card-dude > .dt-card-bullets.dt-shootout-bullet-type-pop {
     z-index: 4;
     transform-origin: center center;
     animation: dt-shootout-bullet-type-pop 0.55s ease-out;
+}
+
+.dt-card-wanted-gr.dt-badge-pop {
+    z-index: 4;
+    transform-origin: center center;
+    animation: dt-wanted-gr-pop 0.55s ease-out;
 }
 
 @keyframes dt-shootout-bullet-type-pop {
@@ -2582,6 +2590,18 @@ html[data-theme='dark'] .dt-log-suit-red {
     }
     100% {
         transform: scale(1);
+    }
+}
+
+@keyframes dt-wanted-gr-pop {
+    0% {
+        transform: translateY(-50%) scale(1);
+    }
+    35% {
+        transform: translateY(-50%) scale(1.55);
+    }
+    100% {
+        transform: translateY(-50%) scale(1);
     }
 }
 

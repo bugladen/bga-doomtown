@@ -1568,16 +1568,21 @@ export class Utilities {
 
     /**
      * Merge updated Dude props (e.g. after goods attach/trade) and repaint badges.
+     * When `options.pulseChanged` is true, scale-pop any stat badge whose value changed.
      *
      * @param {object} dude
+     * @param {{ pulseChanged?: boolean }} [options]
      */
-    updateDudeInPlayStats(dude) {
+    updateDudeInPlayStats(dude, options = {}) {
         if (!dude?.id) {
             return;
         }
         const dudeId = Number(dude.id);
+        const prev = this.cardProperties?.[dudeId]
+            ? { ...this.cardProperties[dudeId] }
+            : null;
         const merged = {
-            ...(this.cardProperties?.[dudeId] || {}),
+            ...(prev || {}),
             ...dude,
             id: dudeId,
             type: 'dude',
@@ -1585,20 +1590,52 @@ export class Utilities {
         this.cardProperties[dudeId] = merged;
         this.syncDudePropsInGamedatas(merged);
         this.refreshDudeStatBadges(merged);
+
+        if (options.pulseChanged && prev) {
+            if (
+                Number(prev.bullets ?? 0) !== Number(merged.bullets ?? 0) ||
+                String(prev.shooter ?? '') !== String(merged.shooter ?? '')
+            ) {
+                this.pulseDudeStatBadge(dudeId, '> .dt-card-bullets');
+            }
+            if (
+                Number(prev.influence ?? 0) !== Number(merged.influence ?? 0) ||
+                Boolean(prev.usesBulletsForControl) !== Boolean(merged.usesBulletsForControl)
+            ) {
+                this.pulseDudeStatBadge(dudeId, '> .dt-card-influence');
+            }
+            if (Number(prev.control ?? 0) !== Number(merged.control ?? 0)) {
+                this.pulseDudeStatBadge(dudeId, '> .dt-card-control');
+            }
+            if (Number(prev.upkeep ?? 0) !== Number(merged.upkeep ?? 0)) {
+                this.pulseDudeStatBadge(dudeId, '> .dt-card-upkeep');
+            }
+            if (
+                Number(prev.bounty ?? 0) !== Number(merged.bounty ?? 0) &&
+                Number(merged.bounty ?? 0) > 0
+            ) {
+                this.pulseDudeStatBadge(dudeId, '> .dt-card-wanted > .dt-card-wanted-gr');
+            }
+        }
     }
 
     /**
      * Merge updated Deed props (e.g. Cattle Market continuous CP) and repaint badges.
+     * When `options.pulseChanged` is true, scale-pop any stat badge whose value changed.
      *
      * @param {object} deed
+     * @param {{ pulseChanged?: boolean }} [options]
      */
-    updateDeedInPlayStats(deed) {
+    updateDeedInPlayStats(deed, options = {}) {
         if (!deed?.id) {
             return;
         }
         const deedId = Number(deed.id);
+        const prev = this.cardProperties?.[deedId]
+            ? { ...this.cardProperties[deedId] }
+            : null;
         const merged = {
-            ...(this.cardProperties?.[deedId] || {}),
+            ...(prev || {}),
             ...deed,
             id: deedId,
             type: 'deed',
@@ -1606,6 +1643,85 @@ export class Utilities {
         this.cardProperties[deedId] = merged;
         this.syncDeedPropsInGamedatas(merged);
         this.refreshDeedStatBadges(merged);
+
+        if (options.pulseChanged && prev) {
+            if (Number(prev.control ?? 0) !== Number(merged.control ?? 0)) {
+                this.pulseDeedStatBadge(deedId, '> .dt-card-control');
+            }
+            if (Number(prev.production ?? 0) !== Number(merged.production ?? 0)) {
+                this.pulseDeedStatBadge(deedId, '> .dt-card-production');
+            }
+        }
+    }
+
+    /**
+     * Scale-pop a stat badge on a Dude's board seat and Shootout panel copy (if present).
+     *
+     * @param {number} dudeId
+     * @param {string} childSelector e.g. `> .dt-card-control`
+     */
+    pulseDudeStatBadge(dudeId, childSelector) {
+        if (!dudeId || !childSelector) {
+            return;
+        }
+        const boardBadge = document.querySelector(`#card-${dudeId} ${childSelector}`);
+        if (boardBadge) {
+            this.pulseBadge(boardBadge);
+        }
+        const panelBadge = document.querySelector(
+            `.dt-shootout-dude[data-card-id="${dudeId}"] .dt-shootout-dude-art ${childSelector}`
+        );
+        if (panelBadge) {
+            this.pulseBadge(panelBadge);
+        }
+    }
+
+    /**
+     * Scale-pop a stat badge on an in-play Deed's board seat.
+     *
+     * @param {number} deedId
+     * @param {string} childSelector e.g. `> .dt-card-production`
+     */
+    pulseDeedStatBadge(deedId, childSelector) {
+        if (!deedId || !childSelector) {
+            return;
+        }
+        const badge = document.querySelector(`#card-${deedId} ${childSelector}`);
+        if (badge) {
+            this.pulseBadge(badge);
+        }
+    }
+
+    /**
+     * Brief scale pop on any stat badge element whose value changed.
+     *
+     * @param {HTMLElement} badge
+     * @param {() => void} [onDone]
+     */
+    pulseBadge(badge, onDone) {
+        if (!badge) {
+            if (typeof onDone === 'function') {
+                onDone();
+            }
+            return;
+        }
+        badge.classList.remove('dt-badge-pop');
+        // WHY: Force reflow so re-adding the class restarts the keyframes.
+        void badge.offsetWidth;
+        badge.classList.add('dt-badge-pop');
+        let finished = false;
+        const finish = () => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            badge.classList.remove('dt-badge-pop');
+            if (typeof onDone === 'function') {
+                onDone();
+            }
+        };
+        badge.addEventListener('animationend', finish, { once: true });
+        setTimeout(finish, 700);
     }
 
     /**
