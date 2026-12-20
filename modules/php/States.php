@@ -364,6 +364,11 @@ class States
      */
     const SHOOTOUT_24118 = 4024118;
     /**
+     * La Quema (_24145) Shootout, Boot — join posse & optionally boot opposing dude.
+     * Defined by GameState class State_shootout24145.
+     */
+    const SHOOTOUT_24145 = 4024145;
+    /**
      * Faithful Hound (_24153) Shootout, Boot — choose opposing Goods target.
      * Defined by GameState class State_shootout24153.
      */

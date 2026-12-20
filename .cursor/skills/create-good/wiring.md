@@ -53,7 +53,8 @@ if ($chosenId !== '') {
 | `getDudeAttachmentLocationName($dudeId)` | `LocationTrait` | Returns `Dude-{id}` |
 | `getCardsAttachedToDude($dudeId)` | `LocationTrait` | All Goods + Spells under `Dude-{id}` (filter `instanceof Goods` when excluding Spells) |
 | `getGoodsAttachedToDude($dudeId)` | `LocationTrait` | Goods only under `Dude-{id}` |
-| `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) and fires change events |
+| `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) and `ModifiedValue` (`AppliedAttachmentValueBonus` from `getHostValueBonus()`), draining `EventCardValueChanged` immediately |
+| `joinDudeToPosseByAbility($dude, $playerId)` | `ShootoutTrait` (`public`) | Moves host to `SHOOTOUT_LOCATION` without booting them, applies private shootout bounty, joins posse, notifies `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` |
 | `notifyPosseSync()` | `ShootoutTrait` (`public`) | Syncs shootout panel posse props & effective Stud/Draw bullet types |
 
 ## Notifs / client (already wired for Goods)

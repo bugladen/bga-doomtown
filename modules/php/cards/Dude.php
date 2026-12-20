@@ -79,6 +79,12 @@ abstract class Dude extends Card
      * keep the source id so EventCardValueChanged can log *why* (Cattle Market).
      */
     public int $AppliedLocationValueSourceId = 0;
+    /**
+     * Last attachment value bonus folded into ModifiedValue (e.g. La Quema _24145 +3).
+     * WHY persist: swap goods value bonuses without double-add and without wiping
+     * Rank+KF or AppliedLocationValueBonus.
+     */
+    public int $AppliedAttachmentValueBonus = 0;
 
     public function __construct()
     {
@@ -106,6 +112,7 @@ abstract class Dude extends Card
         $this->AppliedAbilityBulletBonus = 0;
         $this->AppliedLocationValueBonus = 0;
         $this->AppliedLocationValueSourceId = 0;
+        $this->AppliedAttachmentValueBonus = 0;
         // WHY: Kung Fu adds to value while in play (DT2e) — fold into ModifiedValue here
         // so grit / readers never re-parse the keyword. Location bonuses fold later via
         // AppliedLocationValueBonus in refreshDudeLocationValue / getInPlayValue($game).
@@ -235,6 +242,19 @@ abstract class Dude extends Card
         $this->ModifiedValue = $baseline + $locationBonus;
         $this->AppliedLocationValueBonus = $locationBonus;
         $this->AppliedLocationValueSourceId = $locationBonus !== 0 ? $sourceId : 0;
+    }
+
+    /**
+     * Fold an attachment value bonus into ModifiedValue (e.g. La Quema _24145 +3).
+     *
+     * WHY AppliedAttachmentValueBonus: swap goods bonuses cleanly on attach/trade/discard
+     * without double-add and without wiping Rank+KF or AppliedLocationValueBonus.
+     */
+    public function applyAttachmentValueBonus(int $attachmentBonus): void
+    {
+        $baseline = $this->ModifiedValue - $this->AppliedAttachmentValueBonus;
+        $this->ModifiedValue = max(0, $baseline + $attachmentBonus);
+        $this->AppliedAttachmentValueBonus = $attachmentBonus;
     }
 
     /**

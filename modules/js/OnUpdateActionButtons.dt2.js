@@ -129,6 +129,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24118':
                 this.refreshShootout24118Buttons();
                 break;
+            case 'shootout24145':
+                this.refreshShootout24145Buttons();
+                break;
             case 'shootout24153':
                 this.refreshShootout24153Buttons();
                 break;
@@ -244,6 +247,34 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
 
     refreshShootout24181JokerButtons() {
         this.renderJokerPullValueButtons('act24181Joker-', (v) => this.onChoose24181JokerValue(v));
+    }
+
+    refreshShootout24145Buttons() {
+        ['actConfirm24145-btn', 'actSkipBoot24145-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24145(this._actinDudeSelectedId), {
+                id: 'actConfirm24145-btn',
+            });
+        }
+        if (this._shootout24145CanSkipBoot) {
+            this.bga.statusBar.addActionButton(
+                _("Join Posse (don't boot)"),
+                () => this.onConfirm24145(0),
+                {
+                    id: 'actSkipBoot24145-btn',
+                    color: 'secondary',
+                }
+            );
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-shootout-btn',
+            color: 'alert',
+        });
     }
 
     refreshShootout24153Buttons() {

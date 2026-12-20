@@ -22,6 +22,21 @@ $this->Shooter = clienttranslate('Bonus');  // '' | 'Stud' | 'Bonus' | 'Draw'
 
 `Goods::getPropertyArray()` automatically re-reads printed `Bullets` / `Influence` / `Control` / `Shooter` via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses()` folds them into the host Dude's `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` (clamped at `>= 0`).
 
+## Passive host Value bonus ("This dude gets +N value")
+
+Override `Goods::getHostValueBonus(): int` on the card class (canonical: **La Quema `_24145`**):
+
+```php
+public function getHostValueBonus(): int
+{
+    return 3;
+}
+```
+
+- `LocationTrait::refreshDudeAttachmentBonuses()` sums `getHostValueBonus()` across attached Goods and applies the delta to `Dude::ModifiedValue` via `Dude::AppliedAttachmentValueBonus` (mirroring `AppliedLocationValueBonus` for Cattle Market `_24122`), so attach / trade / discard never double-add or wipe Rank + Kung Fu or location bonuses.
+- `refreshDudeAttachmentBonuses()` queues `EventCardValueChanged`, adds the updated `$dude` to `world`, and drains `runEvents(true)` so `EventHub::handleCardValueChanged()` fires `cardValueChanged` immediately on attach, trade, and detach (logging `gets +N value from ${source_inject_code}` for non-Deed sources).
+- On the client, `notif_cardValueChanged` only merges `value` / `modifiedValue` into `this.cardProperties[id]` and pulses `.dt-card-value`, preserving other stat deltas so subsequent `attachGoods` / `tradeGoods` notifications still detect and pulse `.dt-card-bullets`, `.dt-card-influence`, etc.
+
 ## Trade restriction ("This card cannot be traded")
 
 Override `Goods::canBeTraded()` on the card class:

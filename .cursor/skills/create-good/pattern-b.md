@@ -41,9 +41,17 @@ Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks contro
 1. `$owner instanceof _NNNNN` and (`!$owner->Booted` when `Boot` is a printed cost).
 2. Host Dude from `Location` `Dude-{id}` (`getHostDude`), controlled by `$playerId`.
 3. Timing/location gate:
-   - **Shootout**: `$game->isDudeInPlayerPosse($host->Id, $playerId)` (rulebook: attachment's host Dude must be in your posse).
+   - **Shootout (standard)**: `$game->isDudeInPlayerPosse($host->Id, $playerId)` (rulebook: attachment's host Dude must be in your posse).
+   - **Shootout (joins posse, DT2e p. 24 — canonical `_24145`)**: if the ability moves/joins the host Dude into your posse, allow use from **anywhere in play** when the host is not yet in your posse. If the host is **already** in your posse, require at least one legal target for any secondary effect (e.g. an unbooted opposing posse dude) so it never offers a no-op.
    - **Noon**: follow printed location / nearby / control gates.
 4. At least one real legal target exists (never offer an Action that can only reject).
+
+### Joining a posse via Shootout ability (`joinDudeToPosseByAbility`)
+
+When a Good's Shootout ability joins its host Dude to your posse (e.g. **La Quema `_24145`**):
+
+- Call `$game->joinDudeToPosseByAbility($host, $playerId)` (`ShootoutTrait`). It moves the dude to `SHOOTOUT_LOCATION` if needed (without booting the dude — booting the Good is the printed cost), applies `applyPrivateShootoutBounty()`, adds them to the posse, emits `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` so join-triggered traits (Mahogany, Jacqueline, etc.) still react.
+- **Reload owner before `setUsed`**: after multiple `runEvents(true)` steps (`EventCardBooted`, `joinDudeToPosseByAbility`, optional target boot), reload `$owner = $game->getCardObjectFromDb($owner->Id)`, add it to `world`, call `setUsed($game, true)` on the fresh action instance, and drain `runEvents(true)` so `Used` and `notif_actionUsed` persist reliably.
 
 ### Targeting opposing Goods vs opposing Dudes
 

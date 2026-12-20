@@ -1705,10 +1705,17 @@ export class Setup extends Notifications {
             return;
         }
 
+        // WHY: onEnteringState and onUpdateActionButtons both invoke this async method.
+        // A sequence token drops any superseded or post-leave continuation after await.
+        const seq = (this._buyGoodsDudeUiSeq = (this._buyGoodsDudeUiSeq || 0) + 1);
+
         // Keep / remount play hand so refresh mid-state still shows the staged goods.
         const hand = this.asCardList(this.gamedatas?.hand);
         if (hand.length > 0) {
             await this.showPlayHand(hand);
+        }
+        if (this._buyGoodsDudeUiSeq !== seq || !this.bga.players.isCurrentPlayerActive()) {
+            return;
         }
 
         const ids = Array.isArray(args?.attachableDudeIds)
@@ -1728,6 +1735,7 @@ export class Setup extends Notifications {
     }
 
     clearBuyGoodsDudeUi() {
+        this._buyGoodsDudeUiSeq = (this._buyGoodsDudeUiSeq || 0) + 1;
         document.querySelectorAll('.dt-buy-goods-selectable, .dt-buy-goods-selected').forEach((el) => {
             el.classList.remove('dt-buy-goods-selectable', 'dt-buy-goods-selected');
             if (el._dtBuyGoodsClick) {
@@ -1794,6 +1802,13 @@ export class Setup extends Notifications {
             if (!target) {
                 return;
             }
+            // WHY: Never overwrite _dtBuyGoodsClick without removing any prior
+            // listener first, or leaving the state leaves an orphaned click handler
+            // that keeps re-applying the yellow selection border.
+            if (target._dtBuyGoodsClick) {
+                target.removeEventListener('click', target._dtBuyGoodsClick);
+                delete target._dtBuyGoodsClick;
+            }
             target.classList.add('dt-buy-goods-selectable');
             if (this._buyGoodsSelectedDudeId === id) {
                 target.classList.add('dt-buy-goods-selected');
@@ -1817,9 +1832,7 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actAttachBuyGoods-btn', 'actCancelBuyGoodsDude-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        this.bga.statusBar.removeActionButtons();
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelBuyGoods(), {
             id: 'actCancelBuyGoodsDude-btn',
             color: 'alert',
@@ -1981,9 +1994,16 @@ export class Setup extends Notifications {
             return;
         }
 
+        // WHY: onEnteringState and onUpdateActionButtons both invoke this async method.
+        // A sequence token drops any superseded or post-leave continuation after await.
+        const seq = (this._learnSpellDudeUiSeq = (this._learnSpellDudeUiSeq || 0) + 1);
+
         const hand = this.asCardList(this.gamedatas?.hand);
         if (hand.length > 0) {
             await this.showPlayHand(hand);
+        }
+        if (this._learnSpellDudeUiSeq !== seq || !this.bga.players.isCurrentPlayerActive()) {
+            return;
         }
 
         const ids = Array.isArray(args?.attachableDudeIds)
@@ -2003,6 +2023,7 @@ export class Setup extends Notifications {
     }
 
     clearLearnSpellDudeUi() {
+        this._learnSpellDudeUiSeq = (this._learnSpellDudeUiSeq || 0) + 1;
         document.querySelectorAll('.dt-learn-spell-selectable, .dt-learn-spell-selected').forEach((el) => {
             el.classList.remove('dt-learn-spell-selectable', 'dt-learn-spell-selected');
             if (el._dtLearnSpellClick) {
@@ -2065,6 +2086,10 @@ export class Setup extends Notifications {
             if (!target) {
                 return;
             }
+            if (target._dtLearnSpellClick) {
+                target.removeEventListener('click', target._dtLearnSpellClick);
+                delete target._dtLearnSpellClick;
+            }
             target.classList.add('dt-learn-spell-selectable');
             if (this._learnSpellSelectedDudeId === id) {
                 target.classList.add('dt-learn-spell-selected');
@@ -2088,9 +2113,7 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actAttachLearnSpell-btn', 'actCancelLearnSpellDude-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        this.bga.statusBar.removeActionButtons();
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelLearnSpell(), {
             id: 'actCancelLearnSpellDude-btn',
             color: 'alert',
@@ -2221,9 +2244,13 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
+        const seq = (this._inventGadgetUiSeq = (this._inventGadgetUiSeq || 0) + 1);
         const hand = this.asCardList(this.gamedatas?.hand);
         if (hand.length > 0) {
             await this.showPlayHand(hand);
+        }
+        if (this._inventGadgetUiSeq !== seq || !this.bga.players.isCurrentPlayerActive()) {
+            return;
         }
         const ids = Array.isArray(args?.inventorDudeIds)
             ? args.inventorDudeIds.map((id) => Number(id)).filter((id) => id > 0)
@@ -2242,6 +2269,7 @@ export class Setup extends Notifications {
     }
 
     clearInventGadgetInventorUi() {
+        this._inventGadgetUiSeq = (this._inventGadgetUiSeq || 0) + 1;
         document.querySelectorAll('.dt-learn-spell-selectable, .dt-learn-spell-selected').forEach((el) => {
             if (el._dtInventGadgetClick) {
                 el.removeEventListener('click', el._dtInventGadgetClick);
@@ -4834,6 +4862,7 @@ export class Setup extends Notifications {
             const panelProps = this.withShootoutPanelBulletType(props);
             const badges =
                 this.createDudeBulletsBadgeHtml(panelProps) +
+                this.createDudeValueBadgeHtml(props) +
                 this.createDudeInfluenceBadgeHtml(props) +
                 this.createDudeControlBadgeHtml(props) +
                 this.createDudeUpkeepBadgeHtml(props) +

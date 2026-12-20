@@ -3124,6 +3124,112 @@ trait ShootoutTrait
         return $token;
     }
 
+    /**
+     * Join a Dude to $playerId's posse via a card ability (e.g. La Quema _24145
+     * "This dude joins your posse (moving if necessary)").
+     *
+     * Moves the Dude to the shootout location if needed (without booting them —
+     * ability costs are paid by the caller), applies Private deed shootout bounty,
+     * updates the posse list + panel, and fires EventDudeJoinedPosse.
+     *
+     * @return bool true if the Dude joined the posse; false if already in posse or not a participant
+     */
+    public function joinDudeToPosseByAbility(Dude $dude, int $playerId): bool
+    {
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $side = null;
+        if ($playerId === $leaderPlayerId) {
+            $side = 'leader';
+        } elseif ($playerId === $markPlayerId) {
+            $side = 'mark';
+        }
+        if ($side === null) {
+            return false;
+        }
+
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posse = $this->getPosseIds($posseKey);
+        if (in_array($dude->Id, $posse, true)) {
+            return false;
+        }
+
+        $shootoutLocation = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+        $from = $dude->Location;
+
+        if ($shootoutLocation !== '' && $from !== $shootoutLocation) {
+            $locationArg = $this->parseDeedIdFromLocation($shootoutLocation) ?? $playerId;
+            $this->moveCard($dude->Id, $shootoutLocation, $locationArg, $dude);
+            $props = $dude->getPropertyArray($this);
+            $deedId = $this->parseDeedIdFromLocation($shootoutLocation);
+            if ($deedId !== null) {
+                $props['deedId'] = $deedId;
+            }
+            $destArgs = [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'destination' => $this->getPlayLocationLabel($shootoutLocation, $playerId),
+                'from_location' => $from,
+                'to_location' => $shootoutLocation,
+                'booted' => $dude->Booted,
+                'dude' => $props,
+            ];
+            if ($deedId !== null) {
+                $destDeed = $this->getCardObjectFromDb($deedId);
+                if ($destDeed instanceof Deed) {
+                    $destArgs['destination'] = $destDeed->getInjectCode();
+                } else {
+                    $destArgs['i18n'] = ['destination'];
+                }
+            } else {
+                $destArgs['i18n'] = ['destination'];
+            }
+            $this->notifyAllPlayers(
+                'moveDude',
+                clienttranslate('${player_name} moves ${card_inject_code} into the shootout'),
+                $destArgs
+            );
+            $this->refreshDeedControlAfterMove($from, $shootoutLocation);
+        }
+
+        if ($shootoutLocation !== '') {
+            $this->applyPrivateShootoutBounty($dude, $shootoutLocation);
+        }
+
+        $posse[] = $dude->Id;
+        $this->setPosseIds($posseKey, $posse);
+
+        $this->notifyAllPlayers(
+            'posseJoined',
+            clienttranslate('${player_name} adds ${card_inject_code} to their posse'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'side' => $side,
+                'dude' => $dude->getPropertyArray($this),
+                'leader_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+                ),
+                'mark_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+                ),
+            ]
+        );
+        $this->notifyPosseSync();
+
+        // WHY: Join-triggered card abilities (Mahogany mill, Jacqueline Stud, …) run after
+        // the posse list + public join notif so clients see the join first.
+        $this->fireDudeJoinedPosse($dude->Id, $playerId, $side, 'shootout');
+
+        return true;
+    }
+
     public function notifyPosseSync(): void
     {
         $this->notifyAllPlayers(

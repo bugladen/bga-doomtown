@@ -81,7 +81,7 @@ export class Notifications extends Utilities {
             ['attachGoods', null],
             // attachSpell: dynamic when hand→dude-spell flight runs
             ['attachSpell', null],
-            ['tradeGoods', 500],
+            ['tradeGoods', 650],
             // recruitDude: dynamic when hand→home flight runs
             ['recruitDude', null],
             // moveDude: dynamic duration (flight animation)
@@ -93,7 +93,7 @@ export class Notifications extends Utilities {
             ['deedControlPointsChanged', 650],
             ['deedProductionChanged', 650],
             // ModifiedValue delta → log + Tippy Current Value (EventCardValueChanged / hub)
-            ['cardValueChanged', 500],
+            ['cardValueChanged', 650],
             ['dudeControlChanged', 650],
             ['dudeInfluenceChanged', 650],
             // Covers bullet badge pulse (~0.55s) on Charlie's Place ±2 and Nightfall expiry
@@ -2363,16 +2363,47 @@ export class Notifications extends Utilities {
             return;
         }
         const cardId = Number(card.id);
-        const merged = {
-            ...(this.cardProperties?.[cardId] || {}),
-            ...card,
-            id: cardId,
-        };
+        const existing = this.cardProperties?.[cardId];
+        // WHY: cardValueChanged can fire inside refreshDudeAttachmentBonuses() BEFORE
+        // attachGoods / tradeGoods / cardDiscardedFromPlay arrives. Spreading the full
+        // `card` payload into cardProperties would overwrite modifiedBullets / Influence /
+        // Control / Upkeep before updateDudeInPlayStats(..., { pulseChanged: true }) runs,
+        // causing its prev-vs-next diff to see no change and skip the badge pulse.
+        // Only merge value fields when the card is already tracked.
+        const merged = existing
+            ? {
+                  ...existing,
+                  ...(card.value !== undefined ? { value: card.value } : {}),
+                  ...(card.modifiedValue !== undefined
+                      ? { modifiedValue: card.modifiedValue }
+                      : {}),
+                  id: cardId,
+              }
+            : {
+                  ...card,
+                  id: cardId,
+              };
         this.cardProperties = this.cardProperties || {};
         this.cardProperties[cardId] = merged;
 
+        const prevValue = existing ? existing.modifiedValue ?? existing.rank : null;
+        const nextValue = merged.modifiedValue ?? merged.rank;
+
         if (typeof this.syncDudePropsInGamedatas === 'function' && merged.type === 'dude') {
             this.syncDudePropsInGamedatas(merged);
+            if (typeof this.refreshDudeStatBadges === 'function') {
+                this.refreshDudeStatBadges(merged);
+            }
+            if (
+                existing &&
+                nextValue !== null &&
+                nextValue !== undefined &&
+                nextValue !== '' &&
+                Number(prevValue) !== Number(nextValue) &&
+                typeof this.pulseDudeStatBadge === 'function'
+            ) {
+                this.pulseDudeStatBadge(cardId, '> .dt-card-value');
+            }
         }
         if (typeof this.syncDeedPropsInGamedatas === 'function' && merged.type === 'deed') {
             this.syncDeedPropsInGamedatas(merged);

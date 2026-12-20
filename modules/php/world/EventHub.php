@@ -384,7 +384,9 @@ trait EventHub
         }
 
         if ($source !== null && $delta > 0) {
-            $message = clienttranslate('${card_inject_code} gets +${delta} value at ${source_inject_code}');
+            $message = $source instanceof Deed
+                ? clienttranslate('${card_inject_code} gets +${delta} value at ${source_inject_code}')
+                : clienttranslate('${card_inject_code} gets +${delta} value from ${source_inject_code}');
             $args['delta'] = $delta;
             $args['source_id'] = $source->Id;
             $args['source_inject_code'] = $source->getInjectCode();

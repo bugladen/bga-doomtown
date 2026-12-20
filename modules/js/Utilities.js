@@ -1143,6 +1143,22 @@ export class Utilities {
     }
 
     /**
+     * @param {HTMLElement} stack
+     */
+    closeGoodsStackSplay(stack) {
+        if (!stack?.classList?.contains('dt-goods-stack-splayed')) {
+            return;
+        }
+        stack.classList.remove('dt-goods-stack-splayed');
+        const parentStack = stack.closest('.dt-location-stack');
+        if (parentStack) {
+            this.refreshLocationStackMetrics(parentStack);
+        } else {
+            this.refreshGoodsStackMetrics(stack);
+        }
+    }
+
+    /**
      * Re-place all known attachments for a Dude after board moves / refresh.
      *
      * @param {number} dudeId
@@ -1445,6 +1461,7 @@ export class Utilities {
         if (card.type === 'dude') {
             badges =
                 this.createDudeBulletsBadgeHtml(card) +
+                this.createDudeValueBadgeHtml(card) +
                 this.createDudeInfluenceBadgeHtml(card) +
                 this.createDudeControlBadgeHtml(card) +
                 this.createDudeUpkeepBadgeHtml(card) +
@@ -1509,6 +1526,50 @@ export class Utilities {
         const shooterLabel = _(isStud ? 'Stud' : 'Draw');
         const label = _('Bullets');
         return `<div class="dt-card-bullets dt-card-bullets-${kind}" title="${this.escapeAttr(`${shooterLabel} · ${label}`)}" aria-label="${this.escapeAttr(`${shooterLabel} ${label}: ${bullets}`)}">${bullets}</div>`;
+    }
+
+    /**
+     * Suit + current value badge to the right of the bullets badge on an in-play Dude.
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createDudeValueBadgeHtml(card) {
+        const rawValue = card.modifiedValue ?? card.rank;
+        if (rawValue === null || rawValue === undefined || rawValue === '') {
+            return '';
+        }
+        const value = Number(rawValue);
+        if (Number.isNaN(value)) {
+            return '';
+        }
+        const suitKey = String(card.suit ?? '').toLowerCase();
+        let glyph = '';
+        let colorClass = 'dt-suit-black';
+        let suitLabel = '';
+        if (suitKey === 'spades') {
+            glyph = '♠';
+            suitLabel = _('Spades');
+        } else if (suitKey === 'clubs') {
+            glyph = '♣';
+            suitLabel = _('Clubs');
+        } else if (suitKey === 'hearts') {
+            glyph = '♥';
+            colorClass = 'dt-suit-red';
+            suitLabel = _('Hearts');
+        } else if (suitKey === 'diams' || suitKey === 'diamonds') {
+            glyph = '♦';
+            colorClass = 'dt-suit-red';
+            suitLabel = _('Diamonds');
+        }
+        const valueLabel = _('Value');
+        const title = suitLabel
+            ? `${valueLabel}: ${value} ${suitLabel}`
+            : `${valueLabel}: ${value}`;
+        const suitHtml = glyph
+            ? `<span class="dt-card-value-suit">${glyph}</span>`
+            : '';
+        return `<div class="dt-card-value ${colorClass}" title="${this.escapeAttr(title)}" aria-label="${this.escapeAttr(title)}">${suitHtml}<span class="dt-card-value-num">${value}</span></div>`;
     }
 
     /**
@@ -1641,6 +1702,16 @@ export class Utilities {
                 Number(merged.bounty ?? 0) > 0
             ) {
                 this.pulseDudeStatBadge(dudeId, '> .dt-card-wanted > .dt-card-wanted-gr');
+            }
+            const prevValue = prev.modifiedValue ?? prev.rank;
+            const nextValue = merged.modifiedValue ?? merged.rank;
+            if (
+                nextValue !== null &&
+                nextValue !== undefined &&
+                nextValue !== '' &&
+                Number(prevValue) !== Number(nextValue)
+            ) {
+                this.pulseDudeStatBadge(dudeId, '> .dt-card-value');
             }
         }
     }
@@ -2137,12 +2208,13 @@ export class Utilities {
         }
         host
             .querySelectorAll(
-                ':scope > .dt-card-bullets, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark, :scope > .dt-card-bullets-for-control'
+                ':scope > .dt-card-bullets, :scope > .dt-card-value, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark, :scope > .dt-card-bullets-for-control'
             )
             .forEach((el) => el.remove());
 
         const badges =
             this.createDudeBulletsBadgeHtml(card) +
+            this.createDudeValueBadgeHtml(card) +
             this.createDudeInfluenceBadgeHtml(card) +
             this.createDudeControlBadgeHtml(card) +
             this.createDudeUpkeepBadgeHtml(card) +

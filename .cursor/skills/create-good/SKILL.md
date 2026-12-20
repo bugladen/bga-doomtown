@@ -119,9 +119,11 @@ Field notes:
 | Card phrase | Pattern |
 |---|---|
 | **Stats / Keywords / "This dude is a stud" only** | Constructor fields (`Bullets`, `Influence`, `Control`, `Shooter = clienttranslate('Stud')`) + [keywords.md](keywords.md) / [pattern-a.md](pattern-a.md). Canonical: `_24156`. |
+| **"This dude gets +N value"** | Override `Goods::getHostValueBonus(): int` — folded by `refreshDudeAttachmentBonuses()` via `Dude::AppliedAttachmentValueBonus` + `EventCardValueChanged` ([pattern-a.md](pattern-a.md)). Canonical: `_24145`. |
 | **"This card cannot be traded"** | Override `canBeTraded(): bool { return false; }` — [pattern-a.md](pattern-a.md). |
 | **Passive / Forced / Immunity / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
 | **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Canonical: `_24153`. |
+| **"This dude joins your posse *(moving if necessary)*"** | [pattern-b.md](pattern-b.md) — available from **anywhere in play** (DT2e p. 24) when host not in posse; use `ShootoutTrait::joinDudeToPosseByAbility()`. Canonical: `_24145`. |
 | **`<b>Noon, Boot:</b>` / `<b>Noon:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` on Actin' hub (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`). |
 | **`<b>React…</b>`** | `IHasReacts` + `reacts/React_NNNNN.php` — never methods on the Goods class or as `Action_NNNNN`. |
 | **"Pull. If the pull is lower/higher than…"** | [pattern-b.md](pattern-b.md) — **log description + target value immediately before `startPull()`** (`.cursor/rules/pull-pre-log.mdc`), Joker `50NNNNN` state (`finishPull` aces Jokers). Canonical: `_24153`. |

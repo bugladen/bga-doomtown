@@ -575,6 +575,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         if (!this.bga.players.isCurrentPlayerActive() || !this._callOutSelectedId) {
             return;
         }
+        // WHY: Selecting a leader with attachments splays their goods stack,
+        // which can obscure other dudes at the same location for the mark pick.
+        // Collapse the leader's goods splay on Confirm while leaving any parent
+        // location splay open.
+        const dudeEl = this.getDudeHighlightElement(this._callOutSelectedId);
+        const goodsStack = dudeEl?.closest?.('.dt-goods-stack');
+        if (goodsStack) {
+            this.closeGoodsStackSplay(goodsStack);
+        }
         this.bga.actions.performAction('actSelectCallOutLeader', {
             dude_id: Number(this._callOutSelectedId),
         });
@@ -647,6 +656,18 @@ export class PlayerActions extends OnUpdateActionButtons {
         }
         this.bga.actions.performAction('actChoose24181JokerValue', {
             value: Number(value),
+        });
+    }
+
+    /**
+     * @param {number} dudeId 0 to join posse without booting an opposing dude
+     */
+    onConfirm24145(dudeId = 0) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24145', {
+            dude_id: Number(dudeId || 0),
         });
     }
 

@@ -123,6 +123,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24118':
                 this.showShootout24118(stateArgs);
                 break;
+            case 'shootout24145':
+                this.showShootout24145(stateArgs);
+                break;
             case 'shootout24153':
                 this.showShootout24153(stateArgs);
                 break;
@@ -819,6 +822,76 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24181Joker() {
         document.querySelectorAll('[id^="act24181Joker-"]').forEach((el) => el.remove());
+    }
+
+    /**
+     * La Quema (_24145) — join posse & optionally pick an opposing posse dude to boot
+     * inside the shootout panel.
+     *
+     * @param {object} args
+     */
+    showShootout24145(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.opposingDudeIds)
+            ? args.opposingDudeIds.map((id) => Number(id))
+            : [];
+        this._shootout24145CanSkipBoot = Boolean(args?.canSkipBoot);
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24145Buttons();
+        // WHY: Opposing posse dudes live in the overlay — board seats stay inert.
+        this.applyShootout24145Highlights();
+        this.refreshShootout24145Buttons();
+    }
+
+    clearShootout24145() {
+        this.clearActinDudeUi();
+        this._shootout24145CanSkipBoot = false;
+        ['actConfirm24145-btn', 'actSkipBoot24145-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    applyShootout24145Highlights() {
+        const overlay = document.getElementById('dt-shootout-overlay');
+        if (!overlay || !this._actinDudeSelectableIds) {
+            return;
+        }
+        this._actinDudeSelectableIds.forEach((id) => {
+            const el = overlay.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+            if (!el) {
+                return;
+            }
+            el.classList.add('dt-actin-selectable');
+            if (el._dtActinClick) {
+                el.removeEventListener('click', el._dtActinClick);
+            }
+            const handler = (ev) => {
+                ev.stopPropagation();
+                if (this._actinDudeSelectedId === id) {
+                    this._actinDudeSelectedId = null;
+                } else {
+                    this._actinDudeSelectedId = id;
+                }
+                overlay.querySelectorAll('.dt-shootout-dude.dt-actin-selected').forEach((node) => {
+                    node.classList.remove('dt-actin-selected');
+                });
+                if (this._actinDudeSelectedId === id) {
+                    el.classList.add('dt-actin-selected');
+                }
+                if (typeof this._actinDudeRefreshButtons === 'function') {
+                    this._actinDudeRefreshButtons();
+                }
+            };
+            el._dtActinClick = handler;
+            el.addEventListener('click', handler);
+        });
     }
 
     /**

@@ -552,6 +552,7 @@ trait LocationTrait
     {
         $previousBullets = (int) $dude->ModifiedBullets;
         $previousInfluence = (int) $dude->ModifiedInfluence;
+        $previousValue = (int) $dude->ModifiedValue;
 
         // WHY: Bullets stays printed; TurnBullets is temporary (until end of turn)
         // and must be rebuilt here so attachment / CP refreshes do not drop it mid-turn.
@@ -563,6 +564,7 @@ trait LocationTrait
         // TurnControl is temporary CP (until end of turn / leaving a location) — it must be
         // rebuilt here too or any attachment refresh would silently drop it mid-turn.
         $dude->ModifiedControl = $dude->Control + $dude->BonusControl + $dude->TurnControl;
+        $attachmentValueBonus = 0;
 
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
             if ($goods->Bullets !== null) {
@@ -574,7 +576,9 @@ trait LocationTrait
             if ($goods->Control !== null) {
                 $dude->ModifiedControl += (int) $goods->Control;
             }
+            $attachmentValueBonus += $goods->getHostValueBonus();
         }
+        $dude->applyAttachmentValueBonus($attachmentValueBonus);
 
         // WHY after control + goods: "While has a control point" (Miranda _24082) must
         // see the rebuilt ModifiedControl; a flag ±N would be wiped on the next attach.
@@ -634,6 +638,27 @@ trait LocationTrait
                 $influence,
                 $sourceId
             ));
+        }
+
+        $value = (int) $dude->ModifiedValue;
+        if (
+            $previousValue !== $value
+            && isset($this->world)
+            && !$this->isDiscardOrBootHillLocation($dude->Location)
+        ) {
+            // WHY buildWorld + addCardToWorld + drain: attachGoodsToDude / trade / discard
+            // callers do not always hit a later runEvents, and World RAM may still hold a
+            // stale Dude instance; EventHub must send cardValueChanged with the new value.
+            $this->world->buildWorld();
+            $this->world->addCardToWorld($dude);
+            $this->world->queueEvent(EventFactory::createCardValueChangedEvent(
+                $dude->Id,
+                (int) $dude->ControllerId,
+                $previousValue,
+                $value,
+                $sourceId
+            ));
+            $this->world->runEvents(true);
         }
     }
 

@@ -64,6 +64,15 @@ abstract class Goods extends Card
     }
 
     /**
+     * Passive value bonus granted to the host Dude while attached (e.g. La Quema _24145 +3).
+     * Folded into Dude::ModifiedValue via LocationTrait::refreshDudeAttachmentBonuses.
+     */
+    public function getHostValueBonus(): int
+    {
+        return 0;
+    }
+
+    /**
      * @return array{bullets: ?int, influence: ?int, control: ?int, shooter: string}
      */
     private function printedCombatStats(): array

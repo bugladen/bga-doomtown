@@ -1099,6 +1099,42 @@
     background-image: url('img/icons/bullet_draw.png');
 }
 
+.dt-card-value {
+    position: absolute;
+    z-index: 2;
+    left: 20px;
+    top: 5px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 3px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: radial-gradient(circle at 32% 28%, #fffdf6 0%, #f3e6cc 68%, #dec79e 100%);
+    border: 1.5px solid #6b4e2a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.dt-card-value.dt-suit-black {
+    color: #1a1208;
+}
+
+.dt-card-value.dt-suit-red {
+    color: #b81d13;
+}
+
+.dt-card-value-suit {
+    font-size: 1.25em;
+    line-height: 1;
+}
+
 .dt-card-influence {
     left: -2px;
     top: 44px;
@@ -1478,7 +1514,8 @@ html[data-theme='dark'] .dt-log-suit-red {
     outline: 2px solid var(--dt-select-chosen);
     outline-offset: 2px;
     cursor: default;
-    pointer-events: none;
+    /* WHY: Keep pointer events enabled so Tippy hover works on the staged card;
+       startingHand.setSelectionMode('none') already prevents clicking/selecting. */
 }
 
 /*
@@ -2682,6 +2719,15 @@ html[data-theme='dark'] .dt-log-suit-red {
     font-size: 15px;
 }
 
+.dt-shootout-dude-art > .dt-card-value {
+    left: 26px;
+    top: 7px;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 2px;
+    font-size: 10px;
+}
+
 /* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes.
    Also used on the board seat for Jacqueline (_24103) Stud changes and
    Charlie's Place (_24116) ±2 bullet changes / Nightfall expiry.
@@ -3005,6 +3051,15 @@ html[data-theme='dark'] .dt-log-suit-red {
         height: 30px;
         line-height: 30px;
         font-size: 13px;
+    }
+
+    .dt-card-value {
+        left: 21px;
+        top: 7px;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 2px;
+        font-size: 9px;
     }
 
     .dt-card-bullets.dt-card-bonus {

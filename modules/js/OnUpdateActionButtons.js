@@ -150,7 +150,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'highNoonBuyGoodsSelectDude': {
                 const dudeArgs = args || {};
                 void this.showHighNoonBuyGoodsSelectDude(dudeArgs).then(() => {
-                    if (this.bga.players.isCurrentPlayerActive()) {
+                    if (this._buyGoodsAttachableIds && this.bga.players.isCurrentPlayerActive()) {
                         // Hand may remount after paint; re-stage glow only (dude binds are once).
                         this.applyHandStagedBuyGoodsHighlight();
                         this.refreshHighNoonBuyGoodsSelectDudeButtons();
@@ -176,7 +176,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'highNoonLearnSpellSelectDude': {
                 const dudeArgs = args || {};
                 void this.showHighNoonLearnSpellSelectDude(dudeArgs).then(() => {
-                    if (this.bga.players.isCurrentPlayerActive()) {
+                    if (this._learnSpellAttachableIds && this.bga.players.isCurrentPlayerActive()) {
                         this.applyHandStagedLearnSpellHighlight();
                         this.refreshHighNoonLearnSpellSelectDudeButtons();
                     }
@@ -201,7 +201,7 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'highNoonInventGadgetSelectInventor': {
                 const invArgs = args || {};
                 void this.showHighNoonInventGadgetSelectInventor(invArgs).then(() => {
-                    if (this.bga.players.isCurrentPlayerActive()) {
+                    if (this._inventGadgetInventorIds && this.bga.players.isCurrentPlayerActive()) {
                         this.applyHandStagedInventGadgetHighlight();
                         this.refreshHighNoonInventGadgetSelectInventorButtons();
                     }
