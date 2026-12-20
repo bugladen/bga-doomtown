@@ -67,7 +67,7 @@ WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPl
 |---|---|
 | "a dude" (no nearby/opposing/your) | Any in-play dude (`getAllInPlayDudes()`), any controller — `_24112` |
 | "a wanted dude" (no nearby/opposing) | Any in-play dude with `Bounty > 0` (`getAllInPlayDudes`) — `_24113` |
-| "a nearby dude" | Dudes at this deed seat **or** adjacent locations (rulebook Nearby) |
+| "a nearby dude" | Dudes at this deed seat **or** adjacent locations (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — for in-town deeds, includes Town Square, adjacent street deeds/home, and this deed; Out of Town is adjacent to nothing) — `_24105` |
 | "a dude at this location" | Dudes at `Deed-{this->Id}` only |
 | "your dude without a control point at this location" | `Location === Deed-{id}`, `ControllerId === deed->ControllerId`, `!$dude->Booted`, `(int) $dude->ModifiedControl <= 0` (current CP, not printed `Control`) — `_24123` |
 | "opposing …" outside shootout | Opponent-controlled (`.cursor/rules/opposing-keyword.mdc`) |
@@ -160,7 +160,7 @@ Only make a stat bonus **permanent** (`BonusControl`, etc.) when the card text s
 
 **Permanent CP on a dude (`_24123`):** Use `$game->addBonusControlToDude($target, $amount, $owner->Id)` + `runEvents(true)`. `EventHub` does **not** send a client notify on `EventCardControlChanged`, so emit `dudeControlChanged` (with `player_id`, `card_id`, `dude`, `control`, `influence`) for the CP badge and panel totals. Permanent `BonusControl` survives Nightfall.
 
-For Noon ±influence (`_24112` single-step picker — one GameState `4` + code, no stash/step 2):
+For Noon ±influence (`_24112` single-step `+1` picker; `_24105` two-step nearby modal `+1` / `-1` using `addTurnInfluenceToDude($target, $delta, $owner->Id)` with positive or negative `$delta` and `CHOSEN_ACTION`-aware `findAction()`):
 
 ```php
 // WHY addTurnInfluenceToDude (never $dude->ModifiedInfluence += 1):

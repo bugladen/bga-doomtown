@@ -950,7 +950,9 @@ export class Setup extends Notifications {
         // Fixed 7s-matched overlap — avoid remount-after-addCards (deleted-* id crash).
         this.startingHandOverlapPct = 37;
         await this.ensureStartingHandStock();
-        await this.populateStartingHand(resolved.hand);
+        await this.populateStartingHand(resolved.hand, {
+            fromDeck: !!args?.fromDeck,
+        });
 
         const selectionMode =
             args?.selectionMode ??
@@ -967,9 +969,10 @@ export class Setup extends Notifications {
      * Reuse the starting-gang HandStock for the private play hand (no multi-select).
      *
      * @param {object[]|object} handOrArgs
+     * @param {{ fromDeck?: boolean }} [options]
      * @returns {Promise<void>}
      */
-    showPlayHand(handOrArgs) {
+    showPlayHand(handOrArgs, options = {}) {
         const hand = Array.isArray(handOrArgs)
             ? handOrArgs
             : this.asCardList(handOrArgs?.hand);
@@ -978,6 +981,7 @@ export class Setup extends Notifications {
             hand,
             selectionMode: 'none',
             updateStartingDudesTitle: false,
+            fromDeck: !!options?.fromDeck,
         });
     }
 
@@ -3791,9 +3795,11 @@ export class Setup extends Notifications {
 
     /**
      * @param {object[]} cards
+     * @param {{ fromDeck?: boolean }} [options]
      * @returns {Promise<void>}
      */
-    populateStartingHand(cards) {
+    populateStartingHand(cards, options = {}) {
+        const fromDeck = !!options?.fromDeck;
         return this.queueStartingHandMutation(async () => {
             if (!this.startingHand) {
                 return;
@@ -3837,7 +3843,21 @@ export class Setup extends Notifications {
                 this.cardProperties[card.id] = card;
             });
             this.startingHand.setSelectionMode('none');
-            await this.startingHand.addCards(wanted);
+            const deckEl = fromDeck
+                ? document.getElementById(
+                      `${this.bga.players.getCurrentPlayerId()}-deck-count`
+                  )
+                : null;
+            if (deckEl) {
+                // Match showGamblingHand: 75ms stagger slides cards from deck cleanly.
+                await this.startingHand.addCards(
+                    wanted,
+                    { fromElement: deckEl },
+                    75
+                );
+            } else {
+                await this.startingHand.addCards(wanted);
+            }
             this.gamedatas.hand = wanted;
         });
     }

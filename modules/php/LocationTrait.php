@@ -578,10 +578,14 @@ trait LocationTrait
 
         // WHY after control + goods: "While has a control point" (Miranda _24082) must
         // see the rebuilt ModifiedControl; a flag ±N would be wiped on the next attach.
+        $dude->ModifiedControl = max(0, $dude->ModifiedControl);
         $newInfBonus = $dude->getAbilityInfluenceBonus();
         $newBulletBonus = $dude->getAbilityBulletBonus();
-        $dude->ModifiedInfluence += $newInfBonus;
-        $dude->ModifiedBullets += $newBulletBonus;
+        // WHY max(0, ...): DT2e Maximums & Minimums — default minimum for number values
+        // is 0 for gameplay purposes. Raw Turn* / Bonus* fields stay unclamped so +/-
+        // modifiers still stack properly before flooring the effective Modified* stat.
+        $dude->ModifiedInfluence = max(0, $dude->ModifiedInfluence + $newInfBonus);
+        $dude->ModifiedBullets = max(0, $dude->ModifiedBullets + $newBulletBonus);
 
         $oldInfBonus = $dude->AppliedAbilityInfluenceBonus;
         $oldBulletBonus = $dude->AppliedAbilityBulletBonus;
@@ -1576,7 +1580,7 @@ trait LocationTrait
         $previous = (int) $deed->ModifiedControl;
         $oldBonus = (int) $deed->AppliedAbilityControlBonus;
         $newBonus = $deed->getAbilityControlBonus($this);
-        $newModified = (int) $deed->Control + $newBonus;
+        $newModified = max(0, (int) $deed->Control + $newBonus);
 
         if ($newModified === $previous && $newBonus === $oldBonus) {
             return false;

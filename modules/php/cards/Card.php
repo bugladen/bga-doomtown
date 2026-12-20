@@ -87,6 +87,28 @@ abstract class Card
     }
 
     /**
+     * Whether this card is currently in play on the board (not in Deck, Hand,
+     * GamblingHand, Discard, or BootHill).
+     *
+     * WHY: Printed abilities on Dudes, Deeds, Goods, Spells, and Outfits are
+     * only usable while in play (DT2e). Action cards in hand use HandAction instead.
+     */
+    public function isInPlay(): bool
+    {
+        if ($this->Location === '' || $this->Location === Game::LOCATION_HAND) {
+            return false;
+        }
+
+        return $this->Location === Game::LOCATION_TOWN_SQUARE
+            || str_starts_with($this->Location, 'Home-')
+            || str_starts_with($this->Location, 'Deed-')
+            || str_starts_with($this->Location, 'StreetLeft-')
+            || str_starts_with($this->Location, 'StreetRight-')
+            || str_starts_with($this->Location, 'OutOfTown-')
+            || str_starts_with($this->Location, 'Dude-');
+    }
+
+    /**
      * Ghost Rock $playerId pays to put this card into play from hand right now.
      * WHY: printed Cost is not always what is paid ("reduce this card's cost by …").
      * Cards with such text override this; every pay / affordability site must call it

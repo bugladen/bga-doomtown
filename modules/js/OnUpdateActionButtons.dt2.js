@@ -87,6 +87,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24114':
                 this.refreshHighNoon24114Buttons();
                 break;
+            case 'highNoon24105':
+                this.refreshHighNoon24105Buttons();
+                break;
+            case 'highNoon24105Mode':
+                this.refreshHighNoon24105ModeButtons();
+                break;
             case 'highNoon24116':
                 this.refreshHighNoon24116Buttons();
                 break;
@@ -488,6 +494,45 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24113Mode(), {
             id: 'actBack-24113-mode-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24105Buttons() {
+        ['actSelectActinDude-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelectActinDude(), {
+                id: 'actSelectActinDude-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24105ModeButtons() {
+        ['actPlusInfluence24105-btn', 'actMinusInfluence24105-btn', 'actBack-24105-mode-btn'].forEach(
+            (id) => {
+                document.getElementById(id)?.remove();
+            }
+        );
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('+1 influence'), () => this.onPlusInfluence24105(), {
+            id: 'actPlusInfluence24105-btn',
+        });
+        this.bga.statusBar.addActionButton(_('-1 influence'), () => this.onMinusInfluence24105(), {
+            id: 'actMinusInfluence24105-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancel24105Mode(), {
+            id: 'actBack-24105-mode-btn',
             color: 'alert',
         });
     }

@@ -1602,22 +1602,38 @@ export class Utilities {
         this.refreshDudeStatBadges(merged);
 
         if (options.pulseChanged && prev) {
+            const prevBullets = Number(prev.modifiedBullets ?? prev.bullets ?? 0);
+            const nextBullets = Number(merged.modifiedBullets ?? merged.bullets ?? 0);
             if (
-                Number(prev.bullets ?? 0) !== Number(merged.bullets ?? 0) ||
+                prevBullets !== nextBullets ||
                 String(prev.shooter ?? '') !== String(merged.shooter ?? '')
             ) {
                 this.pulseDudeStatBadge(dudeId, '> .dt-card-bullets');
             }
+            const prevUsesBullets = this.isDudeUsingBulletsForDeedControl(prev);
+            const nextUsesBullets = this.isDudeUsingBulletsForDeedControl(merged);
+            const prevInfluence = prevUsesBullets
+                ? prevBullets
+                : Number(prev.modifiedInfluence ?? prev.influence ?? 0);
+            const nextInfluence = nextUsesBullets
+                ? nextBullets
+                : Number(merged.modifiedInfluence ?? merged.influence ?? 0);
             if (
-                Number(prev.influence ?? 0) !== Number(merged.influence ?? 0) ||
-                Boolean(prev.usesBulletsForControl) !== Boolean(merged.usesBulletsForControl)
+                prevInfluence !== nextInfluence ||
+                prevUsesBullets !== nextUsesBullets
             ) {
                 this.pulseDudeStatBadge(dudeId, '> .dt-card-influence');
             }
-            if (Number(prev.control ?? 0) !== Number(merged.control ?? 0)) {
+            if (
+                Number(prev.modifiedControl ?? prev.control ?? 0) !==
+                Number(merged.modifiedControl ?? merged.control ?? 0)
+            ) {
                 this.pulseDudeStatBadge(dudeId, '> .dt-card-control');
             }
-            if (Number(prev.upkeep ?? 0) !== Number(merged.upkeep ?? 0)) {
+            if (
+                Number(prev.modifiedUpkeep ?? prev.upkeep ?? 0) !==
+                Number(merged.modifiedUpkeep ?? merged.upkeep ?? 0)
+            ) {
                 this.pulseDudeStatBadge(dudeId, '> .dt-card-upkeep');
             }
             if (
@@ -1655,10 +1671,16 @@ export class Utilities {
         this.refreshDeedStatBadges(merged);
 
         if (options.pulseChanged && prev) {
-            if (Number(prev.control ?? 0) !== Number(merged.control ?? 0)) {
+            if (
+                Number(prev.modifiedControl ?? prev.control ?? 0) !==
+                Number(merged.modifiedControl ?? merged.control ?? 0)
+            ) {
                 this.pulseDeedStatBadge(deedId, '> .dt-card-control');
             }
-            if (Number(prev.production ?? 0) !== Number(merged.production ?? 0)) {
+            if (
+                Number(prev.modifiedProduction ?? prev.production ?? 0) !==
+                Number(merged.modifiedProduction ?? merged.production ?? 0)
+            ) {
                 this.pulseDeedStatBadge(deedId, '> .dt-card-production');
             }
         }

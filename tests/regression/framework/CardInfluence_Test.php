@@ -201,6 +201,29 @@ class CardInfluence_Test extends TestCase
                 Assert::same($hat->Id, $spy->influenceChanged[0]->sourceId, 'from source');
                 Assert::same($hat->Id, $spy->influenceChanged[1]->sourceId, 'to source');
             },
+
+            'Negative influence modifier floors ModifiedInfluence at 0 and stacks raw modifiers' => function () {
+                $game = $this->game();
+                $dude = $this->putDude($game, '24070', 1, Game::LOCATION_TOWN_SQUARE);
+                $printed = (int) $dude->Influence;
+
+                // Drop below 0 by subtracting printed + 1
+                $game->addTurnInfluenceToDude($dude, -($printed + 1), 0);
+                $game->world->runEvents(true);
+
+                $fresh = $game->getCardObjectFromDb($dude->Id);
+                Assert::same(-($printed + 1), (int) $fresh->TurnInfluence, 'raw TurnInfluence preserved');
+                Assert::same(0, (int) $fresh->ModifiedInfluence, 'ModifiedInfluence floors at 0');
+                Assert::same(0, $game->getTotalInfluenceForPlayer(1), 'player total influence never goes negative');
+
+                // Adding +1 cancels the -1 below 0 rather than raising ModifiedInfluence to 1
+                $game->addTurnInfluenceToDude($fresh, 1, 0);
+                $game->world->runEvents(true);
+
+                $afterPlus = $game->getCardObjectFromDb($dude->Id);
+                Assert::same(-$printed, (int) $afterPlus->TurnInfluence, 'raw TurnInfluence stacked to -printed');
+                Assert::same(0, (int) $afterPlus->ModifiedInfluence, 'ModifiedInfluence stays 0 after +1');
+            },
         ];
     }
 }

@@ -228,6 +228,19 @@ class CardControl_Test extends TestCase
                 Assert::same($previous + 1, $spy->controlChanged[0]->control, 'to bumped');
                 Assert::same($deed->Id, $spy->controlChanged[0]->sourceId, 'source');
             },
+
+            'Negative control modifier floors Dude ModifiedControl at 0' => function () {
+                $game = $this->game();
+                $dude = $this->putDude($game, '24070', 1, Game::LOCATION_TOWN_SQUARE);
+
+                $game->addTurnControlToDude($dude, -1, '', 0);
+                $game->world->runEvents(true);
+
+                $fresh = $game->getCardObjectFromDb($dude->Id);
+                Assert::same(-1, (int) $fresh->TurnControl, 'raw TurnControl preserved');
+                Assert::same(0, (int) $fresh->ModifiedControl, 'ModifiedControl floors at 0');
+                Assert::same(0, $game->getTotalControlForPlayer(1), 'player total control never goes negative');
+            },
         ];
     }
 }

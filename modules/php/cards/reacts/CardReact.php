@@ -41,6 +41,12 @@ abstract class CardReact extends React
             return false;
         }
 
+        // WHY: Printed Reacts on cards in play (Dudes, Deeds, Goods, Spells, Outfits)
+        // are only usable while the card is in play (DT2e).
+        if (!$owner->isInPlay()) {
+            return false;
+        }
+
         if ((int) $owner->ControllerId !== $playerId) {
             return false;
         }

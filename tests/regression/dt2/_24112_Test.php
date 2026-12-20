@@ -134,6 +134,34 @@ class _24112_Test extends TestCase
                 );
             },
 
+            'Action unavailable and omitted from Actin when Yan Li\'s Tailoring is not in play' => function () {
+                $game = $this->game();
+                $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
+
+                foreach ([
+                    $game->getPlayerHandName(1),
+                    $game->getPlayerDeckName(1),
+                    $game->getPlayerDiscardName(1),
+                ] as $outOfPlayLocation) {
+                    $deed = $game->createCardInLocation('24112', $outOfPlayLocation, 1, 1);
+                    Assert::instanceOf(_24112::class, $deed, 'deed in ' . $outOfPlayLocation);
+                    Assert::false($deed->isInPlay(), 'not in play: ' . $outOfPlayLocation);
+                    Assert::false(
+                        $this->actionOf($deed)->isAvailableToPlayer(1, $game),
+                        'action unavailable in ' . $outOfPlayLocation
+                    );
+                }
+
+                $offeredIds = array_map(
+                    static fn(array $entry) => $entry['card']->Code,
+                    $game->getAvailableNoonActionsForPlayer(1)
+                );
+                Assert::false(
+                    in_array('24112', $offeredIds, true),
+                    'out-of-play Yan Li\'s Tailoring must not appear in Actin'
+                );
+            },
+
             'Street deed appears in Actin and transitions to 24112' => function () {
                 $game = $this->game();
                 $deed = $this->putDeed($game, 1);

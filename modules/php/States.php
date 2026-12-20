@@ -256,6 +256,17 @@ class States
     const HIGH_NOON_24114 = 4024114;
 
     /**
+     * The Mayor's Office (_24105) Controller Noon Boot — choose a nearby Dude.
+     * Defined by GameState class State_highNoon24105 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24105 = 4024105;
+
+    /**
+     * The Mayor's Office (_24105) Controller Noon Boot — give +1 or -1 influence.
+     */
+    const HIGH_NOON_24105_MODE = 5024105;
+
+    /**
      * Charlie's Place (_24116) Controller Noon Boot — choose a Dude at this location.
      * Defined by GameState class State_highNoon24116 (not a states.inc.php body).
      */

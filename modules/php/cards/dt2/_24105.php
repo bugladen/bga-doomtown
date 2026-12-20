@@ -13,10 +13,20 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24105;
 
-class _24105 extends Deed
+class _24105 extends Deed implements IHasActions
 {
+    use ActionTrait;
+
+    /**
+     * Mid-flow target Dude chosen in highNoon24105 before picking +1 / -1 influence.
+     */
+    public int $TargetDudeId = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -45,6 +55,10 @@ class _24105 extends Deed
         $this->Cost = 4;
         $this->Control = 2;
         $this->Production = 2;
+
+        $this->Actions = [
+            new Action_24105(),
+        ];
 
         $this->resetCard();
     }

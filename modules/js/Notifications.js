@@ -101,7 +101,8 @@ export class Notifications extends Utilities {
             ['sundownCheck', 500],
             ['victoryPoints', 500],
             ['victory', 500],
-            ['playHand', 500],
+            // playHand: dynamic so initial 5-card draw from deck finishes before Lowball
+            ['playHand', null],
             ['drawCard', 500],
             // gamblingHand: dynamic for deck-to-hand draw and draw-bonus exchange
             ['gamblingHand', null],
@@ -1478,7 +1479,7 @@ export class Notifications extends Utilities {
      *
      * @param {{ args: object }} notif
      */
-    notif_playHand(notif) {
+    async notif_playHand(notif) {
         debug('notif_playHand');
         debug(notif);
 
@@ -1489,8 +1490,12 @@ export class Notifications extends Utilities {
             const currentId = this.bga.players.getCurrentPlayerId();
             this.updateDeckCountDisplay(currentId, args.deckCount);
         }
-        if (typeof this.showPlayHand === 'function') {
-            void this.showPlayHand(hand);
+        try {
+            if (typeof this.showPlayHand === 'function') {
+                await this.showPlayHand(hand, { fromDeck: true });
+            }
+        } finally {
+            this.releaseNotifQueue(150);
         }
     }
 

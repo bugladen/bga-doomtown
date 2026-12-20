@@ -1,0 +1,15 @@
+---
+description: Printed abilities on Dudes, Deeds, Goods, Spells, and Outfits are only available while in play; only Action cards (HandAction) are offered from hand
+alwaysApply: true
+---
+
+# Abilities: in-play vs hand
+
+Printed abilities (`CardAction`, `CardReact`) on **Dudes, Deeds, Goods, Spells, and Outfits** are **only available while the card is in play**. Only **Action cards** (`cards\Action` using `HandAction`) may offer abilities from hand.
+
+## Rules
+
+1. **In-play gate on `CardAction` / `CardReact`**: `CardAction::isAvailableToPlayer` and `CardReact::isAvailableToPlayer` check `$owner->isInPlay()`. Always call `parent::isAvailableToPlayer($playerId, $game)` in subclasses (never bypass it for in-play cards).
+2. **Hand Actions use `HandAction`**: Action cards played from hand extend `HandAction` (which overrides `isAvailableToPlayer` to check `$owner instanceof ActionCard`, `OwnerId`, and `Hand-{playerId}`).
+3. **Hand scanner scope**: `FrameworkActionsTrait::getHandCardsWithActionsForPlayer` only returns `cards\Action` instances, and `getAvailableNoonActionsForPlayer` only evaluates `HandAction` instances from hand — never plain `CardAction`s on Dudes, Deeds, Goods, or Spells sitting in hand.
+4. **Regression**: when adding a new card ability, keep `parent::isAvailableToPlayer` intact so out-of-play copies (hand, deck, discard, Boot Hill) can never leak into Actin' or React prompts.

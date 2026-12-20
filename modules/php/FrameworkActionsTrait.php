@@ -2402,10 +2402,11 @@ trait FrameworkActionsTrait
             }
         }
 
-        // WHY: DT2e 4.8 — Actin' also lists Noon abilities on Action cards in hand.
+        // WHY: DT2e 4.8 — Actin' also lists Noon abilities on Action cards in hand
+        // (HandAction only; printed CardActions on Dudes/Deeds/Goods/Spells require in-play).
         foreach ($this->getHandCardsWithActionsForPlayer($playerId) as $card) {
             foreach ($card->getActions() as $action) {
-                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
                     continue;
                 }
                 if ($action->isResolutionAction() || $action->isShootoutAction()) {
@@ -2431,6 +2432,11 @@ trait FrameworkActionsTrait
         $cards = [];
         foreach ($this->cards->getCardsInLocation($hand) as $row) {
             $card = $this->getCardObjectFromDb((int) $row['id']);
+            // WHY: Only Action cards (type Action) can be played via Actin' from hand;
+            // Dudes, Deeds, Goods, and Spells must be in play to use their printed abilities.
+            if (!$card instanceof \Bga\Games\doomtown\cards\Action) {
+                continue;
+            }
             if (!$card instanceof \Bga\Games\doomtown\cards\IHasActions) {
                 continue;
             }
@@ -2645,6 +2651,10 @@ trait FrameworkActionsTrait
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24114) {
             $this->gamestate->nextState('24114');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24105) {
+            $this->gamestate->nextState('24105');
             return;
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24116) {

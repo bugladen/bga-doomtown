@@ -357,6 +357,25 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actBack', {});
     }
 
+    onPlusInfluence24105() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actPlusInfluence24105', {});
+    }
+
+    onMinusInfluence24105() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actMinusInfluence24105', {});
+    }
+
+    onCancel24105Mode() {
+        // WHY: Dedicated Back so step-2 clears TargetDudeId via State_highNoon24105Mode::actBack.
+        this.bga.actions.performAction('actBack', {});
+    }
+
     onPlusBullets24116() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
@@ -216,6 +217,45 @@ class FrameworkActions_Test extends TestCase
                     'afford the remaining',
                     'debt reserves GR'
                 );
+            },
+
+            'Hand scanner only offers Action cards (HandAction), never Dudes or Deeds in hand' => function () {
+                $game = new FrameworkActionsGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->players[1]['player_stash'] = 10;
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+
+                // In-play dudes for both players so Mugging and Yan Li / Allie targets exist.
+                $game->createCardInLocation('24070', Game::LOCATION_TOWN_SQUARE, 1, 1);
+                $game->createCardInLocation('24070', $game->getPlayerHomeName(2), 2, 2);
+
+                $hand = $game->getPlayerHandName(1);
+                $deedInHand = $game->createCardInLocation('24112', $hand, 1, 1); // Yan Li's Tailoring
+                $dudeInHand = $game->createCardInLocation('24078', $hand, 1, 1); // Allie Hensman
+                $actionInHand = $game->createCardInLocation('24216', $hand, 1, 1); // Mugging (Action)
+
+                $handCards = $game->getHandCardsWithActionsForPlayer(1);
+                $handCodes = array_map(static fn($c) => $c->Code, $handCards);
+                Assert::same(['24216'], $handCodes, 'only Action card returned from hand');
+
+                foreach ($deedInHand->getActions() as $a) {
+                    Assert::false($a->isAvailableToPlayer(1, $game), 'Deed CardAction unavailable in hand');
+                }
+                foreach ($dudeInHand->getActions() as $a) {
+                    Assert::false($a->isAvailableToPlayer(1, $game), 'Dude CardAction unavailable in hand');
+                }
+
+                $noonCodes = array_map(
+                    static fn(array $e) => $e['card']->Code,
+                    $game->getAvailableNoonActionsForPlayer(1)
+                );
+                Assert::true(in_array($actionInHand->Code, $noonCodes, true), 'HandAction Action card offered');
+                Assert::false(in_array($deedInHand->Code, $noonCodes, true), 'Deed in hand not offered');
+                Assert::false(in_array($dudeInHand->Code, $noonCodes, true), 'Dude in hand not offered');
             },
         ];
     }

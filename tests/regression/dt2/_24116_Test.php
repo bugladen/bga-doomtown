@@ -279,7 +279,7 @@ class _24116_Test extends TestCase
 
         $freshOpp = $game->getCardObjectFromDb($oppDude->Id);
         Assert::same(-2, $freshOpp->TurnBullets, 'TurnBullets is -2');
-        Assert::same($printedBullets - 2, $freshOpp->ModifiedBullets, 'ModifiedBullets is printed - 2');
+        Assert::same(max(0, $printedBullets - 2), $freshOpp->ModifiedBullets, 'ModifiedBullets floors at 0');
         Assert::true($freshOpp->hasCondition(Game::CHARLIES_PLACE_MINUS_BULLETS_CONDITION), '-2 bullets condition stamped');
         $condStartedNotifs = $this->notificationsByType($game, 'condition24116Started');
         Assert::count(1, $condStartedNotifs, 'condition24116Started notification sent on -2');
@@ -305,7 +305,7 @@ class _24116_Test extends TestCase
         Assert::same($printedBullets, $freshOpp->ModifiedBullets, 'ModifiedBullets restored at Nightfall');
         Assert::false($freshOpp->hasCondition(Game::CHARLIES_PLACE_MINUS_BULLETS_CONDITION), 'Nightfall clears -2 bullets condition');
         Assert::count(1, $spy->bulletsChanged, 'EventCardBulletsChanged fired on Nightfall clear');
-        Assert::same($printedBullets - 2, $spy->bulletsChanged[0]->previousBullets, 'Nightfall previousBullets');
+        Assert::same(max(0, $printedBullets - 2), $spy->bulletsChanged[0]->previousBullets, 'Nightfall previousBullets');
         Assert::same($printedBullets, $spy->bulletsChanged[0]->bullets, 'Nightfall restored bullets');
         Assert::count(1, $this->notificationsByType($game, 'dudeBulletsChanged'), 'Nightfall notifies dudeBulletsChanged');
         $condEndedNotifs = $this->notificationsByType($game, 'condition24116Ended');

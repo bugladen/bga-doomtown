@@ -14,6 +14,10 @@
 | `modules/js/Utilities.js` (`appendValueRows`, `updateDeedInPlayStats`) | Tippy Printed / Current Value; deed CP badge refresh. |
 | `tests/regression/dt2/_24122_Test.php` | Pattern A regression (Ranch CP, two Markets, build ModifiedControl, value move/clear, Private). |
 | `tests/regression/framework/CardValue_Test.php` | EventCardValueChanged + cause log + no-op. |
+| `modules/php/cards/dt2/_24105.php` | **Canonical nearby modal ±influence Controller Noon Boot deed.** Private Government; Cost 4 / Control 2 / Production 2; `TargetDudeId`; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24105.php` | Nearby targeting (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — includes Town Square for in-town deeds, any controller); two-step `+1`/`-1` `TurnInfluence` via `addTurnInfluenceToDude` until Nightfall; `dudeInfluenceChanged` keyed on target controller `player_id`. |
+| `modules/php/States/dt2/State_highNoon24105*.php` | Two-step modal (`4024105` pick nearby dude → `5024105` `+1`/`-1` influence) with `CHOSEN_ACTION`-aware `findAction()`; step-2 Back clears `TargetDudeId` without booting. |
+| `tests/regression/dt2/_24105_Test.php` | Full regression (Private/Government metadata, nearby incl. Town Square & own Home vs opponent Home, street Actin' transition, `getArgs()` on both states, Back-without-boot, `+1`/`-1` `TurnInfluence`, `EventCardInfluenceChanged`, Nightfall refresh). |
 | `modules/php/cards/dt2/_24112.php` | **Canonical single-step Controller Noon Boot deed.** Private; Cost 3 / Control 2 / Production 1; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24112.php` | Any in-play dude target ("a dude"); `addTurnInfluenceToDude` (`TurnInfluence` until Nightfall); deed control re-check; `dudeInfluenceChanged` keyed on target controller `player_id`. |
 | `modules/php/States/dt2/State_highNoon24112.php` | Single-step dude picker (`4024112`) — resolves immediately on Confirm; Back → Actin list. |
@@ -73,7 +77,7 @@
 | Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
-| Controller Noon Boot + pick dude + modal effect | `_24113` (bounty) or `_24116` (at-location `TurnBullets` + Condition) |
+| Controller Noon Boot + pick dude + modal effect | `_24113` (bounty), `_24105` (nearby `±1` `TurnInfluence` incl. Town Square), or `_24116` (at-location `TurnBullets` + Condition) |
 | Controller Shootout Boot + nearby deed / Gunslinger token | `_24118` + `State_shootout24118` + `spawnGunslingerTokenInPosse` |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24115`) + [keywords.md](keywords.md) |
 | Temporary Rowdy **from a Dude** | Ike `_24079` (create-dude) — not a deed Action |

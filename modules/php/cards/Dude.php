@@ -99,7 +99,7 @@ abstract class Dude extends Card
         // Temporary TurnControl never survives a reset (leaving play / fresh card).
         $this->TurnControl = 0;
         $this->TurnControlLocation = '';
-        $this->ModifiedControl = $this->Control + $this->BonusControl;
+        $this->ModifiedControl = max(0, $this->Control + $this->BonusControl);
         $this->ModifiedUpkeep = $this->Upkeep;
         $this->Bounty = 0;
         $this->AppliedAbilityInfluenceBonus = 0;
@@ -182,7 +182,7 @@ abstract class Dude extends Card
         $removed = $this->TurnBullets;
         $this->TurnBullets = 0;
         if ($removed !== 0) {
-            $this->ModifiedBullets -= $removed;
+            $this->ModifiedBullets = max(0, $this->ModifiedBullets - $removed);
         }
 
         return $removed;
@@ -198,7 +198,7 @@ abstract class Dude extends Card
         $removed = $this->TurnInfluence;
         $this->TurnInfluence = 0;
         if ($removed !== 0) {
-            $this->ModifiedInfluence -= $removed;
+            $this->ModifiedInfluence = max(0, $this->ModifiedInfluence - $removed);
         }
 
         return $removed;

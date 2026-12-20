@@ -96,6 +96,13 @@ abstract class CardAction extends Action
             return false;
         }
 
+        // WHY: Printed abilities on Dudes, Deeds, Goods, Spells, and Outfits are only
+        // usable while the card is in play (DT2e). Action cards in hand use HandAction,
+        // which overrides this method to check Hand-{playerId} instead.
+        if (!$owner->isInPlay()) {
+            return false;
+        }
+
         if ((int) $owner->ControllerId !== $playerId) {
             return false;
         }
