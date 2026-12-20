@@ -520,7 +520,14 @@ class Game extends Table
                     $this->getPlayerStreetRightName($playerId),
                 ] as $location
             ) {
-                foreach ($this->cards->getCardsInLocation($location) as $row) {
+                $rows = array_values($this->cards->getCardsInLocation($location));
+                // WHY: Sort innermost (order 1) to outermost so setupStreetCards
+                // reproduces live play order (left prepends outward, right appends).
+                usort(
+                    $rows,
+                    static fn(array $a, array $b): int => ((int) ($a['location_arg'] ?? 0)) <=> ((int) ($b['location_arg'] ?? 0))
+                );
+                foreach ($rows as $row) {
                     $card = $this->getCardObjectFromDb((int) $row['id']);
                     if (!$card instanceof Deed) {
                         continue;
@@ -642,6 +649,40 @@ class Game extends Table
         }
 
         return $cards;
+    }
+
+    /**
+     * Send private `handCostsChanged` to one player so hand cost overlays stay current
+     * when dynamic cost modifiers (e.g. Jessica _24090, Sherman Mortgage _24124) change.
+     */
+    public function notifyHandCostsChangedForPlayer(int $playerId): void
+    {
+        if ($playerId <= 0) {
+            return;
+        }
+
+        $costs = [];
+        foreach ($this->getCardPropertiesInPlayerHand($playerId) as $props) {
+            $costs[] = [
+                'id' => (int) $props['id'],
+                'effectiveCost' => $props['effectiveCost'] ?? null,
+            ];
+        }
+        if ($costs === []) {
+            return;
+        }
+
+        $this->notifyPlayer($playerId, 'handCostsChanged', '', ['costs' => $costs]);
+    }
+
+    /**
+     * Refresh private hand cost overlays for every player at the table.
+     */
+    public function notifyAllPlayersHandCostsChanged(): void
+    {
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $this->notifyHandCostsChangedForPlayer((int) $playerId);
+        }
     }
 
     /**

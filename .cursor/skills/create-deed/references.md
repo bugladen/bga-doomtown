@@ -51,6 +51,9 @@
 | `modules/php/cards/dt2/actions/Action_24123.php` | Single-step dude picker: unbooted controller dude at `Deed-{id}` with `ModifiedControl <= 0`; boots deed + dude via `EventCardBooted`; `addBountyToDude(+2)` + `addBonusControlToDude(+1)` (permanent); `dudeBountyChanged` + `dudeControlChanged`. |
 | `modules/php/States/dt2/State_highNoon24123.php` | Single-step picker (`4024123`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
 | `tests/regression/dt2/_24123_Test.php` | Gates (CP / opponent / booted / elsewhere rejected), street Actin' transition, double boot + Used + bounty + permanent CP, Nightfall keeps CP. |
+| `modules/php/cards/dt2/_24124.php` | **Canonical shootout-start trigger + continuous deed cost modifier.** Public; Cost 2 / Control 1 / Production 1; `handleEvent(EventShootoutStarted)` boots via `EventCardBooted`; `getOtherPlayerDeedCostIncrease` (+1 per 4 `OwnerId` deeds for other players while unbooted). |
+| `modules/php/world/events/EventShootoutStarted.php` | Typed shootout-start World event raised in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`. |
+| `tests/regression/dt2/_24124_Test.php` | Full regression (shootout-start boot + no double-boot + hand guard, 0–8 `OwnerId` scaling, 3-player stacking from distinct owners, per-owner Unique + Boot Hill check, `actBuildDeed` cost enforcement + `playDeed` source log, live `handCostsChanged` on build/discard/boot/unboot/flip/Nightfall draw). |
 
 ### Related (not deed Actions — still useful)
 
@@ -66,6 +69,7 @@
 | You are implementing… | Start from |
 |---|---|
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
+| Shootout-start trigger + continuous deed cost modifier / hand overlay | `_24124` + [pattern-a.md](pattern-a.md) |
 | Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |

@@ -330,14 +330,16 @@ trait FrameworkActionsTrait
             ? $this->getPlayerStreetLeftName($playerId)
             : $this->getPlayerStreetRightName($playerId);
 
+        $order = $this->getNextStreetOrder($location);
         $deed->OwnerId = $playerId;
         $deed->ControllerId = $playerId;
-        $this->moveCard($deed->Id, $location, $playerId, $deed);
+        $this->moveCard($deed->Id, $location, $order, $deed);
         $this->updateCardObjectInDb($deed);
         $this->setPendingCoreDeed($playerId, 0);
         // WHY: same Ranch-enter edge as placeBuiltDeed (Cattle Market _24122).
         $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
         $this->refreshAllDeedAbilityProduction($deed->Id, $deed->Id);
+        $this->notifyAllPlayersHandCostsChanged();
         $deed = $this->getCardObjectFromDb($deed->Id);
         if (!$deed instanceof Deed) {
             throw new UserException(clienttranslate('Pending Core deed is invalid'));
@@ -501,7 +503,7 @@ trait FrameworkActionsTrait
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id)) {
+            if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique goods is already in play'));
             }
             throw new UserException(clienttranslate('You cannot buy that goods'));
@@ -569,7 +571,7 @@ trait FrameworkActionsTrait
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id)) {
+            if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique goods is already in play'));
             }
             throw new UserException(clienttranslate('You cannot buy that goods'));
@@ -692,7 +694,7 @@ trait FrameworkActionsTrait
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id)) {
+            if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique spell is already in play'));
             }
             throw new UserException(clienttranslate('You cannot learn that spell'));
@@ -760,7 +762,7 @@ trait FrameworkActionsTrait
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id)) {
+            if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique spell is already in play'));
             }
             throw new UserException(clienttranslate('You cannot learn that spell'));
@@ -879,11 +881,11 @@ trait FrameworkActionsTrait
             if ($gadget instanceof Goods && $gadget->hasKeyword('Improvement')) {
                 throw new UserException(clienttranslate('Improvements attach to deeds, not Dudes'));
             }
-            $cost = $gadget instanceof Dude ? $gadget->getEffectiveCost($this, $playerId) : (int) ($gadget->Cost ?? 0);
+            $cost = $gadget->getEffectiveCost($this, $playerId);
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($gadget->isUnique() && $this->isUniqueTitleAlreadyInPlay($gadget->Title, $gadget->Id)) {
+            if ($gadget->isUnique() && $this->isUniqueTitleAlreadyInPlay($gadget->Title, $gadget->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique Gadget is already in play'));
             }
             throw new UserException(clienttranslate('You cannot invent that Gadget'));
@@ -945,7 +947,7 @@ trait FrameworkActionsTrait
         }
 
         // DT2e p. 29: Pay Ghost Rock and boot the Mad Scientist BEFORE making the skill pull.
-        $cost = $gadget instanceof Dude ? $gadget->getEffectiveCost($this, $playerId) : (int) ($gadget->Cost ?? 0);
+        $cost = $gadget->getEffectiveCost($this, $playerId);
         $remaining = $stash - $cost;
         $this->DbQuery(
             "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
@@ -1078,7 +1080,7 @@ trait FrameworkActionsTrait
         $stash = (int) $this->getUniqueValueFromDB(
             "SELECT player_stash FROM player WHERE player_id = {$playerId}"
         );
-        $cost = $gadget instanceof Dude ? $gadget->getEffectiveCost($this, $playerId) : (int) ($gadget->Cost ?? 0);
+        $cost = $gadget->getEffectiveCost($this, $playerId);
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
 
@@ -1180,7 +1182,7 @@ trait FrameworkActionsTrait
         $stash = (int) $this->getUniqueValueFromDB(
             "SELECT player_stash FROM player WHERE player_id = {$playerId}"
         );
-        $cost = (int) ($deed->Cost ?? 0);
+        $cost = $deed->getEffectiveCost($this, $playerId);
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
         $controlGained = (int) $deed->ModifiedControl;
@@ -1249,7 +1251,7 @@ trait FrameworkActionsTrait
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($dude->isUnique() && $this->isUniqueTitleAlreadyInPlay($dude->Title, $dude->Id)) {
+            if ($dude->isUnique() && $this->isUniqueTitleAlreadyInPlay($dude->Title, $dude->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique Dude is already in play'));
             }
             throw new UserException(clienttranslate('You cannot recruit that Dude'));
@@ -1700,17 +1702,19 @@ trait FrameworkActionsTrait
             if ($deed->hasKeyword('Gadget')) {
                 throw new UserException(clienttranslate('Gadgets must be invented, not built as a Noon play'));
             }
-            $cost = (int) ($deed->Cost ?? 0);
+            $cost = $deed->getEffectiveCost($this, $playerId);
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($deed->isUnique() && $this->isUniqueTitleAlreadyInPlay($deed->Title, $deed->Id)) {
+            if ($deed->isUnique() && $this->isUniqueTitleAlreadyInPlay($deed->Title, $deed->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique deed is already in play'));
             }
             throw new UserException(clienttranslate('You cannot build that deed'));
         }
 
-        $cost = (int) ($deed->Cost ?? 0);
+        $cost = $deed->getEffectiveCost($this, $playerId);
+        // WHY before placeBuiltDeed: capture the cost-increase sources as they were when paid.
+        $costIncreaseSources = $deed->getCostIncreaseSources($this, $playerId);
         $remaining = $stash - $cost;
         $this->DbQuery(
             "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
@@ -1736,30 +1740,51 @@ trait FrameworkActionsTrait
         $controlGained = (int) $deed->ModifiedControl;
         $control = $this->getTotalControlForPlayer($playerId);
 
-        if ($side === 'outOfTown') {
-            $message = clienttranslate('${player_name} builds ${deed_inject_code} Out of Town (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
-            $sideLabel = clienttranslate('Out of Town');
-        } else {
-            $message = clienttranslate('${player_name} builds ${deed_inject_code} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
-            $sideLabel = $side === 'left' ? clienttranslate('left') : clienttranslate('right');
+        $notifyArgs = [
+            'i18n' => ['side'],
+            'player_id' => $playerId,
+            'player_name' => $playerName,
+            'deed_inject_code' => $deed->getInjectCode(),
+            'deed' => $props,
+            'stash' => $remaining,
+            'cost' => $cost,
+            'control_gained' => $controlGained,
+            'control' => $control,
+        ];
+
+        $costIncreaseTotal = 0;
+        $sourceInjects = [];
+        foreach ($costIncreaseSources as $entry) {
+            $costIncreaseTotal += (int) $entry['amount'];
+            $sourceInjects[] = $entry['source']->getInjectCode();
         }
+
+        if ($side === 'outOfTown') {
+            $sideLabel = clienttranslate('Out of Town');
+            if ($costIncreaseTotal > 0) {
+                $message = clienttranslate('${player_name} builds ${deed_inject_code} Out of Town (pays ${cost} Ghost Rock, +${cost_increase} from ${cost_source_inject_code}, +${control_gained} Control, Control: ${control})');
+                $notifyArgs['cost_increase'] = $costIncreaseTotal;
+                $notifyArgs['cost_source_inject_code'] = implode(', ', $sourceInjects);
+            } else {
+                $message = clienttranslate('${player_name} builds ${deed_inject_code} Out of Town (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
+            }
+        } else {
+            $sideLabel = $side === 'left' ? clienttranslate('left') : clienttranslate('right');
+            if ($costIncreaseTotal > 0) {
+                $message = clienttranslate('${player_name} builds ${deed_inject_code} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${cost_increase} from ${cost_source_inject_code}, +${control_gained} Control, Control: ${control})');
+                $notifyArgs['cost_increase'] = $costIncreaseTotal;
+                $notifyArgs['cost_source_inject_code'] = implode(', ', $sourceInjects);
+            } else {
+                $message = clienttranslate('${player_name} builds ${deed_inject_code} to the ${side} of their Outfit (pays ${cost} Ghost Rock, +${control_gained} Control, Control: ${control})');
+            }
+        }
+        $notifyArgs['side'] = $sideLabel;
 
         // Public log + board sync — streets are visible to every player.
         $this->notifyAllPlayers(
             'playDeed',
             $message,
-            [
-                'i18n' => ['side'],
-                'player_id' => $playerId,
-                'player_name' => $playerName,
-                'deed_inject_code' => $deed->getInjectCode(),
-                'side' => $sideLabel,
-                'deed' => $props,
-                'stash' => $remaining,
-                'cost' => $cost,
-                'control_gained' => $controlGained,
-                'control' => $control,
-            ]
+            $notifyArgs
         );
 
         $this->advanceHighNoonAfterPlay();
@@ -1794,15 +1819,14 @@ trait FrameworkActionsTrait
      */
     public function canBuildDeed(Deed $deed, int $playerId, int $stash): bool
     {
-        unset($playerId);
         if ($deed->hasKeyword('Gadget')) {
             return false;
         }
-        $cost = (int) ($deed->Cost ?? 0);
+        $cost = $deed->getEffectiveCost($this, $playerId);
         if ($cost > $stash) {
             return false;
         }
-        if ($deed->isUnique() && $this->isUniqueTitleAlreadyInPlay($deed->Title, $deed->Id)) {
+        if ($deed->isUnique() && $this->isUniqueTitleAlreadyInPlay($deed->Title, $deed->Id, $playerId)) {
             return false;
         }
 
@@ -1815,7 +1839,6 @@ trait FrameworkActionsTrait
      */
     public function canBuyGoods(Goods $goods, int $playerId, int $stash): bool
     {
-        unset($playerId);
         if ($goods->hasKeyword('Gadget')) {
             return false;
         }
@@ -1826,7 +1849,7 @@ trait FrameworkActionsTrait
         if ($cost > $stash) {
             return false;
         }
-        if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id)) {
+        if ($goods->isUnique() && $this->isUniqueTitleAlreadyInPlay($goods->Title, $goods->Id, $playerId)) {
             return false;
         }
 
@@ -1840,7 +1863,6 @@ trait FrameworkActionsTrait
      */
     public function canLearnSpell(Spell $spell, int $playerId, int $stash): bool
     {
-        unset($playerId);
         if ($spell->getRequiredSpellcasterSkill() === null) {
             return false;
         }
@@ -1848,7 +1870,7 @@ trait FrameworkActionsTrait
         if ($cost > $stash) {
             return false;
         }
-        if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id)) {
+        if ($spell->isUnique() && $this->isUniqueTitleAlreadyInPlay($spell->Title, $spell->Id, $playerId)) {
             return false;
         }
 
@@ -1868,7 +1890,7 @@ trait FrameworkActionsTrait
         if ($cost > $stash) {
             return false;
         }
-        if ($dude->isUnique() && $this->isUniqueTitleAlreadyInPlay($dude->Title, $dude->Id)) {
+        if ($dude->isUnique() && $this->isUniqueTitleAlreadyInPlay($dude->Title, $dude->Id, $playerId)) {
             return false;
         }
 
@@ -1890,11 +1912,11 @@ trait FrameworkActionsTrait
         if ($card instanceof Goods && $card->hasKeyword('Improvement')) {
             return false;
         }
-        $cost = $card instanceof Dude ? $card->getEffectiveCost($this, $playerId) : (int) ($card->Cost ?? 0);
+        $cost = $card->getEffectiveCost($this, $playerId);
         if ($cost > $stash) {
             return false;
         }
-        if ($card->isUnique() && $this->isUniqueTitleAlreadyInPlay($card->Title, $card->Id)) {
+        if ($card->isUnique() && $this->isUniqueTitleAlreadyInPlay($card->Title, $card->Id, $playerId)) {
             return false;
         }
 
@@ -1988,9 +2010,11 @@ trait FrameworkActionsTrait
     }
 
     /**
-     * DT2e Unique: another copy of the same title already in play.
+     * DT2e Unique: another copy of the same title already in play for $ownerId,
+     * or in $ownerId's Boot Hill (DT2e rulebook § Unique & Non-Unique).
+     * When $ownerId is 0, checks across all players (legacy fallback).
      */
-    public function isUniqueTitleAlreadyInPlay(string $title, int $excludeCardId = 0): bool
+    public function isUniqueTitleAlreadyInPlay(string $title, int $excludeCardId = 0, int $ownerId = 0): bool
     {
         $players = $this->loadPlayersBasicInfos();
         $locations = [Game::LOCATION_TOWN_SQUARE];
@@ -2008,6 +2032,10 @@ trait FrameworkActionsTrait
         foreach ($this->getAllInPlayDudes() as $dude) {
             $locations[] = $this->getDudeAttachmentLocationName($dude->Id);
         }
+        // WHY: DT2e Unique also forbids putting a copy into play if you have one in your Boot Hill.
+        if ($ownerId > 0) {
+            $locations[] = $this->getPlayerBootHillName($ownerId);
+        }
 
         foreach ($locations as $location) {
             foreach ($this->cards->getCardsInLocation($location) as $row) {
@@ -2016,13 +2044,38 @@ trait FrameworkActionsTrait
                     continue;
                 }
                 $card = $this->getCardObjectFromDb($cardId);
-                if ($card->Title === $title && $card->isUnique()) {
-                    return true;
+                if ($card->Title !== $title || !$card->isUnique()) {
+                    continue;
                 }
+                if ($ownerId > 0) {
+                    $cardOwnerId = $card->OwnerId > 0 ? (int) $card->OwnerId : (int) $card->ControllerId;
+                    if ($cardOwnerId !== $ownerId) {
+                        continue;
+                    }
+                }
+                return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Next monotonic street order (1 = innermost next to Outfit, higher = farther out).
+     * Uses max(location_arg) + 1 so discarding an inner deed never collides with an
+     * existing outer deed's order.
+     */
+    protected function getNextStreetOrder(string $location): int
+    {
+        $max = 0;
+        foreach ($this->cards->getCardsInLocation($location) as $row) {
+            $arg = (int) ($row['location_arg'] ?? 0);
+            if ($arg > $max) {
+                $max = $arg;
+            }
+        }
+
+        return $max + 1;
     }
 
     /**
@@ -2038,7 +2091,7 @@ trait FrameworkActionsTrait
             $location = $this->getPlayerStreetRightName($playerId);
         }
 
-        $order = (int) $this->cards->countCardsInLocation($location) + 1;
+        $order = $this->getNextStreetOrder($location);
         $deed->OwnerId = $playerId;
         $deed->ControllerId = $playerId;
         $this->moveCard($deed->Id, $location, $order, $deed);
@@ -2047,6 +2100,7 @@ trait FrameworkActionsTrait
         // deed enters play. Skip notify on the new deed — playDeed owns that log line.
         $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
         $this->refreshAllDeedAbilityProduction($deed->Id, $deed->Id);
+        $this->notifyAllPlayersHandCostsChanged();
     }
 
     /** After a successful Noon play: clear pass streak and advance. */

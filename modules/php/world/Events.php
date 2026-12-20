@@ -62,5 +62,6 @@ class Events
     public const ActionTriggered = 'EventActionTriggered';
     public const JobAnnounced = 'EventJobAnnounced';
     public const JobSucceeded = 'EventJobSucceeded';
+    public const ShootoutStarted = 'EventShootoutStarted';
     public const ShootoutEnded = 'EventShootoutEnded';
 }

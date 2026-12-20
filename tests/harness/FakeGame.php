@@ -878,6 +878,33 @@ class Game
         return $cards;
     }
 
+    public function notifyHandCostsChangedForPlayer(int $playerId): void
+    {
+        if ($playerId <= 0) {
+            return;
+        }
+
+        $costs = [];
+        foreach ($this->getCardPropertiesInPlayerHand($playerId) as $props) {
+            $costs[] = [
+                'id' => (int) $props['id'],
+                'effectiveCost' => $props['effectiveCost'] ?? null,
+            ];
+        }
+        if ($costs === []) {
+            return;
+        }
+
+        $this->notifyPlayer($playerId, 'handCostsChanged', '', ['costs' => $costs]);
+    }
+
+    public function notifyAllPlayersHandCostsChanged(): void
+    {
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $this->notifyHandCostsChangedForPlayer((int) $playerId);
+        }
+    }
+
     public function getCardPropertiesInGamblingHand(int $playerId): array
     {
         return $this->getCardPropertiesInNamedLocation($this->getPlayerGamblingHandName($playerId), $playerId);

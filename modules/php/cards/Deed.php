@@ -56,6 +56,55 @@ abstract class Deed extends Card
     }
 
     /**
+     * Whether this deed is currently in play on a street or Out of Town.
+     */
+    public function isInPlay(): bool
+    {
+        return str_starts_with($this->Location, 'StreetLeft-')
+            || str_starts_with($this->Location, 'StreetRight-')
+            || str_starts_with($this->Location, 'OutOfTown-');
+    }
+
+    /**
+     * Cost increase this in-play deed applies to another player's deeds (Sherman Mortgage _24124).
+     */
+    public function getOtherPlayerDeedCostIncrease(Game $game, int $playerId): int
+    {
+        return 0;
+    }
+
+    /**
+     * Breakdown of in-play deeds increasing this deed's cost for $playerId.
+     *
+     * @return list<array{source: Deed, amount: int}>
+     */
+    public function getCostIncreaseSources(Game $game, int $playerId): array
+    {
+        $sources = [];
+        foreach ($game->getAllInPlayDeeds() as $deed) {
+            $amount = $deed->getOtherPlayerDeedCostIncrease($game, $playerId);
+            if ($amount > 0) {
+                $sources[] = ['source' => $deed, 'amount' => $amount];
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
+     * Ghost Rock $playerId pays to build/invent this deed from hand right now.
+     */
+    public function getEffectiveCost(Game $game, int $playerId): int
+    {
+        $cost = parent::getEffectiveCost($game, $playerId);
+        foreach ($game->getAllInPlayDeeds() as $deed) {
+            $cost += $deed->getOtherPlayerDeedCostIncrease($game, $playerId);
+        }
+
+        return max(0, $cost);
+    }
+
+    /**
      * Continuous card-text control bonus (e.g. Cattle Market _24122 "If another Ranch…").
      * Folded into ModifiedControl by refreshDeedAbilityControl.
      */

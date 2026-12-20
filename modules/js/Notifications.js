@@ -2883,16 +2883,25 @@ export class Notifications extends Utilities {
         if (typeof this.syncHandCostOverlays === 'function') {
             this.syncHandCostOverlays();
         }
-        if (typeof this.pulseBadge === 'function') {
-            changedIds.forEach((cardId) => {
-                const badge = document.querySelector(
-                    `#starting-hand .dt-hand-card-front[data-card-id="${cardId}"] > .dt-hand-cost-overlay`
-                );
+        changedIds.forEach((cardId) => {
+            const front = document.querySelector(
+                `#starting-hand .dt-hand-card-front[data-card-id="${cardId}"]`
+            );
+            const props = this.cardProperties?.[cardId];
+            if (front && props && typeof this.createTooltipForCard === 'function') {
+                const cardEl = front.closest('.bga-cards_card');
+                const tippyId = cardEl?.id || front.id;
+                if (tippyId) {
+                    this.createTooltipForCard(props, tippyId, Utilities.STOCK_CARD_TOOLTIP_DELAY);
+                }
+            }
+            if (typeof this.pulseBadge === 'function') {
+                const badge = front?.querySelector(':scope > .dt-hand-cost-overlay');
                 if (badge) {
                     this.pulseBadge(badge);
                 }
-            });
-        }
+            }
+        });
     }
 
     notif_dudeBountyChanged(notif) {

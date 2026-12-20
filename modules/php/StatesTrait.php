@@ -294,7 +294,7 @@ trait StatesTrait
             $drawn = $this->drawPlayHand($playerId, 5);
             $handProps = [];
             foreach ($drawn as $card) {
-                $handProps[] = $card->getPropertyArray($this);
+                $handProps[] = $card->getHandPropertyArray($this, $playerId);
             }
 
             $deckCount = (int) $this->cards->countCardsInLocation($this->getPlayerDeckName($playerId));

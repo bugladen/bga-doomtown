@@ -1901,7 +1901,8 @@ html[data-theme='dark'] .dt-log-suit-red {
     background: radial-gradient(circle at 35% 30%, #a8222c 0%, #6d0f18 75%);
     border: 1px solid #2a0508;
     color: #fff4d6;
-    font-family: Georgia, 'Times New Roman', serif;
+    font-family: 'Times New Roman', Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums;
     font-weight: 900;
     font-size: 14px;
     line-height: 1;

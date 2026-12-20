@@ -642,7 +642,9 @@ export class Utilities {
             return;
         }
 
-        this.ensureLocationStack(container, card);
+        this.ensureLocationStack(container, card, {
+            prepend: side === 'left',
+        });
     }
 
     /**
@@ -673,7 +675,7 @@ export class Utilities {
      * @param {object} anchorCard
      * @returns {HTMLElement}
      */
-    ensureLocationStack(boardSlot, anchorCard) {
+    ensureLocationStack(boardSlot, anchorCard, options = {}) {
         let stack = boardSlot.querySelector(
             `.dt-location-stack[data-anchor-id="${anchorCard.id}"]`
         );
@@ -705,7 +707,15 @@ export class Utilities {
             stack = document.createElement('div');
             stack.className = 'dt-location-stack';
             stack.dataset.anchorId = String(anchorCard.id);
-            boardSlot.appendChild(stack);
+            // WHY: Left-street flex is justify-content:flex-end, so new deeds
+            // must prepend to land on the outer left edge rather than inserting
+            // between existing deeds and the Outfit. Right-street appends to the
+            // outer right edge.
+            if (options.prepend) {
+                boardSlot.prepend(stack);
+            } else {
+                boardSlot.appendChild(stack);
+            }
         }
 
         this.removeCardNode(anchorCard.id);
@@ -2794,6 +2804,9 @@ export class Utilities {
             row(_('Shooter'), card.shooter ? _(card.shooter) : ''),
             row(_('Cost'), card.cost ?? ''),
         );
+        if (card.effectiveCost !== undefined && card.effectiveCost !== null && Number(card.effectiveCost) !== Number(card.cost)) {
+            rows.push(row(_('Current&nbsp;Cost'), card.effectiveCost));
+        }
         this.appendValueRows(card, rows, row);
 
         if (keywords) {
@@ -2828,6 +2841,9 @@ export class Utilities {
             row(_('Current&nbsp;Production'), card.modifiedProduction ?? ''),
             row(_('Cost'), card.cost ?? ''),
         ];
+        if (card.effectiveCost !== undefined && card.effectiveCost !== null && Number(card.effectiveCost) !== Number(card.cost)) {
+            rows.push(row(_('Current&nbsp;Cost'), card.effectiveCost));
+        }
         this.appendValueRows(card, rows, row);
 
         if (keywords) {

@@ -423,7 +423,8 @@ export class Setup extends Notifications {
 
     /**
      * Cover the printed Cost (bottom-left of the card art) with the current cost when a
-     * "reduce this card's cost" effect applies (server ships `effectiveCost` only then).
+     * cost-modifier effect applies (server ships `effectiveCost` only then — e.g. Jessica
+     * _24090 reduction or Sherman Mortgage _24124 deed increase).
      *
      * @param {HTMLElement} front hand card front face
      * @param {object} card
@@ -3433,11 +3434,12 @@ export class Setup extends Notifications {
                   )
                 : null;
             if (deckEl) {
-                // Shift true = chain slides so each draw reads as a separate pull.
+                // Numeric shift (ms) staggers each card from the deck without waiting
+                // for the prior card to finish (true chains sequentially and feels slow).
                 await this.gamblingHand.addCards(
                     hand,
                     { fromElement: deckEl },
-                    true
+                    75
                 );
             } else {
                 await this.gamblingHand.addCards(hand);
@@ -3506,8 +3508,8 @@ export class Setup extends Notifications {
 
             if (arrive.length > 0) {
                 const addSettings = deckEl ? { fromElement: deckEl } : {};
-                // Shift true = chain slides so each draw reads as a separate pull.
-                await this.gamblingHand.addCards(arrive, addSettings, true);
+                // Numeric shift (ms) staggers each replacement draw from the deck.
+                await this.gamblingHand.addCards(arrive, addSettings, 75);
             }
 
             this.gamedatas.gamblingHand =
@@ -3576,11 +3578,12 @@ export class Setup extends Notifications {
                   )
                 : null;
             if (deckEl) {
-                // Shift true = chain slides so each draw reads as a separate pull.
+                // Numeric shift (ms) staggers each card from the deck without waiting
+                // for the prior card to finish (true chains sequentially and feels slow).
                 await this.gamblingHand.addCards(
                     cards,
                     { fromElement: deckEl },
-                    true
+                    75
                 );
             } else {
                 await this.gamblingHand.addCards(cards);

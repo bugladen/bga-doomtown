@@ -345,6 +345,13 @@ trait ShootoutTrait
             ]
         );
 
+        // WHY: Cards with "When a shootout starts, ..." (e.g. Sherman Mortgage _24124)
+        // react via World events so boot/hand-cost sync drains cleanly.
+        $this->world->queueEvent(
+            EventFactory::createShootoutStartedEvent($location, $leaderPlayerId, $markPlayerId, false)
+        );
+        $this->world->runEvents(true);
+
         $this->gamestate->changeActivePlayer($leaderPlayerId);
         // WHY: Forming posse opens a major shootout decision window for the leader.
         $this->giveExtraTime($leaderPlayerId);

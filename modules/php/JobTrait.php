@@ -897,6 +897,13 @@ trait JobTrait
             ]
         );
 
+        // WHY: Cards with "When a shootout starts, ..." (e.g. Sherman Mortgage _24124)
+        // react on opposed Job shootouts too, not only call-outs.
+        $this->world->queueEvent(
+            EventFactory::createShootoutStartedEvent($location, $leaderPlayerId, $markPlayerId, true)
+        );
+        $this->world->runEvents(true);
+
         // Posses already formed — enter Shootout Plays (rulebook jobs).
         $this->gamestate->changeActivePlayer($leaderPlayerId);
         $this->giveExtraTime($leaderPlayerId);

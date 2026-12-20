@@ -76,7 +76,7 @@ class Action_24117 extends CardAction
         if ($this->getEffectiveHorseCost($horse) > $stash) {
             return false;
         }
-        if ($horse->isUnique() && $game->isUniqueTitleAlreadyInPlay($horse->Title, $horse->Id)) {
+        if ($horse->isUnique() && $game->isUniqueTitleAlreadyInPlay($horse->Title, $horse->Id, $playerId)) {
             return false;
         }
 
@@ -220,7 +220,7 @@ class Action_24117 extends CardAction
             if ($this->getEffectiveHorseCost($horse) > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
-            if ($horse->isUnique() && $game->isUniqueTitleAlreadyInPlay($horse->Title, $horse->Id)) {
+            if ($horse->isUnique() && $game->isUniqueTitleAlreadyInPlay($horse->Title, $horse->Id, $playerId)) {
                 throw new UserException(clienttranslate('That Unique Horse is already in play'));
             }
             throw new UserException(clienttranslate('You cannot attach that Horse'));

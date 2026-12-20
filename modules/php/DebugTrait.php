@@ -91,7 +91,7 @@ trait DebugTrait
             clienttranslate('DEBUG: ${card_inject_code} added to hand'),
             [
                 'card_inject_code' => $card->getInjectCode(),
-                'card' => $card->getPropertyArray($this),
+                'card' => $card->getHandPropertyArray($this, $playerId),
             ]
         );
     }

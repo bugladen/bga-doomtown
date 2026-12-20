@@ -277,6 +277,58 @@ class BuildDeed_Test extends TestCase
                 Assert::same($second->Control, (int) $notif['args']['control_gained'], 'gain from built deed');
                 Assert::contains('Control', $notif['message'], 'log announces control');
             },
+
+            'actBuildDeed places subsequent deeds on the outside of both left and right streets' => function () {
+                $game = $this->highNoonGame();
+                $game->players[1]['player_stash'] = 99;
+
+                $left1 = $this->putDeedInHand($game, 1, '24125');
+                $left2 = $this->putDeedInHand($game, 1, '24124');
+                $right1 = $this->putDeedInHand($game, 1, '24123');
+                $right2 = $this->putDeedInHand($game, 1, '24122');
+
+                $game->actBuildDeed($left1->Id, 'left');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->actBuildDeed($left2->Id, 'left');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->actBuildDeed($right1->Id, 'right');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->actBuildDeed($right2->Id, 'right');
+
+                Assert::same(
+                    [
+                        $game->getDeedLocationName($left2->Id),
+                        $game->getDeedLocationName($left1->Id),
+                        $game->getPlayerHomeName(1),
+                        $game->getDeedLocationName($right1->Id),
+                        $game->getDeedLocationName($right2->Id),
+                    ],
+                    $game->getStreetLocationSequence(1),
+                    'new deeds sit on the outer edge of both left and right streets'
+                );
+
+                // Discarding inner deed and building another on the left must not collide with left2's order.
+                $game->moveCard($left1->Id, $game->getPlayerDiscardName(1), 1, $left1);
+                $left3 = $this->putDeedInHand($game, 1, '24118');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->actBuildDeed($left3->Id, 'left');
+
+                Assert::same(
+                    [
+                        $game->getDeedLocationName($left3->Id),
+                        $game->getDeedLocationName($left2->Id),
+                        $game->getPlayerHomeName(1),
+                        $game->getDeedLocationName($right1->Id),
+                        $game->getDeedLocationName($right2->Id),
+                    ],
+                    $game->getStreetLocationSequence(1),
+                    'new deed after inner discard still lands on the outer left edge'
+                );
+            },
         ];
     }
 }

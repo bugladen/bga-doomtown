@@ -136,13 +136,14 @@ trait NightfallTrait
         if ($drawn !== []) {
             $handProps = [];
             foreach ($drawn as $card) {
-                $handProps[] = $card->getPropertyArray($this);
+                $props = $card->getHandPropertyArray($this, $playerId);
+                $handProps[] = $props;
                 $this->notifyPlayer(
                     $playerId,
                     'drawCard',
                     '',
                     [
-                        'card' => $card->getPropertyArray($this),
+                        'card' => $props,
                     ]
                 );
             }

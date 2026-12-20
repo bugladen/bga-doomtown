@@ -1399,8 +1399,9 @@ trait LocationTrait
         );
 
         // WHY: Controller-dependent continuous production (Long Strides Ranch _24117)
-        // must recompute when the deed changes hands.
+        // and deed cost modifiers (Sherman Mortgage _24124) must recompute on flip.
         $this->refreshDeedAbilityProduction($deed, $deedId);
+        $this->notifyAllPlayersHandCostsChanged();
 
         return true;
     }

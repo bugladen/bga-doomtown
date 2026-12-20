@@ -166,6 +166,7 @@ trait EventHub
         // Ranch leaves; refresh remaining street deeds only (discarded card already reset).
         if ($wasDeed) {
             $this->game->refreshAllDeedAbilityControl($event->cardId);
+            $this->game->notifyAllPlayersHandCostsChanged();
         }
         // WHY: Long Strides Ranch (_24117) loses +2 production when a controlled Horse leaves.
         if ($wasGoods) {
@@ -347,22 +348,7 @@ trait EventHub
             ]
         );
 
-        if ($controllerId <= 0) {
-            return;
-        }
-
-        $costs = [];
-        foreach ($this->game->getCardPropertiesInPlayerHand($controllerId) as $props) {
-            $costs[] = [
-                'id' => (int) $props['id'],
-                'effectiveCost' => $props['effectiveCost'] ?? null,
-            ];
-        }
-        if ($costs === []) {
-            return;
-        }
-
-        $this->game->notifyPlayer($controllerId, 'handCostsChanged', '', ['costs' => $costs]);
+        $this->game->notifyHandCostsChangedForPlayer($controllerId);
     }
 
     /**
@@ -441,6 +427,12 @@ trait EventHub
                 'card_inject_code' => $card->getInjectCode(),
             ]
         );
+
+        if ($card instanceof Deed) {
+            // WHY: Persist Booted before getAllInPlayDeeds() recomputes effectiveCost.
+            $this->game->updateCardObjectInDb($card);
+            $this->game->notifyAllPlayersHandCostsChanged();
+        }
     }
 
     private function handleCardUnbooted(EventCardUnbooted $event): void
@@ -463,6 +455,12 @@ trait EventHub
                 'card_inject_code' => $card->getInjectCode(),
             ]
         );
+
+        if ($card instanceof Deed) {
+            // WHY: Persist Booted before getAllInPlayDeeds() recomputes effectiveCost.
+            $this->game->updateCardObjectInDb($card);
+            $this->game->notifyAllPlayersHandCostsChanged();
+        }
     }
 
     private function handleActionUsed(EventActionUsed $event): void
