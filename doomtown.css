@@ -2375,6 +2375,8 @@ html[data-theme='dark'] .dt-log-suit-red {
 }
 
 .dt-shootout-panel {
+    position: relative;
+    isolation: isolate;
     pointer-events: auto;
     width: min(920px, 96%);
     margin-top: 8px;
@@ -2386,6 +2388,83 @@ html[data-theme='dark'] .dt-log-suit-red {
     padding: 14px 16px 16px;
     color: #2a1c10;
 }
+
+.dt-shootout-content {
+    position: relative;
+    z-index: 1;
+}
+
+/* Background tumbleweeds behind all shootout panel content, dimmed to 25%. */
+.dt-shootout-tumbleweeds {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.15;
+}
+
+.dt-shootout-panel.dt-shootout-panel-collapsed .dt-shootout-tumbleweeds {
+    display: none;
+}
+
+.dt-shootout-tumbleweed {
+    position: absolute;
+    left: 0;
+    top: var(--tw-top, 50%);
+    width: var(--tw-size, 52px);
+    height: var(--tw-size, 52px);
+    pointer-events: none;
+    will-change: transform;
+    animation: dt-tumbleweed-cross var(--tw-duration, 10s) var(--tw-easing, linear) forwards;
+}
+
+.dt-shootout-tumbleweed-hop {
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+    animation: dt-tumbleweed-hop var(--tw-hop-duration, 1.3s) ease-in-out infinite;
+}
+
+.dt-shootout-tumbleweed-spin {
+    display: block;
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+    animation: dt-tumbleweed-spin var(--tw-spin-duration, 1.6s) linear infinite;
+}
+
+@keyframes dt-tumbleweed-cross {
+    0% {
+        transform: translate3d(var(--tw-start-x, -80px), 0, 0);
+    }
+    100% {
+        transform: translate3d(var(--tw-end-x, 1000px), var(--tw-drift-y, 0px), 0);
+    }
+}
+
+@keyframes dt-tumbleweed-hop {
+    0%, 100% {
+        transform: translate3d(0, 0, 0);
+    }
+    45% {
+        transform: translate3d(0, var(--tw-hop-height, -12px), 0);
+    }
+    75% {
+        transform: translate3d(0, -2px, 0);
+    }
+}
+
+@keyframes dt-tumbleweed-spin {
+    0% {
+        transform: rotate(var(--tw-start-rot, 0deg));
+    }
+    100% {
+        transform: rotate(calc(var(--tw-start-rot, 0deg) + 360deg));
+    }
+}
+
 
 .dt-shootout-panel.dt-shootout-panel-collapsed {
     width: auto;

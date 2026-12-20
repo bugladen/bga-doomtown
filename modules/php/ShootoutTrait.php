@@ -831,16 +831,19 @@ trait ShootoutTrait
         }
 
         $discardPile = $this->getPlayerDiscardName($playerId);
+        // WHY: Capture discard props before move so the private notif can animate
+        // those specific unchosen cards hand → discard (same path as actUseDrawBonus).
+        $discardedProps = [];
         $discardedCards = [];
         foreach ($handIds as $id) {
             if (in_array($id, $keepIds, true)) {
                 continue;
             }
             $card = $this->getCardObjectFromDb($id);
-            $this->moveCard($id, $discardPile, $playerId, $card);
+            $discardedProps[] = $card->getPropertyArray($this);
             $discardedCards[] = $card;
+            $this->moveCard($id, $discardPile, $playerId, $card);
         }
-        $this->notifyCardsDiscarded($playerId, $discardedCards);
 
         $handProps = $this->getCardPropertiesInGamblingHand($playerId);
         $this->notifyPlayer(
@@ -853,8 +856,12 @@ trait ShootoutTrait
                     $this->getPlayerDeckName($playerId)
                 ),
                 'label' => clienttranslate('Shootout'),
+                'discarded' => $discardedProps,
+                'discard' => $this->getCardPropertiesInPlayerDiscard($playerId),
+                'locked' => true,
             ]
         );
+        $this->notifyCardsDiscarded($playerId, $discardedCards);
 
         $this->notifyAllPlayers(
             'message',

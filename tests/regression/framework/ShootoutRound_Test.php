@@ -307,11 +307,22 @@ class ShootoutRound_Test extends TestCase
                 $game->actConfirmShootoutHand(implode(',', $keep));
 
                 Assert::count(2, $game->cards->getCardsInLocation($game->getPlayerDiscardName(1)), 'two discarded');
+                $handNotifs = $game->notifsOfType('gamblingHand');
+                Assert::count(1, $handNotifs, 'one private hand notif');
+                $args = $handNotifs[0]['args'];
+                Assert::count(2, $args['discarded'] ?? [], 'unchosen cards sent for discard animation');
+                Assert::count(5, $args['hand'] ?? [], 'five kept cards');
+                Assert::count(2, $args['discard'] ?? [], 'discard pile payload for chrome');
+                Assert::true($args['locked'] ?? false, 'hand marked locked');
+                $discardedIds = array_map(static fn(array $c): int => (int) $c['id'], $args['discarded']);
+                sort($discardedIds);
+                sort($extra);
+                Assert::same($extra, $discardedIds, 'discarded payload matches unchosen cards');
+
                 $logs = $game->notifsOfType('cardsDiscarded');
                 Assert::count(1, $logs, 'one discard log');
                 $loggedIds = array_map(static fn(array $c): int => (int) $c['id'], $logs[0]['args']['cards']);
                 sort($loggedIds);
-                sort($extra);
                 Assert::same($extra, $loggedIds, 'log lists exactly the discarded cards');
             },
 
@@ -331,6 +342,10 @@ class ShootoutRound_Test extends TestCase
                 $game->actConfirmShootoutHand(implode(',', $ids));
 
                 Assert::count(0, $game->notifsOfType('cardsDiscarded'), 'nothing to log');
+                $handNotifs = $game->notifsOfType('gamblingHand');
+                Assert::count(1, $handNotifs, 'one private hand notif');
+                Assert::same([], $handNotifs[0]['args']['discarded'] ?? null, 'empty discarded list');
+                Assert::true($handNotifs[0]['args']['locked'] ?? false, 'hand marked locked');
             },
 
             'discardGamblingHand logs each discarded card; empty hand logs nothing' => function () {

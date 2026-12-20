@@ -4387,9 +4387,23 @@ export class Setup extends Notifications {
         if (prevJobName?._tippy && !prevJobName._tippy.state?.isDestroyed) {
             prevJobName._tippy.destroy();
         }
-        overlay.innerHTML =
-            `<div class="dt-shootout-panel${collapsed ? ' dt-shootout-panel-collapsed' : ''}` +
-            `${isJob ? ' dt-shootout-panel-job' : ''}">` +
+        // WHY: Keep .dt-shootout-panel and its .dt-shootout-tumbleweeds layer
+        // mounted across posse/shooter rebuilds so rolling tumbleweeds do not
+        // reset or vanish mid-flight; only replace .dt-shootout-content.
+        let panel = overlay.querySelector('.dt-shootout-panel');
+        let content = panel?.querySelector('.dt-shootout-content');
+        if (!panel || !content) {
+            overlay.innerHTML =
+                `<div class="dt-shootout-panel">` +
+                `<div class="dt-shootout-tumbleweeds" aria-hidden="true"></div>` +
+                `<div class="dt-shootout-content"></div>` +
+                `</div>`;
+            panel = overlay.querySelector('.dt-shootout-panel');
+            content = panel.querySelector('.dt-shootout-content');
+        }
+        panel.classList.toggle('dt-shootout-panel-collapsed', collapsed);
+        panel.classList.toggle('dt-shootout-panel-job', isJob);
+        content.innerHTML =
             `<div class="dt-shootout-header">` +
             `<div class="dt-shootout-title">${panelTitle}</div>` +
             `<button type="button" id="dt-shootout-toggle" class="dt-shootout-toggle"` +
@@ -4416,7 +4430,6 @@ export class Setup extends Notifications {
             `<div id="dt-shootout-mark-posse" class="dt-shootout-posse"></div>` +
             `</div>` +
             `</div>` +
-            `</div>` +
             `</div>`;
         this.renderShootoutPosse(
             'dt-shootout-leader-posse',
@@ -4432,6 +4445,9 @@ export class Setup extends Notifications {
         this.bindShootoutPanelToggle();
         this._shootoutState = shootout;
         this.highlightShootoutLocation(shootout.location || shootout.shootout_location || '');
+        if (!collapsed) {
+            this.startShootoutTumbleweeds();
+        }
         // WHY: Rebuild mid-transition detaches pulsing nodes — restart pulse-then-swap
         // on the fresh badges while visual hold still suppresses the new type.
         if (
@@ -4494,6 +4510,11 @@ export class Setup extends Notifications {
         }
         overlay.classList.toggle('dt-shootout-overlay-collapsed', this._shootoutPanelCollapsed);
         panel.classList.toggle('dt-shootout-panel-collapsed', this._shootoutPanelCollapsed);
+        if (this._shootoutPanelCollapsed) {
+            this.stopShootoutTumbleweeds();
+        } else {
+            this.startShootoutTumbleweeds();
+        }
         if (!btn) {
             return;
         }
@@ -4551,11 +4572,177 @@ export class Setup extends Notifications {
     }
 
     hideShootoutPanel() {
+        this.stopShootoutTumbleweeds();
         document.getElementById('dt-shootout-overlay')?.remove();
         this.clearShootoutLocationHighlight();
         this._shootoutState = null;
         // WHY: Next shootout should open expanded so posse/location updates are visible.
         this._shootoutPanelCollapsed = false;
+    }
+
+    /**
+     * Start spawning background rolling tumbleweeds across the shootout panel.
+     * Idempotent so showShootoutPanel rebuilds keep the existing cadence.
+     */
+    startShootoutTumbleweeds() {
+        this._shootoutTumbleweedsRunning = true;
+        if (this._shootoutTumbleweedTimer) {
+            return;
+        }
+        const layer = document.querySelector('#dt-shootout-overlay .dt-shootout-tumbleweeds');
+        if (layer && layer.childElementCount > 0) {
+            return;
+        }
+        this.scheduleNextShootoutTumbleweed(1500, 4000);
+    }
+
+    /**
+     * Schedule the next tumbleweed after a random delay.
+     *
+     * @param {number} minMs
+     * @param {number} maxMs
+     */
+    scheduleNextShootoutTumbleweed(minMs, maxMs) {
+        if (!this._shootoutTumbleweedsRunning || this._shootoutTumbleweedTimer) {
+            return;
+        }
+        const delay = minMs + Math.random() * (maxMs - minMs);
+        this._shootoutTumbleweedTimer = window.setTimeout(() => {
+            this._shootoutTumbleweedTimer = null;
+            if (!this._shootoutTumbleweedsRunning || this._shootoutPanelCollapsed) {
+                return;
+            }
+            const layer = document.querySelector('#dt-shootout-overlay .dt-shootout-tumbleweeds');
+            if (!layer) {
+                return;
+            }
+            this.spawnShootoutTumbleweed(layer);
+        }, delay);
+    }
+
+    /**
+     * Stop scheduling new shootout panel tumbleweeds.
+     */
+    stopShootoutTumbleweeds() {
+        this._shootoutTumbleweedsRunning = false;
+        if (this._shootoutTumbleweedTimer) {
+            window.clearTimeout(this._shootoutTumbleweedTimer);
+            this._shootoutTumbleweedTimer = null;
+        }
+    }
+
+    /**
+     * Spawn one randomized rolling tumbleweed crossing left-to-right behind panel content.
+     * Next tumbleweed timer starts only after this one leaves the panel.
+     *
+     * @param {HTMLElement} layer
+     */
+    spawnShootoutTumbleweed(layer) {
+        if (!layer || layer.childElementCount > 0) {
+            return;
+        }
+        const panelWidth = layer.clientWidth || 920;
+        const size = Math.round(48 + Math.random() * 42);
+        const startX = -(size + 12);
+        const endX = panelWidth + size + 16;
+        const distance = endX - startX;
+        const durationSec = 7 + ((size - 48) / 42) * 3 + Math.random() * 4.5;
+        // Match rotation speed to wheel circumference / travel speed with slight wind slip.
+        const rawSpin = (Math.PI * size * durationSec) / Math.max(distance, 200);
+        const spinSec = Math.max(0.7, Math.min(4.5, rawSpin * (0.88 + Math.random() * 0.24)));
+        const hopSec = 0.9 + Math.random() * 0.95;
+        const hopHeight = -Math.round(6 + Math.random() * 12);
+        const topPct = (4 + Math.random() * 74).toFixed(1);
+        const driftY = Math.round((Math.random() - 0.5) * 48);
+        const startRot = Math.round(Math.random() * 360);
+        const easings = [
+            'linear',
+            'cubic-bezier(0.25, 0.1, 0.75, 0.9)',
+            'cubic-bezier(0.4, 0.05, 0.6, 0.95)',
+            'cubic-bezier(0.2, 0.35, 0.7, 0.85)',
+        ];
+        const easing = easings[Math.floor(Math.random() * easings.length)];
+        const variant = Math.floor(Math.random() * 3);
+
+        const node = document.createElement('div');
+        node.className = 'dt-shootout-tumbleweed';
+        node.style.setProperty('--tw-size', `${size}px`);
+        node.style.setProperty('--tw-top', `${topPct}%`);
+        node.style.setProperty('--tw-start-x', `${startX}px`);
+        node.style.setProperty('--tw-end-x', `${endX}px`);
+        node.style.setProperty('--tw-drift-y', `${driftY}px`);
+        node.style.setProperty('--tw-duration', `${durationSec.toFixed(2)}s`);
+        node.style.setProperty('--tw-easing', easing);
+        node.style.setProperty('--tw-hop-duration', `${hopSec.toFixed(2)}s`);
+        node.style.setProperty('--tw-hop-height', `${hopHeight}px`);
+        node.style.setProperty('--tw-spin-duration', `${spinSec.toFixed(2)}s`);
+        node.style.setProperty('--tw-start-rot', `${startRot}deg`);
+
+        node.innerHTML =
+            `<div class="dt-shootout-tumbleweed-hop">` +
+            this.buildTumbleweedSvg(variant) +
+            `</div>`;
+
+        let finished = false;
+        const cleanup = () => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            if (node.isConnected) {
+                node.remove();
+            }
+            if (this._shootoutTumbleweedsRunning && !this._shootoutPanelCollapsed) {
+                this.scheduleNextShootoutTumbleweed(6000, 15000);
+            }
+        };
+        node.addEventListener('animationend', (event) => {
+            if (event.target === node && event.animationName === 'dt-tumbleweed-cross') {
+                cleanup();
+            }
+        });
+        window.setTimeout(cleanup, Math.ceil((durationSec + 1.5) * 1000));
+        layer.appendChild(node);
+    }
+
+    /**
+     * Inline SVG tangled desert tumbleweed silhouette (3 organic variants).
+     *
+     * @param {number} variant
+     * @returns {string}
+     */
+    buildTumbleweedSvg(variant) {
+        const variants = [
+            // Variant 0: classic round tangled bramble with gnarled outer wisps
+            `<svg class="dt-shootout-tumbleweed-spin" viewBox="0 0 100 100" aria-hidden="true">` +
+            `<g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+            `<path d="M50 52 C38 38, 22 40, 14 54 C10 66, 20 82, 36 86 C56 90, 78 82, 86 64 C92 46, 80 22, 60 16 C40 10, 18 22, 16 42" stroke="#4a2f15" stroke-width="2.6"/>` +
+            `<path d="M48 48 C62 34, 78 38, 84 52 C88 68, 72 86, 50 88 C30 88, 12 72, 14 50 C18 28, 36 12, 58 14" stroke="#5f3e1d" stroke-width="2.1"/>` +
+            `<path d="M24 34 C38 20, 62 20, 76 34 C88 48, 84 72, 66 80 C48 88, 26 78, 22 58 C18 42, 32 28, 50 30" stroke="#3a230e" stroke-width="1.8"/>` +
+            `<path d="M52 50 C42 64, 28 66, 20 56 M50 50 C60 62, 74 62, 82 48 M50 50 C46 34, 54 20, 68 18 M50 50 C34 46, 22 34, 28 20" stroke="#4a2f15" stroke-width="2"/>` +
+            `<path d="M30 72 C42 60, 58 58, 72 70 M28 46 C44 40, 58 42, 74 36 M40 24 C48 38, 52 56, 44 76 M62 24 C56 42, 58 58, 66 78" stroke="#5f3e1d" stroke-width="1.6"/>` +
+            `<path d="M16 54 L7 50 M22 28 L13 20 M48 14 L46 5 M74 22 L83 14 M86 50 L95 46 M78 76 L87 84 M48 88 L44 96 M24 78 L15 86 M64 14 L70 6 M14 40 L6 36 M88 64 L95 70 M34 86 L28 94" stroke="#3a230e" stroke-width="1.3"/>` +
+            `</g></svg>`,
+            // Variant 1: slightly lopsided windswept bramble
+            `<svg class="dt-shootout-tumbleweed-spin" viewBox="0 0 100 100" aria-hidden="true">` +
+            `<g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+            `<path d="M46 50 C32 36, 18 44, 14 58 C12 74, 28 88, 48 88 C68 88, 86 74, 88 54 C90 34, 74 14, 52 14 C32 14, 16 28, 18 48" stroke="#4a2f15" stroke-width="2.5"/>` +
+            `<path d="M54 50 C66 36, 80 42, 82 58 C84 74, 66 86, 46 84 C26 82, 14 66, 20 46 C26 26, 46 16, 68 22" stroke="#5f3e1d" stroke-width="2"/>` +
+            `<path d="M26 64 C36 46, 54 36, 76 42 M24 38 C42 48, 60 56, 76 68 M44 20 C38 40, 40 60, 52 80 M64 20 C68 38, 64 58, 50 76" stroke="#3a230e" stroke-width="1.7"/>` +
+            `<path d="M32 28 C48 22, 66 28, 76 44 C82 58, 74 76, 56 80 C38 84, 22 72, 22 54" stroke="#4a2f15" stroke-width="1.6"/>` +
+            `<path d="M14 58 L5 60 M18 36 L9 30 M36 16 L32 7 M62 16 L68 7 M84 36 L93 30 M88 56 L96 60 M76 78 L84 87 M52 88 L56 96 M26 82 L18 90 M46 14 L44 5" stroke="#3a230e" stroke-width="1.3"/>` +
+            `</g></svg>`,
+            // Variant 2: airy spindly desert bush ball
+            `<svg class="dt-shootout-tumbleweed-spin" viewBox="0 0 100 100" aria-hidden="true">` +
+            `<g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+            `<path d="M50 48 C40 30, 20 30, 14 48 C10 66, 26 86, 48 88 C70 90, 88 72, 86 50 C84 28, 66 12, 44 14 C26 16, 16 32, 20 50" stroke="#4a2f15" stroke-width="2.4"/>` +
+            `<path d="M50 52 C64 40, 78 48, 80 62 C80 76, 64 86, 46 84 C28 82, 16 66, 22 48 C28 30, 48 20, 68 28" stroke="#5f3e1d" stroke-width="2"/>` +
+            `<path d="M22 52 C38 42, 62 42, 78 52 M34 24 C46 42, 54 58, 66 78 M68 26 C56 44, 44 58, 32 76 M28 68 C44 62, 58 62, 74 68" stroke="#3a230e" stroke-width="1.7"/>` +
+            `<path d="M36 36 C48 28, 62 32, 68 46 C72 58, 64 70, 50 72 C36 74, 28 62, 30 48" stroke="#5f3e1d" stroke-width="1.5"/>` +
+            `<path d="M14 48 L5 44 M24 24 L16 15 M48 14 L52 5 M74 20 L84 12 M86 48 L95 44 M82 72 L91 79 M54 88 L58 96 M28 80 L20 89 M16 64 L7 70 M64 84 L68 94" stroke="#3a230e" stroke-width="1.3"/>` +
+            `</g></svg>`,
+        ];
+        return variants[variant % variants.length];
     }
 
     /**

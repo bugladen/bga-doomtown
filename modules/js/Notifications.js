@@ -1253,10 +1253,6 @@ export class Notifications extends Utilities {
             const currentId = this.bga.players.getCurrentPlayerId();
             this.updateDeckCountDisplay(currentId, args.deckCount);
         }
-        if (args.discard !== undefined) {
-            const currentId = this.bga.players.getCurrentPlayerId();
-            this.updateDiscardCountDisplay(currentId, args.discard);
-        }
         if (args.label && typeof this.setGamblingHandLabel === 'function') {
             this.setGamblingHandLabel(args.label);
         }
@@ -1272,8 +1268,17 @@ export class Notifications extends Utilities {
                 await this.showGamblingHand(hand, { fromDeck: true });
             }
 
+            // WHY after the slide: Tippy / count badge update once discarded cards
+            // have left the row (same order as notif_gamblingHandsDiscarded).
+            if (args.discard !== undefined) {
+                const currentId = this.bga.players.getCurrentPlayerId();
+                this.updateDiscardCountDisplay(currentId, args.discard);
+            }
+
             // Draw-bonus redraw mid-prepare: restore multi-select + Confirm gate.
+            // Skip when the hand was just locked in (actConfirmShootoutHand).
             if (
+                !args.locked &&
                 this._shootoutPrepareHandActive &&
                 typeof this.wireShootoutPrepareHandSelection === 'function'
             ) {
