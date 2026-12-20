@@ -347,6 +347,11 @@ class States
      * Defined by GameState class State_shootout24094.
      */
     const SHOOTOUT_24094 = 4024094;
+    /**
+     * Shane & Graves Security (_24118) Controller Shootout, Boot — 2-stud Gunslinger token joins posse at nearby deed.
+     * Defined by GameState class State_shootout24118.
+     */
+    const SHOOTOUT_24118 = 4024118;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

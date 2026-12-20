@@ -185,11 +185,12 @@ trait EventHub
         if ($controllerId <= 0) {
             $controllerId = $ownerId;
         }
-        $discardPile = $this->game->getPlayerDiscardName($ownerId);
+        $isToken = $card->hasKeyword('Token');
+        $discardPile = $isToken ? 'removed' : $this->game->getPlayerDiscardName($ownerId);
         $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
 
         $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
-        $this->game->moveCard($event->dudeId, $discardPile, $ownerId, $card);
+        $this->game->moveCard($event->dudeId, $discardPile, $isToken ? 0 : $ownerId, $card);
         $card->resetCard();
         $card->Location = $discardPile;
         $card->IsUpdated = true;
@@ -235,11 +236,12 @@ trait EventHub
         if ($controllerId <= 0) {
             $controllerId = $ownerId;
         }
-        $bootHill = $this->game->getPlayerBootHillName($ownerId);
+        $isToken = $card->hasKeyword('Token');
+        $bootHill = $isToken ? 'removed' : $this->game->getPlayerBootHillName($ownerId);
         $fromLocation = $event->fromLocation !== '' ? $event->fromLocation : $card->Location;
 
         $lostWanted = $this->captureWantedBeforeLeavingPlay($card);
-        $this->game->moveCard($event->dudeId, $bootHill, $ownerId, $card);
+        $this->game->moveCard($event->dudeId, $bootHill, $isToken ? 0 : $ownerId, $card);
         $card->resetCard();
         $card->Location = $bootHill;
         $card->IsUpdated = true;

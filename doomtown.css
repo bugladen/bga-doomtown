@@ -796,7 +796,7 @@
 .out-of-town-deeds:has(.dt-location-stack-splayed)
     .dt-location-stack:not(.dt-location-stack-splayed)
     > .dt-location-anchor {
-    opacity: 0.5;
+    opacity: 0.25;
 }
 
 /*
@@ -824,7 +824,7 @@
     transform: translateX(-50%);
     /* WHY: Collapsed peeks read as tucked under the location; dim so the
      * Outfit/deed stays the visual focus until the player opens the splay. */
-    opacity: 0.5;
+    opacity: 0.25;
     /* WHY: No box-shadow here — `.dt-card-face` already casts it. Occupants also
      * boot-rotate on this same node; keeping shadow only on the face child avoids
      * any same-element transform×shadow weirdness and drops the double cast. */
@@ -886,7 +886,7 @@
     > .dt-town-square-dude:not(.dt-goods-stack-splayed),
 .dt-shootout-posse:has(> .dt-goods-stack-splayed)
     > .dt-goods-stack:not(.dt-goods-stack-splayed) {
-    opacity: 0.5;
+    opacity: 0.25;
 }
 
 .street-deeds:has(.dt-goods-stack-splayed),

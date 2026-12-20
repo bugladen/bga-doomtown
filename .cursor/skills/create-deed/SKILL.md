@@ -130,7 +130,7 @@ Field notes:
 | **`<b>Controller Noon, Boot:</b>` / `<b>Controller Noon:</b>`** | Pattern B — `IHasActions` + `Action_NNNNN` + Actin'. Canonical: `_24113` (modal), `_24114` (confirm-only). |
 | **Confirm-only / no target ("If you are not the Dealer, gain 1 ghost rock")** | Pattern B single-step confirm (`4`+code, Confirm/Back, no dude highlight) — gate condition (`Game::DEALER`) in `isAvailableToPlayer` + resolve; `addGhostRockToStash` + `stash` notify with `card_id` for GR flight. Canonical: `_24114`. |
 | **`<b>Controller Noon Job, Boot:</b>`** | Pattern B Job shape — `isJob()` / `beginJob` / mark this deed; mirror create-action / Dude Jobs. |
-| **`<b>Controller Shootout…</b>` / `<b>Controller React…</b>`** | Pattern B Shootout Action **or** `IHasReacts` + `React_NNNNN` — not methods on the Deed class. |
+| **`<b>Controller Shootout…</b>` / `<b>Controller React…</b>`** | Pattern B Shootout Action (`isShootoutAction`, `SHOOTOUT_PLAYS` transition, `transitionToChosenShootoutAction`, `advanceShootoutPlaysAfterPlay`; canonical `_24118` with nearby-deed gate + `spawnGunslingerTokenInPosse`) **or** `IHasReacts` + `React_NNNNN` — not methods on the Deed class. |
 | **"Give … or remove …" / modal choose-one after a target** | Pattern B — **two** GameStates; stash `TargetDudeId` on the deed; mode buttons on step 2. Boot on **mode resolve**, not target pick. Canonical: `_24113`. |
 | **"a wanted dude"** (no nearby / opposing) | Any in-play dude with `Bounty > 0`, any controller. Use `addBountyToDude` / `setBountyOnDude` + `dudeBountyChanged`. |
 | **"a dude"** (no nearby / opposing / your) | Any in-play dude (`getAllInPlayDudes()`), any controller, any location. Canonical: `_24112`. |

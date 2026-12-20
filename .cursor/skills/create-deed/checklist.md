@@ -9,6 +9,7 @@
 5. **i18n** — Title, Text, Keywords, Action `Name`, state descriptions, UserException messages, notify logs use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Controller Noon** — `implements IHasActions` + `ActionTrait` + `Action_NNNNN` in `$this->Actions`. Boot/Pay gated in `isAvailableToPlayer` on a **real legal set**.
 6b. **Reacts** (if any) — `IHasReacts` + `React_NNNNN`; not methods on the Deed class.
+6d. **Controller Shootout** (if printed) — `isShootoutAction() === true`, gate on `SHOOTOUT_ACTIVE` + `getShootoutSideForPlayer`, `"NNNNN"` under `SHOOTOUT_PLAYS` in `states.inc.php`, dispatch in `transitionToChosenShootoutAction`, finish with `advanceShootoutPlaysAfterPlay()`. For "nearby deed", require `str_starts_with($shootoutLocation, 'Deed-')` + self or `areLocationsAdjacent` (excludes Town Square/Homes). For Gunslinger tokens, reuse `spawnGunslingerTokenInPosse()` (cleanup in `stShootoutEnd` + `EventHub` Token→`'removed'`). Exemplar: `_24118`.
 6c. **Used** — `setUsed($game, true)` + `runEvents` (not bare `$action->Used = true`); if `$owner` was reloaded from DB after `EventCardBooted`, resolve the matching `$candidate->Id === $this->Id` on the reloaded `$owner` before calling `setUsed` (`_24114` stale-`$this` trap); Nightfall refresh on `CardAction`. `.cursor/rules/ability-used.mdc`.
 7. **`__wakeup`** — skip while pre-production / Studio testing.
 8. **Actin' hub** — never short-circuit `actActin`; add `instanceof` in `transitionToChosenNoonAction`.

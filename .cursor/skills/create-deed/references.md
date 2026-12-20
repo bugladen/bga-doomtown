@@ -43,6 +43,10 @@
 | `modules/php/cards/dt2/actions/Action_24117.php` | `_private` hand args (`getCardPropertiesInPlayerHand`), attach Horse from hand (-2 cost) to any controlled dude, Gadget Horse inventing via `getEligibleMadScientistsForPlayer($pid, false)`, `startSkillPull` / `completeSkillPull`, `discardGadgetFromHandOnFailedInvention`. |
 | `modules/php/States/dt2/State_highNoon24117*.php` | 4-step flow (`4024117` Horse → `5024117` Dude → `6024117` Inventor → `7024117` Joker); shared JS `renderJokerPullValueButtons()`. |
 | `tests/regression/dt2/_24117_Test.php` | Full regression (2+ Horses production + control flip + discard, normal & Gadget Horse attach, uncontrolled Mad Scientist inventor, `needed_pull` pre-pull log + Joker pull, `getArgs()` on all 4 states). |
+| `modules/php/cards/dt2/_24118.php` | **Canonical Controller Shootout Boot deed + Gunslinger token.** Private; Cost 2 / Control 1 / Production 1; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24118.php` | `isShootoutAction()`; nearby-deed check (`Deed-` prefix + self or `areLocationsAdjacent`); boots deed via `EventCardBooted`; `ShootoutTrait::spawnGunslingerTokenInPosse()`; `advanceShootoutPlaysAfterPlay()`. |
+| `modules/php/States/dt2/State_shootout24118.php` | Confirm-only Shootout GameState (`4024118`); `actConfirm24118` / `actBack` → `SHOOTOUT_PLAYS`. |
+| `tests/regression/dt2/_24118_Test.php` | Full regression (self/adjacent deed vs non-adjacent/Town Square/Home/booted/non-controller, boot + token spawn + posse sync + Used + Nightfall, `stShootoutEnd` token removal, Token casualty → `'removed'`). |
 | `modules/php/cards/dt2/_24123.php` | **Canonical "boot a CP-less dude here" Controller Noon deed.** Private; Cost 3 / Control 1 / Production 1; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24123.php` | Single-step dude picker: unbooted controller dude at `Deed-{id}` with `ModifiedControl <= 0`; boots deed + dude via `EventCardBooted`; `addBountyToDude(+2)` + `addBonusControlToDude(+1)` (permanent); `dudeBountyChanged` + `dudeControlChanged`. |
 | `modules/php/States/dt2/State_highNoon24123.php` | Single-step picker (`4024123`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
@@ -66,6 +70,7 @@
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty) or `_24116` (at-location `TurnBullets` + Condition) |
+| Controller Shootout Boot + nearby deed / Gunslinger token | `_24118` + `State_shootout24118` + `spawnGunslingerTokenInPosse` |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24115`) + [keywords.md](keywords.md) |
 | Temporary Rowdy **from a Dude** | Ike `_24079` (create-dude) — not a deed Action |
 | Multi-step influence / Nightfall like an Outfit | create-outfit `_24009` / `_24012`, then port onto Deed + street Actin' scan |

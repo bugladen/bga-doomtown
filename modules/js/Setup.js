@@ -3376,12 +3376,14 @@ export class Setup extends Notifications {
 
     /**
      * @param {object[]|object} handOrArgs
+     * @param {{ fromDeck?: boolean }} [options]
      * @returns {Promise<void>}
      */
-    showGamblingHand(handOrArgs) {
+    showGamblingHand(handOrArgs, options = {}) {
         const hand = Array.isArray(handOrArgs)
             ? handOrArgs
             : this.asCardList(handOrArgs?.hand ?? handOrArgs?.gamblingHand);
+        const fromDeck = !!options?.fromDeck;
         this.gamedatas.gamblingHand = hand;
         return this.queueGamblingHandMutation(async () => {
             const row = document.getElementById('gambling-hand-row');
@@ -3399,7 +3401,7 @@ export class Setup extends Notifications {
                 !this.gamblingHand ||
                 wantsMobile !== this.gamblingHandIsMobile
             ) {
-                await this.rebuildGamblingHandStock(hand);
+                await this.rebuildGamblingHandStock(hand, { fromDeck });
                 return;
             }
 
@@ -3425,7 +3427,21 @@ export class Setup extends Notifications {
                 this.cardProperties[card.id] = card;
             });
             this.gamblingHand.setSelectionMode('none');
-            await this.gamblingHand.addCards(hand);
+            const deckEl = fromDeck
+                ? document.getElementById(
+                      `${this.bga.players.getCurrentPlayerId()}-deck-count`
+                  )
+                : null;
+            if (deckEl) {
+                // Shift true = chain slides so each draw reads as a separate pull.
+                await this.gamblingHand.addCards(
+                    hand,
+                    { fromElement: deckEl },
+                    true
+                );
+            } else {
+                await this.gamblingHand.addCards(hand);
+            }
         });
     }
 
@@ -3525,9 +3541,10 @@ export class Setup extends Notifications {
      * Drop and recreate the gambling stock (HandStock ↔ LineStock), then refill.
      *
      * @param {object[]} cards
+     * @param {{ fromDeck?: boolean }} [options]
      * @returns {Promise<void>}
      */
-    async rebuildGamblingHandStock(cards) {
+    async rebuildGamblingHandStock(cards, options = {}) {
         const handEl = document.getElementById('gambling-hand');
         if (!handEl || !handEl.parentNode) {
             return;
@@ -3553,7 +3570,21 @@ export class Setup extends Notifications {
             this.cardProperties[card.id] = card;
         });
         if (cards?.length) {
-            await this.gamblingHand.addCards(cards);
+            const deckEl = options?.fromDeck
+                ? document.getElementById(
+                      `${this.bga.players.getCurrentPlayerId()}-deck-count`
+                  )
+                : null;
+            if (deckEl) {
+                // Shift true = chain slides so each draw reads as a separate pull.
+                await this.gamblingHand.addCards(
+                    cards,
+                    { fromElement: deckEl },
+                    true
+                );
+            } else {
+                await this.gamblingHand.addCards(cards);
+            }
         }
         this.gamblingHand.setSelectionMode('none');
 

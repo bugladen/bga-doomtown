@@ -1223,6 +1223,13 @@ trait ShootoutTrait
         // WHY: Job success if the leader's posse survives and the mark's does not.
         $leaderWon = $markPosse === [] && $leaderPosse !== [];
 
+        // Remove Gunslinger tokens from the game after this shootout (_24261).
+        $removedTokenIds = $this->removeGunslingerTokensAfterShootout();
+        if ($removedTokenIds !== []) {
+            $leaderPosse = array_values(array_diff($leaderPosse, $removedTokenIds));
+            $markPosse = array_values(array_diff($markPosse, $removedTokenIds));
+        }
+
         $this->notifyAllPlayers(
             'shootoutEnded',
             clienttranslate('The shootout ends'),
@@ -2274,7 +2281,7 @@ trait ShootoutTrait
     }
 
     /** @return 'leader'|'mark'|null */
-    protected function getShootoutSideForPlayer(int $playerId): ?string
+    public function getShootoutSideForPlayer(int $playerId): ?string
     {
         if ($playerId === (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)) {
             return 'leader';
@@ -3045,6 +3052,76 @@ trait ShootoutTrait
                 'card_inject_code' => $dude->getInjectCode(),
             ]
         );
+    }
+
+    /**
+     * Spawn a 2-stud Gunslinger token (_24261) into $playerId's active shootout posse at $shootoutLocation.
+     */
+    public function spawnGunslingerTokenInPosse(int $playerId, string $shootoutLocation): Dude
+    {
+        $side = $this->getShootoutSideForPlayer($playerId);
+        if ($side === null) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $token = $this->createCardInLocation('24261', $shootoutLocation, $playerId, $playerId);
+        if (!$token instanceof Dude) {
+            throw new UserException(clienttranslate('Unable to create Gunslinger token'));
+        }
+        $this->world->addCardToWorld($token);
+
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $posseIds = $this->getPosseIds($posseKey);
+        if (!in_array($token->Id, $posseIds, true)) {
+            $posseIds[] = $token->Id;
+            $this->setPosseIds($posseKey, $posseIds);
+        }
+
+        $this->notifyAllPlayers(
+            'tokenEnteredPlay',
+            '',
+            [
+                'player_id' => $playerId,
+                'card_id' => $token->Id,
+                'location' => $shootoutLocation,
+                'dude' => $token->getPropertyArray($this),
+            ]
+        );
+        $this->notifyPosseSync();
+        $this->fireDudeJoinedPosse($token->Id, $playerId, $side, 'shootout');
+
+        return $token;
+    }
+
+    /**
+     * Remove any Gunslinger tokens (_24261) in play from the game when the shootout ends.
+     *
+     * @return list<int> Removed card IDs.
+     */
+    protected function removeGunslingerTokensAfterShootout(): array
+    {
+        $removedIds = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($dude->Code !== '24261') {
+                continue;
+            }
+            $fromLocation = (string) $dude->Location;
+            $this->moveCard($dude->Id, 'removed', 0, $dude);
+            $this->refreshDeedControlAfterMove($fromLocation, 'removed');
+            $removedIds[] = $dude->Id;
+
+            $this->notifyAllPlayers(
+                'tokenRemovedFromGame',
+                clienttranslate('${card_inject_code} is removed from the game'),
+                [
+                    'card_id' => $dude->Id,
+                    'card_inject_code' => $dude->getInjectCode(),
+                    'from_location' => $fromLocation,
+                ]
+            );
+        }
+
+        return $removedIds;
     }
 
     protected function notifyPosseSync(): void

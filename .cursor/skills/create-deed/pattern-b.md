@@ -210,6 +210,14 @@ When a Controller Noon deed plays/attaches a Goods (or Dude/Deed) from hand — 
 - **Skill pull + pre-pull needed-value log:** Always use `DeckTrait::startSkillPull($playerId, $inventor, 'Mad Scientist', $difficulty)` + `DeckTrait::completeSkillPull()` so the needed pull value (`max(0, difficulty - rating)`) is logged **before** `cardPulled` (crucial when a Joker pauses in the 1–13 picker). Reuse `renderJokerPullValueButtons()` / `clearJokerPullValueButtons()` in `OnUpdateActionButtons.dt2.js`.
 - **Defer boot + `setUsed`:** Stash `SelectedHorseId` (step 1) and `TargetDudeId` (step 2 for Gadgets) without booting; boot deed (and inventor) + `setUsed` only when resolving, so Back never leaves cards booted.
 
+### Controller Shootout, Nearby Deed & Gunslinger Tokens (canonical — Shane & Graves Security `_24118`)
+
+For **`<b>Controller Shootout, Boot:</b>`** on a Deed:
+
+- **Action & routing:** Override `isShootoutAction(): bool { return true; }` on `Action_NNNNN`. Gate `isAvailableToPlayer()` on `(int) $game->globals->get(Game::SHOOTOUT_ACTIVE, 0) === 1` and `$game->getShootoutSideForPlayer($playerId) !== null` (controller is a participant in the shootout). Register `States::SHOOTOUT_NNNNN` (`4`+code), add `"NNNNN" => States::SHOOTOUT_NNNNN` under `States::SHOOTOUT_PLAYS` in `states.inc.php`, dispatch in `FrameworkActionsTrait::transitionToChosenShootoutAction()`, and finish `resolveConfirm()` with `$game->advanceShootoutPlaysAfterPlay()` (not `advanceHighNoonAfterPlay()`).
+- **Nearby deed gate ("at a nearby deed"):** Check `str_starts_with($shootoutLocation, 'Deed-')` **and** (`$shootoutLocation === 'Deed-' . $owner->Id || $game->areLocationsAdjacent('Deed-' . $owner->Id, $shootoutLocation)`). Town Square and Homes are adjacent to in-town deeds but are **not** deeds — the `Deed-` prefix check excludes them.
+- **Gunslinger tokens (`_24261`):** Reuse `ShootoutTrait::spawnGunslingerTokenInPosse($playerId, $shootoutLocation)` — creates `_24261`, adds to posse, emits `tokenEnteredPlay` (`placeDudeAtLocation`) + `posseFormed` (`notifyPosseSync`), and fires `EventDudeJoinedPosse`. `ShootoutTrait::stShootoutEnd()` removes any in-play `_24261` tokens (`Location = 'removed'`, `tokenRemovedFromGame`), and `EventHub` routes discarded/aced `Token` dudes to `'removed'` instead of Discard or Boot Hill.
+
 ### Actin' choose list (do not short-circuit)
 
 `actActin` **always** enters `HIGH_NOON_ACTIN_CHOOSE_ACTION` when any Action is available. Wire:

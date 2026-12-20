@@ -862,6 +862,7 @@ $machinestates = [
             "end" => States::SHOOTOUT_END,
             "24181" => States::SHOOTOUT_24181,
             "24094" => States::SHOOTOUT_24094,
+            "24118" => States::SHOOTOUT_24118,
         ],
     ],
 

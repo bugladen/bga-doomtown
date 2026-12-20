@@ -103,7 +103,7 @@ export class Notifications extends Utilities {
             ['victory', 500],
             ['playHand', 500],
             ['drawCard', 500],
-            // gamblingHand: dynamic when draw-bonus exchange animates discard+draw
+            // gamblingHand: dynamic for deck-to-hand draw and draw-bonus exchange
             ['gamblingHand', null],
             ['lowballHandReveal', 800],
             ['lowballTie', 500],
@@ -118,6 +118,8 @@ export class Notifications extends Utilities {
             ['shootoutEnded', 500],
             ['posseJoined', 500],
             ['posseFormed', 500],
+            ['tokenEnteredPlay', 400],
+            ['tokenRemovedFromGame', 400],
             ['dudeBountyChanged', 650],
             // UI-only status edges (empty log): wanted flag + private hand-cost sync
             ['dudeWantedChanged', 1],
@@ -1267,7 +1269,7 @@ export class Notifications extends Utilities {
             ) {
                 await this.exchangeGamblingHandCards(discarded, drawn, hand);
             } else if (typeof this.showGamblingHand === 'function') {
-                await this.showGamblingHand(hand);
+                await this.showGamblingHand(hand, { fromDeck: true });
             }
 
             // Draw-bonus redraw mid-prepare: restore multi-select + Confirm gate.
@@ -2699,6 +2701,39 @@ export class Notifications extends Utilities {
         // posse composition even if the panel was collapsed for board picking.
         this._shootoutPanelCollapsed = false;
         this.applyPosseNotif(notif.args || {});
+    }
+
+    notif_tokenEnteredPlay(notif) {
+        debug('notif_tokenEnteredPlay', notif);
+        const args = notif.args || {};
+        if (!args.dude) {
+            return;
+        }
+        const playerId = Number(args.player_id ?? args.dude.controllerId ?? args.dude.ownerId);
+        const dude = {
+            ...args.dude,
+            ownerId: Number(args.dude.ownerId || playerId),
+            controllerId: Number(args.dude.controllerId || playerId),
+            location: args.location || args.dude.location,
+            booted: !!args.dude.booted,
+        };
+        const dudeId = Number(dude.id);
+        this.cardProperties[dudeId] = dude;
+        if (typeof this.placeDudeAtLocation === 'function') {
+            this.placeDudeAtLocation(dude);
+        }
+    }
+
+    notif_tokenRemovedFromGame(notif) {
+        debug('notif_tokenRemovedFromGame', notif);
+        const args = notif.args || {};
+        const cardId = args.card_id;
+        if (cardId !== undefined && typeof this.removeCardNode === 'function') {
+            this.removeCardNode(cardId);
+        }
+        if (cardId !== undefined && this.cardProperties) {
+            delete this.cardProperties[cardId];
+        }
     }
 
     /**
