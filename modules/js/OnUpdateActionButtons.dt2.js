@@ -129,6 +129,15 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24118':
                 this.refreshShootout24118Buttons();
                 break;
+            case 'shootout24153':
+                this.refreshShootout24153Buttons();
+                break;
+            case 'shootout24153Joker':
+                this.refreshShootout24153JokerButtons();
+                break;
+            case 'shootout24153Choice':
+                this.refreshShootout24153ChoiceButtons();
+                break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
@@ -235,6 +244,48 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
 
     refreshShootout24181JokerButtons() {
         this.renderJokerPullValueButtons('act24181Joker-', (v) => this.onChoose24181JokerValue(v));
+    }
+
+    refreshShootout24153Buttons() {
+        ['actConfirm24153-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24153(), {
+                id: 'actConfirm24153-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-shootout-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootout24153JokerButtons() {
+        this.renderJokerPullValueButtons('act24153Joker-', (v) => this.onChoose24153JokerValue(v));
+    }
+
+    refreshShootout24153ChoiceButtons() {
+        ['act24153Boot-btn', 'act24153Discard-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Boot Goods'), () => this.on24153Boot(), {
+            id: 'act24153Boot-btn',
+        });
+        this.bga.statusBar.addActionButton(
+            _('Discard Faithful Hound to Discard Goods'),
+            () => this.on24153Discard(),
+            {
+                id: 'act24153Discard-btn',
+                color: 'alert',
+            }
+        );
     }
 
     refreshShootoutResolution24085Buttons() {

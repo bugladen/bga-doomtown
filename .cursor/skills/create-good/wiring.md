@@ -1,0 +1,100 @@
+> Part of **create-good**. Open from [SKILL.md](SKILL.md) when wiring hubs, `CHOSEN_ACTION`, shootout panel JS, FakeGame, or regression tests.
+
+## Shootout Action hub
+
+```
+shootoutPlays (args.actions)
+  → actShootoutPlayChosen(actionId)    // sets Game::CHOSEN_ACTION
+  → transitionToChosenShootoutAction   // instanceof Action_NNNNN → nextState('NNNNN')
+  → State_shootoutNNNNN (+ optional Joker 50NNNNN / Choice 60NNNNN)
+  → advanceShootoutPlaysAfterPlay      // pass streak clear / next / end
+```
+
+| Piece | Where |
+|---|---|
+| Flag | `CardAction::isShootoutAction()` — Noon + Resolution scanners skip |
+| Scanner | `FrameworkActionsTrait::getAvailableShootoutActionsForPlayer` |
+| Attachments | `FrameworkActionsTrait::getInPlayCardsWithActionsForPlayer` already walks `Dude-{id}` for controlled Dudes |
+| Transition map | `FrameworkActionsTrait::transitionToChosenShootoutAction` (`instanceof Action_NNNNN`) |
+| States | `states.inc.php` `SHOOTOUT_PLAYS` `"NNNNN" => States::SHOOTOUT_NNNNN` |
+| Advance | `ShootoutTrait::advanceShootoutPlaysAfterPlay($endedByAbility)` |
+
+### Multi-copy lookup (`CHOSEN_ACTION`)
+
+Goods are non-Unique by default, so a player can have two copies in the same posse (e.g. two Faithful Hounds). Always check `Game::CHOSEN_ACTION` first in every GameState `findAction()`:
+
+```php
+$chosenId = (string) $this->game->globals->get(Game::CHOSEN_ACTION, '');
+if ($chosenId !== '') {
+    foreach ($this->game->getInPlayCardsWithActionsForPlayer($playerId) as $card) {
+        foreach ($card->getActions() as $action) {
+            if ($action instanceof Action_NNNNN && $action->Id === $chosenId) {
+                return $action;
+            }
+        }
+    }
+}
+```
+
+### Globals & FakeGame
+
+| Constant | Role |
+|---|---|
+| `Game::CHOSEN_ACTION` | Selected Action id |
+| `Game::SHOOTOUT_ABILITY_TARGET_ID` | Target Dude or Goods id during shootout ability |
+| `Game::PULL_CARD_ID` | Revealed pull awaiting `finishPull` |
+
+**Critical:** mirror any new `Game::` constant on [`tests/harness/FakeGame.php`](../../../tests/harness/FakeGame.php) — bootstrap loads `FakeGame` instead of `modules/php/Game.php`.
+
+## Host + attachment helpers
+
+| Helper | Where | Role |
+|---|---|---|
+| `getDudeAttachmentLocationName($dudeId)` | `LocationTrait` | Returns `Dude-{id}` |
+| `getCardsAttachedToDude($dudeId)` | `LocationTrait` | All Goods + Spells under `Dude-{id}` (filter `instanceof Goods` when excluding Spells) |
+| `getGoodsAttachedToDude($dudeId)` | `LocationTrait` | Goods only under `Dude-{id}` |
+| `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) and fires change events |
+| `notifyPosseSync()` | `ShootoutTrait` (`public`) | Syncs shootout panel posse props & effective Stud/Draw bullet types |
+
+## Notifs / client (already wired for Goods)
+
+| Notify | Client behavior |
+|---|---|
+| `cardBooted` / `cardUnbooted` | `syncShootoutPanelBooted` toggles `.dt-booted` on `#dt-shootout-attach-{id}` and board `#card-{id}` |
+| `cardDiscardedFromPlay` | `syncShootoutPanelAttachmentRemoved` destroys Tippy and removes `#dt-shootout-attach-{id}` without breaking panel handlers; EventHub also calls `refreshAllDeedAbilityProduction` |
+| `cardPulled` / `cardDiscardedFromDeck` / `cardAced` | Standard pull reveal + discard / Joker Boot Hill ace |
+| `posseFormed` (`notifyPosseSync`) | Refreshes panel dude props & Stud/Draw badges |
+
+## JS file map (dt2)
+
+| Concern | File |
+|---|---|
+| Enter / clear / panel highlights | `modules/js/OnEnteringState.dt2.js` |
+| Leave cleanup | `modules/js/OnLeavingState.dt2.js` |
+| Button refresh only (`renderJokerPullValueButtons` for Jokers) | `modules/js/OnUpdateActionButtons.dt2.js` |
+| `performAction` | `modules/js/PlayerActions.js` |
+
+### Shootout panel Goods selection (auto-splay pattern)
+
+Per `.cursor/rules/shootout-panel-select.mdc`, never highlight board `#card-{id}` nodes during a shootout:
+
+- Query `#dt-shootout-overlay #dt-shootout-attach-${id}` only.
+- **Auto-splay** each selectable attachment's parent `.dt-goods-stack` (`stack.classList.add('dt-goods-stack-splayed')` + `this.refreshGoodsStackMetrics(stack)`) so tucked opposing Goods immediately fan out and are one-click selectable.
+- Reuse `.dt-actin-selectable` / `.dt-actin-selected` (`.dt-shootout-attach` already has `.dt-card` + `.dt-card-face`, so existing cyan/yellow selection CSS works automatically, and `clearActinDudeUi()` cleans up classes and `_dtActinClick` listeners).
+- Mirror `showShootout24153` / `applyShootout24153Highlights` / `clearShootout24153`.
+
+## Noon Goods Actions
+
+For `<b>Noon…</b>` abilities on attached Goods, reuse Actin' wiring (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`, `states.inc.php` `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE` transitions). `getInPlayCardsWithActionsForPlayer` already includes `Dude-{id}` attachments.
+
+## Regression layout
+
+| Path | Role |
+|---|---|
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard |
+| `tests/regression/framework/States_Integrity_Test.php` | Unique machinestate / GameState IDs & valid transitions |
+
+```
+php tests/run.php tests/regression/dt2/_NNNNN_Test.php tests/regression/framework/States_Integrity_Test.php
+php tests/run.php
+```

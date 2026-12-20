@@ -363,6 +363,21 @@ class States
      * Defined by GameState class State_shootout24118.
      */
     const SHOOTOUT_24118 = 4024118;
+    /**
+     * Faithful Hound (_24153) Shootout, Boot — choose opposing Goods target.
+     * Defined by GameState class State_shootout24153.
+     */
+    const SHOOTOUT_24153 = 4024153;
+    /**
+     * Faithful Hound (_24153) — choose Joker pull value (1–13).
+     * Defined by GameState class State_shootout24153Joker.
+     */
+    const SHOOTOUT_24153_JOKER = 5024153;
+    /**
+     * Faithful Hound (_24153) — after successful pull, boot opposing Goods or discard Faithful Hound to discard it instead.
+     * Defined by GameState class State_shootout24153Choice.
+     */
+    const SHOOTOUT_24153_CHOICE = 6024153;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

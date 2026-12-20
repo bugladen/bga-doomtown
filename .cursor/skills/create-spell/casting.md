@@ -20,9 +20,10 @@ Helpers (already on Game via DeckTrait):
 
 | Helper | Role |
 |---|---|
-| `pullTopCardFromPlayerDeck($playerId)` | Reshuffle-if-empty; notify `cardPulled`; leave card for `finishPull` |
+| `startSkillPull($playerId, $caster, $skill, $difficulty)` | Logs skill test + needed pull value immediately before `cardPulled`, draws top card (reshuffle-if-empty), and stashes `Game::PULL_CARD_ID` (preferred for all skill tests) |
+| `pullTopCardFromPlayerDeck($playerId)` | Low-level draw; only use via `startSkillPull` or `startPull` after logging description + target value |
 | `finishPull($playerId, $card)` | Normal → discard (+ `cardDiscardedFromDeck`); **Joker → ace** to Boot Hill |
-| `resolveSkillTest($caster, $skill, $difficulty, $pullValue)` | Returns `total` / `success` / `margin` |
+| `resolveSkillTest($caster, $skill, $difficulty, $pullValue)` | Returns `total` / `success` / `margin` / `rating` / `neededPull` |
 | `Dude::getGrit()` | Clamped value (1–13) + max(0, bullets) + max(0, influence) |
 
 School → skill string: Hex→`Huckster`, Miracle→`Blessed`, Spirit→`Shaman`.

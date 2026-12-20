@@ -1,0 +1,31 @@
+> Part of **create-good**. Run before marking a Good card done.
+
+## When you finish
+
+1. **Text clauses** — each printed clause maps to exactly one pattern (constructor stats / Keywords / Pattern A / Pattern B).
+2. **Art check** — Title, Cost, Suit/Rank, Bullets/Influence/Control/Shooter, Keywords, Text match the card JPG (`misc/Assets/jpg/image_store/NNNNN.jpg`); `Code` / `Number` / `Image` match `_NNNNN`.
+3. **`resetCard()`** called after printed fields (and after `$this->Actions` / `$this->Reacts`).
+4. **Keywords** — `Weapon` / `Horse` / `Attire` / `Sidekick` / `Gadget N` / `Mystical` / `Improvement` / `Unique` exact and wrapped in `clienttranslate(...)`.
+5. **i18n & log badges** — Title, Text, Flavor, Keywords, notify logs, and `UserException` messages use `clienttranslate(...)`; JS strings use `_()`. Log card names use `$card->getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
+6. **In-play gate** — every `CardAction` / `CardReact` calls `parent::isAvailableToPlayer($playerId, $game)` so copies in hand never appear in Actin' or Shootout Plays (`.cursor/rules/actions-in-play.mdc`).
+7. **Reacts** (if printed) — own `reacts/React_NNNNN.php` via `IHasReacts`; never methods on the Goods class or as `Action_NNNNN`.
+8. **Costs & Used** — pay Boot cost via `EventCardBooted` before pull/effect; mark Used via `setUsed($game, true)` + `runEvents(true)` on success and fail (unless the Good left play) (`.cursor/rules/ability-used.mdc`).
+9. **Pre-pull log & Jokers** — log pull description + target value **immediately before** `startPull()` / `startSkillPull()` (`cardPulled`) (`.cursor/rules/pull-pre-log.mdc`); handle Joker `50NNNNN` state (`finishPull` aces Jokers; no Back after cost/pull; `zombie()` picks optimal bound `1` or `13`).
+10. **Opposing targets** — apply `.cursor/rules/opposing-keyword.mdc` (shootout = opposing posse; exclude Spells when Text says "goods"); handle already-booted targets without duplicate `cardBooted`.
+11. **Discard cleanup** — when discarding attached Goods, use `EventCardDiscardedFromPlay`, call `refreshDudeAttachmentBonuses` on each former host Dude, and call `notifyPosseSync()` in shootouts.
+12. **Multi-copy lookup** — GameState `findAction()` checks `Game::CHOSEN_ACTION` first so multiple copies in the same posse resolve the exact card clicked.
+13. **State IDs & integrity** — unique (`40NNNNN` / `50NNNNN` / `60NNNNN`), grepped in `States.php`, wired in `states.inc.php` and `transitionToChosenShootoutAction` / `transitionToChosenNoonAction`, `States_Integrity_Test.php` passes.
+14. **FakeGame** — any new `Game::` constant mirrored on `tests/harness/FakeGame.php`.
+15. **JS `.dt2` layers** — enter owns highlights (`#dt-shootout-overlay #dt-shootout-attach-{id}` with auto-splay for shootout goods picks; board seats inert); `onUpdateActionButtons` only refreshes buttons; `node --check` passes on modified JS files.
+16. **Card-number identifiers & Pascal Case** — JS/PHP actions, notifs, and helpers use `NNNNN` (not titles); framework classes stay Pascal Case; printed card files keep `_NNNNN.php`.
+17. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covering availability, hand/Spell/out-of-posse exclusions, success/fail, pre-pull log order before `cardPulled`, Joker, Nightfall refresh, multi-copy, and discard stat refresh. Run `php tests/run.php`.
+18. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` capturing the WHYs.
+
+## Quick smoke (manual / table)
+
+- Attach Good via Buy Goods (or Invent Gadget) → stat badges (`Bullets`/`Influence`/`Control`/`Stud`) appear and update host Dude.
+- Enter Shootout with host Dude in posse → Shootout Action appears in `shootoutPlays` only when unbooted and legal targets exist.
+- Selecting opposing Goods auto-splays opposing host stacks in the shootout panel; board seats stay unhighlighted.
+- Game log shows pull description + target value right above `cardPulled` (including on Joker pull).
+- Booting or discarding the Good updates both `#dt-shootout-attach-{id}` and host Dude stats cleanly.
+- Noon Actin' does **not** list Shootout Goods Actions (and Goods in hand never appear in Actin' or Shootout Plays).

@@ -154,8 +154,9 @@ class Action_24181 extends CardAction
         );
         $game->world->runEvents(true);
 
-        $pull = $game->pullTopCardFromPlayerDeck($playerId);
-        $game->globals->set(Game::PULL_CARD_ID, $pull->Id);
+        // WHY: Log skill test + needed pull value immediately BEFORE cardPulled
+        // (via startSkillPull) so if a Joker is pulled, the player sees the target value in the log.
+        $pull = $game->startSkillPull($playerId, $host, 'Huckster', $target->getGrit($game));
 
         if ($pull instanceof Joker) {
             $game->gamestate->nextState('joker');

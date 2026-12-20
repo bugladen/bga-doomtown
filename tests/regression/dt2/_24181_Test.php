@@ -404,6 +404,23 @@ class _24181_Test extends TestCase
                 Assert::same($joker->Id, (int) $game->globals->get(Game::PULL_CARD_ID, 0), 'pull staged');
                 $spell = $game->getCardObjectFromDb($spell->Id);
                 Assert::true($spell->Booted, 'hex already booted');
+
+                // Pre-pull skill test + needed pull value must appear right before cardPulled.
+                $prePullIdx = null;
+                $cardPulledIdx = null;
+                foreach ($game->notify->messages as $idx => $m) {
+                    if (($m['type'] ?? '') === 'message' && isset($m['args']['needed_pull'])) {
+                        $prePullIdx = $idx;
+                        // Mahogany grit 8 - Dave Huckster 1 = needs pull 7+
+                        Assert::same(7, $m['args']['needed_pull'], 'needed pull logged before pull');
+                    }
+                    if (($m['type'] ?? '') === 'cardPulled') {
+                        $cardPulledIdx = $idx;
+                    }
+                }
+                Assert::true($prePullIdx !== null, 'pre-pull skill log emitted');
+                Assert::true($cardPulledIdx !== null, 'cardPulled emitted');
+                Assert::same($cardPulledIdx - 1, $prePullIdx, 'pre-pull log appears immediately before cardPulled');
             },
 
             'Joker value resolves ace path and aces the joker' => function () {

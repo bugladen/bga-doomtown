@@ -2983,9 +2983,9 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actSelectMoveDude-btn', 'actCancelMoveDude-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        // WHY: removeActionButtons — getElementById only drops one node when the same
+        // id was added twice (enter+update both called show); leftovers stay visible.
+        this.bga.statusBar.removeActionButtons();
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelMoveDude(), {
             id: 'actCancelMoveDude-btn',
             color: 'alert',
@@ -3001,9 +3001,7 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actSelectMoveDestination-btn', 'actCancelMoveDestination-btn'].forEach((id) => {
-            document.getElementById(id)?.remove();
-        });
+        this.bga.statusBar.removeActionButtons();
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCancelMoveDude(), {
             id: 'actCancelMoveDestination-btn',
             color: 'alert',

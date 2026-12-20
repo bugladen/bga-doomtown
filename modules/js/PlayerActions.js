@@ -650,6 +650,41 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onConfirm24153() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24153', {
+            goods_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    /**
+     * @param {number} value
+     */
+    onChoose24153JokerValue(value) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actChoose24153JokerValue', {
+            value: Number(value),
+        });
+    }
+
+    on24153Boot() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('act24153Boot', {});
+    }
+
+    on24153Discard() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('act24153Discard', {});
+    }
+
     onChooseShooter() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._shooterSelectedId) {
             return;

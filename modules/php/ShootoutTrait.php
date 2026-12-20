@@ -3124,7 +3124,7 @@ trait ShootoutTrait
         return $token;
     }
 
-    protected function notifyPosseSync(): void
+    public function notifyPosseSync(): void
     {
         $this->notifyAllPlayers(
             'posseFormed',

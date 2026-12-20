@@ -123,6 +123,15 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24118':
                 this.showShootout24118(stateArgs);
                 break;
+            case 'shootout24153':
+                this.showShootout24153(stateArgs);
+                break;
+            case 'shootout24153Joker':
+                this.showShootout24153Joker(stateArgs);
+                break;
+            case 'shootout24153Choice':
+                this.showShootout24153Choice(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -810,6 +819,125 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24181Joker() {
         document.querySelectorAll('[id^="act24181Joker-"]').forEach((el) => el.remove());
+    }
+
+    /**
+     * Faithful Hound — pick opposing posse goods inside the shootout panel.
+     *
+     * @param {object} args
+     */
+    showShootout24153(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.opposingGoodsIds)
+            ? args.opposingGoodsIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24153Buttons();
+        // WHY: Opposing posse goods live in the overlay — board seats stay inert
+        // (same as shooter / casualty / Soul Blast picks).
+        this.applyShootout24153Highlights();
+        this.refreshShootout24153Buttons();
+    }
+
+    clearShootout24153() {
+        this.clearActinDudeUi();
+        ['actConfirm24153-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Highlight opposing posse Goods inside the shootout panel only, and auto-splay
+     * their host stacks so attached goods are immediately visible and clickable.
+     */
+    applyShootout24153Highlights() {
+        const selectable = this._actinDudeSelectableIds || new Set();
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (!panel) {
+            return;
+        }
+        const stacksToRefresh = new Set();
+        selectable.forEach((id) => {
+            const target = panel.querySelector(`#dt-shootout-attach-${id}`);
+            if (!target) {
+                return;
+            }
+            const stack = target.closest('.dt-goods-stack');
+            if (stack) {
+                stack.classList.add('dt-goods-stack-splayed');
+                stacksToRefresh.add(stack);
+            }
+            target.classList.add('dt-actin-selectable');
+            if (this._actinDudeSelectedId === id) {
+                target.classList.add('dt-actin-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._actinDudeSelectedId = id;
+                panel.querySelectorAll('.dt-actin-selected').forEach((node) => {
+                    node.classList.remove('dt-actin-selected');
+                });
+                target.classList.add('dt-actin-selected');
+                if (typeof this._actinDudeRefreshButtons === 'function') {
+                    this._actinDudeRefreshButtons();
+                }
+            };
+            target._dtActinClick = handler;
+            target.addEventListener('click', handler);
+        });
+        if (typeof this.refreshGoodsStackMetrics === 'function') {
+            stacksToRefresh.forEach((stack) => this.refreshGoodsStackMetrics(stack));
+        }
+    }
+
+    /**
+     * Faithful Hound — choose Joker pull value 1–13.
+     *
+     * @param {object} args
+     */
+    showShootout24153Joker(args) {
+        this.clearShootout24153Joker();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootout24153JokerButtons();
+    }
+
+    clearShootout24153Joker() {
+        document.querySelectorAll('[id^="act24153Joker-"]').forEach((el) => el.remove());
+    }
+
+    /**
+     * Faithful Hound — after successful pull, boot opposing goods or discard Faithful Hound to discard it instead.
+     *
+     * @param {object} args
+     */
+    showShootout24153Choice(args) {
+        this.clearShootout24153Choice();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootout24153ChoiceButtons();
+    }
+
+    clearShootout24153Choice() {
+        ['act24153Boot-btn', 'act24153Discard-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
     }
 
     /**

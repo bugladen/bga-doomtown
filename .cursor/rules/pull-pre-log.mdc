@@ -1,0 +1,24 @@
+---
+description: Every pull must log a description and target value immediately before cardPulled so Joker pulls show what value is needed
+alwaysApply: true
+---
+
+# Pulls: log description + target value before pulling
+
+Immediately **before** revealing a pulled card (`cardPulled`), the game log must state **what the pull is for** and the **target value** needed.
+
+## Why
+
+When a Joker is pulled, the game pauses in a Joker-value selection state (`1–13`) before the pull's outcome runs. Logging the context and target value right before `cardPulled` ensures the player sees what value they need directly in the game log without having to inspect cards or do mental math.
+
+## Do
+
+1. **Skill-test pulls** (Gadgets, Hexes, Miracles, Spirits, etc.): always use `DeckTrait::startSkillPull($playerId, $dude, $skill, $difficulty)` — it logs `${player_name} attempts a ${skill} skill test with ${dude_inject_code} (difficulty ${difficulty}, skill ${rating} — needs pull ${needed_pull}+)` immediately before `startPull()`.
+2. **Non-skill pulls** (e.g. Faithful Hound `_24153` comparing pull value to a card's value): emit a `message` notify immediately before `DeckTrait::startPull($playerId)` describing what the pull is for (using `*_inject_code` badges for cards) and the exact target value/condition (e.g. `value ${target_value} — needs pull lower than ${target_value}`).
+3. **Order**: pay printed costs (e.g. `EventCardBooted`) → log the pre-pull description + target value → `startPull()` / `startSkillPull()` (`cardPulled`).
+4. **Regression**: assert in the card's test that the pre-pull message with the target value appears in `$game->notify->messages` **before** `cardPulled` (including on the Joker pull path).
+
+## Do not
+
+- Call raw `pullTopCardFromPlayerDeck()` without logging the pull description and target value immediately before it.
+- Wait until after `cardPulled` (or after Joker selection) to reveal the difficulty / target value in the game log.
