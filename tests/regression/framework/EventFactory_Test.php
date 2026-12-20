@@ -353,6 +353,17 @@ class EventFactory_Test extends TestCase
                 Assert::false($event->runEventHubAfterCards, 'card-owned react');
             },
 
+            'createShootoutEndedEvent' => function () {
+                $event = EventFactory::createShootoutEndedEvent('Town Square', 1, 2, true, true);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventShootoutEnded::class, $event, 'type');
+                Assert::same('Town Square', $event->location, 'location');
+                Assert::same(1, $event->leaderPlayerId, 'leader');
+                Assert::same(2, $event->markPlayerId, 'mark');
+                Assert::true($event->isJob, 'isJob');
+                Assert::true($event->leaderWon, 'leaderWon');
+                Assert::false($event->runEventHubAfterCards, 'card-owned react');
+            },
+
             'createCardBootedEvent' => function () {
                 $event = EventFactory::createCardBootedEvent(3, 88, 9, 'ability');
                 Assert::instanceOf(EventCardBooted::class, $event, 'type');

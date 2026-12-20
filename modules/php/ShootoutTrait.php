@@ -1218,17 +1218,34 @@ trait ShootoutTrait
     {
         $callerId = (int) $this->globals->get(Game::SHOOTOUT_CALLER_PLAYER_ID, 0);
         $jobActive = (int) $this->globals->get(Game::JOB_ACTIVE, 0) === 1;
+        $shootoutLocation = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
         $leaderPosse = $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE);
         $markPosse = $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE);
         // WHY: Job success if the leader's posse survives and the mark's does not.
         $leaderWon = $markPosse === [] && $leaderPosse !== [];
 
-        // Remove Gunslinger tokens from the game after this shootout (_24261).
-        $removedTokenIds = $this->removeGunslingerTokensAfterShootout();
-        if ($removedTokenIds !== []) {
-            $leaderPosse = array_values(array_diff($leaderPosse, $removedTokenIds));
-            $markPosse = array_values(array_diff($markPosse, $removedTokenIds));
-        }
+        // Notify in-play cards that the shootout has ended (e.g. Gunslinger token _24261
+        // handles its own "Remove this token from the game after this shootout" text).
+        $this->world->queueEvent(
+            EventFactory::createShootoutEndedEvent(
+                $shootoutLocation,
+                $leaderPlayerId,
+                $markPlayerId,
+                $jobActive,
+                $leaderWon
+            )
+        );
+        $this->world->runEvents(true);
+
+        // Drop any posse members that left play during EventShootoutEnded before syncing Job posses.
+        $keepInPlay = function (int $id): bool {
+            $card = $this->getCardObjectFromDb($id);
+            return $card instanceof Dude && $this->isValidPlayLocation((string) $card->Location);
+        };
+        $leaderPosse = array_values(array_filter($leaderPosse, $keepInPlay));
+        $markPosse = array_values(array_filter($markPosse, $keepInPlay));
 
         $this->notifyAllPlayers(
             'shootoutEnded',
@@ -3091,37 +3108,6 @@ trait ShootoutTrait
         $this->fireDudeJoinedPosse($token->Id, $playerId, $side, 'shootout');
 
         return $token;
-    }
-
-    /**
-     * Remove any Gunslinger tokens (_24261) in play from the game when the shootout ends.
-     *
-     * @return list<int> Removed card IDs.
-     */
-    protected function removeGunslingerTokensAfterShootout(): array
-    {
-        $removedIds = [];
-        foreach ($this->getAllInPlayDudes() as $dude) {
-            if ($dude->Code !== '24261') {
-                continue;
-            }
-            $fromLocation = (string) $dude->Location;
-            $this->moveCard($dude->Id, 'removed', 0, $dude);
-            $this->refreshDeedControlAfterMove($fromLocation, 'removed');
-            $removedIds[] = $dude->Id;
-
-            $this->notifyAllPlayers(
-                'tokenRemovedFromGame',
-                clienttranslate('${card_inject_code} is removed from the game'),
-                [
-                    'card_id' => $dude->Id,
-                    'card_inject_code' => $dude->getInjectCode(),
-                    'from_location' => $fromLocation,
-                ]
-            );
-        }
-
-        return $removedIds;
     }
 
     protected function notifyPosseSync(): void

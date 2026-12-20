@@ -191,6 +191,18 @@ class DeckValidator
                 continue;
             }
 
+            // WHY: Token cards (Gunslinger _24261, Ancestor Spirit _24260) print "Cannot be included in decks".
+            // They are only ever created in play by other cards, so reject them here before the
+            // suit/value counting — otherwise a custom deck could smuggle a Token in as a normal Dude.
+            if ($card->hasKeyword('Token')) {
+                $errors[] = sprintf(
+                    clienttranslate('The draw deck card %s - "%s" is a Token and cannot be included in the draw deck.'),
+                    $cardId,
+                    $card->Title
+                );
+                continue;
+            }
+
             if ($card instanceof Joker) {
                 $jokerCount += $cardCount;
                 continue;

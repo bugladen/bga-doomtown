@@ -97,6 +97,28 @@ class DeckValidator_Test extends TestCase
                 Assert::contains('cannot be included', implode(' ', $errors), 'message');
             },
 
+            'gunslinger token in draw deck fails' => function () {
+                // _24261 Gunslinger: "Cannot be included in decks."
+                $game = new Game();
+                $deck = $game->findStarterDeckById('SDSloaneGang');
+                $bad = json_decode(json_encode($deck));
+                $bad->deck[] = (object) ['id' => '24261', 'count' => 1];
+                $errors = [];
+                Assert::false(DeckValidator::validate($game, $bad, $errors), 'token in draw');
+                Assert::contains('is a Token', implode(' ', $errors), 'message');
+            },
+
+            'ancestor spirit token in draw deck fails' => function () {
+                // _24260 Ancestor Spirit: "Cannot be included in decks."
+                $game = new Game();
+                $deck = $game->findStarterDeckById('SDSloaneGang');
+                $bad = json_decode(json_encode($deck));
+                $bad->deck[] = (object) ['id' => '24260', 'count' => 1];
+                $errors = [];
+                Assert::false(DeckValidator::validate($game, $bad, $errors), 'token in draw');
+                Assert::contains('is a Token', implode(' ', $errors), 'message');
+            },
+
             'draw deck size must be 52' => function () {
                 $game = new Game();
                 $errors = [];

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventShootoutEnded;
 
 class _24261 extends Dude
 {
@@ -49,5 +51,32 @@ class _24261 extends Dude
         $this->Shooter = clienttranslate('Stud');
 
         $this->resetCard();
+    }
+
+    public function handleEvent(Event $event): void
+    {
+        parent::handleEvent($event);
+
+        if ($event instanceof EventShootoutEnded) {
+            $game = $event->world->game;
+            $fromLocation = (string) $this->Location;
+            if (!$game->isValidPlayLocation($fromLocation)) {
+                return;
+            }
+
+            // WHY: Printed text — "Remove this token from the game after this shootout."
+            $game->moveCard($this->Id, 'removed', 0, $this);
+            $game->refreshDeedControlAfterMove($fromLocation, 'removed');
+
+            $game->notifyAllPlayers(
+                'tokenRemovedFromGame',
+                clienttranslate('${card_inject_code} is removed from the game'),
+                [
+                    'card_id' => $this->Id,
+                    'card_inject_code' => $this->getInjectCode(),
+                    'from_location' => $fromLocation,
+                ]
+            );
+        }
     }
 }

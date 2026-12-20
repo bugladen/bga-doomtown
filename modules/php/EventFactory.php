@@ -38,6 +38,7 @@ use Bga\Games\doomtown\world\events\EventDudeJoinedPosse;
 use Bga\Games\doomtown\world\events\EventHexCastResolved;
 use Bga\Games\doomtown\world\events\EventJobAnnounced;
 use Bga\Games\doomtown\world\events\EventJobSucceeded;
+use Bga\Games\doomtown\world\events\EventShootoutEnded;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
 use Bga\Games\doomtown\world\events\EventGamblinPhaseBegin;
@@ -606,6 +607,25 @@ class EventFactory
             $event->markId = $markId;
             $event->cardId = $cardId;
             $event->actionId = $actionId;
+        }
+
+        return $event;
+    }
+
+    public static function createShootoutEndedEvent(
+        string $location = '',
+        int $leaderPlayerId = 0,
+        int $markPlayerId = 0,
+        bool $isJob = false,
+        bool $leaderWon = false
+    ): EventShootoutEnded {
+        $event = self::createEvent(Events::ShootoutEnded);
+        if ($event instanceof EventShootoutEnded) {
+            $event->location = $location;
+            $event->leaderPlayerId = $leaderPlayerId;
+            $event->markPlayerId = $markPlayerId;
+            $event->isJob = $isJob;
+            $event->leaderWon = $leaderWon;
         }
 
         return $event;
