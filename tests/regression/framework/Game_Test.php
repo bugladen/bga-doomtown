@@ -19,17 +19,25 @@ class Game_Test extends TestCase
     public function tests(): array
     {
         return [
-            'getStarterDeckCatalog returns two curated decks' => function () {
+            'getStarterDeckCatalog returns curated decks' => function () {
                 $game = new Game();
                 $catalog = $game->getStarterDeckCatalog();
-                Assert::count(2, $catalog, 'count');
+                Assert::count(6, $catalog, 'count');
                 Assert::same('SDSloaneGang', $catalog[0]->id, 'first');
                 Assert::same('SDLawDogs', $catalog[1]->id, 'second');
+                Assert::same('SDMorganRegulators', $catalog[2]->id, 'third');
+                Assert::same('SD108GraciousGifts', $catalog[3]->id, 'fourth');
+                Assert::same('SDSerpentineSyndicate', $catalog[4]->id, 'fifth');
+                Assert::same('SDSpiritualSociety', $catalog[5]->id, 'sixth');
             },
 
             'findStarterDeckById hit and miss' => function () {
                 $game = new Game();
                 Assert::same('SDLawDogs', $game->findStarterDeckById('SDLawDogs')->id, 'hit');
+                Assert::same('SDMorganRegulators', $game->findStarterDeckById('SDMorganRegulators')->id, 'hit entrepreneurs');
+                Assert::same('SD108GraciousGifts', $game->findStarterDeckById('SD108GraciousGifts')->id, 'hit anarchists');
+                Assert::same('SDSerpentineSyndicate', $game->findStarterDeckById('SDSerpentineSyndicate')->id, 'hit fearmongers');
+                Assert::same('SDSpiritualSociety', $game->findStarterDeckById('SDSpiritualSociety')->id, 'hit first peoples');
                 Assert::same(null, $game->findStarterDeckById('nope'), 'miss');
             },
 
@@ -74,7 +82,7 @@ class Game_Test extends TestCase
                 Assert::same([], $data['players'][1]['bootHill'], 'bootHill empty after build');
                 Assert::same(0, (int) $data['players'][1]['bank_debt'], 'bank debt default');
                 Assert::true(isset($data['players'][1]['stash']), 'stash field');
-                Assert::count(2, $data['starterDecks'], 'starters');
+                Assert::count(2, $data['starterDecks'], 'visible starters only');
                 Assert::count(1, $data['homeCards'], 'home cards');
                 Assert::true(isset($data['outOfTownCards']), 'outOfTownCards');
                 Assert::same([], $data['outOfTownCards'], 'no OoT yet');

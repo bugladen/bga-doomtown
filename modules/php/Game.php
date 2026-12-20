@@ -330,7 +330,7 @@ class Game extends Table
                 'gang' => $deck->gang,
                 'outfit' => $deck->outfit,
             ],
-            $this->getStarterDeckCatalog()
+            $this->getVisibleStarterDeckCatalog()
         );
         $result['homeCards'] = $this->getCardPropertiesAtHomes();
         $result['streetCards'] = $this->getCardPropertiesOnStreets();
@@ -470,6 +470,19 @@ class Game extends Table
         }
 
         return array_values($catalog->decks);
+    }
+
+    /**
+     * Starter decks currently shown in the deck picker (excludes `hidden: true` entries).
+     *
+     * @return list<object>
+     */
+    public function getVisibleStarterDeckCatalog(): array
+    {
+        return array_values(array_filter(
+            $this->getStarterDeckCatalog(),
+            static fn($deck) => empty($deck->hidden)
+        ));
     }
 
     public function findStarterDeckById(string $deckId): ?object

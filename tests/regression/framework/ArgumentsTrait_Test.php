@@ -19,10 +19,15 @@ class ArgumentsTrait_Test extends TestCase
     public function tests(): array
     {
         return [
-            'argDeckPicker lists all starters' => function () {
+            'argDeckPicker lists all visible starters' => function () {
                 $game = new FrameworkActionsGame();
                 $args = $game->argDeckPicker();
-                Assert::count(2, $args['availableDecks'], 'both available');
+                Assert::count(2, $args['availableDecks'], 'visible starters available');
+                $ids = array_column($args['availableDecks'], 'id');
+                Assert::false(in_array('SDMorganRegulators', $ids, true), 'hidden entrepreneurs omitted');
+                Assert::false(in_array('SD108GraciousGifts', $ids, true), 'hidden anarchists omitted');
+                Assert::false(in_array('SDSerpentineSyndicate', $ids, true), 'hidden fearmongers omitted');
+                Assert::false(in_array('SDSpiritualSociety', $ids, true), 'hidden first peoples omitted');
                 Assert::true(!isset($args['takenDecks']), 'no takenDecks');
                 Assert::true(!isset($args['takenGangs']), 'no takenGangs');
             },
@@ -31,10 +36,14 @@ class ArgumentsTrait_Test extends TestCase
                 $game = new FrameworkActionsGame();
                 $game->setPlayerDeckSource(1, $game->findStarterDeckById('SDSloaneGang'));
                 $args = $game->argDeckPicker();
-                Assert::count(2, $args['availableDecks'], 'both still available');
+                Assert::count(2, $args['availableDecks'], 'visible starters still available');
                 $ids = array_column($args['availableDecks'], 'id');
                 Assert::true(in_array('SDSloaneGang', $ids, true), 'sloane still listed');
                 Assert::true(in_array('SDLawDogs', $ids, true), 'law dogs listed');
+                Assert::false(in_array('SDMorganRegulators', $ids, true), 'hidden entrepreneurs omitted');
+                Assert::false(in_array('SD108GraciousGifts', $ids, true), 'hidden anarchists omitted');
+                Assert::false(in_array('SDSerpentineSyndicate', $ids, true), 'hidden fearmongers omitted');
+                Assert::false(in_array('SDSpiritualSociety', $ids, true), 'hidden first peoples omitted');
             },
 
             'argChooseStartingDudes puts each hand under _private by player id' => function () {

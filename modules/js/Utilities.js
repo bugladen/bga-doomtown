@@ -3530,6 +3530,14 @@ export class Utilities {
                 return _('Badge, grit, and a loaded scattergun');
             case 'Outlaws':
                 return _('Dust, blood, and stolen ghost rock');
+            case 'Entrepreneurs':
+                return _('Cattle, steam, and cold hard ghost rock');
+            case 'Anarchists':
+                return _('Kung fu, fire, and freedom for the folk');
+            case 'Fearmongers':
+                return _('Hexes, horrors, and deals in the dark');
+            case 'First Peoples':
+                return _('Spirits, shamans, and ancestral wrath');
             default:
                 return '';
         }

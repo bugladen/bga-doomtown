@@ -2173,6 +2173,26 @@ html[data-theme='dark'] .dt-log-suit-red {
     border-color: #c45c3a;
 }
 
+.deck-entrepreneurs {
+    background: linear-gradient(145deg, #35586e 0%, #243b4a 55%, #12212b 100%);
+    border-color: #5b8fa8;
+}
+
+.deck-anarchists {
+    background: linear-gradient(145deg, #7d2027 0%, #561318 55%, #2b080b 100%);
+    border-color: #c9444e;
+}
+
+.deck-fearmongers {
+    background: linear-gradient(145deg, #532c6b 0%, #371b4a 55%, #1c0c29 100%);
+    border-color: #9b59b6;
+}
+
+.deck-first-peoples {
+    background: linear-gradient(145deg, #276347 0%, #194430 55%, #0c2419 100%);
+    border-color: #4ea878;
+}
+
 /********* Player panel — game-specific content *********/
 
 .dt-player-board {

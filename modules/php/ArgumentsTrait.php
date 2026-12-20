@@ -32,7 +32,7 @@ trait ArgumentsTrait
     public function argDeckPicker(): array
     {
         $available = [];
-        foreach ($this->getStarterDeckCatalog() as $deck) {
+        foreach ($this->getVisibleStarterDeckCatalog() as $deck) {
             $available[] = [
                 'id' => $deck->id,
                 'name' => $deck->name,

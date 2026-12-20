@@ -19,7 +19,7 @@ class DeckValidator_Test extends TestCase
     public function tests(): array
     {
         return [
-            'both starter decks validate' => function () {
+            'all starter decks validate' => function () {
                 $game = new Game();
                 foreach ($game->getStarterDeckCatalog() as $deck) {
                     $errors = [];
