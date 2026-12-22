@@ -40,6 +40,15 @@ abstract class CardAction extends Action
     }
 
     /**
+     * Printed Cheatin' Resolution Actions (special Resolution usable when an
+     * opponent reveals a cheatin' hand; max one per cheatin' opponent per round).
+     */
+    public function isCheatinResolutionAction(): bool
+    {
+        return false;
+    }
+
+    /**
      * Printed Shootout Actions (shootout Plays window). Noon / Resolution
      * scanners skip these so they never appear outside Shootout plays.
      */

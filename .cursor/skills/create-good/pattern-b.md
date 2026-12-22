@@ -10,7 +10,8 @@ Canonical Shootout Goods Action: **Faithful Hound `_24153`** (`Action_24153` + `
 |---|---|
 | `<b>Shootout, Boot:</b>` / `<b>Shootout:</b>` | Shootout plays — `isShootoutAction() === true`; choose via `actShootoutPlayChosen` |
 | `<b>Noon, Boot:</b>` / `<b>Noon:</b>` | High Noon Actin' — default `CardAction` (not shootout/resolution); mirror create-deed / create-outfit |
-| `<b>Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true`; mirror Baker (`_24085`) |
+| `<b>Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true`; mirror Baker (`_24085`) or LeMat (`_24162`) |
+| `<b>Cheatin' Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true` **and** `isCheatinResolutionAction() === true`; max 1 per cheatin' opponent per round (`_24162`) |
 | `<b>React…</b>` | **Not** an Action — own `React_NNNNN` (`IHasReacts` + `ReactTrait`) |
 
 ### Good card shell
@@ -52,6 +53,20 @@ When a Good's Shootout ability joins its host Dude to your posse (e.g. **La Quem
 
 - Call `$game->joinDudeToPosseByAbility($host, $playerId)` (`ShootoutTrait`). It moves the dude to `SHOOTOUT_LOCATION` if needed (without booting the dude — booting the Good is the printed cost), applies `applyPrivateShootoutBounty()`, adds them to the posse, emits `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` so join-triggered traits (Mahogany, Jacqueline, etc.) still react.
 - **Reload owner before `setUsed`**: after multiple `runEvents(true)` steps (`EventCardBooted`, `joinDudeToPosseByAbility`, optional target boot), reload `$owner = $game->getCardObjectFromDb($owner->Id)`, add it to `world`, call `setUsed($game, true)` on the fresh action instance, and drain `runEvents(true)` so `Used` and `notif_actionUsed` persist reliably.
+
+### Cheatin' Resolution & Resolution abilities (`_24162`)
+
+When a Good prints `<b>Cheatin' Resolution…</b>` or `<b>Resolution…</b>` (or both, as two separate `CardAction` subclasses in `$this->Actions`):
+
+- **Cheatin' Resolution (`Action_24162Cheatin`)**:
+  - Override both `isResolutionAction(): bool` and `isCheatinResolutionAction(): bool` to return `true`.
+  - Gate on `$opponentId = $game->getShootoutOpponentId($playerId)` having `$oppHand->isCheatin()` **and** `!$game->hasCheatinResolutionBeenUsedAgainst($opponentId)` (DT2e: max 1 Cheatin' Resolution per cheatin' opponent per round, never on yourself).
+  - On resolve, call `$game->markCheatinResolutionUsedAgainst($opponentId)` (cleared automatically in `stShootoutReveal()`).
+- **Shooter / Stud / Discard-pile checks (`Action_24162`)**:
+  - Shooter check: `$game->getShootoutShooterIdForPlayer($playerId) === $host->Id`.
+  - Stud check: `$game->getEffectiveBulletType($host) === 'Stud'` (respects Dave `_24086` all-Draw and Stud overrides).
+  - Top of discard pile: `$game->getTopCardInPlayerDiscard($playerId)` (`DeckTrait`), combined with `$hand->faces` (`PokerHand::$faces`, which already holds resolved Joker ranks).
+- **Hand rank changes**: call `$game->raiseShootoutHandRank($playerId, $delta)`, emit `shootoutHandRankChanged` (with `card_inject_code`, `hand_rank`, `handRank`, `delta`), and finish with `$game->advanceShootoutResolutionAfterPlay()`.
 
 ### Targeting opposing Goods vs opposing Dudes
 

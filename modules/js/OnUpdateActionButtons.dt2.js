@@ -114,6 +114,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootoutResolution24085':
                 this.refreshShootoutResolution24085Buttons();
                 break;
+            case 'shootoutResolution24162Cheatin':
+                this.refreshShootoutResolution24162CheatinButtons();
+                break;
+            case 'shootoutResolution24162':
+                this.refreshShootoutResolution24162Buttons();
+                break;
             case 'shootout24181':
                 this.refreshShootout24181Buttons();
                 break;
@@ -328,6 +334,38 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24085(), {
             id: 'actConfirm24085-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-resolution-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootoutResolution24162CheatinButtons() {
+        ['actConfirm24162Cheatin-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24162Cheatin(), {
+            id: 'actConfirm24162Cheatin-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-resolution-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootoutResolution24162Buttons() {
+        ['actConfirm24162-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24162(), {
+            id: 'actConfirm24162-btn',
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-resolution-btn',

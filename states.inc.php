@@ -942,6 +942,8 @@ $machinestates = [
             "next" => States::SHOOTOUT_RESOLUTION,
             "done" => States::SHOOTOUT_COMPARE,
             "24085" => States::SHOOTOUT_RESOLUTION_24085,
+            "24162_cheatin" => States::SHOOTOUT_RESOLUTION_24162_CHEATIN,
+            "24162" => States::SHOOTOUT_RESOLUTION_24162,
         ],
     ],
 

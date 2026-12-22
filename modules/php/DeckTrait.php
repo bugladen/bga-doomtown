@@ -41,6 +41,20 @@ trait DeckTrait
         return 'Discard-' . $playerId;
     }
 
+    /**
+     * Return the top card of a player's discard pile, or null if empty.
+     */
+    public function getTopCardInPlayerDiscard(int $playerId): ?Card
+    {
+        $discardLocation = $this->getPlayerDiscardName($playerId);
+        $cardInfo = $this->cards->getCardOnTop($discardLocation);
+        if (!$cardInfo || !isset($cardInfo['id'])) {
+            return null;
+        }
+
+        return $this->getCardObjectFromDb((int) $cardInfo['id']);
+    }
+
     /** Face-up aced cards (Boot Hill) — public pile, never reshuffled into deck. */
     public function getPlayerBootHillName(int $playerId): string
     {

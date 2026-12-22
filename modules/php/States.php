@@ -400,6 +400,18 @@ class States
      * Defined by GameState class State_shootoutResolution24085.
      */
     const SHOOTOUT_RESOLUTION_24085 = 4024085;
+
+    /**
+     * LeMat Revolver (_24162) Cheatin' Resolution — boot to raise hand rank by host's bullet rating.
+     * Defined by GameState class State_shootoutResolution24162Cheatin.
+     */
+    const SHOOTOUT_RESOLUTION_24162_CHEATIN = 4024162;
+
+    /**
+     * LeMat Revolver (_24162) Resolution — boot (stud shooter + 3 pairs w/ top discard) to raise hand rank.
+     * Defined by GameState class State_shootoutResolution24162.
+     */
+    const SHOOTOUT_RESOLUTION_24162 = 5024162;
     /** Shootout: compare ranks and set casualties. */
     const SHOOTOUT_COMPARE = 260;
     /** Shootout: suffer casualties (discard / ace). */

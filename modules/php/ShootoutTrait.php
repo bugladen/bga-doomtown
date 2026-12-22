@@ -927,8 +927,9 @@ trait ShootoutTrait
             $this->gamestate->changeActivePlayer($dealerId);
         }
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
-        // WHY: Hand-rank deltas are per round — clear before the Resolution window opens.
+        // WHY: Hand-rank deltas & Cheatin' Resolution tracking are per round — clear before Resolution opens.
         $this->clearShootoutHandRankMods();
+        $this->clearShootoutCheatinResolutions();
         $this->gamestate->nextState('');
     }
 
@@ -1943,6 +1944,59 @@ trait ShootoutTrait
     {
         $this->globals->set(Game::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(Game::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
+    }
+
+    public function clearShootoutCheatinResolutions(): void
+    {
+        $this->globals->set(Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST, '[]');
+    }
+
+    public function hasCheatinResolutionBeenUsedAgainst(int $playerId): bool
+    {
+        return in_array($playerId, $this->getJsonIntList(Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST), true);
+    }
+
+    public function markCheatinResolutionUsedAgainst(int $playerId): void
+    {
+        $used = $this->getJsonIntList(Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST);
+        if (!in_array($playerId, $used, true)) {
+            $used[] = $playerId;
+            $this->globals->set(Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST, json_encode(array_values($used)));
+        }
+    }
+
+    /**
+     * Return the opposing player ID in the current shootout, or 0 if not participating.
+     */
+    public function getShootoutOpponentId(int $playerId): int
+    {
+        $leaderId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        if ($playerId === $leaderId && $markId > 0) {
+            return $markId;
+        }
+        if ($playerId === $markId && $leaderId > 0) {
+            return $leaderId;
+        }
+
+        return 0;
+    }
+
+    /**
+     * Return the chosen shooter Dude ID for a shootout participant, or 0 if none.
+     */
+    public function getShootoutShooterIdForPlayer(int $playerId): int
+    {
+        $leaderId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        if ($playerId === $leaderId) {
+            return (int) $this->globals->get(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
+        }
+        if ($playerId === $markId) {
+            return (int) $this->globals->get(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
+        }
+
+        return 0;
     }
 
     public function getShootoutHandRankDelta(int $playerId): int

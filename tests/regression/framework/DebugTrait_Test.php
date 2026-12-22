@@ -80,6 +80,97 @@ class DebugTrait_Test extends TestCase
                 Assert::same(0, $game->cards->countCardsInLocation('Hand-1'), 'no card');
             },
 
+            'debug_AddCardToShootoutHand creates card in GamblingHand-{id} and notifies full hand' => function () {
+                $game = new DebugTraitHost();
+                $existing = $game->createCardInLocation('24095', 'GamblingHand-1', 1, 1);
+
+                $game->debug_AddCardToShootoutHand('24070', 1);
+
+                Assert::same(2, $game->cards->countCardsInLocation('GamblingHand-1'), 'two cards in shootout hand');
+                $notifs = $game->notifsOfType('gamblingHand');
+                Assert::count(1, $notifs, 'one gamblingHand notif');
+                Assert::same('player:1', $notifs[0]['channel'], 'private to player');
+                Assert::same(2, (int) $notifs[0]['args']['count'], 'hand count');
+                Assert::count(2, $notifs[0]['args']['hand'], 'hand props count');
+                Assert::same('Shootout', $notifs[0]['args']['label'], 'label');
+
+                $addedId = (int) $notifs[0]['args']['card']['id'];
+                Assert::true($addedId !== (int) $existing->Id, 'new card id');
+                $added = $game->getCardObjectFromDb($addedId);
+                Assert::same('24070', $added->Code, 'code');
+                Assert::same('GamblingHand-1', $added->Location, 'location');
+                Assert::same($added->getInjectCode(), $notifs[0]['args']['card_inject_code'], 'card_inject_code');
+            },
+
+            'debug_AddCardToShootoutHand throws when card code unknown' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_AddCardToShootoutHand('99999', 1);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Card not found', $e->getMessage(), 'message');
+                }
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-1'), 'no card');
+            },
+
+            'debug_AddCardToShootoutHand throws when player invalid' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_AddCardToShootoutHand('24070', 999);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Invalid player', $e->getMessage(), 'message');
+                }
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-999'), 'no card');
+            },
+
+            'debug_AddCardToTopOfDiscard puts card on top of Discard-{id} and notifies' => function () {
+                $game = new DebugTraitHost();
+                $under = $game->createCardInLocation('24095', 'Discard-1', 1, 1);
+                $game->cards->insertCardOnExtremePosition($under->Id, 'Discard-1', true);
+
+                $game->notify->messages = [];
+                $game->debug_AddCardToTopOfDiscard('24070', 1);
+
+                Assert::same(2, $game->cards->countCardsInLocation('Discard-1'), 'discard size');
+                $top = $game->getTopCardInPlayerDiscard(1);
+                Assert::true($top !== null, 'has top');
+                Assert::same('24070', $top->Code, 'seeded code on top');
+                Assert::same(1, $top->OwnerId, 'owner');
+                Assert::same(1, $top->ControllerId, 'controller');
+                Assert::same('Discard-1', $top->Location, 'location');
+
+                $notifs = $game->notifsOfType('cardDiscardedFromDeck');
+                Assert::count(1, $notifs, 'one cardDiscardedFromDeck notif');
+                Assert::same('all', $notifs[0]['channel'], 'public notif');
+                Assert::same(1, (int) $notifs[0]['args']['player_id'], 'player_id');
+                Assert::same((int) $top->Id, (int) $notifs[0]['args']['card_id'], 'card_id');
+                Assert::same($top->getInjectCode(), $notifs[0]['args']['card_inject_code'], 'card_inject_code');
+                Assert::count(2, $notifs[0]['args']['discard'], 'discard pile props');
+            },
+
+            'debug_AddCardToTopOfDiscard throws when card code unknown' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_AddCardToTopOfDiscard('99999', 1);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Card not found', $e->getMessage(), 'message');
+                }
+                Assert::same(0, $game->cards->countCardsInLocation('Discard-1'), 'no card');
+            },
+
+            'debug_AddCardToTopOfDiscard throws when player invalid' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_AddCardToTopOfDiscard('24070', 999);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Invalid player', $e->getMessage(), 'message');
+                }
+                Assert::same(0, $game->cards->countCardsInLocation('Discard-999'), 'no card');
+            },
+
             'debug_AddCardToTopOfDeck puts card on top of Deck-{id} and notifies' => function () {
                 $game = new DebugTraitHost();
                 $under = $game->createCardInLocation('24095', 'Deck-1', 1, 1);

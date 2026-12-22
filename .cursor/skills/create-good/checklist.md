@@ -14,7 +14,7 @@
 10. **Opposing targets** — apply `.cursor/rules/opposing-keyword.mdc` (shootout = opposing posse; exclude Spells when Text says "goods"); handle already-booted targets without duplicate `cardBooted`.
 11. **Discard cleanup** — when discarding attached Goods, use `EventCardDiscardedFromPlay`, call `refreshDudeAttachmentBonuses` on each former host Dude, and call `notifyPosseSync()` in shootouts.
 12. **Multi-copy lookup** — GameState `findAction()` checks `Game::CHOSEN_ACTION` first so multiple copies in the same posse resolve the exact card clicked.
-13. **State IDs & integrity** — unique (`40NNNNN` / `50NNNNN` / `60NNNNN`), grepped in `States.php`, wired in `states.inc.php` and `transitionToChosenShootoutAction` / `transitionToChosenNoonAction`, `States_Integrity_Test.php` passes.
+13. **State IDs & integrity** — unique (`40NNNNN` / `50NNNNN` / `60NNNNN`), grepped in `States.php`, wired in `states.inc.php` and `transitionToChosenShootoutAction` / `transitionToChosenResolutionAction` / `transitionToChosenNoonAction`, `States_Integrity_Test.php` passes.
 14. **FakeGame** — any new `Game::` constant mirrored on `tests/harness/FakeGame.php`.
 15. **JS `.dt2` layers** — enter owns highlights (`#dt-shootout-overlay #dt-shootout-attach-{id}` with auto-splay for shootout goods picks; board seats inert); `onUpdateActionButtons` only refreshes buttons; `node --check` passes on modified JS files.
 16. **Card-number identifiers & Pascal Case** — JS/PHP actions, notifs, and helpers use `NNNNN` (not titles); framework classes stay Pascal Case; printed card files keep `_NNNNN.php`.

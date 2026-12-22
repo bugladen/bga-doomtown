@@ -3540,6 +3540,15 @@ export class Setup extends Notifications {
                 const addSettings = deckEl ? { fromElement: deckEl } : {};
                 // Numeric shift (ms) staggers each replacement draw from the deck.
                 await this.gamblingHand.addCards(arrive, addSettings, 75);
+            } else if (toRemove.length > 0) {
+                // WHY: HandStock.removeCards without a subsequent addCards leaves
+                // the remaining fan with stale overlap/spacing (squished cards).
+                // Rebuilding the stock after the discard slide restores the clean
+                // 5-card fan without re-flying cards from the deck.
+                const kept = wanted || this.gamblingHand.getCards() || [];
+                if (kept.length > 0) {
+                    await this.rebuildGamblingHandStock(kept);
+                }
             }
 
             this.gamedatas.gamblingHand =

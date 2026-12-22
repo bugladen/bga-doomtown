@@ -123,6 +123,7 @@ Field notes:
 | **"This card cannot be traded"** | Override `canBeTraded(): bool { return false; }` — [pattern-a.md](pattern-a.md). |
 | **Passive / Forced / Immunity / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
 | **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Canonical: `_24153`. |
+| **`<b>Cheatin' Resolution…</b>` / `<b>Resolution…</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `isResolutionAction() === true` (plus `isCheatinResolutionAction() === true` for Cheatin' Resolution with `SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST`), `SHOOTOUT_RESOLUTION` transition, `advanceShootoutResolutionAfterPlay`. Canonical: `_24162`. |
 | **"This dude joins your posse *(moving if necessary)*"** | [pattern-b.md](pattern-b.md) — available from **anywhere in play** (DT2e p. 24) when host not in posse; use `ShootoutTrait::joinDudeToPosseByAbility()`. Canonical: `_24145`. |
 | **`<b>Noon, Boot:</b>` / `<b>Noon:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` on Actin' hub (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`). |
 | **`<b>React…</b>`** | `IHasReacts` + `reacts/React_NNNNN.php` — never methods on the Goods class or as `Action_NNNNN`. |

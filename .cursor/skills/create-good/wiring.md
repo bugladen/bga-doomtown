@@ -42,6 +42,7 @@ if ($chosenId !== '') {
 |---|---|
 | `Game::CHOSEN_ACTION` | Selected Action id |
 | `Game::SHOOTOUT_ABILITY_TARGET_ID` | Target Dude or Goods id during shootout ability |
+| `Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST` | JSON int list of opponent IDs who already had a Cheatin' Resolution used against them this round (cleared in `stShootoutReveal`) |
 | `Game::PULL_CARD_ID` | Revealed pull awaiting `finishPull` |
 
 **Critical:** mirror any new `Game::` constant on [`tests/harness/FakeGame.php`](../../../tests/harness/FakeGame.php) — bootstrap loads `FakeGame` instead of `modules/php/Game.php`.
@@ -55,6 +56,9 @@ if ($chosenId !== '') {
 | `getGoodsAttachedToDude($dudeId)` | `LocationTrait` | Goods only under `Dude-{id}` |
 | `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) and `ModifiedValue` (`AppliedAttachmentValueBonus` from `getHostValueBonus()`), draining `EventCardValueChanged` immediately |
 | `joinDudeToPosseByAbility($dude, $playerId)` | `ShootoutTrait` (`public`) | Moves host to `SHOOTOUT_LOCATION` without booting them, applies private shootout bounty, joins posse, notifies `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` |
+| `getShootoutOpponentId($playerId)` / `getShootoutShooterIdForPlayer($playerId)` | `ShootoutTrait` (`public`) | Opposing shootout player ID / chosen shooter Dude ID for a shootout participant |
+| `hasCheatinResolutionBeenUsedAgainst($playerId)` / `markCheatinResolutionUsedAgainst($playerId)` | `ShootoutTrait` (`public`) | Enforces DT2e's 1-Cheatin'-Resolution-per-cheatin'-opponent-per-round rule |
+| `getTopCardInPlayerDiscard($playerId)` | `DeckTrait` (`public`) | Returns top `Card` of `Discard-{id}`, or `null` if empty |
 | `notifyPosseSync()` | `ShootoutTrait` (`public`) | Syncs shootout panel posse props & effective Stud/Draw bullet types |
 
 ## Notifs / client (already wired for Goods)

@@ -97,6 +97,48 @@ trait DebugTrait
     }
 
     /**
+     * Create a card by printed code (e.g. 24070) and add it to a player's shootout hand
+     * (GamblingHand-{id}), refreshing the private gambling hand row.
+     */
+    #[Debug]
+    public function debug_AddCardToShootoutHand(string $cardCode, int $playerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        if ($playerId <= 0 || !isset($players[$playerId])) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+
+        $className = $this->getCardClassName($cardCode);
+        if (!class_exists($className)) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+
+        $handLocation = $this->getPlayerGamblingHandName($playerId);
+        $card = $this->createCardInLocation($cardCode, $handLocation, $playerId, $playerId);
+
+        $handProps = [];
+        foreach ($this->cards->getCardsInLocation($handLocation) as $row) {
+            $handCard = $this->getCardObjectFromDb((int) $row['id']);
+            if ($handCard !== null) {
+                $handProps[] = $handCard->getPropertyArray($this);
+            }
+        }
+
+        $this->notifyPlayer(
+            $playerId,
+            'gamblingHand',
+            clienttranslate('DEBUG: ${card_inject_code} added to shootout hand'),
+            [
+                'card_inject_code' => $card->getInjectCode(),
+                'card' => $card->getPropertyArray($this),
+                'hand' => $handProps,
+                'label' => clienttranslate('Shootout'),
+                'count' => count($handProps),
+            ]
+        );
+    }
+
+    /**
      * Create a card by printed code and put it on top of a player's draw pile.
      * Studio use: seed the next pull / draw / Lowball card without reshuffling.
      */
@@ -122,6 +164,42 @@ trait DebugTrait
                 'player_id' => $playerId,
                 'player_name' => $this->getPlayerNameById($playerId),
                 'card_inject_code' => $card->getInjectCode(),
+            ]
+        );
+    }
+
+    /**
+     * Create a card by printed code and put it on top of a player's discard pile.
+     */
+    #[Debug]
+    public function debug_AddCardToTopOfDiscard(string $cardCode, int $playerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        if ($playerId <= 0 || !isset($players[$playerId])) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+
+        $className = $this->getCardClassName($cardCode);
+        if (!class_exists($className)) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+
+        $discard = $this->getPlayerDiscardName($playerId);
+        $card = $this->createCardInLocation($cardCode, $discard, $playerId, $playerId);
+        // WHY: createCardInLocation seats by raw INSERT; extreme-position makes it
+        // the next getCardOnTop / getTopCardInPlayerDiscard.
+        $this->cards->insertCardOnExtremePosition($card->Id, $discard, true);
+
+        $this->notifyAllPlayers(
+            'cardDiscardedFromDeck',
+            clienttranslate('DEBUG: ${card_inject_code} added to top of ${player_name}\'s discard pile'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'],
+                'card_id' => $card->Id,
+                'card_inject_code' => $card->getInjectCode(),
+                'card' => $card->getPropertyArray($this),
+                'discard' => $this->getCardPropertiesInPlayerDiscard($playerId),
             ]
         );
     }

@@ -2590,6 +2590,14 @@ trait FrameworkActionsTrait
             $this->gamestate->nextState('24085');
             return;
         }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24162Cheatin) {
+            $this->gamestate->nextState('24162_cheatin');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24162) {
+            $this->gamestate->nextState('24162');
+            return;
+        }
 
         throw new UserException(clienttranslate('That Action is not available'));
     }

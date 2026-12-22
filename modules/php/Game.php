@@ -224,6 +224,7 @@ class Game extends Table
     final const SHOOTOUT_ACTIVE_SIDE = 'shootout_active_side';
     /** Consecutive Resolution passes this round. */
     final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
+    final const SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST = 'shootout_cheatin_resolution_used_against';
     /**
      * JSON map playerId => hand-rank delta applied this shootout round
      * (Resolution abilities). Cleared each reveal / shootout end.
@@ -443,6 +444,7 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_MARK_CASUALTIES, 0);
         $this->globals->set(self::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(self::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST, '[]');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');

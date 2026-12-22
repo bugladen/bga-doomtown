@@ -108,6 +108,12 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootoutResolution24085':
                 this.showShootoutResolution24085(stateArgs);
                 break;
+            case 'shootoutResolution24162Cheatin':
+                this.showShootoutResolution24162Cheatin(stateArgs);
+                break;
+            case 'shootoutResolution24162':
+                this.showShootoutResolution24162(stateArgs);
+                break;
             case 'shootout24181':
                 this.showShootout24181(stateArgs);
                 break;
@@ -733,6 +739,35 @@ export class OnEnteringState extends OnEnteringStateCore {
     clearShootoutResolution24085() {
         this.clearActinDudeUi();
         ['actConfirm24085-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootoutResolution24162Cheatin(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootoutResolution24162CheatinButtons();
+    }
+
+    showShootoutResolution24162(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootoutResolution24162Buttons();
+    }
+
+    clearShootoutResolution24162() {
+        this.clearActinDudeUi();
+        ['actConfirm24162Cheatin-btn', 'actConfirm24162-btn', 'actBack-resolution-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }
