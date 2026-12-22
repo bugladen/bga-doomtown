@@ -539,6 +539,32 @@ trait LocationTrait
     }
 
     /**
+     * Effective board-seat bullet type for a Dude: printed Shooter plus any
+     * attached Goods that explicitly grant Stud or Draw (ignoring Bonus / empty).
+     *
+     * WHY: Separate from ShootoutTrait::getEffectiveBulletType() so board seats
+     * and Dude hover reflect permanent attachment Stud/Draw (e.g. Pearl-Handled
+     * Revolver _24156) without leaking temporary shootout-only overrides.
+     */
+    public function getDudeAttachmentBulletType(Dude $dude): string
+    {
+        $type = $dude->Shooter;
+        if ($dude->Id <= 0 || !$dude->isInPlay()) {
+            return $type;
+        }
+
+        foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+            if (stripos($goods->Shooter, 'Stud') !== false) {
+                $type = 'Stud';
+            } elseif (stripos($goods->Shooter, 'Draw') !== false) {
+                $type = 'Draw';
+            }
+        }
+
+        return $type;
+    }
+
+    /**
      * Rebuild Dude ModifiedBullets / ModifiedInfluence / ModifiedControl from
      * printed values plus permanent BonusControl / TurnControl plus attached goods
      * bonuses plus continuous ability bonuses (DT2e card anatomy). Null printed
@@ -551,6 +577,7 @@ trait LocationTrait
     public function refreshDudeAttachmentBonuses(Dude $dude, int $sourceId = 0): void
     {
         $previousBullets = (int) $dude->ModifiedBullets;
+        $previousShooter = $dude->ModifiedShooter !== '' ? $dude->ModifiedShooter : $dude->Shooter;
         $previousInfluence = (int) $dude->ModifiedInfluence;
         $previousValue = (int) $dude->ModifiedValue;
 
@@ -608,7 +635,24 @@ trait LocationTrait
             }
         }
 
+        $newShooter = $this->getDudeAttachmentBulletType($dude);
+        $dude->ModifiedShooter = $newShooter;
+
         $this->updateCardObjectInDb($dude);
+
+        if (
+            $previousShooter !== $newShooter
+            && isset($this->world)
+            && !$this->isDiscardOrBootHillLocation($dude->Location)
+        ) {
+            $this->world->queueEvent(EventFactory::createCardBulletTypeChangedEvent(
+                $dude->Id,
+                (int) $dude->ControllerId,
+                $previousShooter,
+                $newShooter,
+                $sourceId
+            ));
+        }
 
         $bullets = (int) $dude->ModifiedBullets;
         if (

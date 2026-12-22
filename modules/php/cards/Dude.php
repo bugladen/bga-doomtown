@@ -56,6 +56,8 @@ abstract class Dude extends Card
 
     /** "Stud" or "Draw". */
     public string $Shooter = '';
+    /** Effective board-seat bullet type after attached Goods ('Stud' or 'Draw'). */
+    public string $ModifiedShooter = '';
 
     /** Ghost rock on this Dude from bounty (wanted while > 0). */
     public int $Bounty = 0;
@@ -99,6 +101,7 @@ abstract class Dude extends Card
         parent::resetCard();
         $this->TurnBullets = 0;
         $this->ModifiedBullets = $this->Bullets;
+        $this->ModifiedShooter = $this->Shooter;
         $this->TurnInfluence = 0;
         $this->ModifiedInfluence = $this->Influence;
         // WHY: Control is printed-only; permanent bonuses live on BonusControl.
@@ -330,7 +333,12 @@ abstract class Dude extends Card
         $properties['turnControl'] = $this->TurnControl;
         $properties['upkeep'] = $this->Upkeep;
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
-        $properties['shooter'] = $this->Shooter;
+        // WHY: Board seats and Dude hover reflect permanent Goods Stud/Draw
+        // (e.g. Pearl-Handled Revolver _24156); temporary shootout overrides
+        // stay on shootout panelBulletTypes.
+        $properties['shooter'] = is_callable([$game, 'getDudeAttachmentBulletType'])
+            ? $game->getDudeAttachmentBulletType($this)
+            : $this->Shooter;
         $properties['bounty'] = $this->Bounty;
         // WHY pass $game: refresh ModifiedValue so hover shows Cattle Market (+3) at that seat.
         $properties['inPlayValue'] = $this->getInPlayValue($game);

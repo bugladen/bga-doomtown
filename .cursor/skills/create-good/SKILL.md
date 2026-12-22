@@ -100,7 +100,7 @@ class _NNNNN extends Goods
 
 Field notes:
 
-- **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses` sums them onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0). `ShootoutTrait::getEffectiveBulletType` applies `Shooter` (`Stud` makes the host a Stud; `Bonus` adds bullets of the host's existing type; `Draw` forces Draw).
+- **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses` sums them onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0) and persists `ModifiedShooter` (queuing `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions). `LocationTrait::getDudeAttachmentBulletType()` computes printed `Shooter` + attached Goods with explicit `Stud`/`Draw` (ignoring `Bonus`/empty), which both `Dude::getPropertyArray()` (for board-seat badges, hover, and `updateDudeInPlayStats` pulse) and `ShootoutTrait::getEffectiveBulletType()` use.
 - **`Rank` / `ModifiedValue`** — poker face value (A=1…K=13). Gameplay value checks (e.g. Faithful Hound comparing pull vs target goods value) read `$goods->ModifiedValue > 0 ? (int) $goods->ModifiedValue : (int) ($goods->Rank ?? 0)`.
 - **`Location` in play** — attached to a Dude under `Dude-{dudeId}` (same stack as non-Totem Spells). Improvements attach to deeds.
 - **`resetCard()`** after printed fields (and after `$this->Actions = [...]` when implementing `IHasActions`).

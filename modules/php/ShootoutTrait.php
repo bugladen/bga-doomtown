@@ -2193,15 +2193,7 @@ trait ShootoutTrait
             return 'Stud';
         }
 
-        $type = $this->normalizeBulletType($dude->Shooter);
-        foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
-            $goodsType = $this->normalizeBulletType($goods->Shooter);
-            if ($goodsType === 'Stud' || $goodsType === 'Draw') {
-                $type = $goodsType;
-            }
-        }
-
-        return $type;
+        return $this->normalizeBulletType($this->getDudeAttachmentBulletType($dude));
     }
 
     /**

@@ -29,6 +29,7 @@ use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
+use Bga\Games\doomtown\world\events\EventCardBulletTypeChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
@@ -448,6 +449,25 @@ class EventFactory
             $event->controllerId = $controllerId;
             $event->previousBullets = $previousBullets;
             $event->bullets = $bullets;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createCardBulletTypeChangedEvent(
+        int $cardId,
+        int $controllerId,
+        string $previousBulletType,
+        string $bulletType,
+        int $sourceId = 0
+    ): EventCardBulletTypeChanged {
+        $event = self::createEvent(Events::CardBulletTypeChanged);
+        if ($event instanceof EventCardBulletTypeChanged) {
+            $event->cardId = $cardId;
+            $event->controllerId = $controllerId;
+            $event->previousBulletType = $previousBulletType;
+            $event->bulletType = $bulletType;
             $event->sourceId = $sourceId;
         }
 

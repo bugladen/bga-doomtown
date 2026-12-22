@@ -16,11 +16,11 @@ $this->Shooter = clienttranslate('Bonus');  // '' | 'Stud' | 'Bonus' | 'Draw'
 | Printed icon / text | `$this->Shooter` | Runtime effect |
 |---|---|---|
 | No bullet bonus | `''` | None |
-| Silver bullet / "This dude is a stud" | `clienttranslate('Stud')` | `ShootoutTrait::getEffectiveBulletType()` makes the host a Stud (`_24156` Pearl-Handled Revolver uses `Bullets = 0`, `Shooter = 'Stud'`) |
-| Brass bullet (DTDB "Bonus N") | `clienttranslate('Bonus')` | Adds `Bullets` of the host's existing Stud/Draw type without forcing Draw (`_24151` Shotgun) |
-| Draw bullet (rare) | `clienttranslate('Draw')` | Forces Draw type |
+| Silver bullet / "This dude is a stud" | `clienttranslate('Stud')` | `LocationTrait::getDudeAttachmentBulletType()` makes the host a Stud on board seats (`Dude::getPropertyArray()['shooter']`) and in shootouts (`ShootoutTrait::getEffectiveBulletType()`), and `refreshDudeAttachmentBonuses()` persists `Dude::ModifiedShooter` and queues `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions (`_24156` Pearl-Handled Revolver uses `Bullets = 0`, `Shooter = 'Stud'`) |
+| Brass bullet (DTDB "Bonus N") | `clienttranslate('Bonus')` | Adds `Bullets` of the host's existing Stud/Draw type without changing bullet type (`_24151` Shotgun); ignored by `getDudeAttachmentBulletType()` |
+| Draw bullet (rare) | `clienttranslate('Draw')` | Forces Draw type on board seats and in shootouts; queues `EventCardBulletTypeChanged` on transition |
 
-`Goods::getPropertyArray()` automatically re-reads printed `Bullets` / `Influence` / `Control` / `Shooter` via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses()` folds them into the host Dude's `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` (clamped at `>= 0`).
+`Goods::getPropertyArray()` automatically re-reads printed `Bullets` / `Influence` / `Control` / `Shooter` via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses()` folds them into the host Dude's `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` (clamped at `>= 0`) and `ModifiedShooter` (queuing `EventCardBulletTypeChanged` when `previousShooter !== newShooter`). On the client, `updateDudeInPlayStats(dude, { pulseChanged: true })` diffs `prev.shooter !== merged.shooter` to flip and pulse `.dt-card-bullets` automatically, while temporary shootout-only overrides (e.g. Dave `_24086` all-Draw) stay separate on `ShootoutTrait::getEffectiveBulletType()` / `panelBulletTypes`.
 
 ## Passive host Value bonus ("This dude gets +N value")
 

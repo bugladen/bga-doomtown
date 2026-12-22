@@ -54,6 +54,7 @@ class Events
     public const CardControlChanged = 'EventCardControlChanged';
     public const CardInfluenceChanged = 'EventCardInfluenceChanged';
     public const CardBulletsChanged = 'EventCardBulletsChanged';
+    public const CardBulletTypeChanged = 'EventCardBulletTypeChanged';
     public const CardValueChanged = 'EventCardValueChanged';
     public const HexCastResolved = 'EventHexCastResolved';
     public const CardBooted = 'EventCardBooted';

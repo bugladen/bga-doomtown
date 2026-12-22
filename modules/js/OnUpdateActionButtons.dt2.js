@@ -807,7 +807,7 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             return;
         }
         this.bga.statusBar.removeActionButtons();
-        this.bga.statusBar.addActionButton(_('Back'), () => this.onActBack(), {
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack24155-btn',
             color: 'secondary',
         });
