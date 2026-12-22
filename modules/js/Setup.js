@@ -3762,6 +3762,44 @@ export class Setup extends Notifications {
     }
 
     /**
+     * Snapshot viewport rects of starting-hand cards before clearing the stock so
+     * notif_startingGang can animate hired dudes from their hand slots onto the Outfit.
+     *
+     * @param {Set<number>|null} [excludeIds] Card ids to skip (e.g. unpicked cards returning to deck)
+     */
+    captureStartingHandCardRects(excludeIds = null) {
+        if (!this.startingHand || typeof this.startingHand.getCards !== 'function') {
+            return;
+        }
+        const cards = this.startingHand.getCards() || [];
+        if (!cards.length) {
+            return;
+        }
+        if (!this._startingGangFromRects) {
+            this._startingGangFromRects = new Map();
+        }
+        cards.forEach((card) => {
+            const id = Number(card?.id);
+            if (!id || (excludeIds && excludeIds.has(id))) {
+                return;
+            }
+            const cardEl =
+                typeof this.getHandCardElement === 'function'
+                    ? this.getHandCardElement(card)
+                    : null;
+            const rect = cardEl?.getBoundingClientRect?.();
+            if (rect && rect.width > 0 && rect.height > 0) {
+                this._startingGangFromRects.set(id, {
+                    left: rect.left,
+                    top: rect.top,
+                    width: rect.width,
+                    height: rect.height,
+                });
+            }
+        });
+    }
+
+    /**
      * @param {{
      *   toDeck?: boolean,
      *   returnIds?: Array<number|string>,
@@ -3785,6 +3823,12 @@ export class Setup extends Notifications {
                     animate && Array.isArray(options.returnIds)
                         ? new Set(options.returnIds.map((id) => Number(id)))
                         : null;
+                if (animate) {
+                    // WHY capture here (not in notif_startingGang): private confirm
+                    // clears HandStock immediately while other players may still be
+                    // choosing; public startingGang reveals and places dudes later.
+                    this.captureStartingHandCardRects(returnIdSet);
+                }
                 const playerId = this.bga.players.getCurrentPlayerId();
                 const deckEl =
                     returnIdSet && returnIdSet.size > 0

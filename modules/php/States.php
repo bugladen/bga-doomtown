@@ -383,6 +383,11 @@ class States
      * Defined by GameState class State_shootout24153Choice.
      */
     const SHOOTOUT_24153_CHOICE = 6024153;
+    /**
+     * Mustang (_24155) Noon, Boot — choose a destination to move this dude (without booting).
+     * Defined by GameState class State_highNoon24155.
+     */
+    const HIGH_NOON_24155 = 4024155;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

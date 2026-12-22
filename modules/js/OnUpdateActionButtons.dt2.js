@@ -147,6 +147,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24153Choice':
                 this.refreshShootout24153ChoiceButtons();
                 break;
+            case 'highNoon24155':
+                this.refreshHighNoon24155Buttons();
+                break;
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
@@ -796,6 +799,24 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         const label = count > 0 ? _('Ace selected') : _('Done');
         this.bga.statusBar.addActionButton(label, () => this.onConfirm24216Ace(), {
             id: 'actConfirm24216Ace-btn',
+        });
+    }
+
+    refreshHighNoon24155Buttons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onActBack(), {
+            id: 'actBack24155-btn',
+            color: 'secondary',
+        });
+        const dest = this._moveDudeSelectedDestination;
+        if (!dest) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Move (no boot)'), () => this.onConfirm24155(dest.location), {
+            id: 'actConfirm24155-btn',
         });
     }
 }

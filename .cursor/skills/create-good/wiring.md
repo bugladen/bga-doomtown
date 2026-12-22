@@ -90,7 +90,14 @@ Per `.cursor/rules/shootout-panel-select.mdc`, never highlight board `#card-{id}
 
 ## Noon Goods Actions
 
-For `<b>Noon…</b>` abilities on attached Goods, reuse Actin' wiring (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`, `states.inc.php` `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE` transitions). `getInPlayCardsWithActionsForPlayer` already includes `Dude-{id}` attachments.
+For `<b>Noon…</b>` abilities on attached Goods, reuse Actin' wiring (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`, `states.inc.php` `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE_ACTION` transitions). `getInPlayCardsWithActionsForPlayer` already includes `Dude-{id}` attachments, and `State_highNoonNNNNN::findAction()` should still check `Game::CHOSEN_ACTION` first so two non-Unique copies on different dudes resolve the exact copy clicked (canonical: `_24155`).
+
+### Noon destination-picker JS reuse (`_24155`)
+
+When a Noon Goods Action picks a destination to move its host Dude:
+
+- Reuse `clearMoveDudeUi()`, `applyMoveDudeContextHighlight()` (yellow outline on `dudeId`), `.dt-move-selectable` / `.dt-move-selected`, `[data-move-location]`, `getPlayLocationElement()`, and `getPlayLocationHighlightElement()` in `OnEnteringState.dt2.js`.
+- Write a dedicated `applyHighNoonNNNNNDestinationHighlights()` that calls your own `refreshHighNoonNNNNNButtons()` on click — do **not** call `Setup.js`'s `applyMoveDestinationHighlights()`, which is coupled to `refreshHighNoonMoveSelectDestinationButtons()`.
 
 ## Regression layout
 

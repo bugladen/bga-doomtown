@@ -427,9 +427,12 @@ export class Utilities {
      * @param {object} card
      * @param {DOMRect|{left:number,top:number,width:number,height:number}} fromRect
      * @param {HTMLElement} toEl
+     * @param {{ fromDeck?: boolean }} [options]
+     *   fromDeck: start scaled down & translucent at a small deck icon and expand
+     *   to full size on arrival (mirror of animateCardToDiscardPile).
      * @returns {Promise<boolean>} true when a flight ran
      */
-    async animateCardOntoBoard(card, fromRect, toEl) {
+    async animateCardOntoBoard(card, fromRect, toEl, options = {}) {
         if (!card || !fromRect || !toEl || !this.areAnimationsActive()) {
             return false;
         }
@@ -477,20 +480,35 @@ export class Utilities {
         }
         document.body.appendChild(flyer);
 
+        const fromDeck = !!options?.fromDeck;
+        const startScale = fromDeck
+            ? Math.max(0.35, Math.min(fromRect.width / cardW, fromRect.height / cardH, 1))
+            : 1;
+        const keyframes = fromDeck
+            ? [
+                  {
+                      transform: `translate(0px, 0px) scale(${startScale})`,
+                      opacity: 0.4,
+                      offset: 0,
+                  },
+                  {
+                      transform: `translate(${endX - startX}px, ${endY - startY}px) scale(1)`,
+                      opacity: 1,
+                  },
+              ]
+            : [
+                  { transform: 'translate(0px, 0px)', offset: 0 },
+                  {
+                      transform: `translate(${endX - startX}px, ${endY - startY}px)`,
+                  },
+              ];
+
         try {
-            await flyer.animate(
-                [
-                    { transform: 'translate(0px, 0px)', offset: 0 },
-                    {
-                        transform: `translate(${endX - startX}px, ${endY - startY}px)`,
-                    },
-                ],
-                {
-                    duration: 550,
-                    easing: 'ease-in-out',
-                    fill: 'forwards',
-                }
-            ).finished;
+            await flyer.animate(keyframes, {
+                duration: 550,
+                easing: 'ease-in-out',
+                fill: 'forwards',
+            }).finished;
         } catch (e) {
             // Aborted on leave / replay — still settle the board card.
         }

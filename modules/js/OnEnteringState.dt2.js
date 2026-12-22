@@ -141,6 +141,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24153Choice':
                 this.showShootout24153Choice(stateArgs);
                 break;
+            case 'highNoon24155':
+                this.showHighNoon24155(stateArgs);
+                break;
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
@@ -1317,6 +1320,61 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearNightfallBegin24012() {
         ['actGainGhostRock24012-btn', 'actGainControlPoint24012-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Mustang (_24155) Noon, Boot: highlight host dude + valid destinations.
+     *
+     * @param {object} args
+     */
+    showHighNoon24155(args) {
+        this.clearMoveDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const destinations = Array.isArray(args?.destinations) ? args.destinations : [];
+        this._moveDudeDestinations = destinations;
+        this._moveDudeSelectedDestination = null;
+        this._moveDudeSelectedId = Number(args?.dudeId || 0) || null;
+        this.applyMoveDudeContextHighlight();
+        this.applyHighNoon24155DestinationHighlights();
+        this.refreshHighNoon24155Buttons();
+    }
+
+    applyHighNoon24155DestinationHighlights() {
+        const destinations = this._moveDudeDestinations || [];
+        destinations.forEach((dest) => {
+            const seat = this.getPlayLocationElement(dest.location);
+            const paint = this.getPlayLocationHighlightElement(dest.location) || seat;
+            if (!seat || !paint) {
+                return;
+            }
+            paint.classList.add('dt-move-selectable');
+            seat.dataset.moveLocation = dest.location;
+            paint.dataset.moveLocation = dest.location;
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._moveDudeSelectedDestination = dest;
+                document.querySelectorAll('[data-move-location].dt-move-selected').forEach((node) => {
+                    node.classList.remove('dt-move-selected');
+                });
+                paint.classList.add('dt-move-selected');
+                this.refreshHighNoon24155Buttons();
+            };
+            if (seat._dtMoveClick) {
+                seat.removeEventListener('click', seat._dtMoveClick);
+            }
+            seat._dtMoveClick = handler;
+            seat.addEventListener('click', handler);
+        });
+    }
+
+    clearHighNoon24155() {
+        this.clearMoveDudeUi();
+        ['actBack24155-btn', 'actConfirm24155-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

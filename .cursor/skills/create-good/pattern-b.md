@@ -68,6 +68,19 @@ When a Good prints `<b>Cheatin' Resolution…</b>` or `<b>Resolution…</b>` (or
   - Top of discard pile: `$game->getTopCardInPlayerDiscard($playerId)` (`DeckTrait`), combined with `$hand->faces` (`PokerHand::$faces`, which already holds resolved Joker ranks).
 - **Hand rank changes**: call `$game->raiseShootoutHandRank($playerId, $delta)`, emit `shootoutHandRankChanged` (with `card_inject_code`, `hand_rank`, `handRank`, `delta`), and finish with `$game->advanceShootoutResolutionAfterPlay()`.
 
+### Noon Move via card effect (`_24155`)
+
+When a Good prints `<b>Noon, Boot:</b> Move this dude <i>(without booting)</i>` (e.g. **Mustang `_24155`**):
+
+- **Booted hosts are legal (DT2e p. 21 Example 1 — "Via Card Effect")**: do **not** gate `isAvailableToPlayer` on `!$host->Booted`. Moving via card effect allows moving a dude who is already booted, and does not boot an unbooted dude.
+- **Destinations**: walk `$game->getAllPlayLocations()`, skip `$host->Location`, and set `'willBoot' => false` on every entry.
+- **Resolve order**:
+  1. Pay Boot cost on the Good via `EventCardBooted` (`buildWorld()` + `addCardToWorld($owner)` + `runEvents(true)`).
+  2. Reload `$host`, call `$game->moveCard($host->Id, $location, $locationArg, $host)` without touching `$host->Booted`.
+  3. Emit `moveDude` (using `$destDeed->getInjectCode()` for deed destinations, or `'i18n' => ['destination']` for Town Square / homes).
+  4. Call `$game->refreshDeedControlAfterMove($from, $location)`.
+  5. Reload `$owner`, add to `world`, call `setUsed($game, true)` + `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`.
+
 ### Targeting opposing Goods vs opposing Dudes
 
 Classify "opposing" per `.cursor/rules/opposing-keyword.mdc` (in a shootout = opposing posse).

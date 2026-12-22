@@ -927,4 +927,8 @@ export class PlayerActions extends OnUpdateActionButtons {
     onCancelBuildDeed() {
         this.bga.actions.performAction('actBack', {});
     }
+
+    onConfirm24155(location) {
+        this.bga.actions.performAction('actConfirm24155', { location });
+    }
 }

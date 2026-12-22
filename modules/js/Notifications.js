@@ -74,7 +74,8 @@ export class Notifications extends Utilities {
             ['startingChoiceHand', 500],
             // startingGangConfirmed: dynamic when unpicked cards slide into Draw deck
             ['startingGangConfirmed', null],
-            ['startingGang', 1000],
+            // startingGang: dynamic when hired dudes fly onto the Outfit
+            ['startingGang', null],
             // playDeed: dynamic when hand→street/OoT flight runs
             ['playDeed', null],
             // attachGoods: dynamic when hand→dude-goods flight runs
@@ -1437,41 +1438,129 @@ export class Notifications extends Utilities {
         debug('notif_startingGang');
         debug(notif);
 
-        const args = notif.args;
+        const args = notif.args || {};
+        let played = false;
+        try {
+            if (args.stash !== undefined) {
+                this.updateStash(args.player_id, args.stash, args.bank_debt);
+            }
 
-        if (args.stash !== undefined) {
-            this.updateStash(args.player_id, args.stash, args.bank_debt);
-        }
+            if (args.influence !== undefined) {
+                const player = this.gamedatas.players?.[args.player_id] || {};
+                const control =
+                    args.control !== undefined
+                        ? Number(args.control)
+                        : Number(player.control ?? 0);
+                this.updateControlInfluence(
+                    args.player_id,
+                    control,
+                    Number(args.influence)
+                );
+            }
 
-        if (args.influence !== undefined) {
-            const player = this.gamedatas.players?.[args.player_id] || {};
-            const control =
-                args.control !== undefined
-                    ? Number(args.control)
-                    : Number(player.control ?? 0);
-            this.updateControlInfluence(
-                args.player_id,
-                control,
-                Number(args.influence)
-            );
-        }
+            const currentId = this.bga.players.getCurrentPlayerId();
+            const isSelf = Number(args.player_id) === Number(currentId);
+            if (isSelf) {
+                if (typeof this.captureStartingHandCardRects === 'function') {
+                    this.captureStartingHandCardRects();
+                }
+                if (typeof this.clearStartingHandStock === 'function') {
+                    await this.clearStartingHandStock();
+                    this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
+                }
+            }
 
-        const currentId = this.bga.players.getCurrentPlayerId();
-        if (
-            Number(args.player_id) === Number(currentId) &&
-            typeof this.clearStartingHandStock === 'function'
-        ) {
-            await this.clearStartingHandStock();
-            this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
-        }
-
-        (args.dudes || []).forEach((card, index) => {
+            const dudes = Array.isArray(args.dudes) ? args.dudes : [];
             if (!this.gamedatas.homeCards) {
                 this.gamedatas.homeCards = [];
             }
-            this.gamedatas.homeCards.push(card);
-            this.placeDudeOnOutfit(card, index);
-        });
+
+            // Fallback origin when a player's starting hand wasn't on screen
+            // (opponents, spectators, or reconnect between confirm and reveal).
+            const fallbackEl =
+                document.getElementById(`${args.player_id}-deck-count`) ||
+                document.getElementById(`overall_player_board_${args.player_id}`);
+            const fallbackRaw = fallbackEl?.getBoundingClientRect?.();
+            const fallbackRect =
+                fallbackRaw && fallbackRaw.width > 0 && fallbackRaw.height > 0
+                    ? {
+                          left: fallbackRaw.left,
+                          top: fallbackRaw.top,
+                          width: fallbackRaw.width,
+                          height: fallbackRaw.height,
+                      }
+                    : null;
+
+            const flights = [];
+            dudes.forEach((card, index) => {
+                const dudeId = Number(card?.id);
+                if (
+                    dudeId &&
+                    !this.gamedatas.homeCards.some((c) => Number(c.id) === dudeId)
+                ) {
+                    this.gamedatas.homeCards.push(card);
+                }
+                this.placeDudeOnOutfit(card, index);
+
+                const toEl = dudeId
+                    ? document.getElementById('card-' + dudeId)
+                    : null;
+                const savedRect =
+                    isSelf && this._startingGangFromRects?.has(dudeId)
+                        ? this._startingGangFromRects.get(dudeId)
+                        : null;
+                if (savedRect) {
+                    this._startingGangFromRects.delete(dudeId);
+                }
+                const fromRect = savedRect || fallbackRect;
+                if (toEl && fromRect) {
+                    flights.push({
+                        card,
+                        toEl,
+                        fromRect,
+                        fromDeck: !savedRect,
+                    });
+                }
+            });
+
+            if (isSelf && this._startingGangFromRects) {
+                this._startingGangFromRects.clear();
+            }
+
+            if (
+                flights.length > 0 &&
+                this.areAnimationsActive?.() !== false &&
+                typeof this.animateCardOntoBoard === 'function'
+            ) {
+                // Hide all arriving dudes up front so later staggered cards don't
+                // sit visible on the Outfit before their flight begins.
+                flights.forEach(({ toEl }) => {
+                    toEl.style.visibility = 'hidden';
+                });
+                const STAGGER_MS = 90;
+                try {
+                    const results = await Promise.all(
+                        flights.map(async ({ card, toEl, fromRect, fromDeck }, idx) => {
+                            if (idx > 0) {
+                                await new Promise((resolve) =>
+                                    setTimeout(resolve, idx * STAGGER_MS)
+                                );
+                            }
+                            return this.animateCardOntoBoard(card, fromRect, toEl, {
+                                fromDeck,
+                            });
+                        })
+                    );
+                    played = results.some(Boolean);
+                } finally {
+                    flights.forEach(({ toEl }) => {
+                        toEl.style.visibility = '';
+                    });
+                }
+            }
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
+        }
     }
 
     /**
