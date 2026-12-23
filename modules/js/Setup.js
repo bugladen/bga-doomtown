@@ -3800,6 +3800,57 @@ export class Setup extends Notifications {
     }
 
     /**
+     * Slide unpicked starting-gang candidates back into the Draw deck while
+     * keeping the hired starting gang (and any pending Core deed) visible in
+     * the starting hand until all players confirm and notif_startingGang flies
+     * them onto the Outfit.
+     *
+     * @param {Array<number|string>} [returnIds]
+     * @returns {Promise<boolean>} true when a deck slide ran
+     */
+    returnUnpickedStartingHandCards(returnIds = []) {
+        return this.queueStartingHandMutation(async () => {
+            if (!this.startingHand) {
+                return false;
+            }
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+            this.startingHand.setSelectionMode('none');
+
+            const current = this.startingHand.getCards() || [];
+            if (!current.length) {
+                return false;
+            }
+            const returnIdSet = new Set(
+                (Array.isArray(returnIds) ? returnIds : []).map((id) =>
+                    Number(id)
+                )
+            );
+            const toReturn = current.filter((c) =>
+                returnIdSet.has(Number(c.id))
+            );
+            if (!toReturn.length) {
+                return false;
+            }
+
+            const animate = this.areAnimationsActive?.() !== false;
+            const playerId = this.bga.players.getCurrentPlayerId();
+            const deckEl = animate
+                ? document.getElementById(`${playerId}-deck-count`)
+                : null;
+            if (deckEl) {
+                await this.startingHand.removeCards(toReturn, {
+                    slideTo: deckEl,
+                });
+                return true;
+            }
+            await this.startingHand.removeCards(toReturn);
+            return false;
+        });
+    }
+
+    /**
      * @param {{
      *   toDeck?: boolean,
      *   returnIds?: Array<number|string>,

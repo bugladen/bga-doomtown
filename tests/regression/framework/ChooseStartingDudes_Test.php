@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\Tests\Regression\Framework;
 
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\States;
 use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
 use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Outfit;
 
 class ChooseStartingDudes_Test extends TestCase
 {
@@ -548,6 +550,75 @@ class ChooseStartingDudes_Test extends TestCase
                     $game->gamestate->playersMultiactiveCalls,
                     'only bob'
                 );
+            },
+
+            'refresh during CHOOSE_STARTING_DUDES hides unrevealed dudes from home and keeps them in confirming player hand' => function () {
+                $game = $this->actionsAfterChoiceSetup();
+                $game->gamestate->currentMainStateId = States::CHOOSE_STARTING_DUDES;
+
+                $dudes = $this->handDudes($game, 1);
+                $pick = [];
+                foreach ($dudes as $dude) {
+                    if (!$dude->canBeInStartingGang()) {
+                        continue;
+                    }
+                    if ($dude->GangCode !== 'neutral' && $dude->GangCode !== 'outlaws') {
+                        continue;
+                    }
+                    $pick[] = $dude;
+                    if (count($pick) === 2) {
+                        break;
+                    }
+                }
+                Assert::count(2, $pick, 'two legal dudes');
+                $pick[0]->Control = 1;
+                $pick[0]->ModifiedControl = 1;
+                $game->updateCardObjectInDb($pick[0]);
+
+                $outfitId = (int) $game->players[1]['outfit_card_id'];
+                $outfit = $game->getCardObjectFromDb($outfitId);
+                Assert::true($outfit instanceof Outfit, 'alice outfit');
+                $startingWealth = (int) $outfit->Wealth;
+
+                $game->currentPlayerId = 1;
+                $game->actChooseStartingDudes(implode(',', array_map(static fn($d) => $d->Id, $pick)));
+
+                // Alice (confirmed) refreshes while Bob has not yet chosen.
+                $game->currentPlayerId = 1;
+                $aliceData = $game->getAllDatas();
+                $homeTypes = array_map(static fn($c) => $c['type'], $aliceData['homeCards']);
+                Assert::true(!in_array('Dude', $homeTypes, true), 'no hired dudes leaked to homeCards for Alice');
+                $aliceHandIds = array_map(static fn($c) => (int) $c['id'], $aliceData['hand']);
+                Assert::true(in_array($pick[0]->Id, $aliceHandIds, true), 'Alice hand still has first hired dude');
+                Assert::true(in_array($pick[1]->Id, $aliceHandIds, true), 'Alice hand still has second hired dude');
+                Assert::same(0, $aliceData['players'][1]['influence'], 'Alice influence hidden before reveal');
+                Assert::same(0, $aliceData['players'][1]['control'], 'Alice control hidden before reveal');
+                Assert::same($startingWealth, $aliceData['players'][1]['stash'], 'Alice stash stays at starting wealth before reveal');
+
+                // Bob (waiting) refreshes — cannot see Alice's hired dudes or spend.
+                $game->currentPlayerId = 2;
+                $bobData = $game->getAllDatas();
+                $bobHomeTypes = array_map(static fn($c) => $c['type'], $bobData['homeCards']);
+                Assert::true(!in_array('Dude', $bobHomeTypes, true), 'no hired dudes leaked to homeCards for Bob');
+                Assert::same(0, $bobData['players'][1]['influence'], 'Alice influence hidden from Bob');
+                Assert::same(0, $bobData['players'][1]['control'], 'Alice control hidden from Bob');
+                Assert::same($startingWealth, $bobData['players'][1]['stash'], 'Alice stash hidden from Bob');
+                Assert::true(count($bobData['hand']) > 0, 'Bob still sees his own candidate pool');
+
+                // argChooseStartingDudes also returns Alice's hired dudes privately for Alice.
+                $args = $game->argChooseStartingDudes();
+                $argAliceHandIds = array_map(static fn($c) => (int) $c['id'], $args['_private'][1]['hand']);
+                Assert::true(in_array($pick[0]->Id, $argAliceHandIds, true), 'argChooseStartingDudes has Alice dude 1');
+                Assert::true(in_array($pick[1]->Id, $argAliceHandIds, true), 'argChooseStartingDudes has Alice dude 2');
+
+                // Once state leaves CHOOSE_STARTING_DUDES, hired dudes appear at Home with live totals.
+                $game->gamestate->currentMainStateId = States::HIGH_NOON;
+                $afterData = $game->getAllDatas();
+                $afterHomeIds = array_map(static fn($c) => (int) $c['id'], $afterData['homeCards']);
+                Assert::true(in_array($pick[0]->Id, $afterHomeIds, true), 'dude 1 on Outfit after reveal');
+                Assert::true(in_array($pick[1]->Id, $afterHomeIds, true), 'dude 2 on Outfit after reveal');
+                Assert::same(1, $afterData['players'][1]['control'], 'Alice control visible after reveal');
+                Assert::true($afterData['players'][1]['stash'] < $startingWealth, 'Alice spent stash visible after reveal');
             },
         ];
     }

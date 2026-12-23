@@ -20,6 +20,8 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\Components\Deck;
 use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Outfit;
 use Bga\GameFramework\Table;
 use Bga\Games\doomtown\world\World;
 
@@ -301,6 +303,8 @@ class Game extends Table
             "player_bank_debt bank_debt FROM player"
         );
 
+        $choosingStartingDudes = $this->isChoosingStartingDudes();
+
         foreach ($result['players'] as $playerId => $player) {
             $playerId = (int) $playerId;
             $deckId = null;
@@ -314,10 +318,23 @@ class Game extends Table
             }
             $result['players'][$playerId]['deck_id'] = $deckId;
             $result['players'][$playerId]['gang'] = $gang;
-            $result['players'][$playerId]['stash'] = (int) ($player['stash'] ?? 0);
+            $stash = (int) ($player['stash'] ?? 0);
+            if ($choosingStartingDudes && !empty($player['outfit_card_id'])) {
+                $outfitCard = $this->getCardObjectFromDb((int) $player['outfit_card_id']);
+                if ($outfitCard instanceof Outfit) {
+                    $stash = (int) ($outfitCard->Wealth ?? $stash);
+                }
+            }
+            $result['players'][$playerId]['stash'] = $stash;
             $result['players'][$playerId]['bank_debt'] = (int) ($player['bank_debt'] ?? 0);
-            $result['players'][$playerId]['influence'] = $this->getTotalInfluenceForPlayer($playerId);
-            $result['players'][$playerId]['control'] = $this->getTotalControlForPlayer($playerId);
+            // WHY 0 while choosingStartingDudes: hired dudes are already moved to
+            // Home-{playerId} in DB, so computing live totals would leak picks on refresh.
+            $result['players'][$playerId]['influence'] = $choosingStartingDudes
+                ? 0
+                : $this->getTotalInfluenceForPlayer($playerId);
+            $result['players'][$playerId]['control'] = $choosingStartingDudes
+                ? 0
+                : $this->getTotalControlForPlayer($playerId);
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );
@@ -345,7 +362,9 @@ class Game extends Table
         $result['townSquareCards'] = $this->getCardPropertiesAtTownSquare();
         $result['deedOccupants'] = $this->getCardPropertiesAtDeeds();
         $result['dudeAttachments'] = $this->getCardPropertiesAttachedToDudes();
-        $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
+        $result['hand'] = $choosingStartingDudes
+            ? $this->getStartingChoiceHandForPlayer($currentPlayerId)
+            : $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['day'] = (int) $this->globals->get(self::DAY, 0);
@@ -508,18 +527,56 @@ class Game extends Table
     }
 
     /**
+     * True while players are simultaneously choosing starting gangs before
+     * public reveal (States::CHOOSE_STARTING_DUDES).
+     */
+    public function isChoosingStartingDudes(): bool
+    {
+        return (int) $this->gamestate->getCurrentMainStateId() === States::CHOOSE_STARTING_DUDES;
+    }
+
+    /**
+     * Private starting-gang hand for one player during CHOOSE_STARTING_DUDES.
+     * Includes any dudes already hired to Home-{playerId} while waiting on
+     * other players, plus cards still in Hand-{playerId} (unconfirmed pool or
+     * pending Core deed), so a page refresh keeps the player's chosen gang
+     * visible in their hand without revealing it on the Outfit.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getStartingChoiceHandForPlayer(int $playerId): array
+    {
+        $cards = [];
+        $home = $this->getPlayerHomeName($playerId);
+        foreach ($this->cards->getCardsInLocation($home) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Dude) {
+                $cards[] = $card->getPropertyArray($this);
+            }
+        }
+
+        return array_merge($cards, $this->getCardPropertiesInPlayerHand($playerId));
+    }
+
+    /**
      * Cards currently at each player's home (outfit, later starting posse).
+     * While CHOOSE_STARTING_DUDES is active, unrevealed hired dudes are omitted
+     * so refreshing the page does not leak selections onto the Outfit.
      *
      * @return list<array<string, mixed>>
      */
     public function getCardPropertiesAtHomes(): array
     {
+        $hideUnrevealedDudes = $this->isChoosingStartingDudes();
         $cards = [];
         $players = $this->loadPlayersBasicInfos();
         foreach (array_keys($players) as $playerId) {
             $location = $this->getPlayerHomeName((int) $playerId);
             foreach ($this->cards->getCardsInLocation($location) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
+                if ($hideUnrevealedDudes && $card instanceof Dude) {
+                    continue;
+                }
                 $cards[] = $card->getPropertyArray($this);
             }
         }

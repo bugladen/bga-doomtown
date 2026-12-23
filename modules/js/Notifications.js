@@ -1394,7 +1394,8 @@ export class Notifications extends Utilities {
 
     /**
      * Private: this player finished choosing — slide unpicked candidates into the
-     * Draw deck, fade hired cards, then clear the HandStock.
+     * Draw deck while keeping the hired starting gang visible in the hand fan
+     * until every player confirms.
      * Public Ghost Rock / board reveal waits for notif_startingGang.
      *
      * @param {{ args: object }} notif
@@ -1410,13 +1411,10 @@ export class Notifications extends Utilities {
             if (Number(args.player_id) !== Number(currentId)) {
                 return;
             }
-            if (typeof this.clearStartingHandStock === 'function') {
-                played = !!(await this.clearStartingHandStock({
-                    toDeck: true,
-                    returnIds: Array.isArray(args.returned_ids)
-                        ? args.returned_ids
-                        : [],
-                }));
+            if (typeof this.returnUnpickedStartingHandCards === 'function') {
+                played = !!(await this.returnUnpickedStartingHandCards(
+                    Array.isArray(args.returned_ids) ? args.returned_ids : []
+                ));
             }
             this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
             // WHY after the slide: count badge updates once cards have left the fan
@@ -1464,7 +1462,10 @@ export class Notifications extends Utilities {
                 if (typeof this.captureStartingHandCardRects === 'function') {
                     this.captureStartingHandCardRects();
                 }
-                if (typeof this.clearStartingHandStock === 'function') {
+                if (typeof this.hideStartingHand === 'function') {
+                    await this.hideStartingHand();
+                    this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
+                } else if (typeof this.clearStartingHandStock === 'function') {
                     await this.clearStartingHandStock();
                     this.gamedatas.hand = args.pending_deed ? [args.pending_deed] : [];
                 }

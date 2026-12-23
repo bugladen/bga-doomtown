@@ -12,6 +12,8 @@ use Bga\Games\doomtown\Tests\Harness\FakeGlobals;
 use Bga\Games\doomtown\Tests\Harness\FakeNotify;
 use Bga\Games\doomtown\Tests\Harness\MemoryDeck;
 use Bga\Games\doomtown\cards\Card;
+use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Outfit;
 use Bga\Games\doomtown\world\World;
 
 class Game
@@ -691,6 +693,8 @@ class Game
             "player_bank_debt bank_debt FROM player"
         );
 
+        $choosingStartingDudes = $this->isChoosingStartingDudes();
+
         foreach ($result['players'] as $playerId => $player) {
             $playerId = (int) $playerId;
             $deckId = null;
@@ -704,10 +708,21 @@ class Game
             }
             $result['players'][$playerId]['deck_id'] = $deckId;
             $result['players'][$playerId]['gang'] = $gang;
-            $result['players'][$playerId]['stash'] = (int) ($player['stash'] ?? 0);
+            $stash = (int) ($player['stash'] ?? 0);
+            if ($choosingStartingDudes && !empty($player['outfit_card_id'])) {
+                $outfitCard = $this->getCardObjectFromDb((int) $player['outfit_card_id']);
+                if ($outfitCard instanceof Outfit) {
+                    $stash = (int) ($outfitCard->Wealth ?? $stash);
+                }
+            }
+            $result['players'][$playerId]['stash'] = $stash;
             $result['players'][$playerId]['bank_debt'] = (int) ($player['bank_debt'] ?? 0);
-            $result['players'][$playerId]['influence'] = $this->getTotalInfluenceForPlayer($playerId);
-            $result['players'][$playerId]['control'] = $this->getTotalControlForPlayer($playerId);
+            $result['players'][$playerId]['influence'] = $choosingStartingDudes
+                ? 0
+                : $this->getTotalInfluenceForPlayer($playerId);
+            $result['players'][$playerId]['control'] = $choosingStartingDudes
+                ? 0
+                : $this->getTotalControlForPlayer($playerId);
             $result['players'][$playerId]['deckCount'] = (int) $this->cards->countCardsInLocation(
                 $this->getPlayerDeckName($playerId)
             );
@@ -731,7 +746,9 @@ class Game
         $result['outOfTownCards'] = $this->getCardPropertiesOutOfTown();
         $result['townSquareCards'] = $this->getCardPropertiesAtTownSquare();
         $result['deedOccupants'] = $this->getCardPropertiesAtDeeds();
-        $result['hand'] = $this->getCardPropertiesInPlayerHand($currentPlayerId);
+        $result['hand'] = $choosingStartingDudes
+            ? $this->getStartingChoiceHandForPlayer($currentPlayerId)
+            : $this->getCardPropertiesInPlayerHand($currentPlayerId);
         $result['gamblingHand'] = $this->getCardPropertiesInGamblingHand($currentPlayerId);
         $result['dealer'] = (int) $this->globals->get(self::DEALER, 0);
         $result['day'] = (int) $this->globals->get(self::DAY, 0);
@@ -780,14 +797,37 @@ class Game
         return null;
     }
 
+    public function isChoosingStartingDudes(): bool
+    {
+        return (int) $this->gamestate->getCurrentMainStateId() === States::CHOOSE_STARTING_DUDES;
+    }
+
+    public function getStartingChoiceHandForPlayer(int $playerId): array
+    {
+        $cards = [];
+        $home = $this->getPlayerHomeName($playerId);
+        foreach ($this->cards->getCardsInLocation($home) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof Dude) {
+                $cards[] = $card->getPropertyArray($this);
+            }
+        }
+
+        return array_merge($cards, $this->getCardPropertiesInPlayerHand($playerId));
+    }
+
     public function getCardPropertiesAtHomes(): array
     {
+        $hideUnrevealedDudes = $this->isChoosingStartingDudes();
         $cards = [];
         $players = $this->loadPlayersBasicInfos();
         foreach (array_keys($players) as $playerId) {
             $location = $this->getPlayerHomeName((int) $playerId);
             foreach ($this->cards->getCardsInLocation($location) as $row) {
                 $card = $this->getCardObjectFromDb((int) $row['id']);
+                if ($hideUnrevealedDudes && $card instanceof Dude) {
+                    continue;
+                }
                 $cards[] = $card->getPropertyArray($this);
             }
         }

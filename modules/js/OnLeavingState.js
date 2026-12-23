@@ -30,7 +30,11 @@ export class OnLeavingState extends OnEnteringState {
                 this.hideDeckPicker();
                 break;
             case 'chooseStartingDudes':
-                void this.hideStartingHand();
+                // WHY not hideStartingHand() here: onLeavingState runs before
+                // notif_startingGang, so clearing here wipes the visible hired
+                // gang and forces notif_startingGang to fall back to flying from
+                // the deck icon. notif_startingGang captures their live rects
+                // and calls hideStartingHand() right before flying them onto the Outfit.
                 break;
             case 'gamblin':
                 this.setBoardBlurred(false);

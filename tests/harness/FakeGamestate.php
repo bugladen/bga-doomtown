@@ -24,6 +24,13 @@ class FakeGamestate
     /** @var object|null FakeGame host so changeActivePlayer updates activePlayerId. */
     public ?object $game = null;
 
+    public ?int $currentMainStateId = null;
+
+    public function getCurrentMainStateId(): ?int
+    {
+        return $this->currentMainStateId;
+    }
+
     public function nextState(?string $transition = null): void
     {
         $this->transitions[] = $transition;

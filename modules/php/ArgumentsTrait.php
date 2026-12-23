@@ -65,7 +65,7 @@ trait ArgumentsTrait
             );
             $private[$playerId] = [
                 'stash' => $stash,
-                'hand' => $this->getCardPropertiesInPlayerHand($playerId),
+                'hand' => $this->getStartingChoiceHandForPlayer($playerId),
             ];
         }
 
