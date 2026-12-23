@@ -49,9 +49,10 @@ Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks contro
 
 ### Joining a posse via Shootout ability (`joinDudeToPosseByAbility`)
 
-When a Good's Shootout ability joins its host Dude to your posse (e.g. **La Quema `_24145`**):
+When a Good's Shootout ability joins its host Dude to your posse (e.g. **La Quema `_24145`** with optional secondary boot, or **Pinto `_24163`** confirm-only):
 
-- Call `$game->joinDudeToPosseByAbility($host, $playerId)` (`ShootoutTrait`). It moves the dude to `SHOOTOUT_LOCATION` if needed (without booting the dude — booting the Good is the printed cost), applies `applyPrivateShootoutBounty()`, adds them to the posse, emits `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` so join-triggered traits (Mahogany, Jacqueline, etc.) still react.
+- Call `$game->joinDudeToPosseByAbility($host, $playerId)` (`ShootoutTrait`). It moves the dude to `SHOOTOUT_LOCATION` if needed (without booting the dude and preserving `$host->Booted` so already-booted hosts stay booted — booting the Good is the printed cost), applies `applyPrivateShootoutBounty()`, adds them to the posse, emits `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` so join-triggered traits (Mahogany, Jacqueline, etc.) still react.
+- **No secondary effect (`_24163`)**: gate `isAvailableToPlayer` on `!$game->isDudeInPlayerPosse($host->Id, $playerId)` (never offer when host is already in posse), allow booted hosts, and use a confirm-only state (`actConfirmNNNNN` + `actBack`) with `CHOSEN_ACTION`-first lookup.
 - **Reload owner before `setUsed`**: after multiple `runEvents(true)` steps (`EventCardBooted`, `joinDudeToPosseByAbility`, optional target boot), reload `$owner = $game->getCardObjectFromDb($owner->Id)`, add it to `world`, call `setUsed($game, true)` on the fresh action instance, and drain `runEvents(true)` so `Used` and `notif_actionUsed` persist reliably.
 
 ### Cheatin' Resolution & Resolution abilities (`_24162`)

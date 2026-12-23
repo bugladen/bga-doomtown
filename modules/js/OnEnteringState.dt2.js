@@ -132,6 +132,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24145':
                 this.showShootout24145(stateArgs);
                 break;
+            case 'shootout24163':
+                this.showShootout24163(stateArgs);
+                break;
             case 'shootout24153':
                 this.showShootout24153(stateArgs);
                 break;
@@ -1109,6 +1112,23 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24118() {
         ['actConfirm24118-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootout24163(args) {
+        this.clearShootout24163();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshShootout24163Buttons();
+    }
+
+    clearShootout24163() {
+        ['actConfirm24163-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

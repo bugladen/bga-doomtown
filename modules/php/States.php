@@ -388,6 +388,11 @@ class States
      * Defined by GameState class State_highNoon24155.
      */
     const HIGH_NOON_24155 = 4024155;
+    /**
+     * Pinto (_24163) Shootout, Boot — host dude joins your posse (without booting, even if booted).
+     * Defined by GameState class State_shootout24163.
+     */
+    const SHOOTOUT_24163 = 4024163;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */
