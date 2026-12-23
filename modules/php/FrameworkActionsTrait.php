@@ -583,7 +583,7 @@ trait FrameworkActionsTrait
             "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
         );
 
-        $this->attachGoodsToDude($goods, $dude, $playerId);
+        $this->attachGoodsToDude($goods, $dude, $playerId, false);
 
         $props = $goods->getPropertyArray($this);
         $props['attachedToDudeId'] = $dude->Id;
@@ -617,6 +617,8 @@ trait FrameworkActionsTrait
                 'control' => $control,
             ]
         );
+
+        $this->raiseCardEnteredPlayEvent($goods, $playerId, $goods->Location, 'attachGoods');
 
         $this->globals->set(Game::BUY_GOODS_CARD_ID, 0);
         $this->advanceHighNoonAfterPlay();
@@ -1085,7 +1087,7 @@ trait FrameworkActionsTrait
         $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
 
         if ($gadget instanceof Goods) {
-            $this->attachGoodsToDude($gadget, $inventor, $playerId);
+            $this->attachGoodsToDude($gadget, $inventor, $playerId, false);
             $props = $gadget->getPropertyArray($this);
             $props['attachedToDudeId'] = $inventor->Id;
             $props['ownerId'] = $playerId;
@@ -1113,6 +1115,8 @@ trait FrameworkActionsTrait
                     'control' => $this->getTotalControlForPlayer($playerId),
                 ]
             );
+
+            $this->raiseCardEnteredPlayEvent($gadget, $playerId, $gadget->Location, 'inventGadget');
 
             $this->globals->set(Game::INVENT_GADGET_CARD_ID, 0);
             $this->globals->set(Game::INVENT_GADGET_INVENTOR_ID, 0);
@@ -1958,7 +1962,7 @@ trait FrameworkActionsTrait
      * Move a paid-for goods from hand onto a Dude (location Dude-{id}), unbooted.
      * Applies printed goods bullet / influence / control bonuses to Modified*.
      */
-    public function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId): void
+    public function attachGoodsToDude(Goods $goods, Dude $dude, int $playerId, bool $emitEnteredPlay = true): void
     {
         $location = $this->getDudeAttachmentLocationName($dude->Id);
         $order = (int) $this->cards->countCardsInLocation($location) + 1;
@@ -1971,6 +1975,31 @@ trait FrameworkActionsTrait
         $this->refreshDudeAttachmentBonuses($dude, $goods->Id);
         // WHY: Long Strides Ranch (_24117) gains +2 production at 2+ controlled Horses.
         $this->refreshAllDeedAbilityProduction($goods->Id);
+        if ($emitEnteredPlay) {
+            $this->raiseCardEnteredPlayEvent($goods, $playerId, $location, 'attachGoods');
+        }
+    }
+
+    /**
+     * Raise and drain EventCardEnteredPlay for a card that just entered play.
+     * WHY separate helper: callers that emit an attach/play notify first pass
+     * $emitEnteredPlay = false to attachGoodsToDude and call this right after so
+     * "After this card enters play" logs appear after the equip/play log.
+     */
+    public function raiseCardEnteredPlayEvent(Card $card, int $playerId, string $location = '', string $reason = ''): void
+    {
+        if (!isset($this->world)) {
+            return;
+        }
+        $this->world->buildWorld();
+        $this->world->addCardToWorld($card);
+        $this->world->queueEvent(EventFactory::createCardEnteredPlayEvent(
+            $playerId,
+            $card->Id,
+            $location !== '' ? $location : $card->Location,
+            $reason
+        ));
+        $this->world->runEvents(true);
     }
 
     /**

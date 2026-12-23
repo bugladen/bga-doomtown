@@ -24,6 +24,7 @@ use Bga\Games\doomtown\world\events\EventActionTriggered;
 use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
+use Bga\Games\doomtown\world\events\EventCardEnteredPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
@@ -664,6 +665,23 @@ class EventFactory
             $event->markPlayerId = $markPlayerId;
             $event->isJob = $isJob;
             $event->leaderWon = $leaderWon;
+        }
+
+        return $event;
+    }
+
+    public static function createCardEnteredPlayEvent(
+        int $playerId,
+        int $cardId,
+        string $location = '',
+        string $reason = ''
+    ): EventCardEnteredPlay {
+        $event = self::createEvent(Events::CardEnteredPlay);
+        if ($event instanceof EventCardEnteredPlay) {
+            $event->playerId = $playerId;
+            $event->cardId = $cardId;
+            $event->location = $location;
+            $event->reason = $reason;
         }
 
         return $event;

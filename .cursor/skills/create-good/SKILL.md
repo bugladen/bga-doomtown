@@ -120,6 +120,8 @@ Field notes:
 |---|---|
 | **Stats / Keywords / "This dude is a stud" only** | Constructor fields (`Bullets`, `Influence`, `Control`, `Shooter = clienttranslate('Stud')`) + [keywords.md](keywords.md) / [pattern-a.md](pattern-a.md). Canonical: `_24156`. |
 | **"This dude gets +N value"** | Override `Goods::getHostValueBonus(): int` — folded by `refreshDudeAttachmentBonuses()` via `Dude::AppliedAttachmentValueBonus` + `EventCardValueChanged` ([pattern-a.md](pattern-a.md)). Canonical: `_24145`. |
+| **"This dude gets +N value for the purpose of opposing card effects"** | Override `Goods::getHostValueBonusForOpposingEffects(): int` — queried by `Dude::getValueForCardEffect($game, $effectControllerId)` and `Dude::getGrit($game, $effectControllerId)` without altering `ModifiedValue` ([pattern-a.md](pattern-a.md)). Canonical: `_24154`. |
+| **"After this card enters play, …"** (e.g. draw a card) | `handleEvent(Event $event)` for `EventCardEnteredPlay` (`attachGoodsToDude` / `raiseCardEnteredPlayEvent` after `attachGoods` notify); private `drawCard` log + public `message` + `notifyPlayerDeckCount` ([pattern-a.md](pattern-a.md)). Canonical: `_24154`. |
 | **"This card cannot be traded"** | Override `canBeTraded(): bool { return false; }` — [pattern-a.md](pattern-a.md). |
 | **Passive / Forced / Immunity / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
 | **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Canonical: `_24153`. |

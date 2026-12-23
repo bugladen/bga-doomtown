@@ -1,0 +1,22 @@
+---
+description: Read dude value and grit through card-effect helpers so conditional opposing-effect bonuses (e.g. Tusk _24154) apply
+alwaysApply: true
+---
+
+# Dude value & grit in card effects (Tusk `_24154`)
+
+Some cards grant a dude a **conditional value bonus that applies only to opposing card effects** (e.g. **Tusk `_24154`**: *"This dude gets +5 value for the purpose of opposing card effects"*). Those bonuses intentionally do **not** modify `Dude::ModifiedValue` or the board value badge.
+
+## Do
+
+1. **Reading a dude's value in a card effect** (comparisons like *"with lower value"*, *"value lower than this dude's bullet rating"*, etc.):
+   - Call `$dude->getValueForCardEffect($game, $effectControllerId)` — passing the player ID controlling the card effect.
+2. **Reading a dude's grit in a card effect** (e.g. Hex / Miracle / Spirit difficulty like Soul Blast `_24181`):
+   - Call `$dude->getGrit($game, $effectControllerId)` — it delegates to `getValueForCardEffect()` before the `1–13` clamp.
+3. **Adding a new card with an opposing-only value bonus**:
+   - Override `Goods::getHostValueBonusForOpposingEffects(): int` (or extend `Dude::getValueForCardEffect()` if the source is not an attached Good).
+
+## Do not
+
+- Read raw `$dude->ModifiedValue`, `$dude->Rank`, or `$dude->getInPlayValue($game)` inside a card ability when evaluating an opposing dude's value.
+- Call `$dude->getGrit($game)` without `$effectControllerId` inside a card effect targeting a dude.

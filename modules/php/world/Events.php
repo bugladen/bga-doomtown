@@ -44,6 +44,7 @@ class Events
     public const NightfallRefresh = 'EventNightfallRefresh';
 
     // Card movement / state
+    public const CardEnteredPlay = 'EventCardEnteredPlay';
     public const CardDiscardedFromPlay = 'EventCardDiscardedFromPlay';
     public const DudeDiscarded = 'EventDudeDiscarded';
     public const DudeAced = 'EventDudeAced';

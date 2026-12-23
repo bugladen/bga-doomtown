@@ -37,6 +37,21 @@ public function getHostValueBonus(): int
 - `refreshDudeAttachmentBonuses()` queues `EventCardValueChanged`, adds the updated `$dude` to `world`, and drains `runEvents(true)` so `EventHub::handleCardValueChanged()` fires `cardValueChanged` immediately on attach, trade, and detach (logging `gets +N value from ${source_inject_code}` for non-Deed sources).
 - On the client, `notif_cardValueChanged` only merges `value` / `modifiedValue` into `this.cardProperties[id]` and pulses `.dt-card-value`, preserving other stat deltas so subsequent `attachGoods` / `tradeGoods` notifications still detect and pulse `.dt-card-bullets`, `.dt-card-influence`, etc.
 
+## Conditional host Value bonus ("+N value for the purpose of opposing card effects")
+
+Override `Goods::getHostValueBonusForOpposingEffects(): int` on the card class (canonical: **Tusk `_24154`**):
+
+```php
+public function getHostValueBonusForOpposingEffects(): int
+{
+    return 5;
+}
+```
+
+- Intentionally does **not** modify `Dude::ModifiedValue`, own card effects, or the board value badge.
+- `Dude::getValueForCardEffect(?Game $game, int $effectControllerId): int` adds attached Goods' `getHostValueBonusForOpposingEffects()` when `$effectControllerId > 0 && $effectControllerId !== $this->ControllerId`.
+- `Dude::getGrit(?Game $game = null, int $effectControllerId = 0): int` delegates to `getValueForCardEffect()` before the `1–13` clamp when `$effectControllerId > 0` (e.g. Soul Blast `Action_24181`). See `.cursor/rules/dude-value-for-card-effects.mdc`.
+
 ## Trade restriction ("This card cannot be traded")
 
 Override `Goods::canBeTraded()` on the card class:
@@ -57,3 +72,14 @@ Both `LocationTrait::getTradableGoodsOnDude()` and `FrameworkActionsTrait::actTr
 - Guard every passive/forced reaction on `$this->isInPlay()` (attached to a Dude in play) so copies in hand, deck, discard, or Boot Hill never trigger.
 - Look up the host Dude via `preg_match('/^Dude-(\d+)$/', $this->Location, $m)` — do not cache host Dude objects across turns (Goods can be traded between Dudes).
 - When a Goods trait alters host Dude stats or conditions, notify with the updated `dude` payload and pass `{ pulseChanged: true }` on the client (`.cursor/rules/badge-value-pulse.mdc`).
+
+### "After this card enters play" (`EventCardEnteredPlay`)
+
+Canonical: **Tusk `_24154`** (`After this card enters play, draw a card.`).
+
+- Listen for `EventCardEnteredPlay` in `handleEvent(Event $event)`, guarding on `(int) $event->cardId === $this->Id && $this->isInPlay()`.
+- **Log ordering after equip**: `FrameworkActionsTrait::attachGoodsToDude()` defaults `$emitEnteredPlay = true`, while callers that emit an `attachGoods` notify (`actAttachBuyGoods`, `resolveInventGadget`, `Action_24117`) pass `false` and call `$this->raiseCardEnteredPlayEvent($goods, $playerId, $goods->Location, ...)` **immediately after** `notifyAllPlayers('attachGoods', ...)`. Any new attach path that notifies `attachGoods` should follow the same pattern so enter-play logs appear after the equip log.
+- **Drawing a card from a Good trait (7s5s exemplar)**:
+  - Check both `Deck-{id}` and `Discard-{id}` are not empty before calling `$game->playerDrawCard($playerId)` (catch `SystemException` defensively).
+  - Send a **private** `drawCard` notify to the controller detailing the drawn card (`clienttranslate('Private: You drew ${card_inject_code} because of ${source_inject_code}.')`, with `card_inject_code`, `source_inject_code`, and `'card' => $drawn->getHandPropertyArray($game, $playerId)`).
+  - Send a **public** `message` notify (`clienttranslate('${player_name} drew a card because of ${card_inject_code}.')`) and call `$game->notifyPlayerDeckCount($playerId)`.

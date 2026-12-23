@@ -288,17 +288,49 @@ abstract class Dude extends Card
     }
 
     /**
+     * Effective value of this dude when evaluated by a card effect controlled by
+     * $effectControllerId. Adds conditional opposing-effect bonuses from attached Goods
+     * (e.g. Tusk _24154 +5) only when $effectControllerId !== $this->ControllerId.
+     */
+    public function getValueForCardEffect(?Game $game, int $effectControllerId): int
+    {
+        $value = $this->getInPlayValue($game);
+        if (
+            $game !== null
+            && $effectControllerId > 0
+            && $effectControllerId !== $this->ControllerId
+            && is_callable([$game, 'getCardsAttachedToDude'])
+        ) {
+            $opposingBonus = 0;
+            foreach ($game->getCardsAttachedToDude($this->Id) as $attached) {
+                if ($attached instanceof Goods) {
+                    $opposingBonus += $attached->getHostValueBonusForOpposingEffects();
+                }
+            }
+            $value = max(0, $value + $opposingBonus);
+        }
+
+        return $value;
+    }
+
+    /**
      * DT2e grit: ModifiedValue + bullets + influence (with min/max applied).
      * Value is clamped 1–13; bullets/influence floor at 0.
      * Pass $game to refresh location into ModifiedValue before reading.
+     * Pass $effectControllerId when evaluating grit for a card effect so opposing-only
+     * value bonuses (e.g. Tusk _24154 +5) are included before the 1–13 clamp.
      */
-    public function getGrit(?Game $game = null): int
+    public function getGrit(?Game $game = null, int $effectControllerId = 0): int
     {
-        if ($game !== null) {
-            $this->getInPlayValue($game);
+        if ($effectControllerId > 0) {
+            $value = $this->getValueForCardEffect($game, $effectControllerId);
+        } else {
+            if ($game !== null) {
+                $this->getInPlayValue($game);
+            }
+            $value = $this->ModifiedValue;
         }
 
-        $value = $this->ModifiedValue;
         if ($value < 1) {
             $value = 1;
         } elseif ($value > 13) {

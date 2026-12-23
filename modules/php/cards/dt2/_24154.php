@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventCardEnteredPlay;
+use Bga\GameFramework\SystemException;
 
 class _24154 extends Goods
 {
@@ -48,5 +51,67 @@ class _24154 extends Goods
         $this->Shooter = clienttranslate('Bonus');
 
         $this->resetCard();
+    }
+
+    public function getHostValueBonusForOpposingEffects(): int
+    {
+        return 5;
+    }
+
+    public function handleEvent(Event $event): void
+    {
+        parent::handleEvent($event);
+
+        // Forced: After this card enters play, draw a card.
+        if (
+            !($event instanceof EventCardEnteredPlay)
+            || (int) $event->cardId !== $this->Id
+            || !$this->isInPlay()
+        ) {
+            return;
+        }
+
+        $game = $event->world->game;
+        $playerId = $event->playerId > 0 ? $event->playerId : (int) $this->ControllerId;
+        if ($playerId <= 0) {
+            return;
+        }
+
+        $deckLocation = $game->getPlayerDeckName($playerId);
+        $discardLocation = $game->getPlayerDiscardName($playerId);
+        if (
+            $game->cards->countCardsInLocation($deckLocation) === 0
+            && $game->cards->countCardsInLocation($discardLocation) === 0
+        ) {
+            return;
+        }
+
+        try {
+            $drawn = $game->playerDrawCard($playerId);
+        } catch (SystemException) {
+            return;
+        }
+
+        $players = $game->loadPlayersBasicInfos();
+        $game->notifyPlayer(
+            $playerId,
+            'drawCard',
+            clienttranslate('Private: You drew ${card_inject_code} because of ${source_inject_code}.'),
+            [
+                'card_inject_code' => $drawn->getInjectCode(),
+                'source_inject_code' => $this->getInjectCode(),
+                'card' => $drawn->getHandPropertyArray($game, $playerId),
+            ]
+        );
+        $game->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} drew a card because of ${card_inject_code}.'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? $game->getPlayerNameById($playerId),
+                'card_inject_code' => $this->getInjectCode(),
+            ]
+        );
+        $game->notifyPlayerDeckCount($playerId);
     }
 }

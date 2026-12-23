@@ -73,6 +73,16 @@ abstract class Goods extends Card
     }
 
     /**
+     * Conditional value bonus granted to the host Dude for the purpose of opposing
+     * card effects only (e.g. Tusk _24154 +5). Does not alter ModifiedValue directly;
+     * queried by Dude::getValueForCardEffect($game, $effectControllerId).
+     */
+    public function getHostValueBonusForOpposingEffects(): int
+    {
+        return 0;
+    }
+
+    /**
      * @return array{bullets: ?int, influence: ?int, control: ?int, shooter: string}
      */
     private function printedCombatStats(): array

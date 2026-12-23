@@ -345,7 +345,7 @@ class Action_24117 extends CardAction
             "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
         );
 
-        $game->attachGoodsToDude($horse, $dude, $playerId);
+        $game->attachGoodsToDude($horse, $dude, $playerId, false);
         $this->notifyAttachedHorse($game, $owner, $horseId, $dudeId, $playerId, $remaining, $cost, false);
 
         $game->advanceHighNoonAfterPlay();
@@ -522,7 +522,7 @@ class Action_24117 extends CardAction
             $horse = $game->getCardObjectFromDb($horseId);
             $targetDude = $game->getCardObjectFromDb($targetDudeId);
             if ($horse instanceof Goods && $targetDude instanceof Dude) {
-                $game->attachGoodsToDude($horse, $targetDude, $playerId);
+                $game->attachGoodsToDude($horse, $targetDude, $playerId, false);
                 $this->notifyAttachedHorse(
                     $game,
                     $owner,
@@ -608,6 +608,8 @@ class Action_24117 extends CardAction
                 'control' => $game->getTotalControlForPlayer($playerId),
             ]
         );
+
+        $game->raiseCardEnteredPlayEvent($horse, $playerId, $horse->Location, $invented ? 'inventGadget' : 'attachGoods');
     }
 
     public function clearSelectedHorse(Game $game): void
