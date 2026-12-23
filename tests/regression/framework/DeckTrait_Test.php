@@ -217,6 +217,72 @@ class DeckTrait_Test extends TestCase
                 Assert::same(1, $host->getPayableUpkeepForDude($drifter, 1), 'drifter');
                 Assert::same(0, $host->getOtherFactionUpkeepSurcharge($drifter, 1), 'drifter no surcharge');
             },
+
+            'addCardCondition and removeCardCondition persist and notify cardConditionAdded/Removed' => function () {
+                $host = new DeckTraitHost();
+                $card = $host->createCardInLocation('24085', 'Home-1', 1, 1);
+
+                // First condition added → persisted + notified.
+                Assert::true(
+                    $host->addCardCondition($card, Game::SLOANE_GANG_CONDITION),
+                    'first add returns true'
+                );
+                // Duplicate add is idempotent and sends no extra notification.
+                Assert::false(
+                    $host->addCardCondition($card, Game::SLOANE_GANG_CONDITION),
+                    'duplicate add returns false'
+                );
+
+                // Second condition stacks on the same card.
+                Assert::true(
+                    $host->addCardCondition($card, Game::HIDING_IN_THE_SHADOWS_CONDITION),
+                    'second add returns true'
+                );
+
+                $added = $host->notifsOfType('cardConditionAdded');
+                Assert::count(2, $added, 'two cardConditionAdded notifs');
+                Assert::same($card->Id, $added[0]['args']['cardId'], 'first cardId');
+                Assert::same(Game::SLOANE_GANG_CONDITION, $added[0]['args']['condition'], 'first condition');
+                Assert::same([Game::SLOANE_GANG_CONDITION], $added[0]['args']['conditions'], 'first conditions list');
+                Assert::same(
+                    [Game::SLOANE_GANG_CONDITION, Game::HIDING_IN_THE_SHADOWS_CONDITION],
+                    $added[1]['args']['conditions'],
+                    'second conditions list includes both'
+                );
+
+                $fromDb = $host->getCardObjectFromDb($card->Id);
+                Assert::same(
+                    [Game::SLOANE_GANG_CONDITION, Game::HIDING_IN_THE_SHADOWS_CONDITION],
+                    $fromDb->Conditions,
+                    'persisted to DB'
+                );
+
+                // Removing one leaves the other intact in notification payload.
+                Assert::true(
+                    $host->removeCardCondition($card, Game::SLOANE_GANG_CONDITION),
+                    'first remove returns true'
+                );
+                Assert::false(
+                    $host->removeCardCondition($card, Game::SLOANE_GANG_CONDITION),
+                    'duplicate remove returns false'
+                );
+                Assert::true(
+                    $host->removeCardCondition($card, Game::HIDING_IN_THE_SHADOWS_CONDITION),
+                    'second remove returns true'
+                );
+
+                $removed = $host->notifsOfType('cardConditionRemoved');
+                Assert::count(2, $removed, 'two cardConditionRemoved notifs');
+                Assert::same(
+                    [Game::HIDING_IN_THE_SHADOWS_CONDITION],
+                    $removed[0]['args']['conditions'],
+                    'remaining condition after first removal'
+                );
+                Assert::same([], $removed[1]['args']['conditions'], 'empty after last removal');
+
+                $afterDb = $host->getCardObjectFromDb($card->Id);
+                Assert::same([], $afterDb->Conditions, 'cleared in DB');
+            },
         ];
     }
 }

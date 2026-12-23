@@ -995,6 +995,7 @@ export class Utilities {
                 this.createGoodsInfluenceBadgeHtml(card) +
                 this.createGoodsControlBadgeHtml(card);
         }
+        badges += this.createCardConditionBadgeHtml(card);
         return (
             `<div id="${tippyId}" class="dt-card dt-card-${card.type || 'goods'}` +
             `${gangClass}${bootedClass} dt-goods-occupant dt-shootout-attach"` +
@@ -1504,6 +1505,7 @@ export class Utilities {
                 this.createProductionBadgeHtml(card) +
                 this.createControlMarkerHtml(card);
         }
+        badges += this.createCardConditionBadgeHtml(card);
 
         // id / data-card-id = DB card_id (Studio debug_BootCard etc.). Face also
         // carries data-card-id so DevTools "inspect" on the art shows it immediately.
@@ -2226,7 +2228,7 @@ export class Utilities {
         }
         host
             .querySelectorAll(
-                ':scope > .dt-card-bullets, :scope > .dt-card-value, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark, :scope > .dt-card-bullets-for-control'
+                ':scope > .dt-card-bullets, :scope > .dt-card-value, :scope > .dt-card-influence, :scope > .dt-card-control, :scope > .dt-card-upkeep, :scope > .dt-card-wanted, :scope > .dt-card-job-leader, :scope > .dt-card-job-mark, :scope > .dt-card-bullets-for-control, :scope > .dt-card-condition'
             )
             .forEach((el) => el.remove());
 
@@ -2239,7 +2241,8 @@ export class Utilities {
             this.createDudeWantedBadgeHtml(card) +
             this.createDudeJobLeaderBadgeHtml(card) +
             this.createDudeJobMarkBadgeHtml(card) +
-            this.createDudeBulletsForControlBadgeHtml(card);
+            this.createDudeBulletsForControlBadgeHtml(card) +
+            this.createCardConditionBadgeHtml(card);
         if (!badges) {
             return;
         }
@@ -2617,6 +2620,76 @@ export class Utilities {
     }
 
     /**
+     * Generic Condition indicator badge in the upper-right corner of any in-play card
+     * with one or more active Conditions (cues the player to check the hover).
+     *
+     * @param {object} card
+     * @returns {string}
+     */
+    createCardConditionBadgeHtml(card) {
+        const conditions = Array.isArray(card?.conditions) ? card.conditions : [];
+        if (!conditions.length) {
+            return '';
+        }
+        const label = _('Conditions');
+        const list = conditions.map((c) => _(c)).join(' · ');
+        return `<div class="dt-card-condition" aria-label="${this.escapeAttr(`${label}: ${list}`)}">!</div>`;
+    }
+
+    /**
+     * Add or remove the generic Condition badge on every in-play DOM copy of a card
+     * (board seat, Shootout panel dude art, and Shootout panel attachment).
+     *
+     * @param {object} card
+     * @param {{ pulse?: boolean }} [options]
+     */
+    updateCardConditionBadge(card, { pulse = false } = {}) {
+        if (!card?.id) {
+            return;
+        }
+        const id = Number(card.id);
+        const hosts = [
+            document.getElementById('card-' + id),
+            document.querySelector(
+                `#dt-shootout-overlay .dt-shootout-dude[data-card-id="${id}"] .dt-shootout-dude-art`
+            ),
+            document.getElementById('dt-shootout-attach-' + id),
+        ].filter(Boolean);
+
+        if (!hosts.length) {
+            return;
+        }
+
+        const html = this.createCardConditionBadgeHtml(card);
+        for (const host of hosts) {
+            const existing = Array.from(host.querySelectorAll(':scope > .dt-card-condition'));
+            if (!html) {
+                if (pulse && existing.length && typeof this.pulseBadge === 'function') {
+                    for (const el of existing) {
+                        this.pulseBadge(el, () => el.remove());
+                    }
+                } else {
+                    existing.forEach((el) => el.remove());
+                }
+                continue;
+            }
+            existing.forEach((el) => el.remove());
+            const colorMarker = host.querySelector(':scope > .dt-card-player-color');
+            if (colorMarker) {
+                colorMarker.insertAdjacentHTML('beforebegin', html);
+            } else {
+                host.insertAdjacentHTML('beforeend', html);
+            }
+            if (pulse && typeof this.pulseBadge === 'function') {
+                const badge = host.querySelector(':scope > .dt-card-condition');
+                if (badge) {
+                    this.pulseBadge(badge);
+                }
+            }
+        }
+    }
+
+    /**
      * Ghost Rock icon + ModifiedProduction (+N) in the bottom-right of an
      * in-play Outfit or Deed.
      *
@@ -2817,6 +2890,14 @@ export class Utilities {
             return;
         }
         this.createTooltipForCard(card);
+        const panelDudeId = `dt-shootout-dude-${card.id}`;
+        if (document.getElementById(panelDudeId)) {
+            this.createTooltipForCard(card, panelDudeId, Utilities.CARD_TOOLTIP_DELAY);
+        }
+        const panelAttachId = `dt-shootout-attach-${card.id}`;
+        if (document.getElementById(panelAttachId)) {
+            this.createTooltipForCard(card, panelAttachId, Utilities.CARD_TOOLTIP_DELAY);
+        }
     }
 
     /**

@@ -1152,6 +1152,38 @@ class Game
         );
     }
 
+    public function addCardCondition(Card $card, string $condition): bool
+    {
+        if ($card->hasCondition($condition)) {
+            return false;
+        }
+        $card->addCondition($condition);
+        $this->updateCardObjectInDb($card);
+        $this->world->addCardToWorld($card);
+        $this->notifyAllPlayers('cardConditionAdded', '', [
+            'cardId' => $card->Id,
+            'condition' => $condition,
+            'conditions' => array_values($card->Conditions),
+        ]);
+        return true;
+    }
+
+    public function removeCardCondition(Card $card, string $condition): bool
+    {
+        if (!$card->hasCondition($condition)) {
+            return false;
+        }
+        $card->removeCondition($condition);
+        $this->updateCardObjectInDb($card);
+        $this->world->addCardToWorld($card);
+        $this->notifyAllPlayers('cardConditionRemoved', '', [
+            'cardId' => $card->Id,
+            'condition' => $condition,
+            'conditions' => array_values($card->Conditions),
+        ]);
+        return true;
+    }
+
     /** @return list<array{channel:string,type:string,message:string,args:array}> */
     public function notifsOfType(string $type): array
     {

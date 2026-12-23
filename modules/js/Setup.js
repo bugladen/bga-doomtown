@@ -4974,6 +4974,7 @@ export class Setup extends Notifications {
                 this.createDudeJobLeaderBadgeHtml(props) +
                 this.createDudeJobMarkBadgeHtml(props) +
                 this.createDudeBulletsForControlBadgeHtml(props) +
+                this.createCardConditionBadgeHtml(props) +
                 this.createControlMarkerHtml(props, {
                     id: `dt-shootout-dude-${dudeId}-player-color`,
                 });

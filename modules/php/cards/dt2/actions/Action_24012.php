@@ -203,12 +203,9 @@ class Action_24012 extends CardAction
      */
     public static function placeCondition24012(Game $game, Dude $dude): void
     {
-        if ($dude->hasCondition(Game::SLOANE_GANG_CONDITION)) {
+        if (!$game->addCardCondition($dude, Game::SLOANE_GANG_CONDITION)) {
             return;
         }
-        $dude->addCondition(Game::SLOANE_GANG_CONDITION);
-        $game->updateCardObjectInDb($dude);
-        $game->world->addCardToWorld($dude);
         $game->notifyAllPlayers('condition24012Started', '', [
             'cardId' => $dude->Id,
         ]);
@@ -219,12 +216,9 @@ class Action_24012 extends CardAction
      */
     public static function clearCondition24012(Game $game, Dude $dude): void
     {
-        if (!$dude->hasCondition(Game::SLOANE_GANG_CONDITION)) {
+        if (!$game->removeCardCondition($dude, Game::SLOANE_GANG_CONDITION)) {
             return;
         }
-        $dude->removeCondition(Game::SLOANE_GANG_CONDITION);
-        $game->updateCardObjectInDb($dude);
-        $game->world->addCardToWorld($dude);
         $game->notifyAllPlayers('condition24012Ended', '', [
             'cardId' => $dude->Id,
         ]);

@@ -63,6 +63,8 @@ export class Notifications extends Utilities {
             ['jobPosseUpdated', 1],
             ['reactAdded', 1],
             ['reactRemoved', 1],
+            ['cardConditionAdded', 650],
+            ['cardConditionRemoved', 650],
             ['condition24012Started', 1],
             ['condition24012Ended', 1],
             ['condition24079Started', 1],
@@ -1000,6 +1002,59 @@ export class Notifications extends Utilities {
     }
 
     /**
+     * Generic Condition added to any in-play card: sync card.conditions, show/pulse
+     * the upper-right Condition badge, and refresh hover.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardConditionAdded(notif) {
+        debug('notif_cardConditionAdded');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        if (!card) {
+            return;
+        }
+        if (Array.isArray(args.conditions)) {
+            card.conditions = [...args.conditions];
+        } else if (typeof args.condition === 'string' && args.condition) {
+            if (!Array.isArray(card.conditions)) {
+                card.conditions = [];
+            }
+            if (!card.conditions.includes(args.condition)) {
+                card.conditions.push(args.condition);
+            }
+        }
+        this.updateCardConditionBadge(card, { pulse: true });
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * Generic Condition removed from any in-play card: sync card.conditions, remove
+     * (or keep if other conditions remain) the upper-right Condition badge, and refresh hover.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardConditionRemoved(notif) {
+        debug('notif_cardConditionRemoved');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        if (!card) {
+            return;
+        }
+        if (Array.isArray(args.conditions)) {
+            card.conditions = [...args.conditions];
+        } else if (typeof args.condition === 'string' && args.condition) {
+            card.conditions = (card.conditions || []).filter((c) => c !== args.condition);
+        }
+        this.updateCardConditionBadge(card, { pulse: true });
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
      * The Sloane Gang Nightfall-pending Condition stamped on a Dude (7s Tomoe pattern).
      *
      * @param {{ args: object }} notif
@@ -1019,6 +1074,7 @@ export class Notifications extends Utilities {
         if (!card.conditions.includes(this.SLOANE_GANG_CONDITION)) {
             card.conditions.push(this.SLOANE_GANG_CONDITION);
         }
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1037,6 +1093,7 @@ export class Notifications extends Utilities {
         card.conditions = (card.conditions || []).filter(
             (c) => c !== this.SLOANE_GANG_CONDITION
         );
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1072,6 +1129,7 @@ export class Notifications extends Utilities {
                 : card.conditions;
         }
         this.updateDeedRowdyBadge(card);
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1098,6 +1156,7 @@ export class Notifications extends Utilities {
                 : card.conditions;
         }
         this.updateDeedRowdyBadge(card);
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1129,6 +1188,7 @@ export class Notifications extends Utilities {
         if (!card.conditions.includes(this.STUD_UNTIL_END_CONDITION)) {
             card.conditions.push(this.STUD_UNTIL_END_CONDITION);
         }
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
         this.repaintDudeBulletsAfterStudCondition(card);
     }
@@ -1149,6 +1209,7 @@ export class Notifications extends Utilities {
         card.conditions = (card.conditions || []).filter(
             (c) => c !== this.STUD_UNTIL_END_CONDITION
         );
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
         this.repaintDudeBulletsAfterStudCondition(card);
     }
@@ -1174,6 +1235,7 @@ export class Notifications extends Utilities {
         if (!card.conditions.includes(condition)) {
             card.conditions.push(condition);
         }
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1194,6 +1256,7 @@ export class Notifications extends Utilities {
                 c !== this.CHARLIES_PLACE_PLUS_BULLETS_CONDITION &&
                 c !== this.CHARLIES_PLACE_MINUS_BULLETS_CONDITION
         );
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1216,6 +1279,7 @@ export class Notifications extends Utilities {
         if (!card.conditions.includes(condition)) {
             card.conditions.push(condition);
         }
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 
@@ -1234,6 +1298,7 @@ export class Notifications extends Utilities {
         card.conditions = (card.conditions || []).filter(
             (c) => c !== this.HIDING_IN_THE_SHADOWS_CONDITION
         );
+        this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
     }
 

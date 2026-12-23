@@ -97,12 +97,9 @@ class _24103 extends Dude
      */
     public static function placeCondition24103(Game $game, Dude $dude): void
     {
-        if ($dude->hasCondition(Game::STUD_UNTIL_END_CONDITION)) {
+        if (!$game->addCardCondition($dude, Game::STUD_UNTIL_END_CONDITION)) {
             return;
         }
-        $dude->addCondition(Game::STUD_UNTIL_END_CONDITION);
-        $game->updateCardObjectInDb($dude);
-        $game->world->addCardToWorld($dude);
         $game->notifyAllPlayers('condition24103Started', '', [
             'cardId' => $dude->Id,
             'dude' => $dude->getPropertyArray($game),
@@ -114,12 +111,9 @@ class _24103 extends Dude
      */
     public static function clearCondition24103(Game $game, Dude $dude): void
     {
-        if (!$dude->hasCondition(Game::STUD_UNTIL_END_CONDITION)) {
+        if (!$game->removeCardCondition($dude, Game::STUD_UNTIL_END_CONDITION)) {
             return;
         }
-        $dude->removeCondition(Game::STUD_UNTIL_END_CONDITION);
-        $game->updateCardObjectInDb($dude);
-        $game->world->addCardToWorld($dude);
         $game->notifyAllPlayers('condition24103Ended', '', [
             'cardId' => $dude->Id,
             'dude' => $dude->getPropertyArray($game),

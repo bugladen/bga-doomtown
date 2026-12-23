@@ -129,11 +129,7 @@ class Action_24226 extends HandAction
     public static function placeCondition24226(Game $game, Dude $dude, Card $sourceCard): void
     {
         $condition = Game::HIDING_IN_THE_SHADOWS_CONDITION;
-        if (!$dude->hasCondition($condition)) {
-            $dude->addCondition($condition);
-            $game->updateCardObjectInDb($dude);
-            $game->world->addCardToWorld($dude);
-        }
+        $game->addCardCondition($dude, $condition);
 
         $controllerId = (int) $dude->ControllerId;
         $game->notifyAllPlayers(
@@ -160,12 +156,9 @@ class Action_24226 extends HandAction
             if ((int) $dude->ControllerId !== $playerId) {
                 continue;
             }
-            if (!$dude->hasCondition($condition)) {
+            if (!$game->removeCardCondition($dude, $condition)) {
                 continue;
             }
-            $dude->removeCondition($condition);
-            $game->updateCardObjectInDb($dude);
-            $game->world->addCardToWorld($dude);
             $game->notifyAllPlayers('condition24226Ended', '', [
                 'cardId' => $dude->Id,
             ]);

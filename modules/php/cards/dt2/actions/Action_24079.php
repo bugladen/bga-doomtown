@@ -184,12 +184,9 @@ class Action_24079 extends CardAction
      */
     public static function placeRowdyCondition(Game $game, Deed $deed): void
     {
-        if ($deed->hasCondition(Game::ROWDY_CONDITION)) {
+        if (!$game->addCardCondition($deed, Game::ROWDY_CONDITION)) {
             return;
         }
-        $deed->addCondition(Game::ROWDY_CONDITION);
-        $game->updateCardObjectInDb($deed);
-        $game->world->addCardToWorld($deed);
         $game->notifyAllPlayers('condition24079Started', '', [
             'cardId' => $deed->Id,
             'deed' => $deed->getPropertyArray($game),
@@ -201,12 +198,9 @@ class Action_24079 extends CardAction
      */
     public static function clearRowdyCondition(Game $game, Deed $deed): void
     {
-        if (!$deed->hasCondition(Game::ROWDY_CONDITION)) {
+        if (!$game->removeCardCondition($deed, Game::ROWDY_CONDITION)) {
             return;
         }
-        $deed->removeCondition(Game::ROWDY_CONDITION);
-        $game->updateCardObjectInDb($deed);
-        $game->world->addCardToWorld($deed);
         $game->notifyAllPlayers('condition24079Ended', '', [
             'cardId' => $deed->Id,
             'deed' => $deed->getPropertyArray($game),

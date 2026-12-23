@@ -1321,6 +1321,39 @@
     pointer-events: none;
 }
 
+/*
+ * Generic Condition badge in the upper-right corner of any in-play card with one or more
+ * active Conditions — cues the player to hover the card for full Condition text.
+ */
+.dt-card-condition {
+    position: absolute;
+    z-index: 3;
+    right: -5px;
+    top: 2px;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 32% 28%, #6d3b9e 0%, #44206b 68%, #281042 100%);
+    border: 1.5px solid #e8c468;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 200, 0.45);
+    color: #fff6dc;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+}
+
+/* WHY: When Rowdy / Bullets-for-control / Job leader / Job mark already occupies the
+ * top-right slot, stack the Condition badge directly below it so neither hides the other. */
+.dt-card:has(> .dt-card-rowdy, > .dt-card-bullets-for-control, > .dt-card-job-leader, > .dt-card-job-mark) > .dt-card-condition {
+    top: 34px;
+}
+
 /* Controller color chip — bottom-left of Dude / Deed / Outfit (control marker). */
 .dt-card-player-color {
     position: absolute;
@@ -2799,6 +2832,19 @@ html[data-theme='dark'] .dt-log-suit-red {
     font-size: 11px;
 }
 
+.dt-shootout-dude-art > .dt-card-condition,
+.dt-shootout-posse .dt-shootout-attach > .dt-card-condition {
+    right: -4px;
+    top: 2px;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+}
+
+.dt-shootout-dude-art:has(> .dt-card-bullets-for-control, > .dt-card-job-leader, > .dt-card-job-mark) > .dt-card-condition {
+    top: 28px;
+}
+
 /*
  * WHY: Board Wanted strip sits at top:75px on 140px cards. Shootout art is
  * 78×110 — scale the same relative spot (75/140) so the strip does not sit on
@@ -3109,6 +3155,12 @@ html[data-theme='dark'] .dt-log-suit-red {
         height: 15px;
         line-height: 15px;
         font-size: 9px;
+    }
+
+    .dt-card-condition {
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
     }
 
     .tippy-box[data-theme~='dt'] .dt-text-tooltip-with-image {

@@ -258,12 +258,9 @@ class Action_24116 extends CardAction
      */
     public static function placeCondition24116(Game $game, Dude $dude, string $condition): void
     {
-        if ($dude->hasCondition($condition)) {
+        if (!$game->addCardCondition($dude, $condition)) {
             return;
         }
-        $dude->addCondition($condition);
-        $game->updateCardObjectInDb($dude);
-        $game->world->addCardToWorld($dude);
         $game->notifyAllPlayers('condition24116Started', '', [
             'cardId' => $dude->Id,
             'condition' => $condition,
@@ -275,19 +272,11 @@ class Action_24116 extends CardAction
      */
     public static function clearConditions24116(Game $game, Dude $dude): void
     {
-        $hadPlus = $dude->hasCondition(Game::CHARLIES_PLACE_PLUS_BULLETS_CONDITION);
-        $hadMinus = $dude->hasCondition(Game::CHARLIES_PLACE_MINUS_BULLETS_CONDITION);
-        if (!$hadPlus && !$hadMinus) {
+        $removedPlus = $game->removeCardCondition($dude, Game::CHARLIES_PLACE_PLUS_BULLETS_CONDITION);
+        $removedMinus = $game->removeCardCondition($dude, Game::CHARLIES_PLACE_MINUS_BULLETS_CONDITION);
+        if (!$removedPlus && !$removedMinus) {
             return;
         }
-        if ($hadPlus) {
-            $dude->removeCondition(Game::CHARLIES_PLACE_PLUS_BULLETS_CONDITION);
-        }
-        if ($hadMinus) {
-            $dude->removeCondition(Game::CHARLIES_PLACE_MINUS_BULLETS_CONDITION);
-        }
-        $game->updateCardObjectInDb($dude);
-        $game->world->addCardToWorld($dude);
         $game->notifyAllPlayers('condition24116Ended', '', [
             'cardId' => $dude->Id,
         ]);

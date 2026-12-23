@@ -294,6 +294,50 @@ trait DeckTrait
         $this->DbQuery("UPDATE card SET card_serialized = '{$serialized}' WHERE card_id = {$card->Id}");
     }
 
+    /**
+     * Stamp a Condition on a card, persist it, sync World, and notify clients
+     * so the generic in-play Condition badge + hover update immediately.
+     *
+     * @return bool true when the condition was newly added (false if already present)
+     */
+    public function addCardCondition(Card $card, string $condition): bool
+    {
+        if ($card->hasCondition($condition)) {
+            return false;
+        }
+        $card->addCondition($condition);
+        $this->updateCardObjectInDb($card);
+        $this->world->addCardToWorld($card);
+        $this->notifyAllPlayers('cardConditionAdded', '', [
+            'cardId' => $card->Id,
+            'condition' => $condition,
+            'conditions' => array_values($card->Conditions),
+        ]);
+        return true;
+    }
+
+    /**
+     * Remove a Condition from a card, persist it, sync World, and notify clients
+     * so the generic in-play Condition badge + hover update immediately.
+     *
+     * @return bool true when the condition was removed (false if not present)
+     */
+    public function removeCardCondition(Card $card, string $condition): bool
+    {
+        if (!$card->hasCondition($condition)) {
+            return false;
+        }
+        $card->removeCondition($condition);
+        $this->updateCardObjectInDb($card);
+        $this->world->addCardToWorld($card);
+        $this->notifyAllPlayers('cardConditionRemoved', '', [
+            'cardId' => $card->Id,
+            'condition' => $condition,
+            'conditions' => array_values($card->Conditions),
+        ]);
+        return true;
+    }
+
     public function createCardInLocation(
         string $cardCode,
         string $location,
