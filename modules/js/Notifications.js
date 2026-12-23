@@ -108,7 +108,8 @@ export class Notifications extends Utilities {
             ['victory', 500],
             // playHand: dynamic so initial 5-card draw from deck finishes before Lowball
             ['playHand', null],
-            ['drawCard', 500],
+            // drawCard: dynamic so deck→hand slide (Nightfall refill, card effects) completes in order
+            ['drawCard', null],
             // gamblingHand: dynamic for deck-to-hand draw and draw-bonus exchange
             ['gamblingHand', null],
             ['lowballHandReveal', 800],
@@ -1697,28 +1698,30 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Add one card to the private play hand (debug / future draws).
+     * Add one card to the private play hand (Nightfall refill, card draws, debug).
+     * Slides from the player's deck icon when HandStock + deck chrome are live.
      *
      * @param {{ args: object }} notif
      */
-    notif_drawCard(notif) {
+    async notif_drawCard(notif) {
         debug('notif_drawCard');
         debug(notif);
 
-        const card = notif.args?.card;
-        if (!card || card.id === undefined) {
-            return;
-        }
+        let played = false;
+        try {
+            const card = notif.args?.card;
+            if (!card || card.id === undefined) {
+                return;
+            }
 
-        this.cardProperties[card.id] = card;
-        if (!Array.isArray(this.gamedatas.hand)) {
-            this.gamedatas.hand = [];
-        }
-        if (!this.gamedatas.hand.some((c) => Number(c.id) === Number(card.id))) {
-            this.gamedatas.hand.push(card);
-        }
+            this.cardProperties[card.id] = card;
+            if (!Array.isArray(this.gamedatas.hand)) {
+                this.gamedatas.hand = [];
+            }
+            if (!this.gamedatas.hand.some((c) => Number(c.id) === Number(card.id))) {
+                this.gamedatas.hand.push(card);
+            }
 
-        const add = async () => {
             if (typeof this.ensureStartingHandStock === 'function') {
                 await this.ensureStartingHandStock();
             }
@@ -1731,15 +1734,27 @@ export class Notifications extends Utilities {
             if (already) {
                 return;
             }
+
+            const playerId = this.bga.players.getCurrentPlayerId();
+            const deckEl =
+                playerId !== undefined && playerId !== null
+                    ? document.getElementById(`${playerId}-deck-count`)
+                    : null;
+            const deckRect = deckEl?.getBoundingClientRect?.();
+            const hasDeckEl = !!deckRect && deckRect.width > 0;
+            const addSettings = hasDeckEl ? { fromElement: deckEl } : {};
+
             if (typeof this.queueStartingHandMutation === 'function') {
                 await this.queueStartingHandMutation(async () => {
-                    await this.startingHand.addCards([card]);
+                    await this.startingHand.addCards([card], addSettings);
                 });
             } else {
-                await this.startingHand.addCards([card]);
+                await this.startingHand.addCards([card], addSettings);
             }
-        };
-        void add();
+            played = hasDeckEl && this.areAnimationsActive?.() !== false;
+        } finally {
+            this.releaseNotifQueue(played ? 150 : 1);
+        }
     }
 
     /**
