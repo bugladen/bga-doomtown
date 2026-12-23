@@ -66,4 +66,5 @@ class Events
     public const JobSucceeded = 'EventJobSucceeded';
     public const ShootoutStarted = 'EventShootoutStarted';
     public const ShootoutEnded = 'EventShootoutEnded';
+    public const ShootoutHandRankChanged = 'EventShootoutHandRankChanged';
 }

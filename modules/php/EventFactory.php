@@ -41,6 +41,7 @@ use Bga\Games\doomtown\world\events\EventHexCastResolved;
 use Bga\Games\doomtown\world\events\EventJobAnnounced;
 use Bga\Games\doomtown\world\events\EventJobSucceeded;
 use Bga\Games\doomtown\world\events\EventShootoutEnded;
+use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
 use Bga\Games\doomtown\world\events\EventShootoutStarted;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
@@ -665,6 +666,25 @@ class EventFactory
             $event->markPlayerId = $markPlayerId;
             $event->isJob = $isJob;
             $event->leaderWon = $leaderWon;
+        }
+
+        return $event;
+    }
+
+    public static function createShootoutHandRankChangedEvent(
+        int $playerId,
+        int $oldRank,
+        int $newRank,
+        int $delta,
+        int $sourceCardId = 0
+    ): EventShootoutHandRankChanged {
+        $event = self::createEvent(Events::ShootoutHandRankChanged);
+        if ($event instanceof EventShootoutHandRankChanged) {
+            $event->playerId = $playerId;
+            $event->oldRank = $oldRank;
+            $event->newRank = $newRank;
+            $event->delta = $delta;
+            $event->sourceCardId = $sourceCardId;
         }
 
         return $event;

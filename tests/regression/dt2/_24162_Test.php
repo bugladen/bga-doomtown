@@ -214,6 +214,13 @@ class _24162_Test extends TestCase
         $types = array_column($game->notify->messages, 'type');
         Assert::true(in_array('shootoutHandRankChanged', $types, true), 'shootoutHandRankChanged emitted');
         Assert::true(in_array('actionUsed', $types, true), 'actionUsed emitted');
+        $rankNotifs = $game->notifsOfType('shootoutHandRankChanged');
+        Assert::same(PokerHand::RANK_PAIR, $rankNotifs[0]['args']['oldHandRank'], 'old rank in LeMat notify');
+        Assert::same($expectedRank, $rankNotifs[0]['args']['handRank'], 'new rank in LeMat notify');
+        Assert::true(
+            str_contains($rankNotifs[0]['message'], '${old_hand_rank} → ${hand_rank}'),
+            'LeMat rank change log shows old → new hand rank'
+        );
     }
 
     public function testThreePairsResolutionRequiresStudShooterAndThreeDistinctPairs(): void

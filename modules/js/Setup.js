@@ -2814,8 +2814,10 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
+        const posseSource = (args?.side || 'leader') === 'mark' ? args?.mark_posse : args?.leader_posse;
+        const posseCount = Array.isArray(posseSource) ? posseSource.length : 0;
         // WHY: The done button is added last so it is always the final button on the row.
-        const doneLabel = _('Confirm Posse Choices');
+        const doneLabel = _('Confirm Posse Choices (${count})').replace('${count}', String(posseCount));
         // WHY: Always show Join Posse (like shootout form) so new players see the
         // action; BGA `disabled` greys it until a Dude is picked.
         this.bga.statusBar.addActionButton(_('Join Posse'), () => this.onJoinJobPosse(), {

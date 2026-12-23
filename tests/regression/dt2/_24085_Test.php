@@ -218,6 +218,12 @@ class _24085_Test extends TestCase
                 Assert::count(1, $bountyNotifs, 'bounty notify');
                 $rankNotifs = $game->notifsOfType('shootoutHandRankChanged');
                 Assert::count(1, $rankNotifs, 'rank notify');
+                Assert::same($baseRank, $rankNotifs[0]['args']['oldHandRank'], 'old rank in notify');
+                Assert::same(min(11, $baseRank + 1), $rankNotifs[0]['args']['handRank'], 'new rank in notify');
+                Assert::true(
+                    str_contains($rankNotifs[0]['message'], '${old_hand_rank} → ${hand_rank}'),
+                    'rank change log shows old → new hand rank'
+                );
             },
 
             'compare uses raised modified rank for casualties' => function () {

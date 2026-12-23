@@ -23,6 +23,7 @@ use Bga\Games\doomtown\world\events\EventCardBooted;
 use Bga\Games\doomtown\world\events\EventCardDiscardedFromPlay;
 use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\PokerHand;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventDudeAced;
@@ -36,6 +37,7 @@ use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
+use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
 
 trait EventHub
 {
@@ -99,6 +101,10 @@ trait EventHub
 
             case $event instanceof EventActionUsed:
                 $this->handleActionUsed($event);
+                break;
+
+            case $event instanceof EventShootoutHandRankChanged:
+                $this->handleShootoutHandRankChanged($event);
                 break;
 
             case $event instanceof EventHighNoonBegin:
@@ -490,5 +496,37 @@ trait EventHub
                 'used' => $event->used,
             ]
         );
+    }
+
+    private function handleShootoutHandRankChanged(EventShootoutHandRankChanged $event): void
+    {
+        $sourceCard = $event->sourceCardId > 0 ? $this->getCardById($event->sourceCardId) : null;
+        $absDelta = abs($event->delta);
+        $isRaise = $event->delta >= 0;
+
+        $args = [
+            'i18n' => ['old_hand_rank', 'hand_rank'],
+            'player_id' => $event->playerId,
+            'player_name' => $this->game->getPlayerNameById($event->playerId),
+            'old_hand_rank' => PokerHand::rankLabelFor($event->oldRank),
+            'oldHandRank' => $event->oldRank,
+            'hand_rank' => PokerHand::rankLabelFor($event->newRank),
+            'handRank' => $event->newRank,
+            'delta' => $event->delta,
+            'abs_delta' => $absDelta,
+        ];
+
+        if ($sourceCard !== null) {
+            $args['card_inject_code'] = $sourceCard->getInjectCode();
+            $message = $isRaise
+                ? clienttranslate('${player_name} raises their hand rank by ${delta} with ${card_inject_code} (${old_hand_rank} → ${hand_rank})')
+                : clienttranslate('${player_name}\'s hand rank is lowered by ${abs_delta} by ${card_inject_code} (${old_hand_rank} → ${hand_rank})');
+        } else {
+            $message = $isRaise
+                ? clienttranslate('${player_name} raises their hand rank by ${delta} (${old_hand_rank} → ${hand_rank})')
+                : clienttranslate('${player_name}\'s hand rank is lowered by ${abs_delta} (${old_hand_rank} → ${hand_rank})');
+        }
+
+        $this->game->notifyAllPlayers('shootoutHandRankChanged', $message, $args);
     }
 }

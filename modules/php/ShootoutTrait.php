@@ -1118,22 +1118,27 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, $markCasualties);
 
         $players = $this->loadPlayersBasicInfos();
+        $rankDiff = abs($leaderHand->handRank - $markHand->handRank);
         if ($winnerId > 0) {
+            $winnerHand = $winnerId === $leaderPlayerId ? $leaderHand : $markHand;
+            $loserHand = $loserId === $leaderPlayerId ? $leaderHand : $markHand;
+            $message = $rankDiff > 0
+                ? clienttranslate('${player_name} wins the round by ${rank_diff} (${winner_rank} vs ${loser_rank})')
+                : clienttranslate('${player_name} wins the round on tiebreaker (${winner_rank} vs ${loser_rank}, rank difference: ${rank_diff})');
             $this->notifyAllPlayers(
                 'shootoutRoundResult',
-                clienttranslate('${player_name} wins the round (${winner_rank} vs ${loser_rank})'),
+                $message,
                 [
                     'i18n' => ['winner_rank', 'loser_rank'],
                     'player_id' => $winnerId,
                     'player_name' => $players[$winnerId]['player_name'] ?? '',
                     'winner_id' => $winnerId,
                     'loser_id' => $loserId,
-                    'winner_rank' => $winnerId === $leaderPlayerId
-                        ? $leaderHand->rankLabel()
-                        : $markHand->rankLabel(),
-                    'loser_rank' => $loserId === $leaderPlayerId
-                        ? $leaderHand->rankLabel()
-                        : $markHand->rankLabel(),
+                    'winner_rank' => $winnerHand->rankLabel(),
+                    'loser_rank' => $loserHand->rankLabel(),
+                    'winner_hand_rank' => $winnerHand->handRank,
+                    'loser_hand_rank' => $loserHand->handRank,
+                    'rank_diff' => $rankDiff,
                     'leader_casualties' => $leaderCasualties,
                     'mark_casualties' => $markCasualties,
                 ]
@@ -1141,10 +1146,16 @@ trait ShootoutTrait
         } else {
             $this->notifyAllPlayers(
                 'shootoutRoundResult',
-                clienttranslate('The round is a tie — each side suffers 1 casualty'),
+                clienttranslate('The round is a tie (${leader_rank} vs ${mark_rank}, rank difference: ${rank_diff}) — each side suffers 1 casualty'),
                 [
+                    'i18n' => ['leader_rank', 'mark_rank'],
                     'winner_id' => 0,
                     'loser_id' => 0,
+                    'leader_rank' => $leaderHand->rankLabel(),
+                    'mark_rank' => $markHand->rankLabel(),
+                    'leader_hand_rank' => $leaderHand->handRank,
+                    'mark_hand_rank' => $markHand->handRank,
+                    'rank_diff' => $rankDiff,
                     'leader_casualties' => $leaderCasualties,
                     'mark_casualties' => $markCasualties,
                 ]
@@ -1989,10 +2000,13 @@ trait ShootoutTrait
 
     /**
      * Raise (or lower) a player's shootout hand rank for this round. Returns the
-     * resulting rank after clamping to 1–11.
+     * resulting rank after clamping to 1–11, and raises EventShootoutHandRankChanged.
      */
-    public function raiseShootoutHandRank(int $playerId, int $delta): int
+    public function raiseShootoutHandRank(int $playerId, int $delta, int $sourceCardId = 0): int
     {
+        $beforeHand = $this->evaluateGamblingHandWithMods($playerId);
+        $oldRank = $beforeHand !== null ? $beforeHand->handRank : 1;
+
         $hand = $this->evaluateGamblingHand($playerId);
         $base = $hand !== null ? $hand->handRank : 1;
         $currentDelta = $this->getShootoutHandRankDelta($playerId);
@@ -2014,6 +2028,11 @@ trait ShootoutTrait
         } elseif ($result > 11) {
             $result = 11;
         }
+
+        $this->world->queueEvent(
+            EventFactory::createShootoutHandRankChangedEvent($playerId, $oldRank, $result, $delta, $sourceCardId)
+        );
+        $this->world->runEvents(true);
 
         return $result;
     }

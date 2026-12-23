@@ -879,12 +879,15 @@
 
 /* WHY: Open goods fan focuses on the splayed Dude and its attachments; dim
  * sibling dudes at the same location so they step back. The splayed Dude
- * itself stays full opacity (same as splayed locations keeping their anchor). */
+ * itself stays full opacity (same as splayed locations keeping their anchor).
+ * Skip dimming in shootoutFleeOrFight (multi-select) so other posse dudes
+ * stay clearly readable while picking multiple dudes to flee. */
 .dt-location-stack.dt-location-stack-splayed:has(> .dt-goods-stack-splayed)
     > .dt-location-occupant:not(.dt-goods-stack-splayed),
 .town-square-cards:has(> .dt-goods-stack-splayed)
     > .dt-town-square-dude:not(.dt-goods-stack-splayed),
-.dt-shootout-posse:has(> .dt-goods-stack-splayed)
+#dt-shootout-overlay:not(:has(.dt-flee-selectable))
+    .dt-shootout-posse:has(> .dt-goods-stack-splayed)
     > .dt-goods-stack:not(.dt-goods-stack-splayed) {
     opacity: 0.25;
 }
@@ -2392,31 +2395,63 @@ html[data-theme='dark'] .dt-log-suit-red {
 
 /*
  * Shooter / casualty / flee / Soul Blast pick: Shootout panel only (not board seats).
- * WHY: `filter: drop-shadow` on the dude (parent of rotating art) — outline on
- * `.dt-shootout-dude-art` shares the boot `transform` and hits the same CSS-undefined
- * outline×transform upright-ghost bug as board `.dt-card` selection.
+ * WHY: Paint the canonical solid outline + soft glow on `.dt-shootout-dude-img` /
+ * `.dt-shootout-dude-fallback` (children of the rotating `.dt-shootout-dude-art`)
+ * — matching board `.dt-card > .dt-card-face` so booted rotation avoids the
+ * outline×transform upright-ghost bug and `.dt-shootout-dude-name` is not highlighted.
  */
 .dt-shootout-dude.dt-shooter-selectable,
 .dt-shootout-dude.dt-casualty-selectable,
 .dt-shootout-dude.dt-flee-selectable,
 .dt-shootout-dude.dt-actin-selectable {
     cursor: pointer;
-    filter:
-        drop-shadow(0 0 1px #0a2a32)
-        drop-shadow(0 0 2px #0e3a44)
-        drop-shadow(0 0 2px var(--dt-select-available))
-        drop-shadow(0 0 6px rgba(30, 200, 230, 0.95));
 }
 
-.dt-shootout-dude.dt-shooter-selected,
-.dt-shootout-dude.dt-casualty-selected,
-.dt-shootout-dude.dt-flee-selected,
-.dt-shootout-dude.dt-actin-selected {
-    filter:
-        drop-shadow(0 0 1px #2a1a0e)
-        drop-shadow(0 0 2px #3a2414)
-        drop-shadow(0 0 2px #fff44d)
-        drop-shadow(0 0 6px rgba(255, 230, 0, 0.95));
+.dt-shootout-dude.dt-shooter-selectable .dt-shootout-dude-img,
+.dt-shootout-dude.dt-shooter-selectable .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-casualty-selectable .dt-shootout-dude-img,
+.dt-shootout-dude.dt-casualty-selectable .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-flee-selectable .dt-shootout-dude-img,
+.dt-shootout-dude.dt-flee-selectable .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-actin-selectable .dt-shootout-dude-img,
+.dt-shootout-dude.dt-actin-selectable .dt-shootout-dude-fallback {
+    outline: 2px solid var(--dt-select-available);
+    outline-offset: 2px;
+    box-shadow: 0 0 10px 2px rgba(30, 200, 230, 0.55);
+}
+
+.dt-shootout-dude.dt-shooter-selectable:hover:not(.dt-shooter-selected) .dt-shootout-dude-img,
+.dt-shootout-dude.dt-shooter-selectable:hover:not(.dt-shooter-selected) .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-casualty-selectable:hover:not(.dt-casualty-selected) .dt-shootout-dude-img,
+.dt-shootout-dude.dt-casualty-selectable:hover:not(.dt-casualty-selected) .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-flee-selectable:hover:not(.dt-flee-selected) .dt-shootout-dude-img,
+.dt-shootout-dude.dt-flee-selectable:hover:not(.dt-flee-selected) .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-actin-selectable:hover:not(.dt-actin-selected) .dt-shootout-dude-img,
+.dt-shootout-dude.dt-actin-selectable:hover:not(.dt-actin-selected) .dt-shootout-dude-fallback {
+    outline-color: var(--dt-select-available-hot);
+    box-shadow: 0 0 14px 3px rgba(90, 216, 240, 0.7);
+}
+
+.dt-shootout-dude.dt-shooter-selected .dt-shootout-dude-img,
+.dt-shootout-dude.dt-shooter-selected .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-shooter-selected:hover .dt-shootout-dude-img,
+.dt-shootout-dude.dt-shooter-selected:hover .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-casualty-selected .dt-shootout-dude-img,
+.dt-shootout-dude.dt-casualty-selected .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-casualty-selected:hover .dt-shootout-dude-img,
+.dt-shootout-dude.dt-casualty-selected:hover .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-flee-selected .dt-shootout-dude-img,
+.dt-shootout-dude.dt-flee-selected .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-flee-selected:hover .dt-shootout-dude-img,
+.dt-shootout-dude.dt-flee-selected:hover .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-actin-selected .dt-shootout-dude-img,
+.dt-shootout-dude.dt-actin-selected .dt-shootout-dude-fallback,
+.dt-shootout-dude.dt-actin-selected:hover .dt-shootout-dude-img,
+.dt-shootout-dude.dt-actin-selected:hover .dt-shootout-dude-fallback {
+    outline: 3px solid var(--dt-select-chosen);
+    outline-offset: 2px;
+    animation: none;
+    box-shadow: 0 0 12px 3px rgba(255, 230, 0, 0.55);
 }
 
 /* Active shootout seat on the board (not a click target) — solid outline, soft pulse.
@@ -2962,6 +2997,11 @@ html[data-theme='dark'] .dt-log-suit-red {
     font-size: 11px;
     margin-top: 4px;
     line-height: 1.2;
+}
+
+.dt-shootout-dude:not(.dt-shootout-dude-booted) .dt-shootout-dude-name {
+    /* WHY: Unbooted 78×110 art sits flush against the name; clear the 2–3px selection outline + 2px offset. */
+    margin-top: 9px;
 }
 
 .dt-shootout-dude-bounty {

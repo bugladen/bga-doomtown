@@ -456,7 +456,10 @@ class ShootoutRound_Test extends TestCase
                 Assert::same(0, (int) $game->globals->get(Game::SHOOTOUT_LEADER_CASUALTIES, 0), 'leader 0');
                 Assert::same(1, (int) $game->globals->get(Game::SHOOTOUT_MARK_CASUALTIES, 0), 'mark 1 (rank diff)');
                 Assert::same(['casualties'], $game->gamestate->transitions, 'to casualties');
-                Assert::count(1, $game->notifsOfType('shootoutRoundResult'), 'result');
+                $resultNotifs = $game->notifsOfType('shootoutRoundResult');
+                Assert::count(1, $resultNotifs, 'result');
+                Assert::same(1, $resultNotifs[0]['args']['rank_diff'], 'rank diff in compare notify');
+                Assert::true(str_contains($resultNotifs[0]['message'], '${rank_diff}'), 'compare log states rank diff');
                 Assert::count(1, $game->notifsOfType('gamblingHandsDiscarded'), 'discarded');
                 // Summary line is silent; the per-player lines name the cards.
                 Assert::same('', $game->notifsOfType('gamblingHandsDiscarded')[0]['message'], 'summary silent');

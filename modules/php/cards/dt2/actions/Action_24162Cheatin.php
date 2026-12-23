@@ -142,23 +142,7 @@ class Action_24162Cheatin extends CardAction
 
         $game->markCheatinResolutionUsedAgainst($opponentId);
 
-        $raised = $game->raiseShootoutHandRank($playerId, $delta);
-        $players = $game->loadPlayersBasicInfos();
-        $playerName = $players[$playerId]['player_name'] ?? $game->getActivePlayerName();
-
-        $game->notifyAllPlayers(
-            'shootoutHandRankChanged',
-            clienttranslate('${player_name} raises their hand rank by ${delta} with ${card_inject_code} (${hand_rank})'),
-            [
-                'i18n' => ['hand_rank'],
-                'player_id' => $playerId,
-                'player_name' => $playerName,
-                'card_inject_code' => $owner->getInjectCode(),
-                'hand_rank' => PokerHand::rankLabelFor($raised),
-                'handRank' => $raised,
-                'delta' => $delta,
-            ]
-        );
+        $game->raiseShootoutHandRank($playerId, $delta, $owner->Id);
 
         $game->advanceShootoutResolutionAfterPlay();
     }

@@ -141,20 +141,7 @@ class Action_24085 extends CardAction
             ]
         );
 
-        $raised = $game->raiseShootoutHandRank($playerId, 1);
-        $game->notifyAllPlayers(
-            'shootoutHandRankChanged',
-            clienttranslate('${player_name} raises their hand rank with ${dude_inject_code} (${hand_rank})'),
-            [
-                'i18n' => ['hand_rank'],
-                'player_id' => $playerId,
-                'player_name' => $playerName,
-                'dude_inject_code' => $owner->getInjectCode(),
-                'hand_rank' => PokerHand::rankLabelFor($raised),
-                'handRank' => $raised,
-                'delta' => 1,
-            ]
-        );
+        $game->raiseShootoutHandRank($playerId, 1, $owner->Id);
 
         $game->advanceShootoutResolutionAfterPlay();
     }
