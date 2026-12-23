@@ -53,6 +53,8 @@ class Game extends Table
     // WHY: Surfaces Charlie's Place (_24116) ±2 bullets on the Dude's hover until Nightfall.
     final const CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
     final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
+    // WHY: Surfaces Hiding in the Shadows (_24226) Shootout immunity on the Dude's hover until Nightfall.
+    final const HIDING_IN_THE_SHADOWS_CONDITION = 'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
 
     // Globals
     final const DEALER = 'dealer';

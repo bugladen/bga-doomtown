@@ -25,6 +25,7 @@ class Game
     final const STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
     final const CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
     final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
+    final const HIDING_IN_THE_SHADOWS_CONDITION = 'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
     final const DEALER = 'dealer';
     final const DAY = 'day';
     final const PHASE = 'phase';

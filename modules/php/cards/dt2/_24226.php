@@ -14,9 +14,14 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Action;
+use Bga\Games\doomtown\cards\ActionTrait;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24226;
 
-class _24226 extends Action
+class _24226 extends Action implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -32,7 +37,7 @@ class _24226 extends Action
         $this->Number = 226;
         $this->Quantity = 2;
         $this->Text = clienttranslate('<b>Noon:</b> Target one of your dudes. Other players cannot target or affect that dude with Shootout abilities.');
-        $this->Flavor = clienttranslate('"It may not be the most glamorous tactic, but it sure beats getting shot." - Agent John "Aces! Radcliffe');
+        $this->Flavor = clienttranslate('"It may not be the most glamorous tactic, but it sure beats getting shot." - Agent John "Aces" Radcliffe');
         $this->Keywords = [];
         $this->Illustrator = 'Abrar Ajmal';
         $this->Image = '24226.jpg';
@@ -40,6 +45,10 @@ class _24226 extends Action
         $this->Rank = 5;
         $this->Value = 'Clubs5';
         $this->Cost = 0;
+
+        $this->Actions = [
+            new Action_24226(),
+        ];
 
         $this->resetCard();
     }

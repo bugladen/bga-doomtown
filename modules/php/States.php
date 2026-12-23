@@ -340,6 +340,11 @@ class States
      * Defined by GameState class State_highNoon24223_2.
      */
     const HIGH_NOON_24223_2 = 5024223;
+    /**
+     * Hiding in the Shadows (_24226) Noon — choose one of your Dudes to protect from opposing Shootout abilities.
+     * Defined by GameState class State_highNoon24226.
+     */
+    const HIGH_NOON_24226 = 4024226;
 
     /**
      * Jessica Patchett (_24090) Noon Job — tie-break pick among the highest-bullets opposing

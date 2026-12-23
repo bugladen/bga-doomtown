@@ -11,6 +11,7 @@
 6b. **Reacts** (if the Spell prints a React) — `IHasReacts` + `reacts/React_NNNNN.php`; never methods on the Spell or as `Action_NNNNN`.
 7. **Cast order** — targets → Boot spell → pull / skill test → effects; **`setUsed` on success and fail** (+ `runEvents` for hover). `.cursor/rules/ability-used.mdc`.
 8. **Host gates** — skill rating present; Shootout ⇒ in posse; spell unbooted.
+8b. **Opposing dude target (Shootout)** — if the Hex / Miracle / Spirit is a Shootout ability that targets or affects an opposing dude, filter candidates through `ShootoutTrait::canOpposingShootoutAbilityAffectDude()` (Hiding in the Shadows `_24226`), in both the target list and the `act*` re-check. Add a regression for a protected dude. `.cursor/rules/opposing-keyword.mdc`.
 9. **Joker** — value GameState if pull can be joker; `finishPull` aces jokers; no Back after boot.
 10. **State ids** — unique (`40NNNNN` / `50NNNNN`); grepped in `States.php`; transition from hub; integrity test green.
 11. **Attachments scanner** — Action visible via `Dude-{id}` (do not assume street seats).

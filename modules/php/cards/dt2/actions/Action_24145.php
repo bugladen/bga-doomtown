@@ -79,7 +79,7 @@ class Action_24145 extends CardAction
         $ids = [];
         foreach ($game->getOpposingPosseDudeIds($playerId) as $dudeId) {
             $card = $game->getCardObjectFromDb((int) $dudeId);
-            if ($card instanceof Dude && !$card->Booted) {
+            if ($card instanceof Dude && !$card->Booted && $game->canOpposingShootoutAbilityAffectDude($card, $playerId)) {
                 $ids[] = $card->Id;
             }
         }

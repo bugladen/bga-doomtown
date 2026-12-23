@@ -10,6 +10,7 @@
 6. **World / Used** — `addCardToWorld` then `setUsed` on the World Action; `EventActionTriggered` → card `handleEvent` → `EventTransition('NNNNN')`.
 7. **Mark + pre-job** — printed order; eligible-set before DB load; then `beginJobAfterMarkEffects` (or equivalent).
 8. **JobTrait** — do not fork posse form/oppose/resolve; fire `EventDudeJoinedPosse` with `context: 'job'` on joins.
+8b. **Shootout ability on opposing dude** (if the card is or prints a Shootout ability) — filter candidates through `ShootoutTrait::canOpposingShootoutAbilityAffectDude()` (Hiding in the Shadows `_24226`). Noon Actions that create Conditions do not need the filter; only Shootout abilities do. Add a regression for a protected dude. `.cursor/rules/opposing-keyword.mdc`.
 9. **Leader form UX** — Join always visible (disabled until pick); skip empty windows; no `(n/4)`; Next vs Done labels.
 10. **Opposition / shootout** — unopposed → success; opposed → Shootout Plays with posses filled; panel **Job Shootout** + `jobCard` Tippy; public location labels.
 11. **Success text** — card `resolveJobSuccess`; framework sends leader posse home booted; then `finishJobAfterSuccessEffects`.

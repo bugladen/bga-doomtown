@@ -20,9 +20,11 @@
 | `modules/php/States/dt2/State_highNoon24223_1.php` / `_2.php` | Post-pay target-select GameStates (no `actBack`, `findAction` via `JOB_CARD_ID`/`JOB_ACTION_ID`). |
 | `modules/php/cards/dt2/_24224.php` + `Action_24224.php` | **Canonical hand Cheatin' Resolution** — Coachwhip! (`isResolutionAction` + `isCheatinResolutionAction`, Gamblin' boot + Shootout ace, legal-hand chooser switch). |
 | `modules/php/States/dt2/State_cheatinResolution24224.php` | Shared target-select GameState (`4024224`) returning to `SHOOTOUT_RESOLUTION_CHECK` or `GAMBLIN_CHEATIN_RESOLUTION_NEXT` (not the play states directly). |
+| `modules/php/cards/dt2/_24226.php` + `Action_24226.php` + `State_highNoon24226.php` | **Canonical turn-long Condition hand Noon Action** — Hiding in the Shadows (`RequiresLeaderSelected = false`, `Game::HIDING_IN_THE_SHADOWS_CONDITION`, `EventHub` Nightfall sweep, `ShootoutTrait::canOpposingShootoutAbilityAffectDude`). |
 | `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
 | `tests/regression/dt2/_24223_Test.php` | Non-Job multi-ability availability, extra GR cost, Nightfall persistence + High Noon expiry, bounty+unboot. |
 | `tests/regression/dt2/_24224_Test.php` | Gamblin' legal/cheatin' chooser, Shootout ace + posse removal, one-per-cheatin'-player & skip gates. |
+| `tests/regression/dt2/_24226_Test.php` | Own-dude target, Condition stamp + Nightfall clear, opposing Shootout ability & attached-goods protection. |
 
 ## Stub Action cards (Text only — wire next Jobs from here)
 
@@ -39,6 +41,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | Mark a deed / Town Square / location | New mark GameState; still `beginJobAfterMarkEffects` after mark locked |
 | In-play Dude/Deed Job | JobTrait + in-play Actin' `CardAction` (not HandAction); forced leader if on a Dude |
 | Non-Job hand Noon Action / multi-ability / extra GR cost | `_24223` (`Action_24223_1`, `Action_24223_2`, `getTotalGhostRockCost`, `NextNoon*`, `State_highNoon24223_*`) |
+| Turn-long Condition / protection from a discarded hand Noon Action | `_24226` (`Action_24226`, `State_highNoon24226`, `EventHub` `EventNightfallRefresh` sweep, `condition24226Started`/`Ended`, `canOpposingShootoutAbilityAffectDude`) |
 | Hand Cheatin' Resolution (Gamblin' + Shootout) | `_24224` (`Action_24224`, `State_cheatinResolution24224`, `GAMBLIN_CHEATIN_RESOLUTION`, `CHEATIN_RESOLUTION_CONTEXT`) |
 | Job shootout panel / public location | `getShootoutClientState` job fields + `describePublicPlayLocation` |
 
@@ -49,6 +52,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | `.cursor/journal/2026-12-09-03-mugging-24216-jobs.md` | Actin' merge, Job sequence, UX (Join/Next, Job Shootout, Tippy, public homes) |
 | `.cursor/journal/2026-12-09-05-inhand-action-pay-state.md` | Collapsed pay seat; World/`setUsed` trap; FakeGame stash |
 | `.cursor/journal/2026-12-09-04-high-noon-jobs-explore.md` | Pre-Mugging map of Noon hand plays |
+| `.cursor/journal/2026-12-23-04-action-24226-hiding-in-the-shadows.md` | Turn-long Condition + Nightfall `EventHub` sweep + Shootout protection rulings |
 
 ## 7s structure-only (do not copy recipes)
 

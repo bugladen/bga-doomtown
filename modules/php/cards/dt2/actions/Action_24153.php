@@ -412,6 +412,9 @@ class Action_24153 extends CardAction
 
     /**
      * All Goods attached to Dudes in the opposing posse (Spells excluded).
+     * WHY the host-dude gate: Hiding in the Shadows (_24226) protects "that dude" from
+     * opposing Shootout abilities, and the ruling (2026-12-23) extends that to goods attached
+     * to the protected dude. Filter by the host here so both the list and the act re-check agree.
      *
      * @return list<int>
      */
@@ -419,6 +422,10 @@ class Action_24153 extends CardAction
     {
         $ids = [];
         foreach ($game->getOpposingPosseDudeIds($playerId) as $dudeId) {
+            $host = $game->getCardObjectFromDb((int) $dudeId);
+            if (!$host instanceof Dude || !$game->canOpposingShootoutAbilityAffectDude($host, $playerId)) {
+                continue;
+            }
             foreach ($game->getCardsAttachedToDude($dudeId) as $attached) {
                 if ($attached instanceof Goods) {
                     $ids[] = $attached->Id;

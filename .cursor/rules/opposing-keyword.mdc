@@ -12,6 +12,7 @@ alwaysApply: true
 1. **Default meaning:** a dude controlled by an opponent (controller, not owner).
 2. **Mugging (`_24216`):** "Mark an opposing dude" = **any dude controlled by an opponent, at any location**. It does **not** need to share a location with one of your dudes, even though someone could argue that reading.
 3. **Shootouts:** if a Shootout card says "opposing", the target must be a **dude in the shootout** (in the opposing posse) unless the card says otherwise.
+4. **Hiding in the Shadows (`_24226`) protection:** "Other players cannot target or affect that dude with Shootout abilities." A dude with `Game::HIDING_IN_THE_SHADOWS_CONDITION` is immune to **Shootout** abilities from any controller other than its own, until Nightfall. The protection covers Shootout abilities only. Noon, Job, Resolution, and Cheatin' Resolution abilities are not covered (rulebook: Shootout abilities are used "during a shootout"; Resolution abilities "during a Resolution phase").
 
 ## Implementation map
 
@@ -19,6 +20,18 @@ alwaysApply: true
 |---|---|
 | Noon / Job / outside a shootout (Mugging) | `getOpposingDudesForPlayer($playerId)` (`JobTrait`) — any opponent-controlled dude at a valid play location |
 | In a shootout (e.g. Soul Blast `_24181`) | `getOpposingPosseDudeIds($playerId)` (`ShootoutTrait`) and the `getOpposingTargetIds` / panel-select pattern |
+| Shootout ability that **targets or affects** an opposing dude | Filter each candidate through `ShootoutTrait::canOpposingShootoutAbilityAffectDude(Dude $dude, int $actingPlayerId)` before building target lists (`_24181` Soul Blast, `_24145` La Quema). Also gate any target re-check in the `act*` path, since a Condition can appear after the target list was built. |
+| Shootout ability that targets an opposing **goods** | Check the goods' **host dude** with the same helper (`_24153` Faithful Hound, `getOpposingTargetGoodsIds()`). |
+| Shootout ability that only counts or reads posse members (e.g. Rattler `_24094`) | `getOpposingPosseDudeIds` directly — no protection check, because nothing is targeted or affected |
+
+## Shootout protection: do / don't
+
+- **Do** call `canOpposingShootoutAbilityAffectDude()` for every new Shootout ability that picks or changes an opposing **dude**. The helper returns true for the dude's own controller, so the same helper works for your own abilities.
+- **Do** add a regression: protected opposing dude is excluded from the list, unprotected opposing dude is still listed, and the protection clears at Nightfall.
+- **Don't** check `OwnerId`. Use `ControllerId`, as with the rest of this rule.
+- **Goods attached to a protected dude are protected too** (ruling 2026-12-23). A Shootout ability that targets an opposing **goods** card must check the goods' **host dude** with `canOpposingShootoutAbilityAffectDude()`. Faithful Hound `_24153` does this in `getOpposingTargetGoodsIds()`, which both its list and act re-check use.
+- **Resolution / Cheatin' Resolution abilities are NOT blocked** (ruling 2026-12-23). Only **Shootout** abilities are. Coachwhip `_24224` can still ace a protected dude as a Cheatin' Resolution. Don't add the check to Resolution abilities unless the rules team changes this ruling.
+- **Spells attached to a protected dude**: not yet ruled on. Treat as open until ruled. Don't assume either way.
 
 ## When adding a card that says "opposing"
 

@@ -44,6 +44,7 @@ class _24153_Test extends TestCase
             'Nightfall refreshes Used flag' => fn() => $this->testNightfallRefreshesUsedFlag(),
             'two Hounds in posse resolve chosen copy' => fn() => $this->testTwoHoundsInPosseResolveChosenCopy(),
             'already-booted target does not duplicate boot and rejects invalid target' => fn() => $this->testAlreadyBootedTargetDoesNotDuplicateBootAndRejectsInvalidTarget(),
+            'Hiding in the Shadows protects goods on the protected dude' => fn() => $this->testHidingInTheShadowsProtectsGoodsOnProtectedDude(),
         ];
     }
 
@@ -160,6 +161,39 @@ class _24153_Test extends TestCase
         $handHound = $game->createCardInLocation('24153', 'Hand-1', 1, 1);
         Assert::instanceOf(_24153::class, $handHound, 'hand Hound');
         Assert::false($handHound->getActions()[0]->isAvailableToPlayer(1, $game), 'unavailable while in hand');
+    }
+
+    /**
+     * Ruling (2026-12-23): Hiding in the Shadows (_24226) protects the dude, and goods attached
+     * to that dude cannot be targeted by an opposing Shootout ability either.
+     */
+    public function testHidingInTheShadowsProtectsGoodsOnProtectedDude(): void
+    {
+        $game = $this->game();
+        $host = $this->putDude($game, '24095', 1, 'Town Square');
+        $enemy = $this->putDude($game, '24086', 2, 'Town Square');
+        $hound = $this->attachHound($game, $host);
+        $revolver = $this->attachGoods($game, '24156', $enemy);
+        $this->setPosses($game, [$host->Id], [$enemy->Id]);
+
+        $action = $hound->getActions()[0];
+        Assert::same([$revolver->Id], $action->getOpposingTargetGoodsIds($game, 1), 'before protection: goods listed');
+
+        // Stamp the protection on the enemy dude (the goods' host).
+        $enemy->addCondition(Game::HIDING_IN_THE_SHADOWS_CONDITION);
+        $game->updateCardObjectInDb($enemy);
+        $game->world->addCardToWorld($enemy);
+
+        Assert::same([], $action->getOpposingTargetGoodsIds($game, 1), 'protected host: goods not listed');
+        Assert::false($action->isAvailableToPlayer(1, $game), 'protected host: Hound unavailable with no other target');
+
+        // The act re-check must also reject the goods, not only the list.
+        $game->globals->set(Game::CHOSEN_ACTION, $action->Id);
+        Assert::throws(
+            fn () => (new State_shootout24153($game))->actConfirm24153($revolver->Id),
+            'Choose a goods in the opposing posse',
+            'act re-check rejects goods on a protected dude'
+        );
     }
 
     public function testPullLowerThanGoodsValueThenBootTarget(): void

@@ -1805,6 +1805,20 @@ trait ShootoutTrait
     }
 
     /**
+     * Whether a Shootout ability controlled by $actingPlayerId can target or affect $dude.
+     * Hiding in the Shadows (_24226) prevents other players from targeting or affecting the dude
+     * with Shootout abilities until Nightfall.
+     */
+    public function canOpposingShootoutAbilityAffectDude(Dude $dude, int $actingPlayerId): bool
+    {
+        if ((int) $dude->ControllerId === $actingPlayerId) {
+            return true;
+        }
+
+        return !$dude->hasCondition(Game::HIDING_IN_THE_SHADOWS_CONDITION);
+    }
+
+    /**
      * Send an opposing Dude home booted via a Shootout ability (not a casualty).
      * Returns true if a posse emptied and the shootout should end (no flee).
      */

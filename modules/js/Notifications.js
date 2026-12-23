@@ -71,6 +71,8 @@ export class Notifications extends Utilities {
             ['condition24103Ended', 1],
             ['condition24116Started', 1],
             ['condition24116Ended', 1],
+            ['condition24226Started', 1],
+            ['condition24226Ended', 1],
             ['startingChoiceHand', 500],
             // startingGangConfirmed: dynamic when unpicked cards slide into Draw deck
             ['startingGangConfirmed', null],
@@ -1191,6 +1193,46 @@ export class Notifications extends Utilities {
             (c) =>
                 c !== this.CHARLIES_PLACE_PLUS_BULLETS_CONDITION &&
                 c !== this.CHARLIES_PLACE_MINUS_BULLETS_CONDITION
+        );
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24226Started(notif) {
+        debug('notif_condition24226Started');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        const condition = typeof args.condition === 'string' ? args.condition : '';
+        if (!card || !condition) {
+            return;
+        }
+        if (!Array.isArray(card.conditions)) {
+            card.conditions = [];
+        }
+        if (!card.conditions.includes(condition)) {
+            card.conditions.push(condition);
+        }
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24226Ended(notif) {
+        debug('notif_condition24226Ended');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        if (!card) {
+            return;
+        }
+        card.conditions = (card.conditions || []).filter(
+            (c) => c !== this.HIDING_IN_THE_SHADOWS_CONDITION
         );
         this.refreshTooltipForCard(card);
     }

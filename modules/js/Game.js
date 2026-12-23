@@ -58,5 +58,7 @@ export class Game extends PlayerActions {
         this.STUD_UNTIL_END_CONDITION = 'Stud until the end of the shootout';
         this.CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
         this.CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
+        this.HIDING_IN_THE_SHADOWS_CONDITION =
+            'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
     }
 }

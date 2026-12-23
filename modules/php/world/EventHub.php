@@ -122,6 +122,10 @@ trait EventHub
                 $this->game->endTurnControlForPlayer((int) $event->playerId);
                 $this->game->endTurnInfluenceForPlayer((int) $event->playerId);
                 $this->game->endTurnBulletsForPlayer((int) $event->playerId);
+                \Bga\Games\doomtown\cards\dt2\actions\Action_24226::clearConditions24226ForPlayer(
+                    $this->game,
+                    (int) $event->playerId
+                );
                 break;
 
             default:
