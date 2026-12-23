@@ -129,6 +129,9 @@ export class OnLeavingState extends OnEnteringState {
             case 'shootoutResolution':
                 this.clearShootoutResolution();
                 break;
+            case 'gamblinCheatinResolution':
+                this.clearGamblinCheatinResolution();
+                break;
             case 'shootoutCasualties':
                 this.clearShootoutCasualties();
                 break;

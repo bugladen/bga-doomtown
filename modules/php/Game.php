@@ -225,6 +225,12 @@ class Game extends Table
     /** Consecutive Resolution passes this round. */
     final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
     final const SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST = 'shootout_cheatin_resolution_used_against';
+    /** JSON list of player ids who revealed a cheatin' hand during Gamblin' Lowball. */
+    final const GAMBLIN_CHEATIN_PLAYERS = 'gamblin_cheatin_players';
+    /** Consecutive passes during Gamblin' Cheatin' Resolution window. */
+    final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
+    /** JSON context for an in-progress Cheatin' Resolution card target selection. */
+    final const CHEATIN_RESOLUTION_CONTEXT = 'cheatin_resolution_context';
     /**
      * JSON map playerId => hand-rank delta applied this shootout round
      * (Resolution abilities). Cleared each reveal / shootout end.
@@ -445,6 +451,9 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
         $this->globals->set(self::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST, '[]');
+        $this->globals->set(self::GAMBLIN_CHEATIN_PLAYERS, '[]');
+        $this->globals->set(self::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(self::CHEATIN_RESOLUTION_CONTEXT, '');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');

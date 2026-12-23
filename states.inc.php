@@ -337,8 +337,38 @@ $machinestates = [
             "chooseNext" => States::GAMBLIN_RESOLUTION_CHOOSE_NEXT_ABILITY,
             "reaction" => States::GAMBLIN_RESOLUTION_REACTIONS,
             "pay" => States::GAMBLIN_RESOLUTION_PAY_FOR_REACTION,
-            "endOfEvents" => States::GAMBLIN_PHASE_END,
+            "endOfEvents" => States::GAMBLIN_CHEATIN_RESOLUTION_CHECK,
             "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Check whether any player revealed a cheatin' hand in Gamblin' before Production.
+    States::GAMBLIN_CHEATIN_RESOLUTION_CHECK => [
+        "name" => "gamblinCheatinResolutionCheck",
+        "description" => clienttranslate('Checking for Cheatin\' Resolutions...'),
+        "type" => "game",
+        "action" => "stGamblinCheatinResolutionCheck",
+        "transitions" => [
+            "play" => States::GAMBLIN_CHEATIN_RESOLUTION,
+            "done" => States::GAMBLIN_PHASE_END,
+        ],
+    ],
+
+    // Gamblin' Cheatin' Resolution window (dealer order: play a Cheatin' Resolution or pass).
+    States::GAMBLIN_CHEATIN_RESOLUTION => [
+        "name" => "gamblinCheatinResolution",
+        "description" => clienttranslate('${actplayer} may play a Cheatin\' Resolution or pass'),
+        "descriptionmyturn" => clienttranslate('${you} may play a Cheatin\' Resolution or pass'),
+        "type" => "activeplayer",
+        "args" => "argGamblinCheatinResolution",
+        "possibleactions" => [
+            "actGamblinCheatinResolutionPass",
+            "actGamblinCheatinResolutionChosen",
+        ],
+        "transitions" => [
+            "next" => States::GAMBLIN_CHEATIN_RESOLUTION,
+            "done" => States::GAMBLIN_PHASE_END,
+            "24224" => States::CHEATIN_RESOLUTION_24224,
         ],
     ],
 
@@ -951,6 +981,7 @@ $machinestates = [
             "24085" => States::SHOOTOUT_RESOLUTION_24085,
             "24162_cheatin" => States::SHOOTOUT_RESOLUTION_24162_CHEATIN,
             "24162" => States::SHOOTOUT_RESOLUTION_24162,
+            "24224" => States::CHEATIN_RESOLUTION_24224,
         ],
     ],
 

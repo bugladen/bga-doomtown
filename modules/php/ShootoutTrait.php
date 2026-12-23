@@ -1836,14 +1836,14 @@ trait ShootoutTrait
      * Evaluate the player's current GamblingHand (shootout / Lowball), or null if not 5 cards.
      * Honors Studio {@see Game::DEBUG_FORCE_CHEATIN_HANDS}.
      */
-    public function evaluateGamblingHand(int $playerId): ?PokerHand
+    public function evaluateGamblingHand(int $playerId, bool $lowball = false): ?PokerHand
     {
         $cards = $this->getGamblingHandCards($playerId);
         if (count($cards) !== 5) {
             return null;
         }
 
-        $hand = PokerHand::fromCards($cards, false);
+        $hand = PokerHand::fromCards($cards, $lowball);
         if ($this->isForcedCheatinHand($playerId)) {
             $hand = $hand->withCheatin(true);
         }
@@ -3040,6 +3040,21 @@ trait ShootoutTrait
         }
 
         $this->notifyPosseSync();
+    }
+
+    public function removeDudeFromShootoutPosseIfPresent(int $dudeId): bool
+    {
+        $removed = false;
+        if (in_array($dudeId, $this->getJsonIntList(Game::SHOOTOUT_LEADER_POSSE), true)) {
+            $this->removeDudeFromPosse($dudeId, 'leader');
+            $removed = true;
+        }
+        if (in_array($dudeId, $this->getJsonIntList(Game::SHOOTOUT_MARK_POSSE), true)) {
+            $this->removeDudeFromPosse($dudeId, 'mark');
+            $removed = true;
+        }
+
+        return $removed;
     }
 
     protected function removeDudeFromPosse(int $dudeId, string $side): void

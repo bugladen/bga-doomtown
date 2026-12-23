@@ -2582,8 +2582,84 @@ trait FrameworkActionsTrait
                 }
             }
         }
+        foreach ($this->getHandCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+                    continue;
+                }
+                if (!$action->isResolutionAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
 
         return $found;
+    }
+
+    /**
+     * @return list<array{card: \Bga\Games\doomtown\cards\Card, action: \Bga\Games\doomtown\cards\actions\CardAction}>
+     */
+    public function getAvailableGamblinCheatinResolutionActionsForPlayer(int $playerId): array
+    {
+        $found = [];
+        foreach ($this->getInPlayCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
+                    continue;
+                }
+                if (!$action->isCheatinResolutionAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+        foreach ($this->getHandCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+                    continue;
+                }
+                if (!$action->isCheatinResolutionAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>
+     */
+    public function getAvailableGamblinCheatinResolutionActionPropertiesForPlayer(int $playerId): array
+    {
+        $actions = [];
+        foreach ($this->getAvailableGamblinCheatinResolutionActionsForPlayer($playerId) as $entry) {
+            $actions[] = $entry['action']->getPropertyArray($this);
+        }
+
+        return $actions;
+    }
+
+    public function findAvailableGamblinCheatinResolutionActionById(
+        int $playerId,
+        string $actionId
+    ): ?\Bga\Games\doomtown\cards\actions\CardAction {
+        foreach ($this->getAvailableGamblinCheatinResolutionActionsForPlayer($playerId) as $entry) {
+            $action = $entry['action'];
+            if ($action->Id === $actionId) {
+                return $action;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -2617,7 +2693,8 @@ trait FrameworkActionsTrait
      * Map a chosen Resolution CardAction to its GameState transition key.
      */
     public function transitionToChosenResolutionAction(
-        \Bga\Games\doomtown\cards\actions\CardAction $action
+        \Bga\Games\doomtown\cards\actions\CardAction $action,
+        string $mode = 'shootout'
     ): void {
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24085) {
             $this->gamestate->nextState('24085');
@@ -2629,6 +2706,10 @@ trait FrameworkActionsTrait
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24162) {
             $this->gamestate->nextState('24162');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24224) {
+            $action->beginResolution($this, $mode);
             return;
         }
 

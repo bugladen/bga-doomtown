@@ -374,8 +374,8 @@ trait DebugTrait
 
     /**
      * Mark a player's GamblingHand as cheatin' until cleared (Studio only).
-     * Use before / during a shootout so Baker-style Resolutions become available
-     * without needing duplicate suit+value from the deck.
+     * Use before / during Lowball or a shootout so Cheatin' Resolutions become
+     * available without needing duplicate suit+value from the deck.
      */
     #[Debug]
     public function debug_ForceCheatinHand(int $playerId): void

@@ -875,6 +875,24 @@ trait ArgumentsTrait
 
     /**
      * @return array{
+     *   passCount: int,
+     *   cheatinPlayers: list<int>,
+     *   actions: list<array{id: string, sourceId: int, name: string, shortName: string, available: bool}>
+     * }
+     */
+    public function argGamblinCheatinResolution(): array
+    {
+        $activeId = (int) $this->getActivePlayerId();
+
+        return [
+            'passCount' => (int) $this->globals->get(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0),
+            'cheatinPlayers' => $this->getJsonIntList(Game::GAMBLIN_CHEATIN_PLAYERS),
+            'actions' => $this->getAvailableGamblinCheatinResolutionActionPropertiesForPlayer($activeId),
+        ];
+    }
+
+    /**
+     * @return array{
      *   shootout: array<string, mixed>,
      *   side: string,
      *   casualties_remaining: int,

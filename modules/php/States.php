@@ -63,6 +63,11 @@ class States
     const GAMBLIN_RESOLUTION_PAY_FOR_REACTION = 1202;
     const GAMBLIN_RESOLUTION_CHOOSE_NEXT_ABILITY = 1203;
 
+    /** Check whether any player revealed a cheatin' hand in Gamblin'. */
+    const GAMBLIN_CHEATIN_RESOLUTION_CHECK = 125;
+    /** Gamblin' Cheatin' Resolution window (dealer order). */
+    const GAMBLIN_CHEATIN_RESOLUTION = 126;
+
     /** Gamblin' phase end: queue EventGamblinPhaseEnd. */
     const GAMBLIN_PHASE_END = 130;
     /** Drain World event queue from Gamblin' phase end. */
@@ -433,6 +438,11 @@ class States
      * Defined by GameState class State_shootoutResolution24162.
      */
     const SHOOTOUT_RESOLUTION_24162 = 5024162;
+
+    /**
+     * Coachwhip! (_24224) Cheatin' Resolution — choose a dude to boot (Gamblin') or ace (Shootout).
+     */
+    const CHEATIN_RESOLUTION_24224 = 4024224;
     /** Shootout: compare ranks and set casualties. */
     const SHOOTOUT_COMPARE = 260;
     /** Shootout: suffer casualties (discard / ace). */

@@ -35,8 +35,10 @@
 | Mugging ace (`HIGH_NOON_24216_ACE`) | `6024216` |
 | Belligerence ability 1 (`HIGH_NOON_24223_1`) | `4024223` |
 | Belligerence ability 2 (`HIGH_NOON_24223_2`) | `5024223` |
+| Gamblin' Cheatin' Resolution check / window | `125` / `126` |
+| Coachwhip! target select (`CHEATIN_RESOLUTION_24224`) | `4024224` |
 
-Pick free ids — grep `States.php` for the literal (unique-state-ids rule). For no-leader hand Actions, add transition keys (`'NNNNN'` / `'NNNNN_1'`) on both `HIGH_NOON` (210) and `HIGH_NOON_ACTIN_CHOOSE_ACTION` (225) in `states.inc.php`.
+Pick free ids — grep `States.php` for the literal (unique-state-ids rule). For no-leader hand Actions, add transition keys (`'NNNNN'` / `'NNNNN_1'`) on both `HIGH_NOON` (210) and `HIGH_NOON_ACTIN_CHOOSE_ACTION` (225) in `states.inc.php`. For hand Cheatin' Resolutions, add `'NNNNN'` on both `SHOOTOUT_RESOLUTION` (259) and `GAMBLIN_CHEATIN_RESOLUTION` (126) and mirror `GAMBLIN_CHEATIN_PLAYERS`, `GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT`, `CHEATIN_RESOLUTION_CONTEXT` on `FakeGame`.
 
 ## Client UX checklist (lessons from 24216 group)
 

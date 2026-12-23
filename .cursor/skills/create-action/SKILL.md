@@ -118,10 +118,11 @@ Field notes:
 | **Boot / ace attachments …** (before or after success) | Card-local multi-select GameState(s); then call JobTrait entry/exit helpers. |
 | **If the job is successful…** | `resolveJobSuccess` (or JobTrait dispatch) after unopposed success or leader wins shootout. |
 | **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — `RequiresLeaderSelected = false`, skips chooseLeader; multi-ability + `getTotalGhostRockCost` exemplar: `_24223`. |
+| **`<b>Cheatin' Resolution:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` + `isCheatinResolutionAction()`; works in both `GAMBLIN_CHEATIN_RESOLUTION` and `SHOOTOUT_RESOLUTION` via one shared target-select GameState. Canonical: `_24224`. |
 | **`<b>Shootout…</b>` / `<b>React…</b>` on an Action card** | Not fully scaffolded from Mugging — prefer Spell / Dude exemplars until a hand Shootout Action ships; do not invent a parallel hub. |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
-When in doubt: **rulebook Jobs / 4.8 sequence first**, then mirror `_24216` (Jobs) or `_24223` (non-Job / multi-ability hand Noon Actions).
+When in doubt: **rulebook Jobs / 4.8 / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), or `_24224` (hand Cheatin' Resolutions).
 
 ## Finish (short)
 

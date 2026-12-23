@@ -1239,6 +1239,43 @@ class StatesTrait_Test extends TestCase
                 Assert::instanceOf(EventGamblinResolution::class, $events[1], 'resolution second');
                 Assert::same(1, $events[1]->dealerId, 'dealer after Lowball');
             },
+
+            'stGamblinResolution honors forced cheatin\' hand and opens Cheatin\' Resolution window' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stGamblin();
+                // Both hands are naturally legal.
+                $this->forceGamblingHandFaces($game, 1, [
+                    [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                ]);
+                $this->forceGamblingHandFaces($game, 2, [
+                    [2, 'Clubs'], [2, 'Hearts'], [5, 'Diams'], [9, 'Spades'], [12, 'Hearts'],
+                ]);
+                $game->setForcedCheatinHand(2, true);
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinResolution();
+
+                $reveals = $game->notifsOfType('lowballHandReveal');
+                Assert::false((bool) $reveals[0]['args']['cheatin'], 'alice legal');
+                Assert::true((bool) $reveals[1]['args']['cheatin'], 'bob forced cheatin\'');
+                Assert::contains('Cheatin', $reveals[1]['message'], 'cheatin\' announced');
+
+                Assert::same('[2]', (string) $game->globals->get(Game::GAMBLIN_CHEATIN_PLAYERS, '[]'), 'cheatin\' player recorded');
+
+                $events = [];
+                foreach ($game->eventRows as $row) {
+                    $events[] = unserialize($row['event_serialized']);
+                }
+                Assert::count(2, $events, 'cheatin\' then resolution');
+                Assert::instanceOf(EventCheatinHand::class, $events[0], 'cheatin\' event queued');
+                Assert::same(2, $events[0]->playerId, 'forced cheatin\' player');
+
+                $game->gamestate->transitions = [];
+                $game->stGamblinCheatinResolutionCheck();
+                Assert::same(['play'], $game->gamestate->transitions, 'opens Gamblin Cheatin Resolution window');
+            },
         ];
     }
 

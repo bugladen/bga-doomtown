@@ -770,6 +770,31 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onGamblinCheatinResolutionPass() {
+        this.bga.actions.performAction('actGamblinCheatinResolutionPass', {});
+    }
+
+    /**
+     * @param {string} actionId
+     */
+    onGamblinCheatinResolutionChosen(actionId) {
+        this.bga.actions.performAction('actGamblinCheatinResolutionChosen', {
+            actionId: String(actionId || ''),
+        });
+    }
+
+    /**
+     * @param {number} dudeId
+     */
+    onSelect24224Dude(dudeId) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actSelect24224Dude', {
+            dudeId: Number(dudeId),
+        });
+    }
+
     onConfirm24085() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

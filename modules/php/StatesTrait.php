@@ -1193,7 +1193,13 @@ trait StatesTrait
                     foreach ($this->cards->getCardsInLocation($this->getPlayerGamblingHandName($playerId)) as $row) {
                         $cards[] = $this->getCardObjectFromDb((int) $row['id']);
                     }
-                    $evaluated[$playerId] = PokerHand::fromCards($cards, true);
+                    $hand = PokerHand::fromCards($cards, true);
+                    // WHY: Honor Studio debug_ForceCheatinHand during Lowball too so
+                    // Gamblin' Cheatin' Resolutions (e.g. Coachwhip! _24224) can be tested.
+                    if ($this->isForcedCheatinHand($playerId)) {
+                        $hand = $hand->withCheatin(true);
+                    }
+                    $evaluated[$playerId] = $hand;
                     continue;
                 }
 
@@ -1202,6 +1208,9 @@ trait StatesTrait
                     $cards[] = $this->getCardObjectFromDb((int) $row['id']);
                 }
                 $hand = PokerHand::fromCards($cards, true);
+                if ($this->isForcedCheatinHand($playerId)) {
+                    $hand = $hand->withCheatin(true);
+                }
                 $evaluated[$playerId] = $hand;
 
                 $handProps = [];
@@ -1281,20 +1290,115 @@ trait StatesTrait
 
         // WHY: DT2e Cheatin' While Gamblin' — traits / Cheatin' Resolutions fire per
         // revealed cheatin' hand, starting with the Dealer and going clockwise.
+        $cheatinPlayers = [];
         foreach ($this->getPlayersInDealerOrder() as $playerId) {
             $hand = $evaluated[$playerId] ?? null;
             if ($hand === null || !$hand->isCheatin()) {
                 continue;
             }
+            $cheatinPlayers[] = (int) $playerId;
             $this->world->queueEvent(
                 EventFactory::createCheatinHandEvent($playerId, $hand->handRank)
             );
         }
+        $this->globals->set(Game::GAMBLIN_CHEATIN_PLAYERS, json_encode($cheatinPlayers));
+        $this->clearShootoutCheatinResolutions();
 
         $this->world->queueEvent(
             EventFactory::createGamblinResolutionEvent($dealerId, $handRanks)
         );
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * After Gamblin' cheatin' traits drain, open the Cheatin' Resolution window
+     * only if at least one player revealed a cheatin' hand.
+     */
+    public function stGamblinCheatinResolutionCheck(): void
+    {
+        $cheatinPlayers = $this->getJsonIntList(Game::GAMBLIN_CHEATIN_PLAYERS);
+        if (empty($cheatinPlayers)) {
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        $dealerId = (int) $this->globals->get(Game::DEALER, 0);
+        if ($dealerId > 0) {
+            $this->gamestate->changeActivePlayer($dealerId);
+        }
+        $this->globals->set(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
+        $this->gamestate->nextState('play');
+    }
+
+    /**
+     * Pass during the Gamblin' Cheatin' Resolution window.
+     */
+    public function actGamblinCheatinResolutionPass(): void
+    {
+        $this->checkAction('actGamblinCheatinResolutionPass');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} passes on Cheatin\' Resolution'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getActivePlayerName(),
+            ]
+        );
+
+        $passCount = (int) $this->globals->get(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0) + 1;
+        $this->globals->set(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, $passCount);
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($passCount >= $playerCount) {
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        $this->giveExtraTime($playerId);
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next');
+    }
+
+    /**
+     * Choose a Cheatin' Resolution ability during Gamblin'.
+     */
+    public function actGamblinCheatinResolutionChosen(string $actionId): void
+    {
+        $this->checkAction('actGamblinCheatinResolutionChosen');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $actionId = trim($actionId);
+        if ($actionId === '') {
+            throw new UserException(clienttranslate('Choose a Cheatin\' Resolution'));
+        }
+
+        $action = $this->findAvailableGamblinCheatinResolutionActionById($playerId, $actionId);
+        if ($action === null) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $this->globals->set(Game::CHOSEN_ACTION, $action->Id);
+        $this->transitionToChosenResolutionAction($action, 'gamblin');
+    }
+
+    /**
+     * After a Gamblin' Cheatin' Resolution resolves: reset pass streak and advance.
+     */
+    public function advanceGamblinCheatinResolutionAfterPlay(): void
+    {
+        $this->giveExtraTime((int) $this->getActivePlayerId());
+        $this->globals->set(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
+        $this->activeNextPlayer();
+        $this->gamestate->nextState('next_gamblin');
     }
 
     /**

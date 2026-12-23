@@ -118,6 +118,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootoutResolution24162':
                 this.showShootoutResolution24162(stateArgs);
                 break;
+            case 'cheatinResolution24224':
+                this.showCheatinResolution24224(stateArgs);
+                break;
             case 'shootout24181':
                 this.showShootout24181(stateArgs);
                 break;
@@ -1425,5 +1428,72 @@ export class OnEnteringState extends OnEnteringStateCore {
         ['actBack24155-btn', 'actConfirm24155-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
+    }
+
+    /**
+     * Coachwhip! (_24224) — select a dude to boot (Gamblin') or ace (Shootout).
+     * WHY: Coachwhip! can target any dude controlled by the cheatin' player
+     * (both posse and non-posse), so during a shootout eligible dudes are
+     * selectable on both the game board and in the shootout panel.
+     *
+     * @param {object} args
+     */
+    showCheatinResolution24224(args) {
+        this.clearCheatinResolution24224();
+        this._cheatin24224Mode = String(args?.mode || '');
+        this._selected24224DudeId = null;
+        this._cheatin24224Nodes = [];
+
+        if (this._cheatin24224Mode === 'shootout' && args?.shootout) {
+            this.showShootoutPanel(args.shootout);
+        }
+
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+
+        const dudeIds = Array.isArray(args?.dudeIds) ? args.dudeIds.map((id) => Number(id)) : [];
+        dudeIds.forEach((id) => {
+            if (!id) {
+                return;
+            }
+            const targets = [];
+            const boardNode = this.getDudeHighlightElement(id);
+            if (boardNode) {
+                targets.push(boardNode);
+            }
+            if (this._cheatin24224Mode === 'shootout') {
+                const panelNode = document.querySelector(`#dt-shootout-overlay .dt-shootout-dude[data-card-id="${id}"]`);
+                if (panelNode && panelNode !== boardNode) {
+                    targets.push(panelNode);
+                }
+            }
+            targets.forEach((targetEl) => {
+                targetEl.classList.add('dt-actin-selectable');
+                const handler = (ev) => {
+                    ev.stopPropagation();
+                    this._selected24224DudeId = id;
+                    this._cheatin24224Nodes.forEach(({ el, dudeId }) => {
+                        el.classList.toggle('dt-actin-selected', dudeId === id);
+                    });
+                    this.refreshCheatinResolution24224Buttons();
+                };
+                targetEl.addEventListener('click', handler);
+                this._cheatin24224Nodes.push({ el: targetEl, dudeId: id, handler });
+            });
+        });
+
+        this.refreshCheatinResolution24224Buttons();
+    }
+
+    clearCheatinResolution24224() {
+        (this._cheatin24224Nodes || []).forEach(({ el, handler }) => {
+            el.classList.remove('dt-actin-selectable', 'dt-actin-selected');
+            el.removeEventListener('click', handler);
+        });
+        this._cheatin24224Nodes = [];
+        this._selected24224DudeId = null;
+        this._cheatin24224Mode = '';
+        document.getElementById('actSelect24224Dude-confirm-btn')?.remove();
     }
 }

@@ -105,6 +105,17 @@ Still `HandAction` + Actin', with `RequiresLeaderSelected = false` so `actHighNo
 - **"Until Noon next turn" bonuses**: do **not** use `TurnBullets`/`TurnInfluence` (those clear on `EventNightfallRefresh`). Use `LocationTrait::addNextNoonBulletsToDude()` / `addNextNoonInfluenceToDude()`, which fold into `refreshDudeAttachmentBonuses()` and sweep-clear on `EventHighNoonBegin` via `EventHub` → `endNextNoonBonusesForAllPlayers()`.
 - **Wanted & Event gotchas**: check wanted dudes via `$dude->Bounty > 0` (there is no `Dude::isWanted()`), and import `Bga\Games\doomtown\world\events\Event` (not `world\Event`).
 
+### Hand Cheatin' Resolution Actions (canonical: `_24224` Coachwhip!)
+
+`HandAction` subclasses can also be played during **both** `SHOOTOUT_RESOLUTION` and `GAMBLIN_CHEATIN_RESOLUTION`:
+
+- **Flags**: override `isResolutionAction(): bool => true` and `isCheatinResolutionAction(): bool => true`. `FrameworkActionsTrait::getAvailableResolutionActionsForPlayer()` and `getAvailableGamblinCheatinResolutionActionsForPlayer()` both scan hand `Action` cards automatically.
+- **Context detection**: `(string) $game->globals->get(Game::SHOOTOUT_LOCATION, '') !== ''` distinguishes shootout vs Gamblin'. In Gamblin', cheatin' players are stored in `Game::GAMBLIN_CHEATIN_PLAYERS`; `GAMBLIN_CHEATIN_RESOLUTION_CHECK` (`125`) skips straight to `GAMBLIN_PHASE_END` when empty.
+- **Announce & shared state**: `transitionToChosenResolutionAction($action, $mode)` delegates to `Action_NNNNN::beginResolution($game, $mode)` which deducts stash if cost > 0, calls `discardPlayedHandAction($owner, $playerId)` (note arg order: `Card` first, `int` second), marks `markCheatinResolutionUsedAgainst($cheatinPlayerId)`, saves `Game::CHEATIN_RESOLUTION_CONTEXT` (`mode`, `casterId`, `cheatinPlayerId`, `chooserId`, `cardId`, `actionId`), switches active player to `$chooserId` when the cheatin' opponent chooses, and transitions into a single shared target-select GameState (`'next'` → `SHOOTOUT_RESOLUTION`, `'next_gamblin'` → `GAMBLIN_CHEATIN_RESOLUTION`).
+- **Restore active player**: if `$chooserId !== $casterId`, call `changeActivePlayer($casterId)` before `advanceShootoutResolutionAfterPlay()` / `advanceGamblinCheatinResolutionAfterPlay()` so turn order advances from the caster.
+- **Acing a dude during a shootout**: call `ShootoutTrait::removeDudeFromShootoutPosseIfPresent($dude->Id)` + `aceDudeFromPlayByEffect($dude, $casterId, $cardId)` + `notifyPosseSync()` if removed from a posse.
+- **JS target selection**: during a shootout, highlight `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` for posse dudes and `getDudeHighlightElement(id)` for non-posse / Gamblin' dudes — never dual-highlight board + panel for the same dude.
+
 ### Do not
 
 - Port 7s interactive Wealth-pay seats.

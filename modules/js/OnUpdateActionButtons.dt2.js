@@ -124,6 +124,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootoutResolution24162':
                 this.refreshShootoutResolution24162Buttons();
                 break;
+            case 'cheatinResolution24224':
+                this.refreshCheatinResolution24224Buttons();
+                break;
             case 'shootout24181':
                 this.refreshShootout24181Buttons();
                 break;
@@ -852,6 +855,21 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         }
         this.bga.statusBar.addActionButton(_('Move (no boot)'), () => this.onConfirm24155(dest.location), {
             id: 'actConfirm24155-btn',
+        });
+    }
+
+    refreshCheatinResolution24224Buttons() {
+        document.getElementById('actSelect24224Dude-confirm-btn')?.remove();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selectedId = this._selected24224DudeId;
+        if (!selectedId) {
+            return;
+        }
+        const label = this._cheatin24224Mode === 'shootout' ? _('Ace dude') : _('Boot dude');
+        this.bga.statusBar.addActionButton(label, () => this.onSelect24224Dude(selectedId), {
+            id: 'actSelect24224Dude-confirm-btn',
         });
     }
 }

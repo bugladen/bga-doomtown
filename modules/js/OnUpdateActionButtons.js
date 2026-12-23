@@ -281,6 +281,9 @@ export class OnUpdateActionButtons extends OnLeavingState {
                 // WHY: Only refresh buttons — enter owns panel / hand blur setup.
                 this.refreshShootoutResolutionButtons(args || {});
                 break;
+            case 'gamblinCheatinResolution':
+                this.refreshGamblinCheatinResolutionButtons(args || {});
+                break;
             case 'shootoutCasualties':
                 this.showShootoutCasualties(args || {});
                 break;

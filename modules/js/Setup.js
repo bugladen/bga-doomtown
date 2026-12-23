@@ -5347,6 +5347,36 @@ export class Setup extends Notifications {
     /**
      * @param {object} args
      */
+    refreshGamblinCheatinResolutionButtons(args) {
+        this.clearGamblinCheatinResolution();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const actions = Array.isArray(args?.actions) ? args.actions : [];
+        actions.forEach((action) => {
+            const id = String(action?.id || '');
+            if (!id) {
+                return;
+            }
+            const label = action?.name || action?.shortName || id;
+            this.bga.statusBar.addActionButton(_(label), () => this.onGamblinCheatinResolutionChosen(id), {
+                id: `actGamblinCheatinResolutionChosen-${id}-btn`,
+            });
+        });
+        this.bga.statusBar.addActionButton(_('Pass'), () => this.onGamblinCheatinResolutionPass(), {
+            id: 'actGamblinCheatinResolutionPass-btn',
+            color: 'alert',
+        });
+    }
+
+    clearGamblinCheatinResolution() {
+        document.querySelectorAll('[id^="actGamblinCheatinResolutionChosen-"]').forEach((el) => el.remove());
+        document.getElementById('actGamblinCheatinResolutionPass-btn')?.remove();
+    }
+
+    /**
+     * @param {object} args
+     */
     showShootoutCasualties(args) {
         this.clearShootoutCasualties();
         if (args?.shootout) {

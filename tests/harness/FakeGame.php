@@ -98,6 +98,9 @@ class Game
     final const SHOOTOUT_ACTIVE_SIDE = 'shootout_active_side';
     final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
     final const SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST = 'shootout_cheatin_resolution_used_against';
+    final const GAMBLIN_CHEATIN_PLAYERS = 'gamblin_cheatin_players';
+    final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
+    final const CHEATIN_RESOLUTION_CONTEXT = 'cheatin_resolution_context';
     final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
     final const SHOOTOUT_HAND_RANK_MODIFIED = 'shootout_hand_rank_modified';
     final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
