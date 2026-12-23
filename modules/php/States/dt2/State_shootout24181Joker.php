@@ -37,7 +37,7 @@ class State_shootout24181Joker extends GameState
             descriptionMyTurn: clienttranslate('Soul Blast') . clienttranslate(': ${you} must choose the Joker\'s pull value (1–13)'),
             transitions: [
                 // WHY: Costs already paid — no Back; only finish into plays or end.
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
                 // WHY: Dave (_24086) optional React after Hex cast resolves.
                 '24086' => States::SHOOTOUT_24086,

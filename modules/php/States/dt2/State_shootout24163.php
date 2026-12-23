@@ -37,7 +37,7 @@ class State_shootout24163 extends GameState
             descriptionMyTurn: clienttranslate('Pinto') . clienttranslate(': ${you} may boot it so this Dude joins your posse (without booting, and even if booted)'),
             transitions: [
                 'back' => States::SHOOTOUT_PLAYS,
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,

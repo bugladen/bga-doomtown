@@ -768,6 +768,76 @@ class ShootoutRound_Test extends TestCase
                 $game->actShootoutFleeOrFight('');
                 Assert::same(['round'], $game->gamestate->transitions, 'chamber round');
             },
+
+            'stShootoutPlaysCheck skips straight to choose shooters when neither player has plays' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stShootoutPlaysCheck();
+
+                Assert::same(['done'], $game->gamestate->transitions, 'auto-skipped to choose shooters');
+                Assert::same(2, (int) $game->globals->get(Game::SHOOTOUT_PASS_COUNT, 0), 'both players auto-passed');
+            },
+
+            'stShootoutPlaysCheck skips player with no plays and stops on player with an available play' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                // Attach Pinto (_24163, Shootout Boot: Join posse) to an out-of-posse dude of player 2.
+                $bystander = $game->createCardInLocation('24042', Game::LOCATION_TOWN_SQUARE, 2, 2);
+                $game->createCardInLocation('24163', $game->getDudeAttachmentLocationName($bystander->Id), 2, 2);
+                $game->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stShootoutPlaysCheck();
+
+                Assert::same(['play'], $game->gamestate->transitions, 'enters shootoutPlays for player 2');
+                Assert::same(2, $game->activePlayerId, 'advanced active player to player 2');
+                Assert::same(1, (int) $game->globals->get(Game::SHOOTOUT_PASS_COUNT, 0), 'player 1 auto-passed');
+            },
+
+            'stShootoutResolutionCheck skips straight to compare when neither player has plays' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stShootoutResolutionCheck();
+
+                Assert::same(['done'], $game->gamestate->transitions, 'auto-skipped to compare');
+                Assert::same(2, (int) $game->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0), 'both players auto-passed');
+            },
+
+            'stShootoutResolutionCheck skips player with no plays and stops on player with an available play' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                // Put _24085 (Resolution: raise cheatin' hand rank) in player 2's posse with a cheatin' hand.
+                $dude24085 = $game->createCardInLocation('24085', Game::LOCATION_TOWN_SQUARE, 2, 2);
+                $posse = $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE);
+                $posse[] = $dude24085->Id;
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode($posse));
+                $gamblingLoc = 'GamblingHand-2';
+                foreach (['24042', '24042', '24085', '24094', '24163'] as $t) {
+                    $game->createCardInLocation($t, $gamblingLoc, 2, 2);
+                }
+                $game->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stShootoutResolutionCheck();
+
+                Assert::same(['play'], $game->gamestate->transitions, 'enters shootoutResolution for player 2');
+                Assert::same(2, $game->activePlayerId, 'advanced active player to player 2');
+                Assert::same(1, (int) $game->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0), 'player 1 auto-passed');
+            },
         ];
     }
 }

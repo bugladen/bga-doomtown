@@ -37,7 +37,7 @@ class State_shootout24094 extends GameState
             descriptionMyTurn: clienttranslate('Rattler Young \'Un') . clienttranslate(': ${you} may make him a stud'),
             transitions: [
                 'back' => States::SHOOTOUT_PLAYS,
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,

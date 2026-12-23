@@ -37,7 +37,7 @@ class State_shootout24153Joker extends GameState
             descriptionMyTurn: clienttranslate('Faithful Hound') . clienttranslate(': ${you} must choose the Joker\'s pull value (1–13)'),
             transitions: [
                 // WHY: Boot cost + pull already paid — no Back.
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
                 'choice' => States::SHOOTOUT_24153_CHOICE,
             ],

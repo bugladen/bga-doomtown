@@ -37,7 +37,7 @@ class State_shootout24145 extends GameState
             descriptionMyTurn: clienttranslate('La Quema') . clienttranslate(': ${you} may choose an opposing dude to boot'),
             transitions: [
                 'back' => States::SHOOTOUT_PLAYS,
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,

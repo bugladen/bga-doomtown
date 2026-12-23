@@ -37,7 +37,7 @@ class State_shootout24181 extends GameState
             descriptionMyTurn: clienttranslate('Soul Blast') . clienttranslate(': ${you} must choose an opposing Dude'),
             transitions: [
                 'back' => States::SHOOTOUT_PLAYS,
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
                 'joker' => States::SHOOTOUT_24181_JOKER,
                 // WHY: Dave (_24086) optional React after Hex cast resolves.

@@ -36,8 +36,8 @@ class State_cheatinResolution24224 extends GameState
             description: clienttranslate('${actplayer} must choose a dude for Coachwhip!'),
             descriptionMyTurn: clienttranslate('Coachwhip!') . clienttranslate(': ${you} must choose a dude'),
             transitions: [
-                'next' => States::SHOOTOUT_RESOLUTION,
-                'next_gamblin' => States::GAMBLIN_CHEATIN_RESOLUTION,
+                'next' => States::SHOOTOUT_RESOLUTION_CHECK,
+                'next_gamblin' => States::GAMBLIN_CHEATIN_RESOLUTION_NEXT,
             ],
             updateGameProgression: false,
             initialPrivate: null,

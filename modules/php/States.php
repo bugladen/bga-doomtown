@@ -67,6 +67,8 @@ class States
     const GAMBLIN_CHEATIN_RESOLUTION_CHECK = 125;
     /** Gamblin' Cheatin' Resolution window (dealer order). */
     const GAMBLIN_CHEATIN_RESOLUTION = 126;
+    /** Advance to the next player with a Gamblin' Cheatin' Resolution play or finish. */
+    const GAMBLIN_CHEATIN_RESOLUTION_NEXT = 127;
 
     /** Gamblin' phase end: queue EventGamblinPhaseEnd. */
     const GAMBLIN_PHASE_END = 130;
@@ -449,6 +451,10 @@ class States
     const SHOOTOUT_CASUALTIES = 261;
     /** Shootout: flee home booted or stand and fight. */
     const SHOOTOUT_FLEE_OR_FIGHT = 262;
+    /** Shootout: auto-skip players with no Shootout plays before SHOOTOUT_PLAYS. */
+    const SHOOTOUT_PLAYS_CHECK = 263;
+    /** Shootout: auto-skip players with no Resolution plays before SHOOTOUT_RESOLUTION. */
+    const SHOOTOUT_RESOLUTION_CHECK = 264;
 
     /** High Noon end: queue EventHighNoonEnd after sequential passes. */
     const HIGH_NOON_END = 214;

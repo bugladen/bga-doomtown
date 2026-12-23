@@ -19,7 +19,7 @@
 | `modules/php/cards/dt2/actions/Action_24223_2.php` | Ability-level `Pay 1 Ghost Rock` via `getTotalGhostRockCost()`, `addBountyToDude` + `EventCardUnbooted`. |
 | `modules/php/States/dt2/State_highNoon24223_1.php` / `_2.php` | Post-pay target-select GameStates (no `actBack`, `findAction` via `JOB_CARD_ID`/`JOB_ACTION_ID`). |
 | `modules/php/cards/dt2/_24224.php` + `Action_24224.php` | **Canonical hand Cheatin' Resolution** — Coachwhip! (`isResolutionAction` + `isCheatinResolutionAction`, Gamblin' boot + Shootout ace, legal-hand chooser switch). |
-| `modules/php/States/dt2/State_cheatinResolution24224.php` | Shared target-select GameState (`4024224`) returning to `SHOOTOUT_RESOLUTION` or `GAMBLIN_CHEATIN_RESOLUTION`. |
+| `modules/php/States/dt2/State_cheatinResolution24224.php` | Shared target-select GameState (`4024224`) returning to `SHOOTOUT_RESOLUTION_CHECK` or `GAMBLIN_CHEATIN_RESOLUTION_NEXT` (not the play states directly). |
 | `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
 | `tests/regression/dt2/_24223_Test.php` | Non-Job multi-ability availability, extra GR cost, Nightfall persistence + High Noon expiry, bounty+unboot. |
 | `tests/regression/dt2/_24224_Test.php` | Gamblin' legal/cheatin' chooser, Shootout ace + posse removal, one-per-cheatin'-player & skip gates. |

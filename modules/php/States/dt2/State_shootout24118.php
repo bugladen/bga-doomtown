@@ -37,7 +37,7 @@ class State_shootout24118 extends GameState
             descriptionMyTurn: clienttranslate('Shane & Graves Security') . clienttranslate(': ${you} may boot it to add a 2-stud Gunslinger token to your posse'),
             transitions: [
                 'back' => States::SHOOTOUT_PLAYS,
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,

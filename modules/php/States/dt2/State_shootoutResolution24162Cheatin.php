@@ -37,7 +37,7 @@ class State_shootoutResolution24162Cheatin extends GameState
             descriptionMyTurn: clienttranslate('LeMat Revolver') . clienttranslate(': ${you} may boot it to raise your hand rank'),
             transitions: [
                 'back' => States::SHOOTOUT_RESOLUTION,
-                'next' => States::SHOOTOUT_RESOLUTION,
+                'next' => States::SHOOTOUT_RESOLUTION_CHECK,
                 'done' => States::SHOOTOUT_COMPARE,
             ],
             updateGameProgression: false,

@@ -349,7 +349,7 @@ $machinestates = [
         "type" => "game",
         "action" => "stGamblinCheatinResolutionCheck",
         "transitions" => [
-            "play" => States::GAMBLIN_CHEATIN_RESOLUTION,
+            "play" => States::GAMBLIN_CHEATIN_RESOLUTION_NEXT,
             "done" => States::GAMBLIN_PHASE_END,
         ],
     ],
@@ -366,9 +366,21 @@ $machinestates = [
             "actGamblinCheatinResolutionChosen",
         ],
         "transitions" => [
-            "next" => States::GAMBLIN_CHEATIN_RESOLUTION,
+            "next" => States::GAMBLIN_CHEATIN_RESOLUTION_NEXT,
             "done" => States::GAMBLIN_PHASE_END,
             "24224" => States::CHEATIN_RESOLUTION_24224,
+        ],
+    ],
+
+    // Auto-skip players with no available Gamblin' Cheatin' Resolution plays.
+    States::GAMBLIN_CHEATIN_RESOLUTION_NEXT => [
+        "name" => "gamblinCheatinResolutionNext",
+        "description" => clienttranslate('Checking for Cheatin\' Resolutions...'),
+        "type" => "game",
+        "action" => "stGamblinCheatinResolutionNext",
+        "transitions" => [
+            "play" => States::GAMBLIN_CHEATIN_RESOLUTION,
+            "done" => States::GAMBLIN_PHASE_END,
         ],
     ],
 
@@ -765,7 +777,7 @@ $machinestates = [
         "action" => "stJobCheckOpposition",
         "transitions" => [
             "resolve" => States::JOB_RESOLVE,
-            "shootoutPlays" => States::SHOOTOUT_PLAYS,
+            "shootoutPlays" => States::SHOOTOUT_PLAYS_CHECK,
         ],
     ],
 
@@ -879,7 +891,19 @@ $machinestates = [
         ],
         "transitions" => [
             "join" => States::SHOOTOUT_FORM_MARK_POSSE,
-            "plays" => States::SHOOTOUT_PLAYS,
+            "plays" => States::SHOOTOUT_PLAYS_CHECK,
+        ],
+    ],
+
+    // Auto-skip players with no available Shootout plays.
+    States::SHOOTOUT_PLAYS_CHECK => [
+        "name" => "shootoutPlaysCheck",
+        "description" => clienttranslate('Checking for Shootout plays...'),
+        "type" => "game",
+        "action" => "stShootoutPlaysCheck",
+        "transitions" => [
+            "play" => States::SHOOTOUT_PLAYS,
+            "done" => States::SHOOTOUT_CHOOSE_SHOOTER,
         ],
     ],
 
@@ -895,7 +919,7 @@ $machinestates = [
             "actShootoutPlayChosen",
         ],
         "transitions" => [
-            "next" => States::SHOOTOUT_PLAYS,
+            "next" => States::SHOOTOUT_PLAYS_CHECK,
             "done" => States::SHOOTOUT_CHOOSE_SHOOTER,
             "end" => States::SHOOTOUT_END,
             "24181" => States::SHOOTOUT_24181,
@@ -960,7 +984,19 @@ $machinestates = [
         "action" => "stShootoutReveal",
         "updateGameProgression" => true,
         "transitions" => [
-            "" => States::SHOOTOUT_RESOLUTION,
+            "" => States::SHOOTOUT_RESOLUTION_CHECK,
+        ],
+    ],
+
+    // Auto-skip players with no available Resolution plays.
+    States::SHOOTOUT_RESOLUTION_CHECK => [
+        "name" => "shootoutResolutionCheck",
+        "description" => clienttranslate('Checking for Resolution plays...'),
+        "type" => "game",
+        "action" => "stShootoutResolutionCheck",
+        "transitions" => [
+            "play" => States::SHOOTOUT_RESOLUTION,
+            "done" => States::SHOOTOUT_COMPARE,
         ],
     ],
 
@@ -976,7 +1012,7 @@ $machinestates = [
             "actShootoutResolutionChosen",
         ],
         "transitions" => [
-            "next" => States::SHOOTOUT_RESOLUTION,
+            "next" => States::SHOOTOUT_RESOLUTION_CHECK,
             "done" => States::SHOOTOUT_COMPARE,
             "24085" => States::SHOOTOUT_RESOLUTION_24085,
             "24162_cheatin" => States::SHOOTOUT_RESOLUTION_24162_CHEATIN,
@@ -1029,7 +1065,7 @@ $machinestates = [
         ],
         "transitions" => [
             "next" => States::SHOOTOUT_FLEE_OR_FIGHT,
-            "round" => States::SHOOTOUT_PLAYS,
+            "round" => States::SHOOTOUT_PLAYS_CHECK,
             "end" => States::SHOOTOUT_END,
         ],
     ],

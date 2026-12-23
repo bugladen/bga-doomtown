@@ -1,0 +1,40 @@
+---
+description: Route forward transitions into Shootout plays / Resolution / Gamblin' Cheatin' Resolution through the auto-pass check states
+alwaysApply: true
+---
+
+# Shootout & Gamblin' Cheatin' play windows: enter via check states
+
+The three active-player windows that let players play Actions or pass each have a **game-state gate** in front of them. The gate skips players who have no legal plays and advances `activeNextPlayer()` before BGA sends the client its state change.
+
+| Play window (`activeplayer`) | Entry gate (`"type" => "game"`) | Gate PHP | Gate `play` → | Gate `done` → |
+|---|---|---|---|---|
+| `SHOOTOUT_PLAYS` (253) | `SHOOTOUT_PLAYS_CHECK` (263) | `ShootoutTrait::stShootoutPlaysCheck()` | `SHOOTOUT_PLAYS` | `SHOOTOUT_CHOOSE_SHOOTER` |
+| `SHOOTOUT_RESOLUTION` (259) | `SHOOTOUT_RESOLUTION_CHECK` (264) | `ShootoutTrait::stShootoutResolutionCheck()` | `SHOOTOUT_RESOLUTION` | `SHOOTOUT_COMPARE` |
+| `GAMBLIN_CHEATIN_RESOLUTION` (126) | `GAMBLIN_CHEATIN_RESOLUTION_NEXT` (127) | `StatesTrait::stGamblinCheatinResolutionNext()` | `GAMBLIN_CHEATIN_RESOLUTION` | `GAMBLIN_PHASE_END` |
+
+## Do
+
+- **Every forward transition into a play window targets the gate**, not the window: `SHOOTOUT_PLAYS_CHECK`, `SHOOTOUT_RESOLUTION_CHECK`, or `GAMBLIN_CHEATIN_RESOLUTION_NEXT`. This includes:
+  - GameState `'next'` / `'done'`-style returns after a shootout or Gamblin' sub-flow (`States/dt2/State_*.php`).
+  - `states.inc.php` transitions such as `"round" => SHOOTOUT_PLAYS_CHECK`, `"plays" => SHOOTOUT_PLAYS_CHECK`, `"shootoutPlays" => SHOOTOUT_PLAYS_CHECK`.
+  - Shared target-select states for hand Cheatin' Resolutions (`'next'` → `SHOOTOUT_RESOLUTION_CHECK`, `'next_gamblin'` → `GAMBLIN_CHEATIN_RESOLUTION_NEXT`).
+- **Keep the window's own transitions on the window**: the play-window `"next"` (and the `advanceShootoutPlaysAfterPlay` / `advanceShootoutResolutionAfterPlay` helpers) goes to the matching `_CHECK` state, not the window.
+- **Adding a card's play** is still a transition key on the **window** (`"NNNNN" => States::SHOOTOUT_NNNNN` under `SHOOTOUT_PLAYS` / `SHOOTOUT_RESOLUTION` / `GAMBLIN_CHEATIN_RESOLUTION`). Only *entry* transitions go through the gate.
+- Keep the gate's `while` loop: it increments the matching `*_PASS_COUNT` for each auto-pass, and ends the window once every player has passed in a row.
+
+## Do not
+
+- Put `"action" => "stShootoutPlays"`-style callbacks on the `"type" => "activeplayer"` window. Calling `activeNextPlayer()` inside an activeplayer state's callback leaves BGA clients on the previous active player (pass-only hub for the wrong player until a hard refresh). The gate must be a `"type" => "game"` state.
+- Route an entry directly into a window (`'next' => States::SHOOTOUT_PLAYS`, `'next' => States::SHOOTOUT_RESOLUTION`, `'next_gamblin' => States::GAMBLIN_CHEATIN_RESOLUTION`) — that skips the auto-pass.
+- Use the gate for `'back'`: Back returns the same active player to the window they just acted from, so it stays direct.
+
+## Why
+
+Before this rule, a player with only a Pass button could be shown as active after the other player had already been skipped, and a hard refresh was the only way to see the right player. The check states fix this by settling the active player before the window is entered.
+
+## Tests
+
+- `tests/regression/framework/ShootoutRound_Test.php` covers `stShootoutPlaysCheck` / `stShootoutResolutionCheck` (both-skip and skip-then-stop paths).
+- `tests/regression/framework/StatesTrait_Test.php` covers `stGamblinCheatinResolutionNext`.
+- `tests/regression/framework/States_Integrity_Test.php` asserts every transition target resolves.

@@ -38,7 +38,7 @@ class State_shootoutResolution24085 extends GameState
             transitions: [
                 // WHY: Back returns to the Resolution pass/play hub (Allie Actin pattern).
                 'back' => States::SHOOTOUT_RESOLUTION,
-                'next' => States::SHOOTOUT_RESOLUTION,
+                'next' => States::SHOOTOUT_RESOLUTION_CHECK,
                 'done' => States::SHOOTOUT_COMPARE,
             ],
             updateGameProgression: false,

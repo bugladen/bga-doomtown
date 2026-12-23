@@ -1331,6 +1331,38 @@ trait StatesTrait
     }
 
     /**
+     * Game-state gate before GAMBLIN_CHEATIN_RESOLUTION: auto-pass any active player
+     * who has no available Gamblin' Cheatin' Resolution plays. Runs in a type="game"
+     * state so activeNextPlayer() settles before BGA sends the activeplayer state
+     * change to clients.
+     */
+    public function stGamblinCheatinResolutionNext(): void
+    {
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($playerCount <= 0) {
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        while (true) {
+            $activeId = (int) $this->getActivePlayerId();
+            if (!empty($this->getAvailableGamblinCheatinResolutionActionsForPlayer($activeId))) {
+                $this->gamestate->nextState('play');
+                return;
+            }
+
+            $passCount = (int) $this->globals->get(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0) + 1;
+            $this->globals->set(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, $passCount);
+            if ($passCount >= $playerCount) {
+                $this->gamestate->nextState('done');
+                return;
+            }
+
+            $this->activeNextPlayer();
+        }
+    }
+
+    /**
      * Pass during the Gamblin' Cheatin' Resolution window.
      */
     public function actGamblinCheatinResolutionPass(): void

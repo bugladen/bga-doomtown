@@ -37,7 +37,7 @@ class State_shootout24086 extends GameState
             description: clienttranslate('${actplayer} may discard the Hex so all shootout dudes become a draw this round'),
             descriptionMyTurn: clienttranslate('Dave "Slim" Gorman') . clienttranslate(': ${you} may discard the Hex so all shootout dudes become a draw this round'),
             transitions: [
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,

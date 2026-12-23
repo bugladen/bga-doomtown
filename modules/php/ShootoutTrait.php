@@ -542,6 +542,39 @@ trait ShootoutTrait
     }
 
     /**
+     * Game-state gate before SHOOTOUT_PLAYS: auto-pass any active player who has no
+     * available Shootout plays. Runs in a type="game" state so activeNextPlayer()
+     * settles before BGA sends the activeplayer state change to clients.
+     */
+    public function stShootoutPlaysCheck(): void
+    {
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($playerCount <= 0) {
+            $this->beginChooseShooters();
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        while (true) {
+            $activeId = (int) $this->getActivePlayerId();
+            if (!empty($this->getAvailableShootoutActionsForPlayer($activeId))) {
+                $this->gamestate->nextState('play');
+                return;
+            }
+
+            $passCount = (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0) + 1;
+            $this->globals->set(Game::SHOOTOUT_PASS_COUNT, $passCount);
+            if ($passCount >= $playerCount) {
+                $this->beginChooseShooters();
+                $this->gamestate->nextState('done');
+                return;
+            }
+
+            $this->activeNextPlayer();
+        }
+    }
+
+    /**
      * Pass on Shootout plays. Sequential passes from every player → choose shooters.
      */
     public function actShootoutPass(): void
@@ -931,6 +964,37 @@ trait ShootoutTrait
         $this->clearShootoutHandRankMods();
         $this->clearShootoutCheatinResolutions();
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * Game-state gate before SHOOTOUT_RESOLUTION: auto-pass any active player who has
+     * no available Resolution plays. Runs in a type="game" state so activeNextPlayer()
+     * settles before BGA sends the activeplayer state change to clients.
+     */
+    public function stShootoutResolutionCheck(): void
+    {
+        $playerCount = count($this->loadPlayersBasicInfos());
+        if ($playerCount <= 0) {
+            $this->gamestate->nextState('done');
+            return;
+        }
+
+        while (true) {
+            $activeId = (int) $this->getActivePlayerId();
+            if (!empty($this->getAvailableResolutionActionsForPlayer($activeId))) {
+                $this->gamestate->nextState('play');
+                return;
+            }
+
+            $passCount = (int) $this->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0) + 1;
+            $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, $passCount);
+            if ($passCount >= $playerCount) {
+                $this->gamestate->nextState('done');
+                return;
+            }
+
+            $this->activeNextPlayer();
+        }
     }
 
     /**

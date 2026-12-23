@@ -7,6 +7,7 @@ namespace Bga\Games\doomtown\Tests\Regression\Framework;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\PokerHand;
 use Bga\Games\doomtown\Tests\Harness\Assert;
+use Bga\Games\doomtown\Tests\Harness\FrameworkActionsGame;
 use Bga\Games\doomtown\Tests\Harness\StatesTraitGame;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
@@ -1275,6 +1276,35 @@ class StatesTrait_Test extends TestCase
                 $game->gamestate->transitions = [];
                 $game->stGamblinCheatinResolutionCheck();
                 Assert::same(['play'], $game->gamestate->transitions, 'opens Gamblin Cheatin Resolution window');
+            },
+
+            'stGamblinCheatinResolutionNext skips straight to done when neither player has plays' => function () {
+                $game = new FrameworkActionsGame();
+                $game->globals->set(Game::GAMBLIN_CHEATIN_PLAYERS, '[1]');
+                $game->globals->set(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinCheatinResolutionNext();
+
+                Assert::same(['done'], $game->gamestate->transitions, 'auto-skipped to GAMBLIN_PHASE_END');
+                Assert::same(2, (int) $game->globals->get(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0), 'both players auto-passed');
+            },
+
+            'stGamblinCheatinResolutionNext skips player with no plays and stops on player with Coachwhip!' => function () {
+                $game = new FrameworkActionsGame();
+                $game->globals->set(Game::GAMBLIN_CHEATIN_PLAYERS, '[1]');
+                $game->globals->set(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
+                $game->createCardInLocation('24042', Game::LOCATION_TOWN_SQUARE, 1, 1);
+                $game->createCardInLocation('24224', 'Hand-2', 2, 2);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinCheatinResolutionNext();
+
+                Assert::same(['play'], $game->gamestate->transitions, 'enters gamblinCheatinResolution for player 2');
+                Assert::same(2, $game->activePlayerId, 'advanced active player to player 2');
+                Assert::same(1, (int) $game->globals->get(Game::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0), 'player 1 auto-passed');
             },
         ];
     }

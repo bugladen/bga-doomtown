@@ -37,7 +37,7 @@ class State_shootout24153Choice extends GameState
             description: clienttranslate('${actplayer} may discard Faithful Hound to discard the opposing goods instead of booting it'),
             descriptionMyTurn: clienttranslate('Faithful Hound') . clienttranslate(': ${you} may discard Faithful Hound to discard the opposing goods instead of booting it'),
             transitions: [
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,

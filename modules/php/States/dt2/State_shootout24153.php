@@ -37,7 +37,7 @@ class State_shootout24153 extends GameState
             descriptionMyTurn: clienttranslate('Faithful Hound') . clienttranslate(': ${you} must choose an opposing goods'),
             transitions: [
                 'back' => States::SHOOTOUT_PLAYS,
-                'next' => States::SHOOTOUT_PLAYS,
+                'next' => States::SHOOTOUT_PLAYS_CHECK,
                 'end' => States::SHOOTOUT_END,
                 'joker' => States::SHOOTOUT_24153_JOKER,
                 'choice' => States::SHOOTOUT_24153_CHOICE,
