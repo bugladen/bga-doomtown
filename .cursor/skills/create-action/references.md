@@ -14,7 +14,12 @@
 | `modules/php/JobTrait.php` | Leaders, marks, attachments, 4-step form, oppose, opposition check, shootout branch, discard, resolve. |
 | `modules/php/FrameworkActionsTrait.php` | Actin' hand branch, chooseLeader, `payAndTriggerInHandAction`. |
 | `modules/php/world/events/EventActionTriggered.php` | After pay — card listens and queues transition. |
+| `modules/php/cards/dt2/_24223.php` | **Canonical non-Job / multi-ability hand Action** — Belligerence (two `HandAction`s, `RequiresLeaderSelected = false`). |
+| `modules/php/cards/dt2/actions/Action_24223_1.php` | Noon wanted-dude target + `NextNoonBullets`/`NextNoonInfluence` ("until Noon next turn" via `EventHighNoonBegin`). |
+| `modules/php/cards/dt2/actions/Action_24223_2.php` | Ability-level `Pay 1 Ghost Rock` via `getTotalGhostRockCost()`, `addBountyToDude` + `EventCardUnbooted`. |
+| `modules/php/States/dt2/State_highNoon24223_1.php` / `_2.php` | Post-pay target-select GameStates (no `actBack`, `findAction` via `JOB_CARD_ID`/`JOB_ACTION_ID`). |
 | `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
+| `tests/regression/dt2/_24223_Test.php` | Non-Job multi-ability availability, extra GR cost, Nightfall persistence + High Noon expiry, bounty+unboot. |
 
 ## Stub Action cards (Text only — wire next Jobs from here)
 
@@ -30,7 +35,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | Job with Boot cost on the ability | JobTrait + leader boots (rulebook); still HandAction pay for card Cost |
 | Mark a deed / Town Square / location | New mark GameState; still `beginJobAfterMarkEffects` after mark locked |
 | In-play Dude/Deed Job | JobTrait + in-play Actin' `CardAction` (not HandAction); forced leader if on a Dude |
-| Non-Job hand Noon Action | `HandAction` + Actin'; skip leader if not required |
+| Non-Job hand Noon Action / multi-ability / extra GR cost | `_24223` (`Action_24223_1`, `Action_24223_2`, `getTotalGhostRockCost`, `NextNoon*`, `State_highNoon24223_*`) |
 | Job shootout panel / public location | `getShootoutClientState` job fields + `describePublicPlayLocation` |
 
 ## Related journals (WHYs)

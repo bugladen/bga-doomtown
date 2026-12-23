@@ -57,6 +57,10 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24112':
                 this.showHighNoon24112(stateArgs);
                 break;
+            case 'highNoon24223_1':
+            case 'highNoon24223_2':
+                this.showHighNoon24223(stateArgs);
+                break;
             case 'highNoon24113':
                 this.showHighNoon24113(stateArgs);
                 break;
@@ -374,6 +378,30 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24112() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Belligerence (_24223): highlight eligible Dudes for Ability 1 (wanted) or Ability 2 (booted).
+     *
+     * @param {object} args
+     */
+    showHighNoon24223(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24223Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24223Buttons();
+    }
+
+    clearHighNoon24223() {
         this.clearActinDudeUi();
     }
 

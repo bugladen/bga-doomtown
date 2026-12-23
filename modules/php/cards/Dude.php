@@ -28,6 +28,11 @@ abstract class Dude extends Card
      * ModifiedBullets on refresh; never into printed Bullets.
      */
     public int $TurnBullets = 0;
+    /**
+     * Temporary bullet modifiers that last until Noon next turn (e.g. Belligerence _24223).
+     * Survives Nightfall; cleared on EventHighNoonBegin. Folded into ModifiedBullets on refresh.
+     */
+    public int $NextNoonBullets = 0;
     public int $Influence = 0;
     public int $ModifiedInfluence = 0;
     /**
@@ -36,6 +41,11 @@ abstract class Dude extends Card
      * ModifiedInfluence on refresh; never into printed Influence.
      */
     public int $TurnInfluence = 0;
+    /**
+     * Temporary influence modifiers that last until Noon next turn (e.g. Belligerence _24223).
+     * Survives Nightfall; cleared on EventHighNoonBegin. Folded into ModifiedInfluence on refresh.
+     */
+    public int $NextNoonInfluence = 0;
     public int $Control = 0;
     public int $ModifiedControl = 0;
     /**
@@ -100,9 +110,11 @@ abstract class Dude extends Card
     {
         parent::resetCard();
         $this->TurnBullets = 0;
+        $this->NextNoonBullets = 0;
         $this->ModifiedBullets = $this->Bullets;
         $this->ModifiedShooter = $this->Shooter;
         $this->TurnInfluence = 0;
+        $this->NextNoonInfluence = 0;
         $this->ModifiedInfluence = $this->Influence;
         // WHY: Control is printed-only; permanent bonuses live on BonusControl.
         // Temporary TurnControl never survives a reset (leaving play / fresh card).

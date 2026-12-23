@@ -94,9 +94,16 @@ While the player is making choices **before the card is discarded** (choose lead
 - Visible to the active player at minimum; follow the Call Out context precedent (public) if opponents can see the hand slot.
 - Mugging (`_24216`) is the first consumer; new hand Actions must reuse the same helper rather than inventing a new colour/class.
 
-### Non-Job hand Noon Actions
+### Non-Job hand Noon Actions (canonical: `_24223` Belligerence)
 
-Still `HandAction` + Actin'. May set `RequiresLeaderSelected = false` and skip choose-leader. After pay+trigger, transition into whatever GameState the card needs. Prefer this skill’s pay/trigger helpers — do not invent a second hand-play pipeline.
+Still `HandAction` + Actin', with `RequiresLeaderSelected = false` so `actHighNoonActinChosen` calls `payAndTriggerInHandAction()` directly from `HIGH_NOON_ACTIN_CHOOSE_ACTION` (skipping chooseLeader).
+
+- **Multi-ability Action cards**: register multiple `HandAction` subclasses (`Action_NNNNN_1`, `Action_NNNNN_2`) in `$this->Actions`, with distinct transition keys (`'NNNNN_1'`, `'NNNNN_2'`) and GameState classes (`State_highNoonNNNNN_1`, `State_highNoonNNNNN_2`).
+- **Ability-level Ghost Rock cost** (e.g. `Noon, Pay 1 Ghost Rock:` on a 0-cost card): override `HandAction::getTotalGhostRockCost(Game $game): int` (`return parent::getTotalGhostRockCost($game) + N;`). Availability, Actin' `cost` badge, and `payAndTriggerInHandAction()` stash deduction all read it automatically.
+- **No `actBack()` in post-pay target states**: because `payAndTriggerInHandAction()` already deducted GR and discarded the card to `Discard-{playerId}`, the target-selection GameState must NOT expose `actBack()` (or a client Back button).
+- **`findAction()` reads globals, not hand**: look up the card from `Game::JOB_CARD_ID` + `Game::JOB_ACTION_ID` via `getCardObjectFromDb($cardId)` — the card is already in Discard when the GameState runs.
+- **"Until Noon next turn" bonuses**: do **not** use `TurnBullets`/`TurnInfluence` (those clear on `EventNightfallRefresh`). Use `LocationTrait::addNextNoonBulletsToDude()` / `addNextNoonInfluenceToDude()`, which fold into `refreshDudeAttachmentBonuses()` and sweep-clear on `EventHighNoonBegin` via `EventHub` → `endNextNoonBonusesForAllPlayers()`.
+- **Wanted & Event gotchas**: check wanted dudes via `$dude->Bounty > 0` (there is no `Dude::isWanted()`), and import `Bga\Games\doomtown\world\events\Event` (not `world\Event`).
 
 ### Do not
 

@@ -117,17 +117,17 @@ Field notes:
 | **Mark an opposing dude / deed / location** | Card GameState after pay+trigger; stash `JOB_MARK_*`; then pre-job effects or `beginJobAfterMarkEffects`. |
 | **Boot / ace attachments …** (before or after success) | Card-local multi-select GameState(s); then call JobTrait entry/exit helpers. |
 | **If the job is successful…** | `resolveJobSuccess` (or JobTrait dispatch) after unopposed success or leader wins shootout. |
-| **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — still Actin'; may skip leader if `RequiresLeaderSelected` false. Rare today. |
+| **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — `RequiresLeaderSelected = false`, skips chooseLeader; multi-ability + `getTotalGhostRockCost` exemplar: `_24223`. |
 | **`<b>Shootout…</b>` / `<b>React…</b>` on an Action card** | Not fully scaffolded from Mugging — prefer Spell / Dude exemplars until a hand Shootout Action ships; do not invent a parallel hub. |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
-When in doubt: **rulebook Jobs sequence first**, then mirror `_24216`.
+When in doubt: **rulebook Jobs / 4.8 sequence first**, then mirror `_24216` (Jobs) or `_24223` (non-Job / multi-ability hand Noon Actions).
 
 ## Finish (short)
 
-1. Each Text clause → hand wiring + Job steps mapped; no parallel “Play Action” hub.
-2. `HandAction` + `isJob()` / availability on real leaders + marks.
-3. Unique state ids; `EventActionTriggered` → `EventTransition` into card mark state.
-4. Discard Action card **at job end** (success or fail), not at announce.
+1. Each Text clause → hand wiring + Job or target-select steps mapped; no parallel “Play Action” hub.
+2. `HandAction` + `isJob()` / `getTotalGhostRockCost()` / availability on real leaders & targets.
+3. Unique state ids; `EventActionTriggered` → `EventTransition` into card GameState (wire transitions on `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE_ACTION`, plus `chooseLeader` if leader-gated).
+4. Discard Action card **on pay+announce** (`discardPlayedHandAction`), not at resolve.
 5. Regression + journal WHYs; Job Shootout panel shows job when opposed.
 6. Run [checklist.md](checklist.md).

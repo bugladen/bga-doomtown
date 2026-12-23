@@ -26,15 +26,17 @@
 6. JS: Actin' list already shows hand Actions; add `.dt2` enter/leave/buttons for mark / attachment multi-select; reuse job form / oppose chrome.
 7. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php tests/regression/framework/States_Integrity_Test.php`.
 
-### State id habit (Mugging)
+### State id habit (Mugging / Belligerence)
 
 | State | Id |
 |---|---|
-| Mark | `4024216` (`HIGH_NOON_24216`) |
-| Boot attachments | `5024216` |
-| Ace attachments | `6024216` |
+| Mugging mark (`HIGH_NOON_24216`) | `4024216` |
+| Mugging boot (`HIGH_NOON_24216_BOOT`) | `5024216` |
+| Mugging ace (`HIGH_NOON_24216_ACE`) | `6024216` |
+| Belligerence ability 1 (`HIGH_NOON_24223_1`) | `4024223` |
+| Belligerence ability 2 (`HIGH_NOON_24223_2`) | `5024223` |
 
-Pick free ids — grep `States.php` for the literal (unique-state-ids rule).
+Pick free ids — grep `States.php` for the literal (unique-state-ids rule). For no-leader hand Actions, add transition keys (`'NNNNN'` / `'NNNNN_1'`) on both `HIGH_NOON` (210) and `HIGH_NOON_ACTIN_CHOOSE_ACTION` (225) in `states.inc.php`.
 
 ## Client UX checklist (lessons from 24216 group)
 

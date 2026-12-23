@@ -581,12 +581,12 @@ trait LocationTrait
         $previousInfluence = (int) $dude->ModifiedInfluence;
         $previousValue = (int) $dude->ModifiedValue;
 
-        // WHY: Bullets stays printed; TurnBullets is temporary (until end of turn)
-        // and must be rebuilt here so attachment / CP refreshes do not drop it mid-turn.
-        $dude->ModifiedBullets = $dude->Bullets + $dude->TurnBullets;
-        // WHY: Influence stays printed; TurnInfluence is temporary (until end of turn)
-        // and must be rebuilt here so attachment / CP refreshes do not drop it mid-turn.
-        $dude->ModifiedInfluence = $dude->Influence + $dude->TurnInfluence;
+        // WHY: Bullets stays printed; TurnBullets (until Nightfall) and NextNoonBullets
+        // (until Noon next turn) must be rebuilt here so attachment / CP refreshes do not drop them.
+        $dude->ModifiedBullets = $dude->Bullets + $dude->TurnBullets + $dude->NextNoonBullets;
+        // WHY: Influence stays printed; TurnInfluence (until Nightfall) and NextNoonInfluence
+        // (until Noon next turn) must be rebuilt here so attachment / CP refreshes do not drop them.
+        $dude->ModifiedInfluence = $dude->Influence + $dude->TurnInfluence + $dude->NextNoonInfluence;
         // WHY: Control stays printed; BonusControl is permanent card-effect CP.
         // TurnControl is temporary CP (until end of turn / leaving a location) — it must be
         // rebuilt here too or any attachment refresh would silently drop it mid-turn.
@@ -949,6 +949,72 @@ trait LocationTrait
             }
             $this->clearTurnBulletsOnDude($dude, 0);
             $this->notifyDudeTurnBulletsEnded($dude);
+        }
+    }
+
+    /**
+     * Add temporary bullets lasting until Noon next turn (e.g. Belligerence _24223).
+     * Persists, refreshes ModifiedBullets, queues EventCardBulletsChanged, syncs World.
+     */
+    public function addNextNoonBulletsToDude(Dude $dude, int $amount, int $sourceId = 0): void
+    {
+        if ($amount === 0) {
+            return;
+        }
+        $dude->NextNoonBullets += $amount;
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+    }
+
+    /**
+     * Add temporary influence lasting until Noon next turn (e.g. Belligerence _24223).
+     * Persists, refreshes ModifiedInfluence, queues EventCardInfluenceChanged, syncs World.
+     */
+    public function addNextNoonInfluenceToDude(Dude $dude, int $amount, int $sourceId = 0): void
+    {
+        if ($amount === 0) {
+            return;
+        }
+        $dude->NextNoonInfluence += $amount;
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+    }
+
+    /**
+     * High Noon begin: end every "until Noon next turn" bullet/influence modifier
+     * across all players' in-play Dudes (e.g. Belligerence _24223).
+     */
+    public function endNextNoonBonusesForAllPlayers(): void
+    {
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($dude->NextNoonBullets === 0 && $dude->NextNoonInfluence === 0) {
+                continue;
+            }
+            $dude->NextNoonBullets = 0;
+            $dude->NextNoonInfluence = 0;
+            $this->refreshDudeAttachmentBonuses($dude, 0);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+
+            $controllerId = (int) $dude->ControllerId;
+            $this->notifyAllPlayers(
+                'dudeInfluenceChanged',
+                clienttranslate('${dude_inject_code}\'s until-Noon bonus ends'),
+                [
+                    'player_id' => $controllerId,
+                    'player_name' => $this->getPlayerNameById($controllerId),
+                    'dude_inject_code' => $dude->getInjectCode(),
+                    'card_id' => $dude->Id,
+                    'dude' => $dude->getPropertyArray($this),
+                    'control' => $this->getTotalControlForPlayer($controllerId),
+                    'influence' => $this->getTotalInfluenceForPlayer($controllerId),
+                ]
+            );
         }
     }
 

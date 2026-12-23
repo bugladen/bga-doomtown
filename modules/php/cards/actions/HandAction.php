@@ -47,7 +47,7 @@ abstract class HandAction extends CardAction
             return false;
         }
 
-        $cost = (int) ($owner->Cost ?? 0);
+        $cost = $this->getTotalGhostRockCost($game);
         $stash = $game->getPlayerStash($playerId);
         if ($stash < $cost) {
             return false;
@@ -60,6 +60,16 @@ abstract class HandAction extends CardAction
         }
 
         return true;
+    }
+
+    /**
+     * Total Ghost Rock cost to play this hand Action (printed card Cost plus any
+     * ability-specific "Pay N Ghost Rock" cost).
+     */
+    public function getTotalGhostRockCost(Game $game): int
+    {
+        $owner = $this->getOwningCard($game);
+        return $owner !== null ? (int) ($owner->Cost ?? 0) : 0;
     }
 
     /**
@@ -78,9 +88,8 @@ abstract class HandAction extends CardAction
     public function getPropertyArray(Game $game): array
     {
         $props = parent::getPropertyArray($game);
-        $owner = $this->getOwningCard($game);
         $props['fromHand'] = true;
-        $props['cost'] = $owner !== null ? (int) ($owner->Cost ?? 0) : 0;
+        $props['cost'] = $this->getTotalGhostRockCost($game);
         $props['isJob'] = $this->isJob();
 
         return $props;

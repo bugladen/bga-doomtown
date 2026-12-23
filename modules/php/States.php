@@ -324,6 +324,17 @@ class States
     const HIGH_NOON_24216_ACE = 6024216;
 
     /**
+     * Belligerence (_24223) Noon — choose a wanted Dude for +1 bullets and +1 influence until Noon next turn.
+     * Defined by GameState class State_highNoon24223_1.
+     */
+    const HIGH_NOON_24223_1 = 4024223;
+    /**
+     * Belligerence (_24223) Noon, Pay 1 GR — choose a booted Dude to give 1 bounty and unboot.
+     * Defined by GameState class State_highNoon24223_2.
+     */
+    const HIGH_NOON_24223_2 = 5024223;
+
+    /**
      * Jessica Patchett (_24090) Noon Job — tie-break pick among the highest-bullets opposing
      * Dudes. Defined by GameState class State_highNoon24090 (a single candidate is marked
      * automatically and never enters this state).

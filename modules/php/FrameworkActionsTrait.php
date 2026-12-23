@@ -2334,7 +2334,7 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('That Action is not available'));
         }
 
-        $cost = (int) ($owner->Cost ?? 0);
+        $cost = $action->getTotalGhostRockCost($this);
         $stash = $this->getPlayerStash($playerId);
         if ($stash < $cost) {
             throw new UserException(clienttranslate('You do not have enough Ghost Rock'));

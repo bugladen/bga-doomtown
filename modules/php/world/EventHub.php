@@ -34,6 +34,7 @@ use Bga\Games\doomtown\world\events\EventCardValueChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
 use Bga\Games\doomtown\world\events\EventNightfallRefresh;
+use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 
 trait EventHub
@@ -98,6 +99,13 @@ trait EventHub
 
             case $event instanceof EventActionUsed:
                 $this->handleActionUsed($event);
+                break;
+
+            case $event instanceof EventHighNoonBegin:
+                // WHY: Effects lasting "until Noon next turn" (e.g. Belligerence _24223)
+                // expire at the start of High Noon on the next turn — sweep here so expiry
+                // never depends on the source Action card still being in play.
+                $this->game->endNextNoonBonusesForAllPlayers();
                 break;
 
             case $event instanceof EventProductionPhaseEnd:
