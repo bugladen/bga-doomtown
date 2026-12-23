@@ -38,6 +38,7 @@
 | Gamblin' Cheatin' Resolution check / window | `125` / `126` |
 | Coachwhip! target select (`CHEATIN_RESOLUTION_24224`) | `4024224` |
 | Hiding in the Shadows target select (`HIGH_NOON_24226`) | `4024226` |
+| Kidnappin' mark (`HIGH_NOON_24235`) | `4024235` |
 
 Pick free ids — grep `States.php` for the literal (unique-state-ids rule). For no-leader hand Actions, add transition keys (`'NNNNN'` / `'NNNNN_1'`) on both `HIGH_NOON` (210) and `HIGH_NOON_ACTIN_CHOOSE_ACTION` (225) in `states.inc.php`. For hand Cheatin' Resolutions, add `'NNNNN'` on both `SHOOTOUT_RESOLUTION` (259) and `GAMBLIN_CHEATIN_RESOLUTION` (126) and mirror `GAMBLIN_CHEATIN_PLAYERS`, `GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT`, `CHEATIN_RESOLUTION_CONTEXT` on `FakeGame`.
 

@@ -302,6 +302,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onSelect24235Mark() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelect24235Mark', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
     onConfirm24216Boot() {
         const ids = Array.from(this._muggingSelectedAttachmentIds || []);
         this.bga.actions.performAction('actConfirm24216Boot', {

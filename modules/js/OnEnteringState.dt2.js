@@ -110,6 +110,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24216Ace':
                 this.showHighNoon24216Ace(stateArgs);
                 break;
+            case 'highNoon24235':
+                this.showHighNoon24235(stateArgs);
+                break;
             case 'shootoutResolution24085':
                 this.showShootoutResolution24085(stateArgs);
                 break;
@@ -1224,6 +1227,28 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24216() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Kidnappin' (_24235): choose opposing Dude mark.
+     *
+     * @param {object} args
+     */
+    showHighNoon24235(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.markIds) ? args.markIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24235Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24235Buttons();
+    }
+
+    clearHighNoon24235() {
         this.clearActinDudeUi();
     }
 

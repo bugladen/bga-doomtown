@@ -2379,6 +2379,12 @@ trait FrameworkActionsTrait
             $leaderCard = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
             if ($leaderCard instanceof \Bga\Games\doomtown\cards\Dude) {
                 $this->announceJobLeader($leaderCard, $playerId, $owner);
+                if ($action->bootsLeaderToStart()) {
+                    $this->world->queueEvent(
+                        EventFactory::createCardBootedEvent($playerId, $leaderCard->Id, $owner->Id, $action->Id)
+                    );
+                    $this->world->runEvents(true);
+                }
             }
         }
 

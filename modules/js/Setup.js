@@ -2814,9 +2814,8 @@ export class Setup extends Notifications {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        const side = args?.side || 'leader';
         // WHY: The done button is added last so it is always the final button on the row.
-        const doneLabel = _('Done');
+        const doneLabel = _('Confirm Posse Choices');
         // WHY: Always show Join Posse (like shootout form) so new players see the
         // action; BGA `disabled` greys it until a Dude is picked.
         this.bga.statusBar.addActionButton(_('Join Posse'), () => this.onJoinJobPosse(), {
@@ -2838,6 +2837,7 @@ export class Setup extends Notifications {
         }
         this.bga.statusBar.addActionButton(doneLabel, () => this.onDoneFormingJobPosse(), {
             id: 'actDoneFormingJobPosse-btn',
+            color: 'alert',
         });
     }
 
@@ -5227,17 +5227,22 @@ export class Setup extends Notifications {
         this.setPlayHandBlurred(true);
         this._shootoutPrepareHandActive = true;
         const privateArgs = args?._private || args;
-        const hand = this.asCardList(privateArgs?.gamblingHand ?? this.gamedatas?.gamblingHand);
+        const hand = this.getSortedShootoutHand(
+            this.asCardList(privateArgs?.gamblingHand ?? this.gamedatas?.gamblingHand),
+            'rank'
+        );
         if (!this.bga.players.isCurrentPlayerActive()) {
             void this.showGamblingHand(hand);
             return;
         }
         this._shootoutDrawBonus = Number(privateArgs?.drawBonus || 0);
         this._shootoutDrawBonusUsed = !!privateArgs?.drawBonusUsed;
-        void this.showGamblingHand(hand).then(() => {
-            this.wireShootoutPrepareHandSelection();
-            this.refreshShootoutPrepareHandButtons();
-        });
+        void this.showGamblingHand(hand)
+            .then(() => this.sortShootoutHandByRank())
+            .then(() => {
+                this.wireShootoutPrepareHandSelection();
+                this.refreshShootoutPrepareHandButtons();
+            });
     }
 
     /**
@@ -5255,11 +5260,15 @@ export class Setup extends Notifications {
 
     clearShootoutPrepareHand() {
         this._shootoutPrepareHandActive = false;
-        ['actToggleShootoutHandSelection-btn', 'actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach(
-            (id) => {
-                document.getElementById(id)?.remove();
-            }
-        );
+        [
+            'actToggleShootoutHandSelection-btn',
+            'actSortShootoutHandByRank-btn',
+            'actSortShootoutHandBySuit-btn',
+            'actUseDrawBonus-btn',
+            'actConfirmShootoutHand-btn',
+        ].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
         if (this.gamblingHand) {
             this.gamblingHand.setSelectionMode('none');
             this.gamblingHand.onSelectionChange = () => {};
@@ -5296,19 +5305,165 @@ export class Setup extends Notifications {
         this.refreshShootoutPrepareHandButtons();
     }
 
+    /**
+     * Client-only sort of the shootout gambling row by poker rank (Ace low 1..13,
+     * Jokers last; tie-broken by suit then id).
+     *
+     * @returns {Promise<void>}
+     */
+    sortShootoutHandByRank() {
+        return this.sortShootoutHand('rank');
+    }
+
+    /**
+     * Client-only sort of the shootout gambling row by suit (Spades, Hearts,
+     * Clubs, Diams, Jokers last; tie-broken by rank then id).
+     *
+     * @returns {Promise<void>}
+     */
+    sortShootoutHandBySuit() {
+        return this.sortShootoutHand('suit');
+    }
+
+    /**
+     * Return a shallow copy of cards sorted by poker rank or suit.
+     *
+     * @param {object[]} cards
+     * @param {'rank'|'suit'} mode
+     * @returns {object[]}
+     */
+    getSortedShootoutHand(cards, mode) {
+        const list = Array.isArray(cards) ? cards : [];
+        if (list.length <= 1) {
+            return [...list];
+        }
+        // WHY: Matches PokerHand::SUITS (Spades, Hearts, Clubs, Diams); Jokers have
+        // null suit/rank and sort to the end so numbered runs and flushes stay contiguous.
+        const suitWeight = (card) => {
+            const full = this.cardProperties?.[card.id] || card;
+            const key = String(full.suit ?? '').toLowerCase();
+            if (key === 'spades') {
+                return 0;
+            }
+            if (key === 'hearts') {
+                return 1;
+            }
+            if (key === 'clubs') {
+                return 2;
+            }
+            if (key === 'diams' || key === 'diamonds') {
+                return 3;
+            }
+            return 99;
+        };
+        const rankWeight = (card) => {
+            const full = this.cardProperties?.[card.id] || card;
+            const raw = full.rank;
+            if (raw === null || raw === undefined || raw === '') {
+                return 99;
+            }
+            const num = Number(raw);
+            return Number.isFinite(num) ? num : 99;
+        };
+        return [...list].sort((a, b) => {
+            const rankDiff = rankWeight(a) - rankWeight(b);
+            const suitDiff = suitWeight(a) - suitWeight(b);
+            if (mode === 'suit') {
+                if (suitDiff !== 0) {
+                    return suitDiff;
+                }
+                if (rankDiff !== 0) {
+                    return rankDiff;
+                }
+            } else {
+                if (rankDiff !== 0) {
+                    return rankDiff;
+                }
+                if (suitDiff !== 0) {
+                    return suitDiff;
+                }
+            }
+            return Number(a.id) - Number(b.id);
+        });
+    }
+
+    /**
+     * Reorder the live shootout gambling hand stock visually while keeping any
+     * currently selected cards selected.
+     *
+     * @param {'rank'|'suit'} mode
+     * @returns {Promise<void>}
+     */
+    sortShootoutHand(mode) {
+        if (!this.gamblingHand || !this._shootoutPrepareHandActive) {
+            return Promise.resolve();
+        }
+
+        return this.queueGamblingHandMutation(async () => {
+            if (!this.gamblingHand || !this._shootoutPrepareHandActive) {
+                return;
+            }
+            const current = this.gamblingHand.getCards?.() || [];
+            if (current.length <= 1) {
+                return;
+            }
+            const sorted = this.getSortedShootoutHand(current, mode);
+            const alreadyOrdered = current.every(
+                (card, idx) => Number(card.id) === Number(sorted[idx].id)
+            );
+            if (alreadyOrdered) {
+                return;
+            }
+            const selectedIds = new Set(
+                (this.gamblingHand.getSelection?.() || []).map((card) =>
+                    Number(card.id)
+                )
+            );
+
+            // WHY: Gambling stock has no bga-cards sort comparator; rebuilding via
+            // rebuildGamblingHandStock preserves clean HandStock fan geometry.
+            await this.rebuildGamblingHandStock(sorted);
+            this.gamedatas.gamblingHand = sorted;
+
+            if (!this._shootoutPrepareHandActive || !this.gamblingHand) {
+                return;
+            }
+            this.gamblingHand.setSelectionMode('multiple');
+            this.gamblingHand.onSelectionChange = () => {};
+            if (
+                selectedIds.size > 0 &&
+                typeof this.gamblingHand.selectCard === 'function'
+            ) {
+                sorted.forEach((card) => {
+                    if (selectedIds.has(Number(card.id))) {
+                        this.gamblingHand.selectCard(card);
+                    }
+                });
+            }
+            this.gamblingHand.onSelectionChange = () => {
+                this.refreshShootoutPrepareHandButtons();
+            };
+            this.refreshShootoutPrepareHandButtons();
+        });
+    }
+
     refreshShootoutPrepareHandButtons() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actToggleShootoutHandSelection-btn', 'actUseDrawBonus-btn', 'actConfirmShootoutHand-btn'].forEach(
-            (id) => {
-                document.getElementById(id)?.remove();
-            }
-        );
+        [
+            'actToggleShootoutHandSelection-btn',
+            'actSortShootoutHandByRank-btn',
+            'actSortShootoutHandBySuit-btn',
+            'actUseDrawBonus-btn',
+            'actConfirmShootoutHand-btn',
+        ].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
         const cards = this.gamblingHand?.getCards?.() || [];
         const selected = this.gamblingHand?.getSelection?.() || [];
         const allSelected = cards.length > 0 && selected.length === cards.length;
-        // WHY: secondary = grey in BGA statusBar; keeps this helper visually quieter
+        // WHY: secondary = grey in BGA statusBar; keeps these helpers visually quieter
         // than Confirm (primary) / Draw Bonus (default).
         this.bga.statusBar.addActionButton(
             allSelected ? _('Deselect All') : _('Select All'),
@@ -5320,6 +5475,26 @@ export class Setup extends Notifications {
         );
         if (cards.length === 0) {
             document.getElementById('actToggleShootoutHandSelection-btn')?.classList.add('disabled');
+        }
+        this.bga.statusBar.addActionButton(
+            _('Sort by Rank'),
+            () => this.sortShootoutHandByRank(),
+            {
+                id: 'actSortShootoutHandByRank-btn',
+                color: 'secondary',
+            }
+        );
+        this.bga.statusBar.addActionButton(
+            _('Sort by Suit'),
+            () => this.sortShootoutHandBySuit(),
+            {
+                id: 'actSortShootoutHandBySuit-btn',
+                color: 'secondary',
+            }
+        );
+        if (cards.length <= 1) {
+            document.getElementById('actSortShootoutHandByRank-btn')?.classList.add('disabled');
+            document.getElementById('actSortShootoutHandBySuit-btn')?.classList.add('disabled');
         }
         if (this._shootoutDrawBonus > 0 && !this._shootoutDrawBonusUsed) {
             // WHY: Show the max discard count as a reminder; the same ${max} placeholder

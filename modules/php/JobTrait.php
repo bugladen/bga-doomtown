@@ -241,6 +241,27 @@ trait JobTrait
     }
 
     /**
+     * Discard a Dude from play via a non-casualty card effect (e.g. Kidnappin' _24235).
+     * Awards bounty to the opponent controller and discards attachments to owners' discards.
+     */
+    public function discardDudeFromPlayByEffect(Dude $dude, int $actingPlayerId, int $sourceCardId = 0): void
+    {
+        $this->awardBountyToPlayer($dude, $actingPlayerId);
+        $this->discardAttachmentsToOwnersDiscard($dude);
+
+        $ownerId = $dude->OwnerId > 0 ? $dude->OwnerId : (int) $dude->ControllerId;
+        $this->world->queueEvent(EventFactory::createDudeDiscardedEvent(
+            $ownerId,
+            $dude->Id,
+            $dude->Location,
+            $sourceCardId,
+            true
+        ));
+        // skipTransitions: caller (stJobResolve) drives the state machine.
+        $this->world->runEvents(true);
+    }
+
+    /**
      * Move a Dude's bounty into $collectorPlayerId's stash when someone else controls it.
      */
     public function awardBountyToPlayer(Dude $dude, int $collectorPlayerId): void
@@ -315,7 +336,7 @@ trait JobTrait
             $this->gamestate->nextState('formLeaderPosse');
             return;
         }
-        $this->offerMarkJobOpposition();
+        $this->finishLeaderJobPosseFormation();
     }
 
     /**
@@ -549,6 +570,14 @@ trait JobTrait
         // still carries her Condition — clearing earlier would be overwritten by it.
         if ($side === 'mark') {
             $this->unmarkDudeStudUntilShootoutEnd($dude_id);
+        } else {
+            $jobAction = $this->getActiveJobAction();
+            if ($jobAction !== null) {
+                $freshDude = $this->getCardObjectFromDb($dude_id);
+                if ($freshDude instanceof Dude) {
+                    $jobAction->onDudeLeftLeaderJobPosse($this, $freshDude);
+                }
+            }
         }
 
         $this->notifyAllPlayers(
@@ -730,7 +759,18 @@ trait JobTrait
 
         $step = (int) $this->globals->get(Game::JOB_FORM_STEP, 1);
         if ($step >= 4) {
-            $this->offerMarkJobOpposition();
+            $jobAction = $this->getActiveJobAction();
+            if ($jobAction !== null && !$jobAction->isJobLeaderPosseValid($this)) {
+                foreach ($this->getJobLeaderJoinCandidates($playerId) as $candidate) {
+                    $candDude = $this->getCardObjectFromDb((int) $candidate['dudeId']);
+                    if ($candDude instanceof Dude && (int) $candDude->ModifiedBullets > 0) {
+                        throw new UserException(
+                            clienttranslate('Your posse must have more total bullets than the marked dude')
+                        );
+                    }
+                }
+            }
+            $this->finishLeaderJobPosseFormation();
             return;
         }
         if ($step === 1) {
@@ -745,6 +785,21 @@ trait JobTrait
         // WHY: Re-enter only when the next non-empty window needs a player choice.
         if ($this->settleJobLeaderFormStep()) {
             $this->gamestate->nextState('continue');
+            return;
+        }
+        $this->finishLeaderJobPosseFormation();
+    }
+
+    /**
+     * Validate any job-specific leader posse requirement before offering opposition.
+     * If the posse cannot satisfy the requirement (e.g. Kidnappin' _24235 bullets),
+     * the job fails cleanly without soft-locking.
+     */
+    private function finishLeaderJobPosseFormation(): void
+    {
+        $jobAction = $this->getActiveJobAction();
+        if ($jobAction !== null && !$jobAction->isJobLeaderPosseValid($this)) {
+            $this->failJobAndAdvance();
             return;
         }
         $this->offerMarkJobOpposition();

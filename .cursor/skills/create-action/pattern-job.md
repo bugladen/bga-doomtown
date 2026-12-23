@@ -16,12 +16,23 @@ Rulebook § Jobs. Jobs are Noon abilities. Full sequence (A from the 24216 group
 
 | Belongs on `Action_NNNNN` | Belongs in `JobTrait` |
 |---|---|
-| `isJob(): true`, availability (marks exist) | Leaders / opposing dudes helpers |
+| `isJob(): true`, `bootsLeaderToStart(): true` (for `Noon Job, Boot:`), availability (marks exist) | Leaders / opposing dudes helpers |
 | `handleEvent(EventActionTriggered)` → transition to mark state | `beginJobAfterMarkEffects`, form steps, oppose, check opposition |
-| Mark select + pre-job effects (boot attachments) | Shootout branch from job; `resolveJobFromShootout` |
-| `resolveJobSuccess` / optional post-success UI (ace attachments) | Leader posse home booted; `discardResolvedJobAction`; `failJobAndAdvance` |
+| Mark select + pre-job effects (boot attachments) | `finishLeaderJobPosseFormation` (validates `isJobLeaderPosseValid` before oppose) |
+| Posse requirements & join/leave side effects (`isJobLeaderPosseValid`, `onDudeJoinedLeaderJobPosse`, `onDudeLeftLeaderJobPosse`) | `fireDudeJoinedPosse` / `actLeaveJobPosse` dispatch via `getActiveJobAction()` |
+| `resolveJobSuccess` / optional post-success UI (ace attachments / `discardDudeFromPlayByEffect`) | Shootout branch from job; `resolveJobFromShootout`; leader posse home booted; `discardPlayedHandAction`; `failJobAndAdvance` |
 
-WHY split: every Job shares posse form / oppose / shootout / cleanup. Card-specific mark targeting and “if successful” text stay on the Action.
+WHY split: every Job shares posse form / oppose / shootout / cleanup. Card-specific mark targeting, posse requirements, join/leave side effects, and “if successful” text stay on the Action.
+
+### Job hooks on `CardAction` (shipped with `_24235` Kidnappin')
+
+| Hook | When it runs / WHY |
+|---|---|
+| `bootsLeaderToStart(): bool` | `payAndTriggerInHandAction()` (hand Jobs) and `startInPlayJob()` (in-play Jobs) boot the leader as the `Noon Job, Boot:` cost. |
+| `isJobLeaderPosseValid(Game): bool` | Checked by `finishLeaderJobPosseFormation()` before offering opposition; fails cleanly via `failJobAndAdvance()` if unmet (and blocks premature Done at step 4 if positive-bullet joiners remain). Mark-select states + `JOB_FORM_LEADER_POSSE` need `'next' => States::HIGH_NOON`. |
+| `onDudeJoinedLeaderJobPosse(Game, Dude)` | Called from `ShootoutTrait::fireDudeJoinedPosse()` when `JOB_ACTIVE === 1 && $side === 'leader'`. Dispatched via `getActiveJobAction()` (DB lookup by `JOB_CARD_ID`) so it works even though hand Actions are discarded on announce — covers leader join, steps 1–4 joins, and mid-shootout joins. |
+| `onDudeLeftLeaderJobPosse(Game, Dude)` | Called from `JobTrait::actLeaveJobPosse()` on leader-side undo so join side effects (e.g. +1 bounty) are refunded cleanly. |
+| `JobTrait::discardDudeFromPlayByEffect()` | Sibling to `aceDudeFromPlayByEffect()` for “If successful, discard the mark” — awards bounty, discards attachments, raises `EventDudeDiscarded`. |
 
 ### Printed order matters
 

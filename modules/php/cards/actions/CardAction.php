@@ -76,6 +76,31 @@ abstract class CardAction extends Action
     }
 
     /**
+     * Optional job-specific requirement on the leader's posse once formed
+     * (e.g. Kidnappin' _24235: posse must have more total bullets than the mark).
+     */
+    public function isJobLeaderPosseValid(Game $game): bool
+    {
+        return true;
+    }
+
+    /**
+     * Optional hook fired when a Dude joins the leader's posse during this job
+     * (e.g. Kidnappin' _24235: give 1 bounty to each dude that joins your posse).
+     */
+    public function onDudeJoinedLeaderJobPosse(Game $game, \Bga\Games\doomtown\cards\Dude $dude): void
+    {
+    }
+
+    /**
+     * Optional hook fired when a Dude is removed from the leader's posse during
+     * formation (undoing a join before confirming).
+     */
+    public function onDudeLeftLeaderJobPosse(Game $game, \Bga\Games\doomtown\cards\Dude $dude): void
+    {
+    }
+
+    /**
      * In-play Job hook: runs after announce + cost payment. Must choose the mark and
      * either call Game::beginJobAfterMarkEffects() or hand off to a card GameState.
      */

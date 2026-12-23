@@ -116,6 +116,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24216Ace':
                 this.refreshHighNoon24216AceButtons();
                 break;
+            case 'highNoon24235':
+                this.refreshHighNoon24235Buttons();
+                break;
             case 'shootoutResolution24085':
                 this.refreshShootoutResolution24085Buttons();
                 break;
@@ -810,6 +813,21 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         // WHY: Keep Confirm visible; BGA `disabled` greys it out until a mark is picked.
         if (!this._actinDudeSelectedId) {
             document.getElementById('actSelect24216Mark-btn')?.classList.add('disabled');
+        }
+    }
+
+    refreshHighNoon24235Buttons() {
+        ['actSelect24235Mark-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onSelect24235Mark(), {
+            id: 'actSelect24235Mark-btn',
+        });
+        if (!this._actinDudeSelectedId) {
+            document.getElementById('actSelect24235Mark-btn')?.classList.add('disabled');
         }
     }
 

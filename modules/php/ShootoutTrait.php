@@ -2176,6 +2176,16 @@ trait ShootoutTrait
             EventFactory::createDudeJoinedPosseEvent($dudeId, $playerId, $side, $context)
         );
         $this->world->runEvents(true);
+
+        if ($side === 'leader' && (int) $this->globals->get(Game::JOB_ACTIVE, 0) === 1) {
+            $jobAction = $this->getActiveJobAction();
+            if ($jobAction !== null) {
+                $dude = $this->getCardObjectFromDb($dudeId);
+                if ($dude instanceof Dude) {
+                    $jobAction->onDudeJoinedLeaderJobPosse($this, $dude);
+                }
+            }
+        }
     }
 
     /**

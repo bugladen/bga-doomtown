@@ -21,14 +21,16 @@
 | `modules/php/cards/dt2/_24224.php` + `Action_24224.php` | **Canonical hand Cheatin' Resolution** — Coachwhip! (`isResolutionAction` + `isCheatinResolutionAction`, Gamblin' boot + Shootout ace, legal-hand chooser switch). |
 | `modules/php/States/dt2/State_cheatinResolution24224.php` | Shared target-select GameState (`4024224`) returning to `SHOOTOUT_RESOLUTION_CHECK` or `GAMBLIN_CHEATIN_RESOLUTION_NEXT` (not the play states directly). |
 | `modules/php/cards/dt2/_24226.php` + `Action_24226.php` + `State_highNoon24226.php` | **Canonical turn-long Condition hand Noon Action** — Hiding in the Shadows (`RequiresLeaderSelected = false`, `Game::HIDING_IN_THE_SHADOWS_CONDITION`, `EventHub` Nightfall sweep, `ShootoutTrait::canOpposingShootoutAbilityAffectDude`). |
+| `modules/php/cards/dt2/_24235.php` + `Action_24235.php` + `State_highNoon24235.php` | **Canonical `Noon Job, Boot:` hand Action** — Kidnappin' (`bootsLeaderToStart`, `isJobLeaderPosseValid` bullet check, `onDudeJoinedLeaderJobPosse` / `onDudeLeftLeaderJobPosse` +1 bounty, `discardDudeFromPlayByEffect`). |
 | `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
 | `tests/regression/dt2/_24223_Test.php` | Non-Job multi-ability availability, extra GR cost, Nightfall persistence + High Noon expiry, bounty+unboot. |
 | `tests/regression/dt2/_24224_Test.php` | Gamblin' legal/cheatin' chooser, Shootout ace + posse removal, one-per-cheatin'-player & skip gates. |
 | `tests/regression/dt2/_24226_Test.php` | Own-dude target, Condition stamp + Nightfall clear, opposing Shootout ability & attached-goods protection. |
+| `tests/regression/dt2/_24235_Test.php` | Hand `Noon Job, Boot:` leader boot, join/leave bounty, bullet-requirement pass/fail, discard mark + bounty award. |
 
 ## Stub Action cards (Text only — wire next Jobs from here)
 
-Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed Noon Job text (e.g. `_24211`, `_24235`, `_24246`, `_24255`). Dude-printed Jobs: `_24073`, `_24090`, … — use JobTrait after mark; leader rules differ.
+Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed Noon Job text (e.g. `_24211`, `_24246`, `_24255`). Dude-printed Jobs: `_24073`, `_24090`, … — use JobTrait after mark; leader rules differ.
 
 ## Which exemplar to mirror
 
@@ -37,7 +39,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | Noon Job from hand (mark opposing dude) | `_24216` end-to-end |
 | Pre-job “boot N attachments” | `Action_24216::resolveBootAttachments` + Boot GameState |
 | Post-success optional ace / send home | `resolveJobSuccess` + Ace GameState / `sendDudeHomeBooted` |
-| Job with Boot cost on the ability | JobTrait + leader boots (rulebook); still HandAction pay for card Cost |
+| `Noon Job, Boot:` / posse requirement / join side effects / discard mark | `_24235` (`bootsLeaderToStart`, `isJobLeaderPosseValid`, `onDudeJoinedLeaderJobPosse` / `onDudeLeftLeaderJobPosse`, `discardDudeFromPlayByEffect`) |
 | Mark a deed / Town Square / location | New mark GameState; still `beginJobAfterMarkEffects` after mark locked |
 | In-play Dude/Deed Job | JobTrait + in-play Actin' `CardAction` (not HandAction); forced leader if on a Dude |
 | Non-Job hand Noon Action / multi-ability / extra GR cost | `_24223` (`Action_24223_1`, `Action_24223_2`, `getTotalGhostRockCost`, `NextNoon*`, `State_highNoon24223_*`) |
@@ -53,6 +55,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | `.cursor/journal/2026-12-09-05-inhand-action-pay-state.md` | Collapsed pay seat; World/`setUsed` trap; FakeGame stash |
 | `.cursor/journal/2026-12-09-04-high-noon-jobs-explore.md` | Pre-Mugging map of Noon hand plays |
 | `.cursor/journal/2026-12-23-04-action-24226-hiding-in-the-shadows.md` | Turn-long Condition + Nightfall `EventHub` sweep + Shootout protection rulings |
+| `.cursor/journal/2026-12-23-07-action-24235-kidnappin.md` | Hand `Noon Job, Boot:`, `isJobLeaderPosseValid`, join/leave bounty hooks, `discardDudeFromPlayByEffect` |
 
 ## 7s structure-only (do not copy recipes)
 

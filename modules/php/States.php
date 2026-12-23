@@ -345,6 +345,11 @@ class States
      * Defined by GameState class State_highNoon24226.
      */
     const HIGH_NOON_24226 = 4024226;
+    /**
+     * Kidnappin' (_24235) Noon Job, Boot — choose opposing Dude mark.
+     * Defined by GameState class State_highNoon24235.
+     */
+    const HIGH_NOON_24235 = 4024235;
 
     /**
      * Jessica Patchett (_24090) Noon Job — tie-break pick among the highest-bullets opposing
