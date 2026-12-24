@@ -531,29 +531,14 @@ trait DeckTrait
      */
     public function finishPull(int $playerId, Card $card): void
     {
-        $players = $this->loadPlayersBasicInfos();
-        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
-        $ownerId = $card->OwnerId > 0 ? $card->OwnerId : $playerId;
-
         if ($card instanceof \Bga\Games\doomtown\cards\Joker) {
-            $bootHill = $this->getPlayerBootHillName($ownerId);
-            $this->moveCard($card->Id, $bootHill, $ownerId, $card);
-            $this->notifyAllPlayers(
-                'cardAced',
-                clienttranslate('${player_name} aces ${card_inject_code} after the pull'),
-                [
-                    'player_id' => $playerId,
-                    'player_name' => $playerName,
-                    'card_id' => $card->Id,
-                    'card_inject_code' => $card->getInjectCode(),
-                    'card' => $card->getPropertyArray($this),
-                    'bootHill' => $this->getCardPropertiesInPlayerBootHill($ownerId),
-                ]
-            );
-            $this->notifyPlayerDeckCount($playerId);
+            $card->aceAfterPull($this, $playerId);
 
             return;
         }
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
 
         $discardLocation = $this->getPlayerDiscardName($playerId);
         $this->moveCard($card->Id, $discardLocation, $playerId, $card);
@@ -858,7 +843,9 @@ trait DeckTrait
     }
 
     /**
-     * Move GamblingHand-{id} cards into Discard-{id} and announce them in the log.
+     * Move GamblingHand-{id} cards out of the draw hand after resolution:
+     * Jokers are aced to Boot Hill ("Ace the joker after use"); other cards
+     * move into Discard-{id} and are announced in the log.
      *
      * @return list<Card>
      */
@@ -867,16 +854,23 @@ trait DeckTrait
         $from = $this->getPlayerGamblingHandName($playerId);
         $to = $this->getPlayerDiscardName($playerId);
         $discarded = [];
+        $removed = [];
         foreach ($this->cards->getCardsInLocation($from) as $row) {
             $card = $this->getCardObjectFromDb((int) $row['id']);
+            if ($card instanceof \Bga\Games\doomtown\cards\Joker) {
+                $card->aceAfterDrawHand($this, $playerId);
+                $removed[] = $card;
+                continue;
+            }
             $this->moveCard($card->Id, $to, $playerId, $card);
             $discarded[] = $card;
+            $removed[] = $card;
         }
         // WHY here: all four callers (Lowball resolve/redraw, shootout draw, shootout
         // round end) funnel through this method, so one log line covers every path.
         $this->notifyCardsDiscarded($playerId, $discarded);
 
-        return $discarded;
+        return $removed;
     }
 
     /**

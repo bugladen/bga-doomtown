@@ -23,25 +23,13 @@ class _24259 extends Joker
 
         $this->Code = '24259';
         $this->Title = clienttranslate('Joker (red)');
-        $this->Gang = clienttranslate('Neutral');
-        $this->GangCode = 'neutral';
-        $this->GangLetter = '-';
         $this->Pack = clienttranslate('Weird West Edition');
         $this->PackCode = 'DT2';
         $this->CycleNumber = 14;
         $this->Number = 259;
         $this->Quantity = 1;
-        $this->Text = clienttranslate('<p>This card is only used for draw hands and pulls.</p>
-<p></p>
-<p>You choose its suit and value. Ace the joker after use.</p>');
-        $this->Flavor = '';
-        $this->Keywords = [];
         $this->Illustrator = 'Bryon Wackwitz';
         $this->Image = '24259.jpg';
-        $this->Suit = null;
-        $this->Rank = null;
-        $this->Value = '';
-        $this->Cost = null;
 
         $this->resetCard();
     }
