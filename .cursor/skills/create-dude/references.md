@@ -10,6 +10,9 @@
 | `modules/php/cards/dt2/_24094.php` | **Per-dude deed-control metric + confirm-only Shootout Stud.** `contributesBulletsToDeedControl` in contest totals (not Rowdy); props flag for client reminder. |
 | `modules/php/cards/dt2/actions/Action_24094.php` | Confirm-only Shootout: opposing posse size === 1 at use; `markDudeStudUntilShootoutEnd`; `addCardToWorld` before `setUsed`. |
 | `modules/php/States/dt2/State_shootout24094.php` | Confirm / Back from Shootout Plays (`4024094`). |
+| `modules/php/cards/dt2/_24071.php` + `Action_24071.php` + `State_shootout24071.php` | **Canonical `Shootout Repeat` (once per shootout) + shootout bullet bonus.** `isRepeat` + `isOncePerShootout` + `markResolvedAbilityUsed`; read-only wanted-opposing scan (`Bounty > 0`, no protection check); `addShootoutBulletsToDude($owner, max(0, $owner->ModifiedInfluence))` + `dudeBulletsChanged`; `markDudeStudUntilShootoutEnd`; confirm-only (`4024071`). |
+| `modules/php/cards/actions/CardAction.php` (`isRepeat`, `isOncePerShootout`, `markResolvedAbilityUsed`) + `ShootoutTrait.php` (`markShootoutRepeatSpent`, `isShootoutRepeatSpent`, `clearShootoutRepeatSpent`) | Base `Repeat` gate (skips turn `Used`) and `Game::SHOOTOUT_REPEAT_SPENT` spend list reset + hover un-strike at `clearShootoutState()`. |
+| `tests/regression/dt2/_24071_Test.php` | Wanted opposing / own wanted ignored, bullets = influence + stud + `dudeBulletsChanged`, once-per-shootout block, Repeat ignores turn `Used`, shootout-end reset + `actionUsed(false)`, next-shootout reuse, unlimited Repeat. |
 | `modules/php/DeckTrait.php` (`moveCard`) + `LocationTrait.php` (`notifyDudeBulletsForControlIfChanged`) | Edge-only enter/leave deed sync for bullets-for-control UI. |
 | `modules/js/Utilities.js` (`isDudeUsingBulletsForDeedControl`, `createDudeBulletsForControlBadgeHtml`, `createDudeInfluenceBadgeHtml`, `getShootoutPanelBulletTypeChanges`) | Location-gated reminder + influence-as-bullets chip; pulse only changed panel badges. |
 | `modules/js/Notifications.js` (`notif_dudeBulletsForControlChanged`, `notif_moveDude` repaint, `notif_shootoutPanelBulletTypes`) | Move activate/deactivate + post-place stats; filtered bullet-type pulse. |
@@ -106,6 +109,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | One Dude contests deed control with **his** bullets (deed not Rowdy) | `_24094` `contributesBulletsToDeedControl` in `getControlContestTotalsAtDeed` |
 | Board reminder for bullets-for-control (no Condition) | `_24094` props + location gate + `dudeBulletsForControlChanged` via `moveCard` ([wiring.md](wiring.md)) |
 | Confirm-only Shootout → Stud until shootout end | `_24094` + `Action_24094` + `markDudeStudUntilShootoutEnd` (gate opposing posse size at use; no Jacqueline Condition) |
+| `Shootout Repeat` / "once per shootout" + shootout bullet bonus | `_24071` + `Action_24071` (`isRepeat`, `isOncePerShootout`, `markResolvedAbilityUsed`, `SHOOTOUT_REPEAT_SPENT`, `addShootoutBulletsToDude` + `dudeBulletsChanged`) |
 | Panel bullet pulse for **per-dude** Stud/Draw | `getShootoutPanelBulletTypeChanges` — pulse only changed ids (not every badge) |
 | Temporary CP "until he leaves … / end of the turn" | `_24081` + `TurnControl` / `TurnControlLocation` ([pattern-b.md](pattern-b.md)) |
 | "A deed you own / do not own" | Gate on `Deed::OwnerId` (not `ControllerId`) — `_24081` |

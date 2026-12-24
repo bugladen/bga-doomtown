@@ -10,10 +10,12 @@ description: >-
   keywords (Kung Fu, Gadget, skills), Noon Actin' (self / deed / Conditions),
   temporary Rowdy-style stamps, temporary location-bounded control (TurnControl),
   per-dude bullets-for-deed-control (not Rowdy) + board reminder, confirm-only
-  Shootout Stud, casualty-ace remaining reduction (Take Your Lumps hook, not
-  EventDudeAced), deck mill helpers, Dude-printed Noon Jobs (in-play Job entry,
-  auto-mark, ace on success), "costs N less" cost modifiers + hand cost overlay,
-  Wanted/bounty events, and regression tests under tests/regression/<expansion>/.
+  Shootout Stud, Repeat & once-per-shootout abilities, shootout-duration bullet
+  bonuses (ShootoutBullets), casualty-ace remaining reduction (Take Your Lumps
+  hook, not EventDudeAced), deck mill helpers, Dude-printed Noon Jobs (in-play
+  Job entry, auto-mark, ace on success), "costs N less" cost modifiers + hand
+  cost overlay, Wanted/bounty events, and regression tests under
+  tests/regression/<expansion>/.
 ---
 
 # Creating a Dude
@@ -34,7 +36,7 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 | File | Read when |
 |---|---|
 | [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` **or** Dude hooks folded into framework math (posse join, While…, When…, casualty-ace bonus, **React after Hex cast**) |
-| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); timed Conditions; **temporary control** (`TurnControl`); confirm-only Shootout Stud (`_24094`) |
+| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); **`Repeat` / once-per-shootout** (`_24071`); **shootout-duration bullets** (`ShootoutBullets`); timed Conditions; **temporary control** (`TurnControl`); confirm-only Shootout Stud (`_24094`) |
 | [pattern-c.md](pattern-c.md) | **Noon Job printed on the Dude** (in-play Job, auto-mark/tie, ace mark), **"costs N less"** cost modifiers + hand overlay, **Wanted / bounty** events (Jessica `_24090`) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
 | [wiring.md](wiring.md) | Join / Hex-cast events, mill helper, Stud/Draw panel notifs, JS, tests |
@@ -134,7 +136,9 @@ Field notes:
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
-| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; temporary CP at foreign deed: `_24081`; Resolution: `_24085`. |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; temporary CP at foreign deed: `_24081`; Shootout Stud: `_24094`; **Shootout Repeat (once per shootout) + bullet bonus**: `_24071`; Resolution: `_24085`. |
+| **"<b>… Repeat:</b> …" / "once per shootout"** | Pattern B — override `CardAction::isRepeat()` (+ `isOncePerShootout()` when capped per shootout) and resolve with `markResolvedAbilityUsed($game)` instead of raw `setUsed(true)`. Spend lives in `Game::SHOOTOUT_REPEAT_SPENT` (cleared in `clearShootoutState`), not turn `Used` alone. Canonical: `_24071` — see [pattern-b.md](pattern-b.md) § Repeat. |
+| **"gets +N / equal to his influence bullets" (Shootout)** | Pattern B — `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` (`Dude::$ShootoutBullets`, auto-cleared by `clearAllShootoutBullets` at shootout end) + caller emits `dudeBulletsChanged` with full `dude` props for badge pulse. Snapshot `max(0, $owner->ModifiedInfluence)` at resolve. Canonical: `_24071` — see [pattern-b.md](pattern-b.md) § Shootout bullets. |
 | **"Give a deed / card … until after the next Production"** (temporary stamp) | Pattern B place `Card::$Conditions` (or keyword-named Condition); clear on `EventProductionPhaseEnd` via **EventHub sweep** — not the Dude's `handleEvent` (source may leave play). See [pattern-b.md](pattern-b.md) § Timed Conditions + [keywords.md](keywords.md) **Rowdy**. |
 | **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). **"… until the end of the shootout"** → per-dude list `SHOOTOUT_STUD_UNTIL_END` (do not clear on chamber) — join-granted `_24103` (Condition + board icon before panel) vs Shootout-play Confirm `_24094` (panel only; gate prerequisites at use). Pulse **only** changed panel badges. |
 | **"<b>Noon Job, Boot:</b> Mark …"** printed on the Dude | Pattern C — in-play Job on `CardAction` (`isJob` / `bootsLeaderToStart` / `beginJob` / `resolveJobSuccess`), Dude is the leader, auto-mark when forced, ace via `aceDudeFromPlayByEffect`. Canonical: `_24090` — see [pattern-c.md](pattern-c.md). Hand Jobs → `create-action`. |

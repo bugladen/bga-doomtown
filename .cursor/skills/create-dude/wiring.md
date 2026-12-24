@@ -138,18 +138,20 @@ Sloane `_24012` remains the hover-only Condition exemplar (no board token). Ike 
 | Advance | `advanceShootoutResolutionAfterPlay` (clears pass streak) |
 | Hand rank | `raiseShootoutHandRank` + `evaluateGamblingHandWithMods` in compare |
 
-### Shootout Plays Actions (first spell: `_24181`; first Dude confirm-only: `_24094`)
+### Shootout Plays Actions (first spell: `_24181`; confirm-only Dude: `_24094`; Shootout Repeat + bullets: `_24071`)
 
 | Piece | Where |
 |---|---|
 | `CardAction::isShootoutAction()` | Return true; Noon + Resolution scanners skip |
+| `Repeat` / once-per-shootout | Override `CardAction::isRepeat()` (+ `isOncePerShootout()`); resolve via `$action->markResolvedAbilityUsed($game)`. Spend lives in `Game::SHOOTOUT_REPEAT_SPENT` (+ `FakeGame` mirror), cleared by `ShootoutTrait::clearShootoutRepeatSpent()` inside `clearShootoutState()` (resets `Used` + emits `actionUsed` `used: false`) |
+| Shootout bullets | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` (`Dude::$ShootoutBullets`, auto-cleared by `clearAllShootoutBullets()`); caller emits `dudeBulletsChanged` with full `dude` props so board + panel badges update & pulse |
 | Hub | `shootoutPlays` — `actShootoutPlayChosen` + `actions` args |
 | Dispatch | `transitionToChosenShootoutAction` (`instanceof` branch + `"NNNNN"` in `states.inc.php`) |
 | Advance | `advanceShootoutPlaysAfterPlay` (empty posse → end, no flee) |
 | Full cast / skill test | [`../create-spell/`](../create-spell/SKILL.md) |
 | Dude pick UI | Overlay posse only — `.cursor/rules/shootout-panel-select.mdc`; mirror `applyShootout24181Highlights` |
-| Confirm-only Dude (no pick) | `_24094` — Confirm/Back only; no board actin seats; Stud via `markDudeStudUntilShootoutEnd`; gate opposing posse size at use; `addCardToWorld` before `setUsed` |
-| State id | `States::SHOOTOUT_NNNNN` = `402NNNN` pattern (`4024094`); uniqueness checklist + integrity test |
+| Confirm-only Dude (no pick) | `_24094` / `_24071` — Confirm/Back only; no board actin seats; Stud via `markDudeStudUntilShootoutEnd`; gate prerequisites at use; `buildWorld` + `addCardToWorld` before `setUsed` / `markResolvedAbilityUsed` |
+| State id | `States::SHOOTOUT_NNNNN` = `402NNNN` pattern (`4024094`, `4024071`); uniqueness checklist + integrity test |
 
 ### Per-dude bullets-for-control board reminder (`_24094`)
 

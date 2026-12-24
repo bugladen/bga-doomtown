@@ -19,6 +19,7 @@ Do not invent a second keyword parser per card.
 | **Gadget** | Invented by a Mad Scientist; illegal in starting gang unless card allows. | `Dude::canBeInStartingGang()` already returns false when `hasKeyword('Gadget')`. Recruit/buy paths must invent, not normal Noon recruit. |
 | **Harrowed** | Special casualty options (home booted covers 1, etc.). | Casualties in `ShootoutTrait` — extend there when coding Harrowed text; keyword alone is display + future gates. |
 | **Abomination** | Trait many cards target; not always "loaded" with default rules. | Prefer `hasKeyword('Abomination')` for targeting. Rattler `_24094` / The Brute `_24042` ship it for targeting only — Brute's casualty Text is a separate Pattern A **Dude hook** (`getCasualtyAceRemainingReduction` in Take Your Lumps math), not an Abomination rule and not `EventDudeAced`. |
+| **Deputy** | Trait keyword with no built-in rulebook rules text; targeted or granted by other cards (e.g. `_24231`, `_24168`). | Keep in `Keywords[]` (`clienttranslate('Deputy')`) and match via `hasKeyword('Deputy')`. Exemplar: Nabbe `_24071`. |
 | **Non-Unique** | Overrides Dude default Unique. | `Card::isUnique()`. |
 | **Unique** | Default for Dudes — one owned in play. | Already default via `isUnique()`. |
 | **Transient** | Check rulebook / card text when implementing; do not invent. | — |

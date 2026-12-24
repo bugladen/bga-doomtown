@@ -137,6 +137,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24094':
                 this.showShootout24094(stateArgs);
                 break;
+            case 'shootout24071':
+                this.showShootout24071(stateArgs);
+                break;
             case 'shootout24118':
                 this.showShootout24118(stateArgs);
                 break;
@@ -1240,6 +1243,29 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24094() {
         ['actConfirm24094-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * "Thunder Boy" Nabbe (_24071) — Shootout Repeat, confirm-only (self-target).
+     *
+     * @param {object} args
+     */
+    showShootout24071(args) {
+        this.clearShootout24071();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        // WHY: Confirm/Back only — no board actin seats (posse pick rule); self-target.
+        this.refreshShootout24071Buttons();
+    }
+
+    clearShootout24071() {
+        ['actConfirm24071-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

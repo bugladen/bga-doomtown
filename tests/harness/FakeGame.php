@@ -84,6 +84,7 @@ class Game
     final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
     final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
     final const SHOOTOUT_PINNED_DOWN_DUDES = 'shootout_pinned_down_dudes';
+    final const SHOOTOUT_REPEAT_SPENT = 'shootout_repeat_spent';
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
     final const SHOOTOUT_JOIN_BOOTED_IDS = 'shootout_join_booted_ids';

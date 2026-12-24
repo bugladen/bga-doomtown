@@ -1855,6 +1855,8 @@ trait ShootoutTrait
         $this->clearStudUntilShootoutEnd();
         $this->clearPinnedDownDudes();
         $this->clearAllShootoutBullets();
+        // WHY: once-per-shootout Repeat abilities (Nabbe _24071) reset at shootout end only.
+        $this->clearShootoutRepeatSpent();
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
@@ -2461,6 +2463,86 @@ trait ShootoutTrait
     {
         return $dudeId > 0
             && in_array($dudeId, $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END), true);
+    }
+
+    /**
+     * Repeat (once per shootout): record that a printed ability was spent this shootout.
+     * Idempotent per ability id. Cleared by clearShootoutRepeatSpent() at shootout end.
+     */
+    public function markShootoutRepeatSpent(string $abilityId): void
+    {
+        if ($abilityId === '') {
+            return;
+        }
+        $ids = $this->getJsonStringList(Game::SHOOTOUT_REPEAT_SPENT);
+        if (!in_array($abilityId, $ids, true)) {
+            $ids[] = $abilityId;
+            $this->globals->set(Game::SHOOTOUT_REPEAT_SPENT, json_encode(array_values($ids)));
+        }
+    }
+
+    public function isShootoutRepeatSpent(string $abilityId): bool
+    {
+        return $abilityId !== ''
+            && in_array($abilityId, $this->getJsonStringList(Game::SHOOTOUT_REPEAT_SPENT), true);
+    }
+
+    /**
+     * Shootout end: every once-per-shootout Repeat becomes available again. Also clears the
+     * hover strikethrough (Used) on each owner, since Used is set only for display.
+     *
+     * WHY the owner comes from the ability id: ids are "{ownerId}_{ClassId}" (setOwnerId),
+     * so the owner can be found without keeping a second list in sync.
+     */
+    public function clearShootoutRepeatSpent(): void
+    {
+        $abilityIds = array_values(array_unique($this->getJsonStringList(Game::SHOOTOUT_REPEAT_SPENT)));
+        $this->globals->set(Game::SHOOTOUT_REPEAT_SPENT, '[]');
+
+        foreach ($abilityIds as $abilityId) {
+            $ownerId = (int) explode('_', $abilityId, 2)[0];
+            try {
+                $owner = $this->getCardObjectFromDb($ownerId);
+            } catch (\Throwable) {
+                // Owner no longer exists; nothing to reset.
+                continue;
+            }
+            $action = $owner->getActionById($abilityId);
+            if ($action === null || !$action->Used) {
+                continue;
+            }
+
+            $action->Used = false;
+            $owner->IsUpdated = true;
+            $this->updateCardObjectInDb($owner);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($owner);
+            }
+
+            $this->notifyAllPlayers('actionUsed', '', [
+                'playerId' => (int) $owner->ControllerId,
+                'ownerId' => $owner->Id,
+                'actionId' => $abilityId,
+                'used' => false,
+            ]);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function getJsonStringList(string $globalKey): array
+    {
+        $raw = $this->globals->get($globalKey, '[]');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        return array_values(array_map('strval', array_filter($decoded, 'is_scalar')));
     }
 
     /**

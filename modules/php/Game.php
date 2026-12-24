@@ -194,6 +194,8 @@ class Game extends Table
      */
     final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
     final const SHOOTOUT_PINNED_DOWN_DUDES = 'shootout_pinned_down_dudes';
+    /** JSON list of CardAction ids spent this shootout (Repeat, once per shootout). Cleared at shootout end. */
+    final const SHOOTOUT_REPEAT_SPENT = 'shootout_repeat_spent';
     /** JSON list of Dude ids in the leader's posse. */
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     /** JSON list of Dude ids in the mark's posse. */
@@ -458,6 +460,7 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $this->globals->set(self::SHOOTOUT_STUD_UNTIL_END, '[]');
         $this->globals->set(self::SHOOTOUT_PINNED_DOWN_DUDES, '[]');
+        $this->globals->set(self::SHOOTOUT_REPEAT_SPENT, '[]');
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_JOIN_BOOTED_IDS, '[]');

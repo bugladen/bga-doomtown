@@ -387,6 +387,11 @@ class States
      */
     const SHOOTOUT_24094 = 4024094;
     /**
+     * "Thunder Boy" Nabbe (_24071) Shootout Repeat — confirm bullets + stud (wanted dude in opposing posse).
+     * Defined by GameState class State_shootout24071.
+     */
+    const SHOOTOUT_24071 = 4024071;
+    /**
      * Shane & Graves Security (_24118) Controller Shootout, Boot — 2-stud Gunslinger token joins posse at nearby deed.
      * Defined by GameState class State_shootout24118.
      */

@@ -2,7 +2,7 @@
 
 ## Pattern B — Player-choice Actions on a Dude
 
-Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Confirm-only Shootout Stud: **Rattler Young 'Un `_24094`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
+Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Confirm-only Shootout Stud: **Rattler Young 'Un `_24094`**. Confirm-only **Shootout Repeat (once per shootout) + shootout bullet bonus**: **"Thunder Boy" Nabbe `_24071`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
 
 ### Classify the timing word
 
@@ -100,6 +100,33 @@ Printed: *`<b>Shootout:</b> If there is only one dude in the opposing posse, Rat
 
 Passive half of the same card (bullets for deed control) is Pattern A — [pattern-a.md](pattern-a.md) § Rattler. Panel pulse must filter to **changed** dudes only ([wiring.md](wiring.md) § bullet-type) — Dave-era "pulse every panel badge" false-pulses the lone opposing dude on Rattler Confirm.
 
+### `Repeat` & "once per shootout" (canonical — "Thunder Boy" Nabbe `_24071`)
+
+Printed: *`<b>Shootout Repeat:</b> If there is a wanted dude in the opposing posse, Nabbe gets a bullet bonus equal to his influence and becomes a stud. You may use this ability once per shootout.`*
+
+DT2e rulebook § Abilities: `Repeat` means the ability can be used more than once per turn — the base `CardAction::isAvailableToPlayer()` skips the `!$this->Used` turn gate whenever `isRepeat()` returns `true`. Any narrower cap is declared by the card.
+
+| Piece | Habit |
+|---|---|
+| Timing override | Override `CardAction::isRepeat(): bool => true`. Add `isOncePerShootout(): bool => true` when text says *"You may use this ability once per shootout."* |
+| Resolve helper | Call `$action->markResolvedAbilityUsed($game)` instead of raw `$action->setUsed($game, true)` (after `buildWorld` + `addCardToWorld($owner)`). |
+| Behavior matrix | Non-Repeat → `setUsed(true)` (until Nightfall); unlimited Repeat → no spend recorded, `Used` stays `false` (hover stays live); once-per-shootout Repeat → `markShootoutRepeatSpent($this->Id)` + `setUsed(true)` for hover strikethrough only. |
+| Spend storage | `Game::SHOOTOUT_REPEAT_SPENT` (JSON list of ability ids `"{ownerId}_{ClassId}"`, mirrored in `FakeGame`). **WHY not `Used` alone:** `Used` refreshes at Nightfall and drives hover; a once-per-shootout limit must end exactly at `clearShootoutState()`, not Nightfall, and must survive any turn-level `Used` flag. |
+| Shootout-end reset | `ShootoutTrait::clearShootoutState()` calls `clearShootoutRepeatSpent()`, which empties the global, parses `ownerId` from each ability id (guarded with `try/catch` in case the card left DB), resets `Used = false`, syncs DB + World, and emits empty-log `actionUsed` (`used: false`) so hover un-strikes immediately for the next shootout. |
+| Opposing check | Checking `getOpposingPosseDudeIds($playerId)` for any dude with `$dude->Bounty > 0` is a read-only count — nothing is targeted or affected, so do **not** gate on `canOpposingShootoutAbilityAffectDude()` (see `.cursor/rules/opposing-keyword.mdc`). |
+| Reacts note | Repeat hooks currently live on `CardAction` only; a printed `Repeat React` (e.g. Emre `_24019`) will need the matching hooks added to `CardReact`. |
+
+### Shootout-duration bullet bonuses (`Dude::$ShootoutBullets`)
+
+For Shootout abilities that change a dude's bullets until the end of the shootout (Nabbe `_24071` `+ModifiedInfluence`, Pinned Down `_24236` `-3`, Pistol Whip `_24228` `-1`):
+
+| Piece | Habit |
+|---|---|
+| Mutator | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` — folds into `ModifiedBullets` via `refreshDudeAttachmentBonuses`, syncs World RAM, and rechecks deed control. **Not** `TurnBullets` (wrong lifetime) or raw `$dude->ModifiedBullets +=` (wiped on refresh). |
+| Client notify | `addShootoutBulletsToDude` does **not** notify — caller must emit `dudeBulletsChanged` with `'card_id' => $owner->Id` and `'dude' => $owner->getPropertyArray($game)` so both board seat and Shootout panel bullet badges update and pulse. |
+| Snapshot vs live | *"gets a bullet bonus equal to his influence"* snapshots `max(0, $owner->ModifiedInfluence)` at resolve (includes attached goods/buffs at that moment; does not retroactively change if influence changes later in the shootout). |
+| Expiry | `ShootoutTrait::clearShootoutState()` calls `clearAllShootoutBullets()` automatically, restoring `ModifiedBullets` and notifying `dudeBulletsChanged`. |
+
 ### Dude-specific traps
 
 - **Location** — eligibility must use Deck-synced Location (`getCardObjectFromDb`); dudes move.
@@ -129,3 +156,5 @@ Passive half of the same card (bullets for deed control) is Pattern A — [patte
 - Treat `<b>Shootout:</b> If opposing posse has exactly one…` as a continuous While — it is a hub Action gated at use (`_24094`).
 - Stamp Jacqueline's Stud Condition for a Shootout-play grant — panel already exists; Condition was only for job-form-before-panel.
 - Pulse every shootout-panel bullet badge on per-dude Stud/Draw changes — filter via `getShootoutPanelBulletTypeChanges`.
+- Gate a `Repeat` ability on turn `Used` (or implement once-per-shootout with `Used` alone) — use `isRepeat()` + `isOncePerShootout()` + `markResolvedAbilityUsed()` backed by `Game::SHOOTOUT_REPEAT_SPENT`.
+- Use `TurnBullets` or raw `ModifiedBullets +=` for shootout-duration bullet bonuses, or forget to emit `dudeBulletsChanged` after `addShootoutBulletsToDude` (`_24071`).

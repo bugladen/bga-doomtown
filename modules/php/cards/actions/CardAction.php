@@ -58,6 +58,31 @@ abstract class CardAction extends Action
     }
 
     /**
+     * Printed "Repeat" in the timing line (e.g. "Shootout Repeat:"). DT2e rulebook § Abilities:
+     * the ability may be used more than once per turn, so the once-per-turn Used flag does not
+     * gate it. Any narrower limit is the card's own text (see isOncePerShootout()).
+     *
+     * WHY: without this, the Used gate in isAvailableToPlayer() blocks a Repeat ability for the
+     * rest of the turn after its first use.
+     */
+    public function isRepeat(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Repeat abilities whose text says "You may use this ability once per shootout".
+     *
+     * WHY a shootout list and not Used: Used is refreshed by Nightfall and drives hover
+     * strikethrough, but the limit must last exactly until shootout end. Game::markShootoutRepeatSpent
+     * holds the spend; clearShootoutState() clears it and resets Used for hover.
+     */
+    public function isOncePerShootout(): bool
+    {
+        return false;
+    }
+
+    /**
      * Printed "Noon Job" (DT2e Jobs). Hand Jobs use HandAction; Jobs printed on a card
      * in play (e.g. a Dude) override this on a plain CardAction and are started by
      * FrameworkActionsTrait::startInPlayJob.
@@ -141,7 +166,35 @@ abstract class CardAction extends Action
             return false;
         }
 
+        if ($this->isRepeat()) {
+            // WHY: Repeat ignores the turn Used flag. A once-per-shootout Repeat is gated by the
+            // shootout spend list, which clearShootoutState() resets at shootout end.
+            return !$this->isOncePerShootout() || !$game->isShootoutRepeatSpent($this->Id);
+        }
+
         return !$this->Used;
+    }
+
+    /**
+     * Record that this printed ability has resolved (ability-used.mdc). Call on the owner's
+     * action instance so the World copy of the card is the one written back.
+     *
+     * - Non-Repeat: Used until Nightfall (hover strikethrough).
+     * - Repeat, unlimited: nothing is spent; Used stays false so hover stays live.
+     * - Repeat, once per shootout: record the spend for this shootout and set Used so hover
+     *   strikes it; clearShootoutState() resets Used at shootout end.
+     */
+    public function markResolvedAbilityUsed(Game $game): void
+    {
+        if (!$this->isRepeat()) {
+            $this->setUsed($game, true);
+            return;
+        }
+
+        if ($this->isOncePerShootout()) {
+            $game->markShootoutRepeatSpent($this->Id);
+            $this->setUsed($game, true);
+        }
     }
 
     public function handleEvent(Event $event): void
