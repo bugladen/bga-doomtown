@@ -581,9 +581,10 @@ trait LocationTrait
         $previousInfluence = (int) $dude->ModifiedInfluence;
         $previousValue = (int) $dude->ModifiedValue;
 
-        // WHY: Bullets stays printed; TurnBullets (until Nightfall) and NextNoonBullets
-        // (until Noon next turn) must be rebuilt here so attachment / CP refreshes do not drop them.
-        $dude->ModifiedBullets = $dude->Bullets + $dude->TurnBullets + $dude->NextNoonBullets;
+        // WHY: Bullets stays printed; TurnBullets (until Nightfall), NextNoonBullets
+        // (until Noon next turn), and ShootoutBullets (until shootout end) must be
+        // rebuilt here so attachment / CP refreshes do not drop them.
+        $dude->ModifiedBullets = $dude->Bullets + $dude->TurnBullets + $dude->NextNoonBullets + $dude->ShootoutBullets;
         // WHY: Influence stays printed; TurnInfluence (until Nightfall) and NextNoonInfluence
         // (until Noon next turn) must be rebuilt here so attachment / CP refreshes do not drop them.
         $dude->ModifiedInfluence = $dude->Influence + $dude->TurnInfluence + $dude->NextNoonInfluence;
@@ -904,6 +905,54 @@ trait LocationTrait
         $removed = $dude->TurnBullets;
         $dude->TurnBullets = 0;
         \Bga\Games\doomtown\cards\dt2\actions\Action_24116::clearConditions24116($this, $dude);
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId !== null) {
+            $this->applyDeedControlCheck($deedId);
+        }
+
+        return $removed;
+    }
+
+    /**
+     * Grant temporary bullets (+ or -) that last until the end of the current shootout
+     * (e.g. Pinned Down _24236). Rebuilds ModifiedBullets, syncs World RAM, and
+     * re-evaluates deed control if standing at a deed seat.
+     */
+    public function addShootoutBulletsToDude(Dude $dude, int $amount, int $sourceId = 0): void
+    {
+        if ($amount === 0) {
+            return;
+        }
+
+        $dude->ShootoutBullets += $amount;
+        $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+        if (isset($this->world)) {
+            $this->world->addCardToWorld($dude);
+        }
+
+        $deedId = $this->parseDeedIdFromLocation($dude->Location);
+        if ($deedId !== null) {
+            $this->applyDeedControlCheck($deedId);
+        }
+    }
+
+    /**
+     * Clear shootout-duration bullet modifiers on a Dude, rebuild ModifiedBullets,
+     * sync World RAM, and re-evaluate deed control if at a deed seat.
+     */
+    public function clearShootoutBulletsOnDude(Dude $dude, int $sourceId = 0): int
+    {
+        if ($dude->ShootoutBullets === 0) {
+            return 0;
+        }
+
+        $removed = $dude->ShootoutBullets;
+        $dude->ShootoutBullets = 0;
         $this->refreshDudeAttachmentBonuses($dude, $sourceId);
         if (isset($this->world)) {
             $this->world->addCardToWorld($dude);

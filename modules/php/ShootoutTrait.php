@@ -404,6 +404,11 @@ trait ShootoutTrait
             $dude->Booted = true;
             $dude->IsUpdated = true;
             $this->updateCardObjectInDb($dude);
+            $joinBooted = $this->getPosseIds(Game::SHOOTOUT_JOIN_BOOTED_IDS);
+            if (!in_array($dude->Id, $joinBooted, true)) {
+                $joinBooted[] = $dude->Id;
+                $this->setPosseIds(Game::SHOOTOUT_JOIN_BOOTED_IDS, $joinBooted);
+            }
             $this->notifyAllPlayers(
                 'cardBooted',
                 clienttranslate('${player_name} boots ${card_inject_code} to join the posse'),
@@ -482,6 +487,92 @@ trait ShootoutTrait
         $this->fireDudeJoinedPosse($dude->Id, $playerId, $side);
 
         // Stay in the same form-posse state so more dudes can join.
+        $this->gamestate->nextState('join');
+    }
+
+    /**
+     * Remove a previously added Dude from the active side's posse while still forming it.
+     *
+     * Mirrors `JobTrait::actLeaveJobPosse`: the shootout leader / mark cannot be removed,
+     * and a join boot is refunded (Dude unboots) when they booted specifically to join.
+     */
+    public function actLeavePosse(int $dude_id): void
+    {
+        $this->checkAction('actLeavePosse');
+
+        $playerId = (int) $this->getActivePlayerId();
+        if ((int) $this->getCurrentPlayerId() !== $playerId) {
+            throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        $side = $this->getActivePosseSide($playerId);
+        if ($side === null) {
+            throw new UserException(clienttranslate('It is not your turn to form a posse'));
+        }
+
+        $posseKey = $side === 'leader' ? Game::SHOOTOUT_LEADER_POSSE : Game::SHOOTOUT_MARK_POSSE;
+        $lockedId = (int) $this->globals->get(
+            $side === 'leader' ? Game::SHOOTOUT_LEADER_DUDE_ID : Game::SHOOTOUT_MARK_DUDE_ID,
+            0
+        );
+        $posse = $this->getPosseIds($posseKey);
+        if ($dude_id <= 0 || $dude_id === $lockedId || !in_array($dude_id, $posse, true)) {
+            throw new UserException(clienttranslate('That Dude cannot leave the posse now'));
+        }
+
+        $dude = $this->getCardObjectFromDb($dude_id);
+        if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude cannot leave the posse now'));
+        }
+
+        $posse = array_values(array_filter($posse, static fn(int $id): bool => $id !== $dude_id));
+        $this->setPosseIds($posseKey, $posse);
+
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $joinBooted = $this->getPosseIds(Game::SHOOTOUT_JOIN_BOOTED_IDS);
+        if (in_array($dude_id, $joinBooted, true)) {
+            $this->setPosseIds(
+                Game::SHOOTOUT_JOIN_BOOTED_IDS,
+                array_values(array_filter($joinBooted, static fn(int $id): bool => $id !== $dude_id))
+            );
+            if ($dude->Booted) {
+                $dude->Booted = false;
+                $dude->IsUpdated = true;
+                $this->updateCardObjectInDb($dude);
+                $this->notifyAllPlayers(
+                    'cardUnbooted',
+                    clienttranslate('${player_name} unboots ${card_inject_code}'),
+                    [
+                        'player_id' => $playerId,
+                        'player_name' => $playerName,
+                        'card_id' => $dude->Id,
+                        'card_inject_code' => $dude->getInjectCode(),
+                    ]
+                );
+            }
+        }
+
+        $this->notifyAllPlayers(
+            'posseLeft',
+            clienttranslate('${player_name} removes ${card_inject_code} from their posse'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $dude->Id,
+                'card_inject_code' => $dude->getInjectCode(),
+                'side' => $side,
+                'dude' => $dude->getPropertyArray($this),
+                'leader_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+                ),
+                'mark_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+                ),
+            ]
+        );
+
         $this->gamestate->nextState('join');
     }
 
@@ -648,6 +739,10 @@ trait ShootoutTrait
             ? Game::SHOOTOUT_LEADER_SHOOTER_ID
             : Game::SHOOTOUT_MARK_SHOOTER_ID;
         $this->globals->set($shooterKey, $dude_id);
+
+        // WHY: Pinned Down (_24236) applies -3 bullets to the dude's ModifiedBullets
+        // when chosen as shooter, before posse stud/draw bonuses are calculated.
+        $this->applyPinnedDownShooterPenalty($dude);
 
         $bonuses = $this->calculatePosseBulletBonuses($posse, $dude_id);
         if ($side === 'leader') {
@@ -1758,9 +1853,11 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
         // WHY: Jacqueline-style Stud lasts the whole shootout — clear only here, not on chamber.
         $this->clearStudUntilShootoutEnd();
+        $this->clearPinnedDownDudes();
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
+        $this->setPosseIds(Game::SHOOTOUT_JOIN_BOOTED_IDS, []);
         $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
         $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
         $this->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
@@ -2366,6 +2463,114 @@ trait ShootoutTrait
     }
 
     /**
+     * Pinned Down (_24236): mark a Dude as pinned down until shootout end.
+     * Allows multiple entries for stacking (-3 bullets per copy if chosen as shooter).
+     */
+    public function markDudePinnedDown(Dude $dude): void
+    {
+        $ids = $this->getJsonIntList(Game::SHOOTOUT_PINNED_DOWN_DUDES);
+        $ids[] = $dude->Id;
+        $this->globals->set(Game::SHOOTOUT_PINNED_DOWN_DUDES, json_encode(array_values($ids)));
+
+        if (!$dude->hasCondition(Game::PINNED_DOWN_CONDITION)) {
+            $dude->addCondition(Game::PINNED_DOWN_CONDITION);
+            $this->updateCardObjectInDb($dude);
+            $this->notifyAllPlayers('condition24236Started', '', [
+                'cardId' => $dude->Id,
+                'condition' => Game::PINNED_DOWN_CONDITION,
+            ]);
+        }
+    }
+
+    /**
+     * Pinned Down (_24236): if a pinned dude is chosen as shooter, they get -3 bullets
+     * per copy (until end of shootout). Updates ModifiedBullets and notifies clients.
+     */
+    public function applyPinnedDownShooterPenalty(Dude $dude): void
+    {
+        $pinnedCount = $this->getPinnedDownCountForDude($dude->Id);
+        if ($pinnedCount <= 0) {
+            return;
+        }
+
+        $penalty = 3 * $pinnedCount;
+        $this->addShootoutBulletsToDude($dude, -$penalty);
+
+        $playerId = (int) $dude->ControllerId;
+        $this->notifyAllPlayers(
+            'dudeBulletsChanged',
+            clienttranslate('${dude_inject_code} gets -${penalty} bullets from Pinned Down'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+                'dude_inject_code' => $dude->getInjectCode(),
+                'card_id' => $dude->Id,
+                'penalty' => $penalty,
+                'dude' => $dude->getPropertyArray($this),
+            ]
+        );
+    }
+
+    /**
+     * Drop every Pinned Down flag, its hover Condition, and any shootout-duration
+     * bullet modifiers at shootout end.
+     */
+    public function clearPinnedDownDudes(): void
+    {
+        $ids = array_values(array_unique($this->getJsonIntList(Game::SHOOTOUT_PINNED_DOWN_DUDES)));
+        $this->globals->set(Game::SHOOTOUT_PINNED_DOWN_DUDES, '[]');
+        foreach ($ids as $id) {
+            \Bga\Games\doomtown\cards\dt2\actions\Action_24236::clearCondition24236ByDudeId($this, $id);
+            $dude = $this->getCardObjectFromDb($id);
+            if ($dude instanceof Dude && $dude->ShootoutBullets !== 0) {
+                $this->clearShootoutBulletsOnDude($dude);
+                if (!$this->isDiscardOrBootHillLocation($dude->Location)) {
+                    $playerId = (int) $dude->ControllerId;
+                    $this->notifyAllPlayers(
+                        'dudeBulletsChanged',
+                        clienttranslate('${dude_inject_code}\'s shootout bullet modifiers end'),
+                        [
+                            'player_id' => $playerId,
+                            'player_name' => $this->getPlayerNameById($playerId),
+                            'dude_inject_code' => $dude->getInjectCode(),
+                            'card_id' => $dude->Id,
+                            'dude' => $dude->getPropertyArray($this),
+                        ]
+                    );
+                }
+            }
+        }
+    }
+
+    public function getPinnedDownCountForDude(int $dudeId): int
+    {
+        if ($dudeId <= 0) {
+            return 0;
+        }
+        $count = 0;
+        foreach ($this->getJsonIntList(Game::SHOOTOUT_PINNED_DOWN_DUDES) as $id) {
+            if ($id === $dudeId) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getPinnedDownPosseDudeIds(string $side): array
+    {
+        $pinned = $this->getJsonIntList(Game::SHOOTOUT_PINNED_DOWN_DUDES);
+        if (empty($pinned)) {
+            return [];
+        }
+        $posseKey = $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE;
+        $posse = $this->getPosseIds($posseKey);
+        return array_values(array_intersect($posse, array_unique($pinned)));
+    }
+
+    /**
      * Temporary Stud/Draw overrides for Shootout *panel* badges only (not board seats).
      * Keys are string dude ids → "Stud" | "Draw". Empty when no temporary effect is active.
      *
@@ -2710,6 +2915,10 @@ trait ShootoutTrait
         }
 
         $card = $this->getCardObjectFromDb($cardId);
+        $pinnedIds = $this->getPinnedDownPosseDudeIds($side);
+        if (!empty($pinnedIds) && (!$card instanceof Dude || !in_array($card->Id, $pinnedIds, true))) {
+            throw new UserException(clienttranslate('A Pinned Down Dude must be selected as the first casualty'));
+        }
         $cover = 0;
         $aceBonus = 0;
 
@@ -2967,7 +3176,12 @@ trait ShootoutTrait
     protected function getCasualtyAllowedModes(string $side, int $remaining): array
     {
         $allowed = [];
+        $pinnedIds = $this->getPinnedDownPosseDudeIds($side);
         foreach ($this->getCasualtyPosseModel($side) as $entry) {
+            if (!empty($pinnedIds) && !in_array($entry['id'], $pinnedIds, true)) {
+                $allowed[$entry['id']] = [];
+                continue;
+            }
             $modes = [];
             $aceBonus = max(0, (int) ($entry['aceBonus'] ?? 0));
             // Excess gate uses base ace cover; maximize uses effective (base + bonus).

@@ -421,6 +421,8 @@ class States
      * Defined by GameState class State_shootout24163.
      */
     const SHOOTOUT_24163 = 4024163;
+
+    const SHOOTOUT_24236 = 4024236;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

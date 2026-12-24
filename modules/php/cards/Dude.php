@@ -33,6 +33,12 @@ abstract class Dude extends Card
      * Survives Nightfall; cleared on EventHighNoonBegin. Folded into ModifiedBullets on refresh.
      */
     public int $NextNoonBullets = 0;
+    /**
+     * Temporary bullet modifiers that last until the end of the current shootout
+     * (e.g. Pinned Down _24236 -3 bullets when chosen as shooter). Folded into
+     * ModifiedBullets on refresh; cleared at shootout end and resetCard().
+     */
+    public int $ShootoutBullets = 0;
     public int $Influence = 0;
     public int $ModifiedInfluence = 0;
     /**
@@ -111,6 +117,7 @@ abstract class Dude extends Card
         parent::resetCard();
         $this->TurnBullets = 0;
         $this->NextNoonBullets = 0;
+        $this->ShootoutBullets = 0;
         $this->ModifiedBullets = $this->Bullets;
         $this->ModifiedShooter = $this->Shooter;
         $this->TurnInfluence = 0;

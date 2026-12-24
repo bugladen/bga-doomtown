@@ -753,11 +753,21 @@ trait ArgumentsTrait
     {
         $activeId = (int) $this->getActivePlayerId();
         $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, '');
+        $posseKey = $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE;
+        $lockedId = (int) $this->globals->get(
+            $side === 'mark' ? Game::SHOOTOUT_MARK_DUDE_ID : Game::SHOOTOUT_LEADER_DUDE_ID,
+            0
+        );
+        $removableDudeIds = array_values(array_filter(
+            $this->getPosseIds($posseKey),
+            static fn(int $id): bool => $id !== $lockedId
+        ));
 
         return [
             'side' => $side,
             'shootout' => $this->getShootoutClientState(),
             'joinable' => $this->getJoinablePosseOptions($activeId),
+            'removableDudeIds' => $removableDudeIds,
         ];
     }
 
@@ -908,10 +918,12 @@ trait ArgumentsTrait
             $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE
         );
         $sidekickIds = [];
-        foreach ($posse as $dudeId) {
-            foreach ($this->getGoodsAttachedToDude($dudeId) as $goods) {
-                if ($goods->hasKeyword('Sidekick')) {
-                    $sidekickIds[] = $goods->Id;
+        if (empty($this->getPinnedDownPosseDudeIds($side))) {
+            foreach ($posse as $dudeId) {
+                foreach ($this->getGoodsAttachedToDude($dudeId) as $goods) {
+                    if ($goods->hasKeyword('Sidekick')) {
+                        $sidekickIds[] = $goods->Id;
+                    }
                 }
             }
         }

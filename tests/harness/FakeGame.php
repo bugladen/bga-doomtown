@@ -26,6 +26,7 @@ class Game
     final const CHARLIES_PLACE_PLUS_BULLETS_CONDITION = "Charlie's Place (+2 bullets until Nightfall)";
     final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
     final const HIDING_IN_THE_SHADOWS_CONDITION = 'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
+    final const PINNED_DOWN_CONDITION = 'Pinned Down (must be selected as first casualty; -3 bullets if chosen as shooter)';
     final const DEALER = 'dealer';
     final const DAY = 'day';
     final const PHASE = 'phase';
@@ -82,8 +83,10 @@ class Game
     final const SHOOTOUT_HEX_CAST_REACT_HEX_ID = 'shootout_hex_cast_react_hex_id';
     final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
     final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
+    final const SHOOTOUT_PINNED_DOWN_DUDES = 'shootout_pinned_down_dudes';
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
+    final const SHOOTOUT_JOIN_BOOTED_IDS = 'shootout_join_booted_ids';
     final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';
     final const SHOOTOUT_LEADER_SHOOTER_ID = 'shootout_leader_shooter_id';
     final const SHOOTOUT_MARK_SHOOTER_ID = 'shootout_mark_shooter_id';
@@ -184,6 +187,7 @@ class Game
         $this->globals->set(self::PULL_CARD_ID, 0);
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
+        $this->globals->set(self::SHOOTOUT_JOIN_BOOTED_IDS, '[]');
         $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');
         $this->globals->set(self::SHOOTOUT_LEADER_SHOOTER_ID, 0);
         $this->globals->set(self::SHOOTOUT_MARK_SHOOTER_ID, 0);

@@ -5014,10 +5014,16 @@ export class Setup extends Notifications {
             return;
         }
         const joinable = Array.isArray(args?.joinable) ? args.joinable : [];
+        const removable = Array.isArray(args?.removableDudeIds)
+            ? args.removableDudeIds.map((id) => Number(id))
+            : [];
         this._posseJoinOptions = joinable;
         this._posseJoinSelectedId = null;
         this._posseJoinSelectableIds = new Set(joinable.map((j) => Number(j.dudeId)));
+        this._posseRemovableIds = new Set(removable);
+        this._posseRemoveSelectedId = null;
         this.applyPosseJoinHighlights();
+        this.applyPosseRemoveHighlights();
         this.refreshShootoutFormPosseButtons();
     }
 
@@ -5042,17 +5048,25 @@ export class Setup extends Notifications {
     }
 
     clearPosseJoinUi() {
-        document.querySelectorAll('.dt-posse-selectable, .dt-posse-selected').forEach((el) => {
-            el.classList.remove('dt-posse-selectable', 'dt-posse-selected');
-            if (el._dtPosseClick) {
-                el.removeEventListener('click', el._dtPosseClick);
-                delete el._dtPosseClick;
-            }
-        });
+        document
+            .querySelectorAll('.dt-posse-selectable, .dt-posse-removable, .dt-posse-selected')
+            .forEach((el) => {
+                el.classList.remove('dt-posse-selectable', 'dt-posse-removable', 'dt-posse-selected');
+                if (el._dtPosseClick) {
+                    el.removeEventListener('click', el._dtPosseClick);
+                    delete el._dtPosseClick;
+                }
+                if (el._dtPosseRemoveClick) {
+                    el.removeEventListener('click', el._dtPosseRemoveClick);
+                    delete el._dtPosseRemoveClick;
+                }
+            });
         this._posseJoinOptions = null;
         this._posseJoinSelectableIds = null;
         this._posseJoinSelectedId = null;
-        ['actJoinPosse-btn', 'actDoneFormingPosse-btn'].forEach((id) => {
+        this._posseRemovableIds = null;
+        this._posseRemoveSelectedId = null;
+        ['actJoinPosse-btn', 'actLeavePosse-btn', 'actDoneFormingPosse-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }
@@ -5072,6 +5086,7 @@ export class Setup extends Notifications {
             const handler = (event) => {
                 event.preventDefault();
                 event.stopPropagation();
+                this._posseRemoveSelectedId = null;
                 this._posseJoinSelectedId = id;
                 document.querySelectorAll('.dt-posse-selected').forEach((node) => {
                     node.classList.remove('dt-posse-selected');
@@ -5084,11 +5099,41 @@ export class Setup extends Notifications {
         });
     }
 
+    applyPosseRemoveHighlights() {
+        const removable = this._posseRemovableIds || new Set();
+        removable.forEach((id) => {
+            // Dudes already in the posse are selected in the shootout panel (not board seats).
+            const target = document.querySelector(
+                `#dt-shootout-overlay .dt-shootout-dude[data-card-id="${id}"]`
+            );
+            if (!target) {
+                return;
+            }
+            target.classList.add('dt-posse-removable');
+            if (this._posseRemoveSelectedId === id) {
+                target.classList.add('dt-posse-selected');
+            }
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._posseJoinSelectedId = null;
+                this._posseRemoveSelectedId = id;
+                document.querySelectorAll('.dt-posse-selected').forEach((node) => {
+                    node.classList.remove('dt-posse-selected');
+                });
+                target.classList.add('dt-posse-selected');
+                this.refreshShootoutFormPosseButtons();
+            };
+            target._dtPosseRemoveClick = handler;
+            target.addEventListener('click', handler);
+        });
+    }
+
     refreshShootoutFormPosseButtons() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;
         }
-        ['actJoinPosse-btn', 'actDoneFormingPosse-btn'].forEach((id) => {
+        ['actJoinPosse-btn', 'actLeavePosse-btn', 'actDoneFormingPosse-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
         this.bga.statusBar.addActionButton(_('Done Forming Posse'), () => this.onDoneFormingPosse(), {
@@ -5107,6 +5152,15 @@ export class Setup extends Notifications {
         // WHY: Keep the button visible; BGA `disabled` class greys it out until a Dude is picked.
         if (!this._posseJoinSelectedId) {
             document.getElementById('actJoinPosse-btn')?.classList.add('disabled');
+        }
+        if (this._posseRemovableIds?.size) {
+            this.bga.statusBar.addActionButton(_('Remove from Posse'), () => this.onLeavePosse(), {
+                id: 'actLeavePosse-btn',
+                color: 'secondary',
+            });
+            if (!this._posseRemoveSelectedId) {
+                document.getElementById('actLeavePosse-btn')?.classList.add('disabled');
+            }
         }
     }
 

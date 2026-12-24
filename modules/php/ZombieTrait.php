@@ -245,6 +245,10 @@ trait ZombieTrait
                             ? Game::SHOOTOUT_MARK_SHOOTER_ID
                             : Game::SHOOTOUT_LEADER_SHOOTER_ID;
                         $this->globals->set($shooterKey, $dudeId);
+                        $shooterDude = $this->getCardObjectFromDb($dudeId);
+                        if ($shooterDude instanceof \Bga\Games\doomtown\cards\Dude) {
+                            $this->applyPinnedDownShooterPenalty($shooterDude);
+                        }
                         $bonuses = $this->calculatePosseBulletBonuses($posse, $dudeId);
                         if ($side === 'leader') {
                             $this->globals->set(Game::SHOOTOUT_LEADER_STUD_BONUS, $bonuses['stud']);

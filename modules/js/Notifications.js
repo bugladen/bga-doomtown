@@ -75,6 +75,8 @@ export class Notifications extends Utilities {
             ['condition24116Ended', 1],
             ['condition24226Started', 1],
             ['condition24226Ended', 1],
+            ['condition24236Started', 1],
+            ['condition24236Ended', 1],
             ['startingChoiceHand', 500],
             // startingGangConfirmed: dynamic when unpicked cards slide into Draw deck
             ['startingGangConfirmed', null],
@@ -124,6 +126,7 @@ export class Notifications extends Utilities {
             ['shootoutStarted', 800],
             ['shootoutEnded', 500],
             ['posseJoined', 500],
+            ['posseLeft', 500],
             ['posseFormed', 500],
             ['tokenEnteredPlay', 400],
             ['tokenRemovedFromGame', 400],
@@ -1298,6 +1301,48 @@ export class Notifications extends Utilities {
         }
         card.conditions = (card.conditions || []).filter(
             (c) => c !== this.HIDING_IN_THE_SHADOWS_CONDITION
+        );
+        this.updateCardConditionBadge(card);
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24236Started(notif) {
+        debug('notif_condition24236Started');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        const condition = typeof args.condition === 'string' ? args.condition : '';
+        if (!card || !condition) {
+            return;
+        }
+        if (!Array.isArray(card.conditions)) {
+            card.conditions = [];
+        }
+        if (!card.conditions.includes(condition)) {
+            card.conditions.push(condition);
+        }
+        this.updateCardConditionBadge(card);
+        this.refreshTooltipForCard(card);
+    }
+
+    /**
+     * @param {{ args: object }} notif
+     */
+    notif_condition24236Ended(notif) {
+        debug('notif_condition24236Ended');
+        debug(notif);
+
+        const args = notif.args || {};
+        const card = this.cardProperties?.[Number(args.cardId)];
+        if (!card) {
+            return;
+        }
+        card.conditions = (card.conditions || []).filter(
+            (c) => c !== this.PINNED_DOWN_CONDITION
         );
         this.updateCardConditionBadge(card);
         this.refreshTooltipForCard(card);
@@ -2529,6 +2574,16 @@ export class Notifications extends Utilities {
         if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
             this.updateDudeInPlayStats(args.dude);
             const dudeId = Number(args.dude.id || args.card_id || 0);
+            if (dudeId && this.gamedatas?.shootout) {
+                const syncPosse = (posse) =>
+                    Array.isArray(posse)
+                        ? posse.map((d) =>
+                              Number(d?.id) === dudeId ? { ...d, ...args.dude } : d
+                          )
+                        : posse;
+                this.gamedatas.shootout.leaderPosse = syncPosse(this.gamedatas.shootout.leaderPosse);
+                this.gamedatas.shootout.markPosse = syncPosse(this.gamedatas.shootout.markPosse);
+            }
             if (dudeId) {
                 if (typeof this.refreshTooltipForCard === 'function') {
                     this.refreshTooltipForCard(dudeId);
@@ -2800,6 +2855,16 @@ export class Notifications extends Utilities {
         } else if (side === 'mark') {
             this.gamedatas.shootout.markShooterId = shooterId;
         }
+        if (args.dude && shooterId) {
+            const syncPosse = (posse) =>
+                Array.isArray(posse)
+                    ? posse.map((d) =>
+                          Number(d?.id) === shooterId ? { ...d, ...args.dude } : d
+                      )
+                    : posse;
+            this.gamedatas.shootout.leaderPosse = syncPosse(this.gamedatas.shootout.leaderPosse);
+            this.gamedatas.shootout.markPosse = syncPosse(this.gamedatas.shootout.markPosse);
+        }
         if (typeof this.showShootoutPanel === 'function') {
             this.showShootoutPanel(this.gamedatas.shootout);
         }
@@ -2944,6 +3009,12 @@ export class Notifications extends Utilities {
         // WHY: Panel may be collapsed so board dudes stay clickable during form-
         // posse; reopen when someone joins so the new member is visible. Set the
         // flag before applyPosseNotif — showShootoutPanel rebuilds from it.
+        this._shootoutPanelCollapsed = false;
+        this.applyPosseNotif(notif.args || {});
+    }
+
+    notif_posseLeft(notif) {
+        debug('notif_posseLeft', notif);
         this._shootoutPanelCollapsed = false;
         this.applyPosseNotif(notif.args || {});
     }

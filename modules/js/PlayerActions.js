@@ -628,6 +628,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onLeavePosse() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._posseRemoveSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actLeavePosse', {
+            dude_id: Number(this._posseRemoveSelectedId),
+        });
+    }
+
     onDoneFormingPosse() {
         this.bga.actions.performAction('actDoneFormingPosse', {});
     }
@@ -652,6 +661,15 @@ export class PlayerActions extends OnUpdateActionButtons {
             return;
         }
         this.bga.actions.performAction('actConfirm24181', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    onConfirm24236() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24236', {
             dude_id: Number(this._actinDudeSelectedId),
         });
     }

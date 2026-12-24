@@ -55,6 +55,7 @@ class Game extends Table
     final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
     // WHY: Surfaces Hiding in the Shadows (_24226) Shootout immunity on the Dude's hover until Nightfall.
     final const HIDING_IN_THE_SHADOWS_CONDITION = 'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
+    final const PINNED_DOWN_CONDITION = 'Pinned Down (must be selected as first casualty; -3 bullets if chosen as shooter)';
 
     // Globals
     final const DEALER = 'dealer';
@@ -192,10 +193,13 @@ class Game extends Table
      * (e.g. Jacqueline _24103). Survives rounds; cleared in clearShootoutState.
      */
     final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
+    final const SHOOTOUT_PINNED_DOWN_DUDES = 'shootout_pinned_down_dudes';
     /** JSON list of Dude ids in the leader's posse. */
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
     /** JSON list of Dude ids in the mark's posse. */
     final const SHOOTOUT_MARK_POSSE = 'shootout_mark_posse';
+    /** JSON list of Dude ids who booted specifically to join the current shootout posse (refunded on leave). */
+    final const SHOOTOUT_JOIN_BOOTED_IDS = 'shootout_join_booted_ids';
     /** Which posse is being formed: leader|mark|''. */
     final const SHOOTOUT_FORMING_SIDE = 'shootout_forming_side';
     /** Dude id chosen as the leader's shooter this round. */
@@ -453,8 +457,10 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
         $this->globals->set(self::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $this->globals->set(self::SHOOTOUT_STUD_UNTIL_END, '[]');
+        $this->globals->set(self::SHOOTOUT_PINNED_DOWN_DUDES, '[]');
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');
         $this->globals->set(self::SHOOTOUT_MARK_POSSE, '[]');
+        $this->globals->set(self::SHOOTOUT_JOIN_BOOTED_IDS, '[]');
         $this->globals->set(self::SHOOTOUT_FORMING_SIDE, '');
         $this->globals->set(self::SHOOTOUT_LEADER_SHOOTER_ID, 0);
         $this->globals->set(self::SHOOTOUT_MARK_SHOOTER_ID, 0);

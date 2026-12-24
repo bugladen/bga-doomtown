@@ -119,10 +119,11 @@ Field notes:
 | **If the job is successful…** | `resolveJobSuccess` (or JobTrait dispatch) after unopposed success or leader wins shootout. |
 | **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — `RequiresLeaderSelected = false`, skips chooseLeader; multi-ability + `getTotalGhostRockCost` exemplar: `_24223`. |
 | **`<b>Cheatin' Resolution:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` + `isCheatinResolutionAction()`; works in both `GAMBLIN_CHEATIN_RESOLUTION` and `SHOOTOUT_RESOLUTION` via one shared target-select GameState. Canonical: `_24224`. |
-| **`<b>Shootout…</b>` / `<b>React…</b>` on an Action card** | Not fully scaffolded from Mugging — prefer Spell / Dude exemplars until a hand Shootout Action ships; do not invent a parallel hub. |
+| **`<b>Shootout:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isShootoutAction() => true`; scanned by `getAvailableShootoutActionsForPlayer()`, routed via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (with `actBack()` before commit/discard), panel-only selection, shootout-end cleanup in `clearShootoutState()`. Canonical: `_24236`. |
+| **`<b>React…</b>` on an Action card** | Not yet scaffolded — prefer Dude React exemplars until a hand React Action ships; do not invent a parallel hub. |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
-When in doubt: **rulebook Jobs / 4.8 / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), or `_24224` (hand Cheatin' Resolutions).
+When in doubt: **rulebook Jobs / 4.8 / Shootout / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24236` (hand Shootout Actions), or `_24224` (hand Cheatin' Resolutions).
 
 ## Finish (short)
 

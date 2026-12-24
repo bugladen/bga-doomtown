@@ -60,5 +60,7 @@ export class Game extends PlayerActions {
         this.CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
         this.HIDING_IN_THE_SHADOWS_CONDITION =
             'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
+        this.PINNED_DOWN_CONDITION =
+            'Pinned Down (must be selected as first casualty; -3 bullets if chosen as shooter)';
     }
 }

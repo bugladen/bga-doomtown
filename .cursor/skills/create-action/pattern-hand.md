@@ -117,6 +117,16 @@ Still `HandAction` + Actin', with `RequiresLeaderSelected = false` so `actHighNo
 - **Acing a dude during a shootout**: call `ShootoutTrait::removeDudeFromShootoutPosseIfPresent($dude->Id)` + `aceDudeFromPlayByEffect($dude, $casterId, $cardId)` + `notifyPosseSync()` if removed from a posse.
 - **JS target selection**: during a shootout, highlight `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` for posse dudes and `getDudeHighlightElement(id)` for non-posse / Gamblin' dudes — never dual-highlight board + panel for the same dude.
 
+### Hand Shootout Actions (canonical: `_24236` Pinned Down)
+
+`HandAction` subclasses can also be played during `SHOOTOUT_PLAYS`:
+
+- **Flags & scanning**: override `isShootoutAction(): bool => true`. `FrameworkActionsTrait::getAvailableShootoutActionsForPlayer()` scans `getHandCardsWithActionsForPlayer()` automatically (mirroring `getAvailableResolutionActionsForPlayer()`), and `transitionToChosenShootoutAction()` routes to the card's `SHOOTOUT_NNNNN` GameState.
+- **Pre-commit target select (`actBack()` allowed)**: unlike post-pay Noon states, the card is **not** paid or discarded until confirm — so `State_shootoutNNNNN` exposes `actBack()` (returning directly to `SHOOTOUT_PLAYS`), and the hand card uses `applyHandActionContextHighlight()` for the white context highlight while picking. On confirm (`resolveConfirm()`), deduct stash if cost > 0, notify `actionCardPlayed`, `addCardToWorld` + `setUsed`, `discardPlayedHandAction`, apply the effect, and call `advanceShootoutPlaysAfterPlay()` (which routes through `SHOOTOUT_PLAYS_CHECK`).
+- **Panel-only selection & opposing protection**: filter candidates through `ShootoutTrait::canOpposingShootoutAbilityAffectDude()` (Hiding in the Shadows `_24226`) and highlight only `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` (e.g. `applyShootout24181Highlights`, per `.cursor/rules/shootout-panel-select.mdc`).
+- **Shootout-scoped stat modifiers (`Dude::$ShootoutBullets`)**: do **not** only subtract from a local variable in `calculatePosseBulletBonuses()` — that leaves board/panel bullet badges stale and hides the change from card effects reading `ModifiedBullets`. Use `LocationTrait::addShootoutBulletsToDude()` / `clearShootoutBulletsOnDude()` (folded into `refreshDudeAttachmentBonuses()`, cleared in `Dude::resetCard()` and `ShootoutTrait::clearShootoutState()`), which updates `ModifiedBullets` and emits `dudeBulletsChanged` with badge pulse.
+- **Stackable shootout effects & cleanup**: Shootout abilities last until the end of the shootout (`clearShootoutState()`). If multiple copies can stack on the same dude (e.g. two copies of Pinned Down giving `-6` bullets), store the global list with duplicates allowed and deduplicate when clearing the hover `Condition`.
+
 ### Do not
 
 - Port 7s interactive Wealth-pay seats.

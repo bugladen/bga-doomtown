@@ -146,6 +146,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24163':
                 this.showShootout24163(stateArgs);
                 break;
+            case 'shootout24236':
+                this.showShootout24236(stateArgs);
+                break;
             case 'shootout24153':
                 this.showShootout24153(stateArgs);
                 break;
@@ -841,6 +844,37 @@ export class OnEnteringState extends OnEnteringStateCore {
     clearShootout24181() {
         this.clearActinDudeUi();
         ['actConfirm24181-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootout24236(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (typeof this.applyHandActionContextHighlight === 'function') {
+            this.applyHandActionContextHighlight(args?.cardId);
+        }
+        const ids = Array.isArray(args?.targetDudeIds)
+            ? args.targetDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24236Buttons();
+        this.applyShootout24181Highlights();
+        this.refreshShootout24236Buttons();
+    }
+
+    clearShootout24236() {
+        this.clearActinDudeUi();
+        if (typeof this.clearHandActionContextHighlight === 'function') {
+            this.clearHandActionContextHighlight();
+        }
+        ['actConfirm24236-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

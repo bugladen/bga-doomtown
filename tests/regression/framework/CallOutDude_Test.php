@@ -248,6 +248,69 @@ class CallOutDude_Test extends TestCase
                 Assert::count(1, $game->notifsOfType('posseJoined'), 'joined');
             },
 
+            'actLeavePosse removes added posse member and refunds join boot' => function () {
+                $game = $this->highNoonGame();
+                $leader = $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $backup = $this->putDude($game, 1, $game->getPlayerHomeName(1), '24071');
+                $mark = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE, '24072');
+                $game->globals->set(Game::CALL_OUT_LEADER_ID, $leader->Id);
+                $game->globals->set(Game::CALL_OUT_MARK_ID, $mark->Id);
+                $game->stShootoutBegin();
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+
+                // Leader alone is not removable.
+                Assert::same([], $game->argShootoutFormPosse()['removableDudeIds'], 'leader not removable');
+
+                $game->actJoinPosse($backup->Id);
+                Assert::same([$backup->Id], $game->argShootoutFormPosse()['removableDudeIds'], 'backup removable');
+
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+                $game->actLeavePosse($backup->Id);
+
+                $left = $game->getCardObjectFromDb($backup->Id);
+                Assert::false($left->Booted, 'join boot refunded');
+                Assert::same([$leader->Id], $game->getPosseIds(Game::SHOOTOUT_LEADER_POSSE), 'removed from posse');
+                Assert::same([], $game->argShootoutFormPosse()['removableDudeIds'], 'no longer removable');
+                Assert::same(['join'], $game->gamestate->transitions, 'stay forming');
+                Assert::count(1, $game->notifsOfType('cardUnbooted'), 'unbooted notif');
+                Assert::count(1, $game->notifsOfType('posseLeft'), 'posseLeft notif');
+            },
+
+            'actLeavePosse rejects removing leader or mark' => function () {
+                $game = $this->highNoonGame();
+                $leader = $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $mark = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE, '24071');
+                $markBackup = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE, '24072');
+                $game->globals->set(Game::CALL_OUT_LEADER_ID, $leader->Id);
+                $game->globals->set(Game::CALL_OUT_MARK_ID, $mark->Id);
+                $game->stShootoutBegin();
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+
+                Assert::throws(
+                    fn() => $game->actLeavePosse($leader->Id),
+                    'cannot leave',
+                    'leader cannot leave'
+                );
+
+                $game->actDoneFormingPosse();
+                $game->activePlayerId = 2;
+                $game->currentPlayerId = 2;
+
+                Assert::throws(
+                    fn() => $game->actLeavePosse($mark->Id),
+                    'cannot leave',
+                    'mark cannot leave'
+                );
+
+                $game->actJoinPosse($markBackup->Id);
+                Assert::same([$markBackup->Id], $game->argShootoutFormPosse()['removableDudeIds'], 'mark backup removable');
+                $game->actLeavePosse($markBackup->Id);
+                Assert::same([$mark->Id], $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE), 'mark backup removed');
+            },
+
             'booted adjacent Dude cannot join posse' => function () {
                 $game = $this->highNoonGame();
                 $leader = $this->putDude($game, 1, Game::LOCATION_TOWN_SQUARE);

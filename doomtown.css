@@ -1105,8 +1105,8 @@
 .dt-card-value {
     position: absolute;
     z-index: 2;
-    left: 20px;
-    top: 5px;
+    left: 20%;
+    top: 3.6%;
     min-width: 26px;
     height: 26px;
     padding: 0 3px;
@@ -2356,6 +2356,22 @@ html[data-theme='dark'] .dt-log-suit-red {
     box-shadow: 0 0 12px 3px rgba(255, 230, 0, 0.55);
 }
 
+.dt-shootout-dude.dt-posse-removable {
+    cursor: pointer;
+}
+
+.dt-shootout-dude.dt-posse-removable .dt-shootout-dude-art {
+    outline: 2px solid var(--dt-select-context);
+    outline-offset: 2px;
+    box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.45);
+}
+
+.dt-shootout-dude.dt-posse-selected .dt-shootout-dude-art {
+    outline: 3px solid var(--dt-select-chosen);
+    outline-offset: 2px;
+    box-shadow: 0 0 12px 3px rgba(255, 230, 0, 0.55);
+}
+
 /* Locked-in Call Out parties (leader / mark) — not click targets.
  * WHY: Thin dark rim under white outline so it reads on parchment; not a second color ring. */
 .dt-callout-context > .dt-card-face {
@@ -2788,8 +2804,6 @@ html[data-theme='dark'] .dt-log-suit-red {
 }
 
 .dt-shootout-dude-art > .dt-card-value {
-    left: 26px;
-    top: 7px;
     min-width: 21px;
     height: 21px;
     padding: 0 2px;
@@ -3140,8 +3154,6 @@ html[data-theme='dark'] .dt-log-suit-red {
     }
 
     .dt-card-value {
-        left: 21px;
-        top: 7px;
         min-width: 19px;
         height: 19px;
         padding: 0 2px;

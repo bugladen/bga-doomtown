@@ -2504,6 +2504,19 @@ trait FrameworkActionsTrait
                 }
             }
         }
+        foreach ($this->getHandCardsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+                    continue;
+                }
+                if (!$action->isShootoutAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
 
         return $found;
     }
@@ -2563,6 +2576,10 @@ trait FrameworkActionsTrait
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24163) {
             $this->gamestate->nextState('24163');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24236) {
+            $this->gamestate->nextState('24236');
             return;
         }
 
