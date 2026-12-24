@@ -871,7 +871,7 @@ $machinestates = [
     States::SHOOTOUT_FORM_LEADER_POSSE => [
         "name" => "shootoutFormLeaderPosse",
         "description" => clienttranslate('${actplayer} must form their posse'),
-        "descriptionmyturn" => clienttranslate('${you} must form your posse'),
+        "descriptionmyturn" => clienttranslate('${you} must form your posse by adding Dudes'),
         "type" => "activeplayer",
         "args" => "argShootoutFormPosse",
         "possibleactions" => [
@@ -889,7 +889,7 @@ $machinestates = [
     States::SHOOTOUT_FORM_MARK_POSSE => [
         "name" => "shootoutFormMarkPosse",
         "description" => clienttranslate('${actplayer} must form their posse'),
-        "descriptionmyturn" => clienttranslate('${you} must form your posse'),
+        "descriptionmyturn" => clienttranslate('${you} must form your posse by adding Dudes'),
         "type" => "activeplayer",
         "args" => "argShootoutFormPosse",
         "possibleactions" => [
@@ -937,6 +937,7 @@ $machinestates = [
             "24153" => States::SHOOTOUT_24153,
             "24163" => States::SHOOTOUT_24163,
             "24236" => States::SHOOTOUT_24236,
+            "24228" => States::SHOOTOUT_24228,
         ],
     ],
 

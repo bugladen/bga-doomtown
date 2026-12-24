@@ -674,6 +674,20 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onConfirm24228() {
+        if (
+            !this.bga.players.isCurrentPlayerActive() ||
+            !this._shootout24228OwnDudeId ||
+            !this._shootout24228TargetDudeId
+        ) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24228', {
+            own_dude_id: Number(this._shootout24228OwnDudeId),
+            target_dude_id: Number(this._shootout24228TargetDudeId),
+        });
+    }
+
     /**
      * @param {number} value
      */

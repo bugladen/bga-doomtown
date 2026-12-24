@@ -1854,6 +1854,7 @@ trait ShootoutTrait
         // WHY: Jacqueline-style Stud lasts the whole shootout — clear only here, not on chamber.
         $this->clearStudUntilShootoutEnd();
         $this->clearPinnedDownDudes();
+        $this->clearAllShootoutBullets();
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, '');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, []);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, []);
@@ -2539,6 +2540,32 @@ trait ShootoutTrait
                     );
                 }
             }
+        }
+    }
+
+    /**
+     * Clear any remaining shootout-duration bullet modifiers on in-play Dudes
+     * (e.g. Pistol Whip _24228 -1 bullets) at shootout end.
+     */
+    public function clearAllShootoutBullets(): void
+    {
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($dude->ShootoutBullets === 0) {
+                continue;
+            }
+            $this->clearShootoutBulletsOnDude($dude);
+            $playerId = (int) $dude->ControllerId;
+            $this->notifyAllPlayers(
+                'dudeBulletsChanged',
+                clienttranslate('${dude_inject_code}\'s shootout bullet modifiers end'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $this->getPlayerNameById($playerId),
+                    'dude_inject_code' => $dude->getInjectCode(),
+                    'card_id' => $dude->Id,
+                    'dude' => $dude->getPropertyArray($this),
+                ]
+            );
         }
     }
 
