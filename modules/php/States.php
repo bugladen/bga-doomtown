@@ -417,6 +417,11 @@ class States
      */
     const SHOOTOUT_24153_CHOICE = 6024153;
     /**
+     * Asakichi Cooke (_24015) Noon — discard a card to move one of your other dudes from this location (without booting).
+     * Defined by GameState class State_highNoon24015.
+     */
+    const HIGH_NOON_24015 = 4024015;
+    /**
      * Mustang (_24155) Noon, Boot — choose a destination to move this dude (without booting).
      * Defined by GameState class State_highNoon24155.
      */

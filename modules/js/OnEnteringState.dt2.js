@@ -164,6 +164,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24153Choice':
                 this.showShootout24153Choice(stateArgs);
                 break;
+            case 'highNoon24015':
+                this.showHighNoon24015(stateArgs);
+                break;
             case 'highNoon24155':
                 this.showHighNoon24155(stateArgs);
                 break;
@@ -1542,6 +1545,79 @@ export class OnEnteringState extends OnEnteringStateCore {
      *
      * @param {object} args
      */
+    async showHighNoon24015(args) {
+        this.clearHighNoon24015();
+        const privateArgs = args?._private || args;
+        const hand = this.asCardList(privateArgs?.hand ?? args?.hand ?? this.gamedatas?.hand);
+        await this.showPlayHand(hand);
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('single');
+            this.startingHand.onSelectionChange = () => {
+                this.refreshHighNoon24015Buttons();
+            };
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = ids.length === 1 ? ids[0] : null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24015Buttons();
+        this.applyActinDudeHighlights();
+
+        const destinations = Array.isArray(args?.destinations) ? args.destinations : [];
+        this._moveDudeDestinations = destinations;
+        this._moveDudeSelectedDestination = null;
+        this.applyHighNoon24015DestinationHighlights();
+        this.refreshHighNoon24015Buttons();
+    }
+
+    applyHighNoon24015DestinationHighlights() {
+        const destinations = this._moveDudeDestinations || [];
+        destinations.forEach((dest) => {
+            const seat = this.getPlayLocationElement(dest.location);
+            const paint = this.getPlayLocationHighlightElement(dest.location) || seat;
+            if (!seat || !paint) {
+                return;
+            }
+            paint.classList.add('dt-move-selectable');
+            seat.dataset.moveLocation = dest.location;
+            paint.dataset.moveLocation = dest.location;
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._moveDudeSelectedDestination = dest;
+                document.querySelectorAll('[data-move-location].dt-move-selected').forEach((node) => {
+                    node.classList.remove('dt-move-selected');
+                });
+                paint.classList.add('dt-move-selected');
+                this.refreshHighNoon24015Buttons();
+            };
+            if (seat._dtMoveClick) {
+                seat.removeEventListener('click', seat._dtMoveClick);
+            }
+            seat._dtMoveClick = handler;
+            seat.addEventListener('click', handler);
+        });
+    }
+
+    clearHighNoon24015() {
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {};
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        this.clearActinDudeUi();
+        this.clearMoveDudeUi();
+        ['actBack24015-btn', 'actConfirm24015-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
     showHighNoon24155(args) {
         this.clearMoveDudeUi();
         if (!this.bga.players.isCurrentPlayerActive()) {

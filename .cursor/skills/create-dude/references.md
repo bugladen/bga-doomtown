@@ -37,6 +37,8 @@
 | `modules/php/cards/dt2/_24078.php` | **Canonical Dude Pattern B (Noon).** Noon Boot self-target → permanent CP (`BonusControl`). |
 | `modules/php/cards/dt2/actions/Action_24078.php` | Confirm-only Actin'; availability = unbooted + Town Square; stackable CP. |
 | `modules/php/States/dt2/State_highNoon24078.php` | Confirm / Back GameState (`4024078`). |
+| `modules/php/cards/dt2/_24015.php` + `Action_24015.php` + `State_highNoon24015.php` | **Canonical No-Boot Noon + discard-a-card cost + move another dude (without booting, even if booted).** Single-state 3-region pick (`startingHand` single select + `actinDudeIds` + `dt-move-selectable` destinations, `4024015`); `cardDiscardedFromHand` + `moveDude` + `refreshDeedControlAfterMove`. |
+| `tests/regression/dt2/_24015_Test.php` | In-play / empty-hand / no-other-dude-here gates, booted Asakichi moving booted dude, rejections, Nightfall `Used` refresh, state wiring. |
 | `modules/php/cards/dt2/_24081.php` | **Dude Pattern B + temporary control.** Noon Boot at a deed you do not own (`OwnerId`) → `TurnControl` +1 bound to the deed seat. |
 | `modules/php/cards/dt2/actions/Action_24081.php` | Confirm-only Actin' (Allie clone); sets `TurnControl` / `TurnControlLocation` (never `BonusControl`). |
 | `modules/php/States/dt2/State_highNoon24081.php` | Confirm / Back GameState (`4024081`). |
@@ -101,7 +103,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Deck mill / look at top N | `discardTopCardsFromPlayerDeck` (+ Arnold `_24027` text later) |
 | Kung Fu / typed keyword rating | `getKeywordRating` → folded into `ModifiedValue` at `Dude::resetCard`; `getInPlayValue` / grit read that |
 | Stats-only / stub Text | Any `_24xxx` constructor; Keywords via [keywords.md](keywords.md) |
-| Noon / Shootout player choice | `_24078` (confirm self) + create-outfit `_24012` / `_24009` (pick / multi-step) |
+| Noon / Shootout player choice | `_24078` (confirm self) + `_24015` (no-Boot Noon discard-card + move other dude, single-state multi-region pick) + create-outfit `_24012` / `_24009` (pick / multi-step) |
 | Noon Boot that targets a **deed** | `_24079` + `actinDeedIds` / `actSelectActinDeed` |
 | Temporary stamp until after next Production | `_24079` Condition + EventHub `EventProductionPhaseEnd` sweep |
 | Give / check **Rowdy** (bullets for deed control) | `isDeedRowdy` + board `.dt-card-rowdy` ([keywords.md](keywords.md)) |

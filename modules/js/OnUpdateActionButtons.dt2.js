@@ -170,6 +170,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24153Choice':
                 this.refreshShootout24153ChoiceButtons();
                 break;
+            case 'highNoon24015':
+                this.refreshHighNoon24015Buttons();
+                break;
             case 'highNoon24155':
                 this.refreshHighNoon24155Buttons();
                 break;
@@ -918,6 +921,29 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         this.bga.statusBar.addActionButton(label, () => this.onConfirm24216Ace(), {
             id: 'actConfirm24216Ace-btn',
         });
+    }
+
+    refreshHighNoon24015Buttons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack24015-btn',
+            color: 'secondary',
+        });
+        const selectedHand = this.startingHand?.getSelection?.() || [];
+        const discardCardId = selectedHand.length === 1 ? Number(selectedHand[0]?.id || 0) : 0;
+        const dudeId = Number(this._actinDudeSelectedId || 0);
+        const dest = this._moveDudeSelectedDestination;
+        if (!discardCardId || !dudeId || !dest) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(
+            _('Discard & Move (no boot)'),
+            () => this.onConfirm24015(discardCardId, dudeId, dest.location),
+            { id: 'actConfirm24015-btn' }
+        );
     }
 
     refreshHighNoon24155Buttons() {

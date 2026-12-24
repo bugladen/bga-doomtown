@@ -36,6 +36,20 @@ Read [`../create-outfit/pattern-b.md`](../create-outfit/pattern-b.md) and [`../c
 | Self-boot / confirm only (no pick) | `_24078` Allie; `_24081` Lawrence | Pre-select dude; Confirm / Back |
 | Pick a **Dude** | Outfit `_24012` / `_24009` | `actinDudeIds` + `applyActinDudeHighlights` / `actSelectActinDude` |
 | Pick a **Deed** | `_24079` Ike | `actinDeedIds` + `#card-{deedId}` + `actSelectActinDeed` (do **not** reuse dude-seat helpers) |
+| Pick **Hand card + Dude + Destination** | `_24015` Asakichi | Single GameState (`State_highNoon24015`): `startingHand.setSelectionMode('single')` (`_private.hand` in args) + `applyActinDudeHighlights` (auto-select if 1) + `dt-move-selectable` destinations → single `actConfirm24015(discardCardId, dudeId, location)` |
+
+### No-Boot Noon Actions & Discard-Card / Move-Without-Booting (`_24015` Asakichi Cooke)
+
+Printed: *`<b>Noon:</b> Discard a card to move one of your other dudes from this location <i>(without booting, even if booted).</i>`*
+
+| Piece | Habit |
+|---|---|
+| No `Boot` in timing | Do **not** gate on `!$owner->Booted` when timing is `Noon:` (not `Noon, Boot:`) — dude may activate while booted and does not boot on resolve. |
+| Deck location scan | Use `$game->cards->getCardsInLocation($location)` (hand = `$game->getPlayerHandName($playerId)`). There is no `getCardIdsInPlayerHand` or `getCardObjectsAtLocation` helper. |
+| Discard-a-card cost | Gate availability on ≥1 card in `Hand-{playerId}`. On resolve, `moveCard($discardCardId, $game->getPlayerDiscardName($playerId), $playerId, $discardCard)` + `cardDiscardedFromHand` notify (`card`, `discard` props — same as `NightfallTrait`). |
+| Move without booting (even if booted) | `moveCard` preserves `$dude->Booted`; emit `moveDude` (same payload as Mustang `Action_24155`) + `refreshDeedControlAfterMove($from, $location)`. |
+| Single-state multi-region pick | When picks live in distinct UI regions (play hand, board dudes, board locations), keep them in **one** GameState with a single `actConfirmNNNNN(...)` instead of chaining 3 states + globals. |
+| World sync before `setUsed` | Without `EventCardBooted`, call `$game->world->buildWorld(); $game->world->addCardToWorld($owner);` before `setUsed($game, true)` + `runEvents(true)`. |
 
 ### Own vs control (deed eligibility)
 
