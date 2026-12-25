@@ -10,6 +10,7 @@ use Bga\Games\doomtown\Tests\Harness\Assert;
 use Bga\Games\doomtown\Tests\Harness\DebugTraitHost;
 use Bga\Games\doomtown\Tests\Harness\TestCase;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Goods;
 
 class DebugTrait_Test extends TestCase
 {
@@ -649,7 +650,91 @@ class DebugTrait_Test extends TestCase
                 Assert::same(0, $game->cards->countCardsInLocation('Home-1'), 'no card seated');
                 Assert::count(0, $game->notifsOfType('recruitDude'), 'no recruitDude notif');
             },
+
+            'debug_DiscardAttachedGoods unequips goods, discards it, and refreshes host' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $revolver = $this->attachRevolver($game, $dude);
+                $hostBefore = $game->getCardObjectFromDb($dude->Id);
+                Assert::same('Stud', $game->getDudeAttachmentBulletType($hostBefore), 'host Stud while equipped');
+
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->debug_DiscardAttachedGoods($revolver->Id);
+
+                $discarded = $game->getCardObjectFromDb($revolver->Id);
+                Assert::same('Discard-1', $discarded->Location, 'owner discard');
+                Assert::same(0, $game->cards->countCardsInLocation('Dude-' . $dude->Id), 'unequipped');
+                Assert::same([], $game->eventRows, 'event queue fully drained');
+                Assert::same([], $game->gamestate->transitions, 'skipTransitions');
+
+                $hostAfter = $game->getCardObjectFromDb($dude->Id);
+                Assert::same('Draw', $game->getDudeAttachmentBulletType($hostAfter), 'host back to Draw');
+
+                $notifs = $game->notifsOfType('cardDiscardedFromPlay');
+                Assert::count(1, $notifs, 'discard notif');
+                Assert::same((int) $revolver->Id, (int) $notifs[0]['args']['card_id'], 'card_id');
+                Assert::same($revolver->getInjectCode(), $notifs[0]['args']['card_inject_code'], 'inject');
+                Assert::same('Dude-' . $dude->Id, $notifs[0]['args']['from_location'], 'from attachment');
+                Assert::true(isset($notifs[0]['args']['dude']), 'host dude props');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['dude_id'], 'dude_id');
+                Assert::same('Draw', (string) $notifs[0]['args']['dude']['shooter'], 'client shooter');
+                Assert::count(0, $game->notifsOfType('posseFormed'), 'no posse sync outside shootout');
+            },
+
+            'debug_DiscardAttachedGoods syncs posse when a shootout is active' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $revolver = $this->attachRevolver($game, $dude);
+                $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
+                $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, json_encode([$dude->Id]));
+
+                $game->notify->messages = [];
+                $game->debug_DiscardAttachedGoods($revolver->Id);
+
+                Assert::same('Discard-1', $game->getCardObjectFromDb($revolver->Id)->Location, 'discarded');
+                $sync = $game->notifsOfType('posseFormed');
+                Assert::count(1, $sync, 'posse sync');
+            },
+
+            'debug_DiscardAttachedGoods rejects missing, non-goods, and unequipped cards' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $inHand = $game->createCardInLocation('24156', $game->getPlayerHandName(1), 1, 1);
+                $game->world->getAllCards();
+
+                foreach (
+                    [
+                        [999999, 'Goods not found'],
+                        [(int) $dude->Id, 'Goods not found'],
+                        [(int) $inHand->Id, 'not attached to a Dude'],
+                    ] as [$id, $msg]
+                ) {
+                    try {
+                        $game->debug_DiscardAttachedGoods($id);
+                        Assert::true(false, 'expected UserException');
+                    } catch (UserException $e) {
+                        Assert::contains($msg, $e->getMessage(), 'message');
+                    }
+                }
+
+                Assert::same('Hand-1', $game->getCardObjectFromDb($inHand->Id)->Location, 'hand untouched');
+                Assert::count(0, $game->notifsOfType('cardDiscardedFromPlay'), 'no discard');
+            },
         ];
+    }
+
+    private function attachRevolver(DebugTraitHost $game, Dude $dude): Goods
+    {
+        $revolver = $game->createCardInLocation('24156', $game->getDudeAttachmentLocationName($dude->Id), 1, 1);
+        $game->refreshDudeAttachmentBonuses($dude, $revolver->Id);
+        $game->world->addCardToWorld($dude);
+        $game->world->addCardToWorld($revolver);
+        Assert::true($revolver instanceof Goods, 'revolver is goods');
+        /** @var Goods $revolver */
+        return $revolver;
     }
 
     private function seedLegalGamblingHand(DebugTraitHost $game, int $playerId): void

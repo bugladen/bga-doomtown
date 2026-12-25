@@ -180,18 +180,39 @@ trait EventHub
 
         $this->queueNoLongerWanted($event, $lostWanted);
 
+        $notifyArgs = [
+            'player_id' => $ownerId,
+            'player_name' => $playerName,
+            'card_id' => $event->cardId,
+            'card_inject_code' => $card->getInjectCode(),
+            'from_location' => $fromLocation,
+            'card' => $card->getPropertyArray($this->game),
+            'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
+        ];
+
+        // WHY refresh here: attach/trade already rebuild host Modified*, but a generic
+        // goods/spell discard did not. Continuous While traits (Erik _24070) and goods
+        // Stud/influence must drop when the attachment leaves. Skip if the host already
+        // left play (dude discard/ace discards attachments after the dude is gone).
+        $hostDudeId = $this->game->parseDudeIdFromAttachmentLocation($fromLocation);
+        if ($hostDudeId !== null) {
+            $host = $this->game->getCardObjectFromDb($hostDudeId);
+            if ($host instanceof Dude && $host->isInPlay()) {
+                $this->game->refreshDudeAttachmentBonuses($host, $event->cardId);
+                $this->addCardToWorld($host);
+                $controllerId = (int) $host->ControllerId;
+                $notifyArgs['dude'] = $host->getPropertyArray($this->game);
+                $notifyArgs['dude_id'] = $host->Id;
+                $notifyArgs['controller_id'] = $controllerId;
+                $notifyArgs['influence'] = $this->game->getTotalInfluenceForPlayer($controllerId);
+                $notifyArgs['control'] = $this->game->getTotalControlForPlayer($controllerId);
+            }
+        }
+
         $this->game->notifyAllPlayers(
             'cardDiscardedFromPlay',
             clienttranslate('${player_name} discards ${card_inject_code} from play'),
-            [
-                'player_id' => $ownerId,
-                'player_name' => $playerName,
-                'card_id' => $event->cardId,
-                'card_inject_code' => $card->getInjectCode(),
-                'from_location' => $fromLocation,
-                'card' => $card->getPropertyArray($this->game),
-                'discard' => $this->game->getCardPropertiesInPlayerDiscard($ownerId),
-            ]
+            $notifyArgs
         );
 
         // WHY after leave-play: Cattle Market (_24122) loses +1 CP when the last other

@@ -143,10 +143,14 @@ abstract class Dude extends Card
 
     /**
      * Continuous card-text influence bonus (e.g. Miranda _24082 "While … has a control
-     * point"). Folded into ModifiedInfluence by refreshDudeAttachmentBonuses after
-     * control + goods so attachment rebuild cannot wipe the While.
+     * point"; Erik _24070 "While … has a Mystical goods"). Folded into ModifiedInfluence
+     * by refreshDudeAttachmentBonuses after control + goods so attachment rebuild
+     * cannot wipe the While.
+     *
+     * WHY $game: some bonuses read attached goods or other board state, not just this
+     * Dude's fields (same reason as getAbilityBulletBonus).
      */
-    public function getAbilityInfluenceBonus(): int
+    public function getAbilityInfluenceBonus(Game $game): int
     {
         return 0;
     }
@@ -161,6 +165,23 @@ abstract class Dude extends Card
     public function getAbilityBulletBonus(Game $game): int
     {
         return 0;
+    }
+
+    /**
+     * Continuous card-text Stud/Draw override (e.g. Erik _24070 "While … has a Melee
+     * Weapon, he is a stud"). Folded into getDudeAttachmentBulletType after goods
+     * Stud/Draw so the Dude text wins while the predicate holds.
+     *
+     * Return 'Stud', 'Draw', or null to leave the goods/printed type unchanged.
+     *
+     * WHY on Dude (not rewriting Shooter): printed Shooter stays Draw; hover / board
+     * read the effective type from getDudeAttachmentBulletType, same as revolver goods.
+     *
+     * @return 'Stud'|'Draw'|null
+     */
+    public function getAbilityShooterOverride(Game $game): ?string
+    {
+        return null;
     }
 
     /**

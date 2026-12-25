@@ -6,7 +6,11 @@
 |---|---|
 | `modules/php/cards/Dude.php` | Base dude: Bullets/Influence/Control/`BonusControl`/Upkeep/Shooter/`Bounty`; `getInPlayValue`; `canBeInStartingGang` (Gadget). |
 | `modules/php/cards/Card.php` | `hasKeyword`, `getKeywordRating` (printed + `GrantedKeywords`), `Conditions`, `handleEvent` → Actions, `getInjectCode`. |
-| `modules/php/cards/dt2/_24082.php` | **Canonical continuous While on durable stats.** `getAbilityInfluenceBonus` / `getAbilityBulletBonus` folded into `refreshDudeAttachmentBonuses`; bounty refresh in `setBountyOnDude`; CP via `commitCardControlChange` / TurnControl helpers (`EventCardControlChanged`); `dudeControlChanged` carries `influence`. |
+| `modules/php/cards/dt2/_24082.php` | **Canonical continuous While on durable stats.** `getAbilityInfluenceBonus(Game $game)` / `getAbilityBulletBonus` folded into `refreshDudeAttachmentBonuses`; bounty refresh in `setBountyOnDude`; CP via `commitCardControlChange` / TurnControl helpers (`EventCardControlChanged`); `dudeControlChanged` carries `influence`. |
+| `modules/php/cards/dt2/_24070.php` | **Canonical attachment-keyed While.** Mystical goods → `getAbilityInfluenceBonus` +1; Melee+Weapon → `getAbilityShooterOverride` Stud. Blessed 0 attaches Miracles. Spells on `Dude-{id}` are not goods. |
+| `modules/php/cards/Dude.php` (`getAbilityShooterOverride`) + `LocationTrait.php` (`getDudeAttachmentBulletType`) | Dude Stud/Draw While folded **after** goods Stud/Draw; board/hover read the helper. |
+| `modules/php/world/EventHub.php` (`handleCardDiscardedFromPlay`) + `Notifications.js` (`notif_cardDiscardedFromPlay`) | Attachment discard refreshes still-in-play host and ships `dude` props so Inf / Stud badges drop. |
+| `tests/regression/dt2/_24070_Test.php` | Mystical +1 once, Miracle ignored, Melee Stud, Shotgun Draw, discard/trade revert, all-Draw round board stays Stud, Blessed 0 attach. |
 | `modules/php/cards/dt2/_24045.php` | **Canonical board-reading bullet bonus.** `getAbilityBulletBonus(Game $game)` = highest Huckster rating in play; `moveCard` refreshes on in-play edges; `handleEvent` on `EventDudeKeywordChanged` for mid-play grants. Abomination = targeting-only. |
 | `modules/php/LocationTrait.php` (`getHighestSkillRatingInPlay`, `refreshInPlayAbilityBulletBonuses`) + `DeckTrait.php` (`grantKeywordToDude`, `removeGrantedKeywordFromDude`) | Board scan, dirty-checked refresh, keyword-grant choke point. |
 | `modules/php/world/events/EventDudeKeywordChanged.php` | Keyword rating change (`null` = absent). Hub sends `dudeBulletsChanged` from `EventCardBulletsChanged`. |
@@ -98,7 +102,8 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 
 | You are implementing… | Start from |
 |---|---|
-| "While has a CP / bounty ≥ N → +stat" | `_24082` + `getAbility*Bonus` in refresh ([pattern-a.md](pattern-a.md) § Miranda) |
+| "While has a CP / bounty ≥ N → +stat" | `_24082` + `getAbility*Bonus($game)` in refresh ([pattern-a.md](pattern-a.md) § Miranda) |
+| "While has a Mystical goods → +influence" / "While has a Melee Weapon, he is a stud" | `_24070` + `getAbilityInfluenceBonus` / `getAbilityShooterOverride` ([pattern-a.md](pattern-a.md) § Erik) |
 | "bullet bonus equal to the highest skill rating in play" | `_24045` + `getAbilityBulletBonus($game)` + `moveCard` refresh + `EventDudeKeywordChanged` ([pattern-a.md](pattern-a.md) § Bobo) |
 | Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
 | Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
@@ -128,6 +133,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | Shootout Hex / skill-test cast (on a Spell) | [`create-spell`](../create-spell/SKILL.md) `_24181` — not a Dude Action |
 | React after casting a Shootout Hex | `_24086` + `React_24086` + `EventHexCastResolved` + `finishShootoutHexCast` |
 | Shootout ability changes Stud/Draw | `_24086` + `notifyShootoutPanelBulletTypes` (panel only; see wiring) |
+| Continuous "he is a stud" from attached goods (not shootout-only) | `_24070` `getAbilityShooterOverride` + board `getDudeAttachmentBulletType` (same visibility as revolver `_24156`) |
 
 ## 7s structure-only exemplars (do not copy lore / recipes)
 

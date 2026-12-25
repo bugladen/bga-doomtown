@@ -4,7 +4,7 @@
 
 For Dude text with **no Actin' / Shootout-play menu choice** ("Whenever … joins a posse", "While …", "When …"), prefer `handleEvent` on the Dude class. Always call `parent::handleEvent($event)` first (forwards to Actions when the card also has Pattern B).
 
-**Exception — framework-math hooks:** some printed forced traits must be known *before* a click is legal (casualty cover, deed-control metric, continuous While bonuses). Those override a `Dude::` method folded into ShootoutTrait / LocationTrait / refresh — **not** `handleEvent` on a leave-play event. Exemplars: `_24042` casualty ace, `_24094` bullets-for-control, `_24082` ability Inf/Bullet bonuses.
+**Exception — framework-math hooks:** some printed forced traits must be known *before* a click is legal (casualty cover, deed-control metric, continuous While bonuses). Those override a `Dude::` method folded into ShootoutTrait / LocationTrait / refresh — **not** `handleEvent` on a leave-play event. Exemplars: `_24042` casualty ace, `_24094` bullets-for-control, `_24082` ability Inf/Bullet bonuses, `_24070` attachment While Inf / Stud.
 
 ```php
 public function handleEvent(Event $event): void
@@ -112,13 +112,37 @@ Still Pattern A. Prefer mutating durable fields / notifying on **edge** transiti
 
 Printed: *While Miranda has a control point, she gets +1 influence. While Miranda has at least 2 bounty, she gets +2 bullets.*
 
-**WHY fold into `refreshDudeAttachmentBonuses`, not a 7s Ise flag ±N:** Doomtown rebuilds `Modified*` from printed + BonusControl/TurnControl + goods on every attach/CP grant. A flag delta would be wiped unless also re-applied there — so put the bonus **in** the rebuild via `getAbilityInfluenceBonus()` / `getAbilityBulletBonus()` (base Dude returns 0; card overrides). Call order: rebuild control → goods → ability bonuses (so "While has a CP" can read `ModifiedControl`).
+**WHY fold into `refreshDudeAttachmentBonuses`, not a 7s Ise flag ±N:** Doomtown rebuilds `Modified*` from printed + BonusControl/TurnControl + goods on every attach/CP grant. A flag delta would be wiped unless also re-applied there — so put the bonus **in** the rebuild via `getAbilityInfluenceBonus(Game $game)` / `getAbilityBulletBonus(Game $game)` (base Dude returns 0; card overrides). Call order: rebuild control → goods → ability bonuses (so "While has a CP" can read `ModifiedControl`). Every override takes `$game`; PHP rejects dropping the parameter.
 
 **WHY no `handleEvent` on Wanted / BountyChanged alone:** Miranda's bullet threshold is durable-field math folded into `refreshDudeAttachmentBonuses`. `setBountyOnDude` (and CP / TurnControl clear) must call refresh at mutate time so ModifiedBullets / influence are correct before clients see them — events alone would be too late for the badge.
 
 **Client:** `dudeControlChanged` should pass `influence` (not only `control`) — CP can unlock continuous influence and stale `gamedatas.players.influence` would lie.
 
 **Log:** override `notifyAbilityStatBonusChanged` — refresh tracks `AppliedAbilityInfluenceBonus` / `AppliedAbilityBulletBonus` and calls the hook only on edges (skip discard/Boot Hill). Use `message` + `getInjectCode()` (e.g. "gets +1 influence" / "no longer gets +2 bullets").
+
+#### Attachment-keyed While (canonical — Erik Samson `_24070`)
+
+Printed: *While Erik has a Mystical goods, he gets +1 influence. While Erik has a Melee Weapon, he is a stud.* Keyword Blessed 0 is attach/cast only.
+
+This is still a continuous While, **not** Pattern B and **not** `handleEvent` on attach. Attach (`attachGoodsToDude`) and trade (`moveAttachedGoodsToDude`) already rebuild through `refreshDudeAttachmentBonuses`. A flag ±N would be wiped on the next rebuild, same as Miranda.
+
+**Influence — `getAbilityInfluenceBonus(Game $game)`:** scan `$game->getGoodsAttachedToDude($this->Id)` for `hasKeyword('Mystical')`. Two Mystical goods still grant **+1 once** ("has a", not "for each"). Off-board (`!isInPlay()`) return 0. Log edges with `notifyAbilityStatBonusChanged`.
+
+**WHY `Game $game` on the influence hook:** Miranda only reads `ModifiedControl`. Erik must see attachments. Same lesson as Bobo's bullet hook — the no-arg form cannot see the board. Update every override, including Miranda.
+
+**"Mystical goods" is goods, not spells.** Hexes / Miracles / Spirits share `Dude-{id}`, but `getGoodsAttachedToDude` already filters `Goods`. An attached Miracle must not grant the +1. Test that explicitly.
+
+**Stud — `getAbilityShooterOverride(Game $game)`:** return `'Stud'` when any attached goods has **both** `Melee` and `Weapon` (Rapier, Hydro-Puncher, Silver-Weaved Staff). Shotgun is Weapon only — stays Draw. Return `null` when the predicate fails so printed/goods type stands.
+
+**WHY fold into `getDudeAttachmentBulletType` after the goods loop:** board seats and hover already read that helper for permanent Stud/Draw (Pearl-Handled Revolver). This While is **not** shootout-only — do **not** use `SHOOTOUT_STUD_UNTIL_END`, a Condition, or a rewrite of printed `Shooter`. Apply the Dude override **after** goods Stud/Draw so "he is a stud" wins if a Draw-granting goods is also attached. Dave all-Draw still wins later in `getEffectiveBulletType`; board props stay Stud.
+
+**WHY not `moveCard` host refresh:** attach holds the caller's Dude object; a mid-move DB refresh of the host would stale-write it (same trap as Bobo). Keep attach/trade refresh where it already lives.
+
+**Discard must drop the While.** Generic `EventCardDiscardedFromPlay` used to leave host `Modified*` stale (hat influence, revolver Stud, Erik both). EventHub now refreshes a still-in-play host and ships `dude` props on `cardDiscardedFromPlay`; the client repaints badges. Skip refresh when the host already left play (dude discard/ace discards attachments after the dude is gone). Do **not** reimplement that refresh on the card.
+
+**World RAM trap:** `World::buildWorld()` does **not** load `Dude-{id}` attachments. Queueing `EventCardDiscardedFromPlay` without `addCardToWorld` on the goods makes the hub no-op (`getCardById` null). Tests and Studio helpers must add the goods (and host) first. Faithful Hound `_24153` already does this.
+
+**Tests (`_24070_Test`):** no goods → printed Inf / Draw; Mystical → +1 + log; two Mystical still +1; non-Mystical attire does not unlock the While (Fancy New Hat's printed +1 is not Erik's ability); attached Miracle no +1; Melee Weapon → Stud on board + shootout; Shotgun stays Draw; Mystical Melee grants both; EventHub discard drops Inf / Stud and discard notif carries `dude` props; trade Melee away → Draw; other dude's Mystical ignored; all-Draw round overrides shootout type only; Blessed 0 can attach a Miracle; hand returns no bonus.
 
 #### Board-reading continuous bullet bonus (canonical — Bobo `_24045`)
 
@@ -283,3 +307,8 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Place/clear a Condition on every move for location-gated board reminders — gate the client on `location` + a props flag; sync edges from `moveCard`.
 - Put "ace to cover casualties → reduce remaining" on `EventDudeAced` handleEvent or hardcode a card id in ShootoutTrait — override `getCasualtyAceRemainingReduction` and fold `aceBonus` into the coverage model (`_24042`).
 - Treat aceBonus as a fixed leave option that must fit the limit entirely — base ace is exact; bonus may partial-fill (otherwise lone Brute vs 3 cannot reach best=3).
+- Treat **"While … has a Melee Weapon, he is a stud"** as a shootout-only Stud (`SHOOTOUT_STUD_UNTIL_END` / panel-only). It is a continuous board trait — override `getAbilityShooterOverride` and fold into `getDudeAttachmentBulletType` (`_24070`).
+- Count attached Miracles / Hexes as **"Mystical goods"** — scan `getGoodsAttachedToDude`, not every card on `Dude-{id}`.
+- Require only `Weapon` for **"Melee Weapon"** — both keywords must match; Shotgun is not Melee.
+- Queue attachment discard without `addCardToWorld` — `buildWorld` skips `Dude-{id}`, so EventHub never sees the goods and the While stays on.
+- Put host attachment refresh in `moveCard` for While-on-goods — attach still holds the caller's Dude; refresh in the hub discard path (and existing attach/trade helpers) instead.

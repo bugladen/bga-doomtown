@@ -180,6 +180,23 @@ Location-gated UI for "this Dude contests deed control with bullets" — **not**
 | CSS | `.dt-card-bullets-for-control` / `.dt-card-influence-uses-bullets` in `doomtown.css` |
 | Register | Add notif name to Notifications.js `notifs` list |
 
+### Attachment-keyed While (`_24070` Erik)
+
+Continuous "While this Dude has [goods trait]" — **not** a shootout-only Stud and **not** a panel-only badge change.
+
+| Piece | Where |
+|---|---|
+| Influence While | `Dude::getAbilityInfluenceBonus(Game $game)` scans `getGoodsAttachedToDude`; folded in `refreshDudeAttachmentBonuses` |
+| Stud/Draw While | `Dude::getAbilityShooterOverride(Game $game)` → `'Stud'` / `'Draw'` / `null`; `getDudeAttachmentBulletType` applies it **after** goods Stud/Draw |
+| Board / hover | `Dude::getPropertyArray` already ships `shooter` from `getDudeAttachmentBulletType` — board seats **do** update (same as revolver `_24156`) |
+| Attach / trade | `attachGoodsToDude` / `moveAttachedGoodsToDude` already refresh; attach/trade notifs already carry `dude` props |
+| Discard | EventHub `handleCardDiscardedFromPlay` refreshes a still-in-play host and adds `dude` / influence / control to the notif; client `notif_cardDiscardedFromPlay` calls `updateDudeInPlayStats(..., { pulseChanged: true })` |
+| World RAM | `buildWorld()` skips `Dude-{id}` — `addCardToWorld` the goods (and host) before queueing discard, or the hub no-ops |
+| Shootout | `getEffectiveBulletType` reads `getDudeAttachmentBulletType` after Dave all-Draw / Jacqueline Stud-until-end. Continuous board Stud still loses to all-Draw for the round |
+| Studio | `debug_DiscardAttachedGoods(goodsId)` discards via the same hub path |
+
+**Do not:** rewrite printed `Shooter`; use `SHOOTOUT_STUD_UNTIL_END` for a goods While; count attached spells as Mystical goods; refresh the host from `moveCard` (stale caller object).
+
 ### Shootout bullet-type changes (panel reminder — `_24086` / per-dude `_24094` / `_24103`)
 
 Any ability that changes Stud/Draw for dudes **in the shootout** must refresh the Shootout panel badges so players see the effective type. Board street/home seats stay printed (same rule as `.cursor/rules/shootout-panel-select.mdc` § Bullet type reminders).

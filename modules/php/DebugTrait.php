@@ -20,6 +20,7 @@ namespace Bga\Games\doomtown;
 use Bga\GameFramework\Actions\Debug;
 use Bga\GameFramework\UserException;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\Goods;
 
 trait DebugTrait
 {
@@ -421,5 +422,55 @@ trait DebugTrait
             clienttranslate('DEBUG: cleared all forced cheatin\' hands'),
             []
         );
+    }
+
+    /**
+     * Unequip a Goods attached to a Dude and discard it to its owner's pile (Studio only).
+     *
+     * Pass the goods DB card id (same as debug_BootCard). Routes through
+     * EventCardDiscardedFromPlay so EventHub resets the card, refreshes the host
+     * Dude's Modified* / Stud / influence, and sends cardDiscardedFromPlay.
+     */
+    #[Debug]
+    public function debug_DiscardAttachedGoods(int $cardId): void
+    {
+        $this->world->buildWorld();
+        // WHY getCardById: missing ids return null (DB fallback). buildWorld RAM does
+        // not load Dude-{id} attachments, so an equipped goods is found via that fallback.
+        $goods = $this->world->getCardById($cardId);
+        if (!$goods instanceof Goods) {
+            throw new UserException(clienttranslate('Goods not found'));
+        }
+
+        $hostDudeId = $this->parseDudeIdFromAttachmentLocation((string) $goods->Location);
+        if ($hostDudeId === null) {
+            throw new UserException(clienttranslate('Goods is not attached to a Dude'));
+        }
+
+        $host = $this->world->getCardById($hostDudeId);
+        if (!$host instanceof Dude || !$host->isInPlay()) {
+            throw new UserException(clienttranslate('Dude not found'));
+        }
+
+        $fromLocation = (string) $goods->Location;
+        $ownerId = $goods->OwnerId > 0 ? (int) $goods->OwnerId : (int) $goods->ControllerId;
+
+        // WHY addCardToWorld: EventHub iterates world RAM for handleEvent. Attachments
+        // are not loaded by buildWorld, so put the goods + host in RAM (same as Action_24153).
+        $this->world->addCardToWorld($goods);
+        $this->world->addCardToWorld($host);
+        $this->world->queueEvent(EventFactory::createCardDiscardedFromPlayEvent(
+            $ownerId,
+            $goods->Id,
+            $fromLocation
+        ));
+        // WHY skipTransitions: debug runs mid-state; do not advance the game machine.
+        $this->world->runEvents(true);
+
+        if ((int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) === 1) {
+            // WHY: cardDiscardedFromPlay peels the panel attach clone and host badges;
+            // posse bullet / influence totals still come from posseFormed.
+            $this->notifyPosseSync();
+        }
     }
 }

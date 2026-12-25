@@ -64,7 +64,7 @@ class _24082 extends Dude
      * While Miranda has a control point, she gets +1 influence.
      * Reads ModifiedControl after refresh rebuilds printed + Bonus/Turn + goods.
      */
-    public function getAbilityInfluenceBonus(): int
+    public function getAbilityInfluenceBonus(Game $game): int
     {
         return $this->ModifiedControl > 0 ? 1 : 0;
     }

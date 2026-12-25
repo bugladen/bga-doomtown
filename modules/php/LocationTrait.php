@@ -561,6 +561,13 @@ trait LocationTrait
             }
         }
 
+        // WHY after goods: a Dude While ("he is a stud") must win over a goods Draw
+        // grant while the Dude predicate still holds (Erik _24070 + Melee Weapon).
+        $override = $dude->getAbilityShooterOverride($this);
+        if ($override === 'Stud' || $override === 'Draw') {
+            $type = $override;
+        }
+
         return $type;
     }
 
@@ -611,7 +618,7 @@ trait LocationTrait
         // WHY after control + goods: "While has a control point" (Miranda _24082) must
         // see the rebuilt ModifiedControl; a flag ±N would be wiped on the next attach.
         $dude->ModifiedControl = max(0, $dude->ModifiedControl);
-        $newInfBonus = $dude->getAbilityInfluenceBonus();
+        $newInfBonus = $dude->getAbilityInfluenceBonus($this);
         $newBulletBonus = $dude->getAbilityBulletBonus($this);
         // WHY max(0, ...): DT2e Maximums & Minimums — default minimum for number values
         // is 0 for gameplay purposes. Raw Turn* / Bonus* fields stay unclamped so +/-

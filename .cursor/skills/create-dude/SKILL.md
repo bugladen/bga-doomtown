@@ -16,6 +16,7 @@ description: >-
   Job entry, auto-mark, ace on success), "costs N less" cost modifiers + hand
   cost overlay, Wanted/bounty events, board-reading continuous bullet bonuses
   (highest skill rating in play), granted keywords (EventDudeKeywordChanged),
+  attachment-keyed While bonuses (Mystical goods +influence, Melee Weapon → Stud),
   and regression tests under tests/regression/<expansion>/.
 ---
 
@@ -132,7 +133,9 @@ Field notes:
 | **"If your opponent in …'s shootout reveals a cheatin' hand …"** | Pattern A — `EventCheatinHand` + `handleEvent` (`stShootoutReveal` queues it *after* `clearShootoutHandRankMods()`). Gate on `isDudeInPlayerPosse` + `getShootoutOpponentId` + `!evaluateGamblingHand()->isCheatin()`. Canonical: `_24077` — see [pattern-a.md](pattern-a.md). |
 | **"When … joins a mark's posse / opposing a job"** | Pattern A — same event; gate on `side === 'mark'` (opposing job posse + call-out mark's posse; leader never). Jobs already fire `context: 'job'`. "Becomes a stud … until end of shootout" → `SHOOTOUT_STUD_UNTIL_END` + hover Condition + board icon + `actLeaveJobPosse` undo. Canonical: `_24103` — see [pattern-a.md](pattern-a.md) § Jacqueline. |
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
-| **"While … has a control point / bounty ≥ N → +N influence/bullets"** | Pattern A — override `Dude::getAbilityInfluenceBonus` / `getAbilityBulletBonus`; fold into `refreshDudeAttachmentBonuses`. Canonical: `_24082`. Do **not** use a 7s flag ±N alone — refresh would wipe it. |
+| **"While … has a control point / bounty ≥ N → +N influence/bullets"** | Pattern A — override `Dude::getAbilityInfluenceBonus(Game $game)` / `getAbilityBulletBonus(Game $game)`; fold into `refreshDudeAttachmentBonuses`. Canonical: `_24082`. Do **not** use a 7s flag ±N alone — refresh would wipe it. |
+| **"While … has a Mystical goods → +N influence"** | Pattern A — same influence hook, but scan `getGoodsAttachedToDude` (spells on `Dude-{id}` are **not** goods). Canonical: `_24070`. See [pattern-a.md](pattern-a.md) § Erik. |
+| **"While … has a Melee Weapon, he is a stud"** (continuous, not shootout-only) | Pattern A — override `Dude::getAbilityShooterOverride(Game $game)`; fold into `getDudeAttachmentBulletType` **after** goods Stud/Draw. Board seats **do** show Stud (same as Pearl-Handled Revolver). **Not** `SHOOTOUT_STUD_UNTIL_END`. Canonical: `_24070`. |
 | **"gets a bullet bonus equal to the highest … skill rating in play"** | Pattern A — `getAbilityBulletBonus(Game $game)` reads the board (`getHighestSkillRatingInPlay`). Refresh other in-play dudes on the `moveCard` in-play edge. Mid-play keyword grants: `grantKeywordToDude` → `EventDudeKeywordChanged`, and the Dude's `handleEvent` refolds. Canonical: `_24045`. See [pattern-a.md](pattern-a.md) § Bobo. |
 | **"uses his bullet rating to determine control … instead of influence"** (this Dude only) | Pattern A — override `Dude::contributesBulletsToDeedControl`; fold into `getControlContestTotalsAtDeed`. Board reminder = props + client location gate + `dudeBulletsForControlChanged` via `moveCard` — **not** a Condition / not deed Rowdy. Canonical: `_24094`. |
 | **"When you ace … to cover casualties … reduce remaining by N"** | Pattern A **hook** (not `handleEvent`) — override `Dude::getCasualtyAceRemainingReduction`; Take Your Lumps ace path only (not ability-aces / Job aces). Fold `aceBonus` into coverage / allowed modes: **base** ace must fit entirely, bonus may **partial-fill**. Canonical: `_24042`. Do **not** use `EventDudeAced` — legality needs the bonus before the click. |
@@ -149,7 +152,7 @@ Field notes:
 | **"Wanted" / bounty counts or triggers** | Pattern C § Wanted — `setBountyOnDude` / `addBountyToDude` only; `EventDudeBountyChanged` + Became / NoLonger Wanted. Never `$dude->Bounty = n`. |
 | **"If successful, ace the mark" / any Job-success effect** | Pattern C — `resolveJobSuccess`; use `aceDudeFromPlayByEffect` + `awardBountyToPlayer` (not the shootout casualty path); `EventJobSucceeded` fires first. |
 | **"Kung Fu N"** (and other loaded keywords) | [keywords.md](keywords.md) — often no Text body; still implement keyword rules (e.g. value). |
-| **"Huckster N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex casts on **Spell** cards; Dude Text may still be Pattern A React. |
+| **"Huckster N"** / **"Blessed N"** alone (no cast Text on the Dude) | [keywords.md](keywords.md) — skill rating for Hex / Miracle attach + casts on **Spell** cards. **Blessed 0 still attaches Miracles** (`getKeywordRating !== null`). Dude Text may still be Pattern A. |
 | **"give him N control point(s) until he leaves … / until end of the turn"** (temporary CP) | Pattern B confirm-only Action + `Dude::TurnControl` (+ `TurnControlLocation` when bounded). **Not** `BonusControl` (permanent). Expiry is framework: `DeckTrait::moveCard` (leaves location) + `EventNightfallRefresh` sweep. Canonical: `_24081`. "A deed you do not own" = `OwnerId`, not controller. |
 | **"Rowdy"** on a deed (printed or given by a Dude) | [keywords.md](keywords.md) — control contested with **bullets**; board icon + Condition/`hasKeyword`. Not a shootout combat modifier. |
 

@@ -38,7 +38,9 @@ Do not invent a second keyword parser per card.
 
 Mad Scientist / Huckster / Blessed / Shaman (e.g. `Huckster 2`) are **skills**. Kung Fu is **not** a skill (rulebook). Skill checks / invent / cast are separate systems — when implementing, use `getKeywordRating('Huckster')` etc.; do not treat KF as a skill target.
 
-**Dude with only `Huckster N` (no cast Text on the Dude):** constructor Keywords are enough for attach gates + skill tests on **Spell** cards. Casting is implemented on the Hex/Miracle/Spirit ([`create-spell`](../create-spell/SKILL.md)). If the Dude *also* has React/Noon text about Hexes (Dave `_24086`), that clause is Pattern A / B on the Dude — still do not put cast logic on the Dude.
+**Dude with only `Huckster N` / `Blessed N` (no cast Text on the Dude):** constructor Keywords are enough for attach gates + skill tests on **Spell** cards. **Blessed 0 still counts** — `dudeCanAttachSpell` is `getKeywordRating('Blessed') !== null`, not `> 0`. Casting is implemented on the Hex/Miracle/Spirit ([`create-spell`](../create-spell/SKILL.md)). If the Dude *also* has React/Noon text about Hexes (Dave `_24086`) or While text about Mystical goods / Melee Weapons (Erik `_24070`), that clause is Pattern A / B on the Dude — still do not put cast logic on the Dude.
+
+**"Melee Weapon" on Dude text:** require `hasKeyword('Melee')` **and** `hasKeyword('Weapon')`. A Weapon without Melee (Shotgun) does not qualify.
 
 ### Attachment limit keywords (usually on Goods, gate on Dude)
 

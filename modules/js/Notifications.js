@@ -621,6 +621,12 @@ export class Notifications extends Utilities {
                 }
             }
 
+            // WHY: Discarding attached goods can drop host influence / Stud (Erik _24070,
+            // Fancy New Hat, Pearl-Handled Revolver). Attach/trade already ship dude props.
+            if (args.dude && typeof this.updateDudeInPlayStats === 'function') {
+                this.updateDudeInPlayStats(args.dude, { pulseChanged: true });
+            }
+
             if (
                 card &&
                 fromRect &&
