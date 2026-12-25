@@ -117,39 +117,15 @@ trait ShootoutTrait
 
         $this->globals->set(Game::CALL_OUT_MARK_ID, $dude_id);
 
-        $players = $this->loadPlayersBasicInfos();
-        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
-        $markControllerId = (int) $mark->ControllerId;
-
-        $this->notifyAllPlayers(
-            'callOutIssued',
-            clienttranslate('${player_name} calls out ${mark_inject_code} with ${leader_inject_code}'),
-            [
-                'player_id' => $playerId,
-                'player_name' => $playerName,
-                'leader_id' => $leader->Id,
-                'leader_inject_code' => $leader->getInjectCode(),
-                'mark_id' => $mark->Id,
-                'mark_inject_code' => $mark->getInjectCode(),
-                'mark_controller_id' => $markControllerId,
-                'location' => $mark->Location,
-                'can_refuse' => !$mark->Booted,
-            ]
-        );
+        $this->announceCallOutIssued($leader, $mark, $playerId);
 
         // WHY: Booted marks cannot refuse — skip the respond step.
         if ($mark->Booted) {
-            $this->notifyAllPlayers(
-                'message',
-                clienttranslate('${mark_inject_code} is booted and cannot refuse the callout'),
-                [
-                    'mark_inject_code' => $mark->getInjectCode(),
-                ]
-            );
             $this->gamestate->nextState('accept');
             return;
         }
 
+        $markControllerId = (int) $mark->ControllerId;
         $this->gamestate->changeActivePlayer($markControllerId);
         // WHY: Accept/refuse callout is a major decision — bank time for the mark's controller.
         $this->giveExtraTime($markControllerId);
@@ -285,6 +261,13 @@ trait ShootoutTrait
         $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
         if (!$leader instanceof Dude || !$mark instanceof Dude) {
             throw new \Bga\GameFramework\SystemException('Shootout begin missing leader or mark');
+        }
+
+        // WHY before posse seeding: a card-effect callout may move the leader to the mark's location.
+        $this->applyCardEffectCallOutLeaderMove($leader, $mark);
+        $leader = $this->getCardObjectFromDb($leaderId);
+        if (!$leader instanceof Dude) {
+            throw new \Bga\GameFramework\SystemException('Shootout begin missing leader after callout');
         }
 
         $leaderPlayerId = (int) $leader->ControllerId;
@@ -1016,6 +999,8 @@ trait ShootoutTrait
     public function stShootoutReveal(): void
     {
         $players = $this->loadPlayersBasicInfos();
+        /** @var array<int, PokerHand> $revealedHands */
+        $revealedHands = [];
         foreach (['leader', 'mark'] as $side) {
             $playerId = $side === 'leader'
                 ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
@@ -1030,6 +1015,7 @@ trait ShootoutTrait
                 $handProps[] = $card->getPropertyArray($this);
             }
 
+            $revealedHands[$playerId] = $hand;
             $cheatin = $hand->isCheatin();
             $this->notifyAllPlayers(
                 'shootoutHandReveal',
@@ -1058,6 +1044,24 @@ trait ShootoutTrait
         // WHY: Hand-rank deltas & Cheatin' Resolution tracking are per round — clear before Resolution opens.
         $this->clearShootoutHandRankMods();
         $this->clearShootoutCheatinResolutions();
+
+        // WHY: a shootout reveal is a cheatin' reveal too, so cards with "reveals a cheatin' hand"
+        // (Bass Reeves _24077) react through the shared event. It is queued after the rank mods
+        // are cleared, so a rank raise from a reveal React survives into Resolution and Compare.
+        // This event does not open Cheatin' Resolutions. Those stay on the Resolution hub.
+        $queued = false;
+        foreach ($revealedHands as $revealedPlayerId => $hand) {
+            if ($hand->isCheatin()) {
+                $this->world->queueEvent(
+                    EventFactory::createCheatinHandEvent((int) $revealedPlayerId, $hand->handRank)
+                );
+                $queued = true;
+            }
+        }
+        if ($queued) {
+            $this->world->runEvents(true);
+        }
+
         $this->gamestate->nextState('');
     }
 
@@ -1217,26 +1221,43 @@ trait ShootoutTrait
         if ($winnerId > 0) {
             $winnerHand = $winnerId === $leaderPlayerId ? $leaderHand : $markHand;
             $loserHand = $loserId === $leaderPlayerId ? $leaderHand : $markHand;
-            $message = $rankDiff > 0
-                ? clienttranslate('${player_name} wins the round by ${rank_diff} (${winner_rank} vs ${loser_rank})')
-                : clienttranslate('${player_name} wins the round on tiebreaker (${winner_rank} vs ${loser_rank}, rank difference: ${rank_diff})');
+            $i18n = ['winner_rank', 'loser_rank'];
+            $args = [
+                'player_id' => $winnerId,
+                'player_name' => $players[$winnerId]['player_name'] ?? '',
+                'winner_id' => $winnerId,
+                'loser_id' => $loserId,
+                'winner_rank' => $winnerHand->rankLabel(),
+                'loser_rank' => $loserHand->rankLabel(),
+                'winner_hand_rank' => $winnerHand->handRank,
+                'loser_hand_rank' => $loserHand->handRank,
+                'rank_diff' => $rankDiff,
+                'leader_casualties' => $leaderCasualties,
+                'mark_casualties' => $markCasualties,
+            ];
+
+            if ($rankDiff > 0) {
+                $message = clienttranslate('${player_name} wins the round by ${rank_diff} (${winner_rank} vs ${loser_rank})');
+            } else {
+                $tb = $winnerHand->getTiebreakerDetail($loserHand);
+                if ($tb !== null && $tb['type'] === 'modified') {
+                    $message = clienttranslate('${player_name} wins the round on tiebreaker (${winner_rank} vs ${loser_rank} — unmodified hand beats modified hand)');
+                } elseif ($tb !== null && $tb['type'] === 'card') {
+                    $i18n[] = 'tiebreaker_label';
+                    $args['tiebreaker_label'] = $tb['label'];
+                    $args['winner_tb'] = $tb['selfValue'];
+                    $args['loser_tb'] = $tb['otherValue'];
+                    $message = clienttranslate('${player_name} wins the round on tiebreaker (${winner_rank} vs ${loser_rank} — ${tiebreaker_label} ${winner_tb} beats ${loser_tb})');
+                } else {
+                    $message = clienttranslate('${player_name} wins the round on tiebreaker (${winner_rank} vs ${loser_rank}, rank difference: ${rank_diff})');
+                }
+            }
+            $args['i18n'] = $i18n;
+
             $this->notifyAllPlayers(
                 'shootoutRoundResult',
                 $message,
-                [
-                    'i18n' => ['winner_rank', 'loser_rank'],
-                    'player_id' => $winnerId,
-                    'player_name' => $players[$winnerId]['player_name'] ?? '',
-                    'winner_id' => $winnerId,
-                    'loser_id' => $loserId,
-                    'winner_rank' => $winnerHand->rankLabel(),
-                    'loser_rank' => $loserHand->rankLabel(),
-                    'winner_hand_rank' => $winnerHand->handRank,
-                    'loser_hand_rank' => $loserHand->handRank,
-                    'rank_diff' => $rankDiff,
-                    'leader_casualties' => $leaderCasualties,
-                    'mark_casualties' => $markCasualties,
-                ]
+                $args
             );
         } else {
             $this->notifyAllPlayers(
@@ -1831,10 +1852,124 @@ trait ShootoutTrait
         return $card->getPropertyArray($this);
     }
 
+    /**
+     * Announce an issued callout (Noon callout or card-effect callout). Shared so both paths
+     * log, animate, and tell clients the same thing.
+     */
+    public function announceCallOutIssued(Dude $leader, Dude $mark, int $playerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getActivePlayerName();
+
+        $this->notifyAllPlayers(
+            'callOutIssued',
+            clienttranslate('${player_name} calls out ${mark_inject_code} with ${leader_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'leader_id' => $leader->Id,
+                'leader_inject_code' => $leader->getInjectCode(),
+                'mark_id' => $mark->Id,
+                'mark_inject_code' => $mark->getInjectCode(),
+                'mark_controller_id' => (int) $mark->ControllerId,
+                'location' => $mark->Location,
+                'can_refuse' => !$mark->Booted,
+            ]
+        );
+
+        if ($mark->Booted) {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${mark_inject_code} is booted and cannot refuse the callout'),
+                [
+                    'mark_inject_code' => $mark->getInjectCode(),
+                ]
+            );
+        }
+    }
+
+    /**
+     * Card-effect callout accepted (Bass Reeves _24077): when the mark is at an adjacent location,
+     * boot the leader and move him to the mark's location before the shootout is seeded.
+     *
+     * WHY in stShootoutBegin: every accept path (respond accept, booted auto-accept, card effect)
+     * lands in SHOOTOUT_BEGIN, and the posse, Private-location bounty, and panel all read the
+     * leader's location. The move has to happen first. Refused callouts never reach here, and
+     * clearCallOutStaging() drops the flag.
+     */
+    public function applyCardEffectCallOutLeaderMove(Dude $leader, Dude $mark): void
+    {
+        $sourceId = (int) $this->globals->get(Game::CALL_OUT_MOVE_LEADER_SOURCE_ID, 0);
+        $this->globals->set(Game::CALL_OUT_MOVE_LEADER_SOURCE_ID, 0);
+        if ($sourceId <= 0) {
+            return;
+        }
+
+        $from = (string) $leader->Location;
+        $to = (string) $mark->Location;
+        // WHY: the printed text boots and moves only for an accepting dude at an adjacent location.
+        if ($from === $to) {
+            return;
+        }
+
+        $playerId = (int) $leader->ControllerId;
+        $players = $this->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
+
+        // Same ordering as actRefuseCallOut: persist the boot first, then move the same object.
+        $leader->Booted = true;
+        $leader->IsUpdated = true;
+        $this->updateCardObjectInDb($leader);
+        $this->notifyAllPlayers(
+            'cardBooted',
+            clienttranslate('${player_name} boots ${card_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'card_id' => $leader->Id,
+                'card_inject_code' => $leader->getInjectCode(),
+            ]
+        );
+
+        $deedId = $this->parseDeedIdFromLocation($to);
+        $this->moveCard($leader->Id, $to, $deedId ?? $playerId, $leader);
+        $props = $leader->getPropertyArray($this);
+        if ($deedId !== null) {
+            $props['deedId'] = $deedId;
+        }
+
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => $playerName,
+            'card_id' => $leader->Id,
+            'card_inject_code' => $leader->getInjectCode(),
+            'destination' => $this->getPlayLocationLabel($to, $playerId),
+            'from_location' => $from,
+            'to_location' => $to,
+            'booted' => true,
+            'dude' => $props,
+        ];
+        $destDeed = $deedId !== null ? $this->getCardObjectFromDb($deedId) : null;
+        if ($destDeed instanceof Deed) {
+            $args['destination'] = $destDeed->getInjectCode();
+        } else {
+            $args['i18n'] = ['destination'];
+        }
+
+        $this->notifyAllPlayers(
+            'moveDude',
+            clienttranslate('${player_name} moves ${card_inject_code} to ${destination} for the callout'),
+            $args
+        );
+
+        $this->refreshDeedControlAfterMove($from, $to);
+    }
+
     public function clearCallOutStaging(): void
     {
         $this->globals->set(Game::CALL_OUT_LEADER_ID, 0);
         $this->globals->set(Game::CALL_OUT_MARK_ID, 0);
+        $this->globals->set(Game::CALL_OUT_MOVE_LEADER_SOURCE_ID, 0);
     }
 
     public function clearShootoutState(): void

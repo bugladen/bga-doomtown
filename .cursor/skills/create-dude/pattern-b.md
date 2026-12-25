@@ -37,6 +37,20 @@ Read [`../create-outfit/pattern-b.md`](../create-outfit/pattern-b.md) and [`../c
 | Pick a **Dude** | Outfit `_24012` / `_24009` | `actinDudeIds` + `applyActinDudeHighlights` / `actSelectActinDude` |
 | Pick a **Deed** | `_24079` Ike | `actinDeedIds` + `#card-{deedId}` + `actSelectActinDeed` (do **not** reuse dude-seat helpers) |
 | Pick **Hand card + Dude + Destination** | `_24015` Asakichi | Single GameState (`State_highNoon24015`): `startingHand.setSelectionMode('single')` (`_private.hand` in args) + `applyActinDudeHighlights` (auto-select if 1) + `dt-move-selectable` destinations → single `actConfirm24015(discardCardId, dudeId, location)` |
+| Pick a **Dude** with **multiple modes** (e.g. call out or boot) | `_24077` Bass Reeves | Single GameState (`State_highNoon24077`): `actinDudeIds` = union of mode lists + separate `callOutDudeIds` / `bootDudeIds` → button refresh shows only legal mode button(s) for the selected dude → `actConfirm24077(dudeId, mode)` |
+
+### Noon card-effect call-out & deferred adjacent move (`_24077` Bass Reeves)
+
+Printed: *`<b>Noon:</b> If Bass is unbooted, call out or boot a nearby wanted dude. If a call out is accepted by a dude at an adjacent location, boot Bass and move him to that location.`*
+
+| Piece | Habit |
+|---|---|
+| "If unbooted" without `, Boot:` | Gate `isAvailableToPlayer` and `resolve*` on `!$owner->Booted`, but do **not** boot the dude to activate. |
+| "Nearby" | Same location **or** `areLocationsAdjacent($from, $to)` (excluding self). Card-effect call-outs may ignore the Noon same-location rule (rulebook 4.9). |
+| Opposing vs unrestricted | "Call out" requires an opponent (`ControllerId !== owner->ControllerId`); "boot a nearby wanted dude" has no "opposing", so any controller's unbooted nearby wanted dude is legal (`.cursor/rules/opposing-keyword.mdc`). |
+| Reuse call-out states | Stage `CALL_OUT_LEADER_ID` + `CALL_OUT_MARK_ID` + `CALL_OUT_MOVE_LEADER_SOURCE_ID` (owner id if adjacent, `0` if same location), call `ShootoutTrait::announceCallOutIssued($owner, $mark, $playerId)`, then `nextState('callOutAccept')` → `SHOOTOUT_BEGIN` if mark is booted, or `changeActivePlayer($markController)` + `giveExtraTime` + `nextState('callOutRespond')` → `HIGH_NOON_CALL_OUT_RESPOND`. |
+| Move only on accept | Never boot/move the leader at `resolveCallOut` time (mark may refuse). `stShootoutBegin` consumes `CALL_OUT_MOVE_LEADER_SOURCE_ID` via `applyCardEffectCallOutLeaderMove($leader, $mark)` right before posse seeding and reloads `$leader`; `clearCallOutStaging()` resets the flag on refusal or shootout end. |
+| Same-location accept | Flag stays `0` — leader is not booted or moved when the mark was already at the same location. |
 
 ### No-Boot Noon Actions & Discard-Card / Move-Without-Booting (`_24015` Asakichi Cooke)
 

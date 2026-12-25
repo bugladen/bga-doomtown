@@ -173,6 +173,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24015':
                 this.refreshHighNoon24015Buttons();
                 break;
+            case 'highNoon24077':
+                this.refreshHighNoon24077Buttons();
+                break;
             case 'highNoon24155':
                 this.refreshHighNoon24155Buttons();
                 break;
@@ -944,6 +947,35 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             () => this.onConfirm24015(discardCardId, dudeId, dest.location),
             { id: 'actConfirm24015-btn' }
         );
+    }
+
+    /**
+     * Bass Reeves (_24077): Back always; Call out / Boot appear for the staged nearby dude
+     * when that mode is legal for it.
+     */
+    refreshHighNoon24077Buttons() {
+        this.bga.statusBar.removeActionButtons();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack24077-btn',
+            color: 'secondary',
+        });
+        const dudeId = Number(this._actinDudeSelectedId || 0);
+        if (!dudeId) {
+            return;
+        }
+        if (this._24077CallOutIds?.has(dudeId)) {
+            this.bga.statusBar.addActionButton(_('Call out'), () => this.onConfirm24077(dudeId, 'callOut'), {
+                id: 'actCallOut24077-btn',
+            });
+        }
+        if (this._24077BootIds?.has(dudeId)) {
+            this.bga.statusBar.addActionButton(_('Boot'), () => this.onConfirm24077(dudeId, 'boot'), {
+                id: 'actBoot24077-btn',
+            });
+        }
     }
 
     refreshHighNoon24155Buttons() {

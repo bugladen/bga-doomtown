@@ -473,6 +473,43 @@ class ShootoutRound_Test extends TestCase
                 Assert::same(5, substr_count($logs[0]['args']['cards_inject_code'], '['), 'five tokens each');
             },
 
+            'stShootoutCompare logs tiebreaker detail when hand ranks are equal' => function () {
+                $game = $this->highNoonGame();
+                $this->beginShootout($game);
+
+                // Both players have Pair of 6s; leader has K kicker, mark has Q kicker.
+                $hands = [
+                    1 => [[6, 'Spades'], [6, 'Hearts'], [13, 'Clubs'], [4, 'Diams'], [2, 'Spades']],
+                    2 => [[6, 'Clubs'], [6, 'Diams'], [12, 'Hearts'], [4, 'Clubs'], [2, 'Hearts']],
+                ];
+                foreach ($hands as $pid => $faces) {
+                    $loc = $game->getPlayerGamblingHandName($pid);
+                    $i = 1;
+                    foreach ($faces as [$rank, $suit]) {
+                        $card = $game->createCardInLocation('24095', $loc, $pid, $pid);
+                        $card->Rank = $rank;
+                        $card->Suit = $suit;
+                        $game->updateCardObjectInDb($card);
+                        $game->moveCard($card->Id, $loc, $i++, $card);
+                    }
+                }
+
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+                $game->stShootoutCompare();
+
+                Assert::same(1, (int) $game->globals->get(Game::SHOOTOUT_ROUND_WINNER_ID, 0), 'leader wins tiebreaker');
+                $resultNotifs = $game->notifsOfType('shootoutRoundResult');
+                Assert::count(1, $resultNotifs, 'result notify');
+                Assert::same('kicker', $resultNotifs[0]['args']['tiebreaker_label'], 'kicker label');
+                Assert::same('K', $resultNotifs[0]['args']['winner_tb'], 'winner kicker K');
+                Assert::same('Q', $resultNotifs[0]['args']['loser_tb'], 'loser kicker Q');
+                Assert::true(
+                    str_contains($resultNotifs[0]['message'], '${tiebreaker_label} ${winner_tb} beats ${loser_tb}'),
+                    'log explains tiebreaker'
+                );
+            },
+
             'ace covers 2 casualties and empties posse → flee/end path' => function () {
                 $game = $this->highNoonGame();
                 [$leader, $mark] = $this->beginShootout($game);

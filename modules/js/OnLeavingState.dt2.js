@@ -162,6 +162,9 @@ export class OnLeavingState extends OnLeavingStateCore {
             case 'highNoon24015':
                 this.clearHighNoon24015();
                 break;
+            case 'highNoon24077':
+                this.clearHighNoon24077();
+                break;
             case 'highNoon24155':
                 this.clearHighNoon24155();
                 break;

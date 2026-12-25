@@ -55,6 +55,7 @@ class Game
     final const TRADED_GOODS_THIS_TURN = 'traded_goods_this_turn';
     final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
     final const CALL_OUT_MARK_ID = 'call_out_mark_id';
+    final const CALL_OUT_MOVE_LEADER_SOURCE_ID = 'call_out_move_leader_source_id';
     final const JOB_ACTIVE = 'job_active';
     final const JOB_SUCCESS = 'job_success';
     final const JOB_ACTION_ID = 'job_action_id';

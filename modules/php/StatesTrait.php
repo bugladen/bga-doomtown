@@ -1265,6 +1265,7 @@ trait StatesTrait
      */
     private function finishGamblinResolution(int $dealerId, array $players, array $evaluated): void
     {
+        $this->notifyLowballTiebreakerIfNeeded($dealerId, $players, $evaluated);
         $this->setDealerFromLowball($dealerId, $players);
 
         $handRanks = [];
@@ -1459,6 +1460,66 @@ trait StatesTrait
         }
 
         return $bestIds;
+    }
+
+    /**
+     * When Lowball was decided between hands of the same rank, log which tiebreaker won.
+     *
+     * @param array<int, array<string, mixed>> $players
+     * @param array<int, PokerHand> $evaluated
+     */
+    private function notifyLowballTiebreakerIfNeeded(int $dealerId, array $players, array $evaluated): void
+    {
+        $winnerHand = $evaluated[$dealerId] ?? null;
+        if ($winnerHand === null) {
+            return;
+        }
+
+        $closestHand = null;
+        foreach ($evaluated as $playerId => $hand) {
+            if ((int) $playerId === $dealerId || $hand->handRank !== $winnerHand->handRank) {
+                continue;
+            }
+            if ($closestHand === null || $hand->compareTo($closestHand) < 0) {
+                $closestHand = $hand;
+            }
+        }
+        if ($closestHand === null) {
+            return;
+        }
+
+        $tb = $winnerHand->getTiebreakerDetail($closestHand);
+        if ($tb === null) {
+            return;
+        }
+
+        if ($tb['type'] === 'modified') {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('${player_name} wins the Lowball tiebreaker (${hand_rank} — modified hand is lower than unmodified hand)'),
+                [
+                    'i18n' => ['hand_rank'],
+                    'player_id' => $dealerId,
+                    'player_name' => $players[$dealerId]['player_name'] ?? '',
+                    'hand_rank' => $winnerHand->rankLabel(),
+                ]
+            );
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} wins the Lowball tiebreaker (${hand_rank} — ${tiebreaker_label} ${winner_tb} beats ${loser_tb})'),
+            [
+                'i18n' => ['hand_rank', 'tiebreaker_label'],
+                'player_id' => $dealerId,
+                'player_name' => $players[$dealerId]['player_name'] ?? '',
+                'hand_rank' => $winnerHand->rankLabel(),
+                'tiebreaker_label' => $tb['label'],
+                'winner_tb' => $tb['selfValue'],
+                'loser_tb' => $tb['otherValue'],
+            ]
+        );
     }
 
     /**

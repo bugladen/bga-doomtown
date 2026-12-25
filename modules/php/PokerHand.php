@@ -248,6 +248,88 @@ final class PokerHand
         return $this->compareTo($other) === 0;
     }
 
+    /**
+     * Explain what broke a same-rank tie between $this and $other.
+     *
+     * Returns null when hand ranks differ or the two hands are completely tied.
+     *
+     * @return ?array{type: 'modified'|'card', label: string, selfValue: string, otherValue: string}
+     */
+    public function getTiebreakerDetail(self $other): ?array
+    {
+        if ($this->handRank !== $other->handRank) {
+            return null;
+        }
+
+        if ($this->isRankModified !== $other->isRankModified) {
+            return [
+                'type' => 'modified',
+                'label' => '',
+                'selfValue' => '',
+                'otherValue' => '',
+            ];
+        }
+        if ($this->isRankModified && $other->isRankModified) {
+            return null;
+        }
+
+        $len = max(count($this->tiebreakers), count($other->tiebreakers));
+        for ($i = 0; $i < $len; $i++) {
+            $a = $this->tiebreakers[$i] ?? 0;
+            $b = $other->tiebreakers[$i] ?? 0;
+            if ($a !== $b) {
+                return [
+                    'type' => 'card',
+                    'label' => self::tiebreakerSlotLabel($this->handRank, $i),
+                    'selfValue' => self::formatRank($a),
+                    'otherValue' => self::formatRank($b),
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    private static function tiebreakerSlotLabel(int $handRank, int $index): string
+    {
+        return match ($handRank) {
+            self::RANK_FIVE_OF_A_KIND => clienttranslate('five of a kind'),
+            self::RANK_STRAIGHT_FLUSH, self::RANK_STRAIGHT => clienttranslate('high card'),
+            self::RANK_FOUR_OF_A_KIND => $index === 0
+                ? clienttranslate('four of a kind')
+                : clienttranslate('kicker'),
+            self::RANK_FULL_HOUSE => $index === 0
+                ? clienttranslate('three of a kind')
+                : clienttranslate('pair'),
+            self::RANK_FLUSH, self::RANK_HIGH_CARD => $index === 0
+                ? clienttranslate('high card')
+                : clienttranslate('next highest card'),
+            self::RANK_THREE_OF_A_KIND => $index === 0
+                ? clienttranslate('three of a kind')
+                : clienttranslate('kicker'),
+            self::RANK_TWO_PAIR => match ($index) {
+                0 => clienttranslate('high pair'),
+                1 => clienttranslate('low pair'),
+                default => clienttranslate('kicker'),
+            },
+            self::RANK_PAIR => $index === 0
+                ? clienttranslate('pair')
+                : clienttranslate('kicker'),
+            default => clienttranslate('high card'),
+        };
+    }
+
+    public static function formatRank(int $rank): string
+    {
+        return match (self::normalizeRank($rank)) {
+            1 => 'A',
+            11 => 'J',
+            12 => 'Q',
+            13 => 'K',
+            default => (string) $rank,
+        };
+    }
+
     /** Translated rank name for logs / UI. */
     public function rankLabel(): string
     {
@@ -286,13 +368,7 @@ final class PokerHand
 
     public static function formatFace(int $rank, string $suit): string
     {
-        $rankLabel = match (self::normalizeRank($rank)) {
-            1 => 'A',
-            11 => 'J',
-            12 => 'Q',
-            13 => 'K',
-            default => (string) $rank,
-        };
+        $rankLabel = self::formatRank($rank);
 
         $symbol = match (self::normalizeSuit($suit)) {
             self::SUIT_SPADES => '♠',

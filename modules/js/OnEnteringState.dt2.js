@@ -167,6 +167,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24015':
                 this.showHighNoon24015(stateArgs);
                 break;
+            case 'highNoon24077':
+                this.showHighNoon24077(stateArgs);
+                break;
             case 'highNoon24155':
                 this.showHighNoon24155(stateArgs);
                 break;
@@ -1614,6 +1617,42 @@ export class OnEnteringState extends OnEnteringStateCore {
         this.clearActinDudeUi();
         this.clearMoveDudeUi();
         ['actBack24015-btn', 'actConfirm24015-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Bass Reeves (_24077) Noon: pick a nearby wanted dude (highlighted), then choose
+     * Call out or Boot. Both buttons are the confirm, so there is no separate Confirm step.
+     *
+     * @param {object} args
+     */
+    showHighNoon24077(args) {
+        this.clearHighNoon24077();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._24077CallOutIds = new Set(
+            (Array.isArray(args?.callOutDudeIds) ? args.callOutDudeIds : []).map((id) => Number(id))
+        );
+        this._24077BootIds = new Set(
+            (Array.isArray(args?.bootDudeIds) ? args.bootDudeIds : []).map((id) => Number(id))
+        );
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24077Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24077Buttons();
+    }
+
+    clearHighNoon24077() {
+        this.clearActinDudeUi();
+        this._24077CallOutIds = null;
+        this._24077BootIds = null;
+        ['actBack24077-btn', 'actCallOut24077-btn', 'actBoot24077-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

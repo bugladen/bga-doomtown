@@ -1012,6 +1012,10 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24015', { discardCardId, dudeId, location });
     }
 
+    onConfirm24077(dudeId, mode) {
+        this.bga.actions.performAction('actConfirm24077', { dudeId, mode });
+    }
+
     onConfirm24155(location) {
         this.bga.actions.performAction('actConfirm24155', { location });
     }

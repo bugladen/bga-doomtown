@@ -176,6 +176,16 @@ Abomination keyword on this card is targeting-only — see [keywords.md](keyword
 
 Do **not** put player menus inside `handleEvent`. Queue `EventFactory::createTransitionEvent` into a short GameState (Outfit Nightfall choice pattern) so `stRunEvents` can re-enter an activeplayer state.
 
+### Shootout reveal cheatin' hand (canonical — Bass Reeves `_24077`)
+
+Printed: *If your opponent in Bass' shootout reveals a cheatin' hand and yours is legal, raise your hand rank by 1.*
+
+**WHY `EventCheatinHand` (Pattern A), not a Resolution hook:** This is a forced trigger at reveal, not a player-chosen Resolution or Cheatin' Resolution. `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent($revealedPlayerId, $hand->handRank)` for each revealed cheatin' hand and drains `runEvents(true)`.
+
+**WHY the event fires *after* `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`:** Those clears wipe per-round rank deltas. Firing `EventCheatinHand` before them would erase Bass's +1 before `stShootoutCompare`. Do **not** move the event earlier "for consistency." Firing it does not open Cheatin' Resolutions.
+
+**Gates in `handleEvent`:** `instanceof EventCheatinHand` → `ControllerId > 0` → `$event->playerId !== $playerId` → `isDudeInPlayerPosse($this->Id, $playerId)` → `getShootoutOpponentId($playerId) === $event->playerId` → `evaluateGamblingHand($playerId)` non-null & `!isCheatin()` → `raiseShootoutHandRank($playerId, 1, $this->Id)`.
+
 ### React after Shootout Hex cast (canonical — Dave `_24086` + `React_24086`)
 
 Printed: *React: After Dave casts a Shootout Hex, you may discard the Hex to have all dudes currently in the shootout become a draw for this round.*

@@ -422,6 +422,11 @@ class States
      */
     const HIGH_NOON_24015 = 4024015;
     /**
+     * Bass Reeves (_24077) Noon — call out or boot a nearby wanted dude.
+     * Defined by GameState class State_highNoon24077.
+     */
+    const HIGH_NOON_24077 = 4024077;
+    /**
      * Mustang (_24155) Noon, Boot — choose a destination to move this dude (without booting).
      * Defined by GameState class State_highNoon24155.
      */

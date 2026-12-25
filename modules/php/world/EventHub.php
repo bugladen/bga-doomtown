@@ -348,9 +348,9 @@ trait EventHub
      *
      * Two notifs, both UI-only (empty log — the cause already logs itself):
      * - dudeWantedChanged (public): the status edge, for any client-side wanted display.
-     * - handCostsChanged (private, controller only): hand costs that depend on how many
-     *   wanted dudes you control (Jessica _24090). Private because the hand is private;
-     *   opponents never learn what is in it.
+     * - handCostsChanged (private, per player): hand costs can depend on wanted dudes you
+     *   control (Jessica _24090) OR opposing wanted dudes (Bass Reeves _24077), so every
+     *   player gets their own private hand cost refresh.
      */
     private function handleDudeWantedChanged(int $dudeId, int $controllerId, bool $wanted, int $bounty): void
     {
@@ -366,7 +366,9 @@ trait EventHub
             ]
         );
 
-        $this->game->notifyHandCostsChangedForPlayer($controllerId);
+        // WHY all players (not just $controllerId): cards like Bass Reeves (_24077) discount
+        // based on opposing wanted dudes, so opponents' hands also need their private sync.
+        $this->game->notifyAllPlayersHandCostsChanged();
     }
 
     /**

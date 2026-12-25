@@ -138,6 +138,11 @@ class Game extends Table
     final const CALL_OUT_LEADER_ID = 'call_out_leader_id';
     /** Dude id chosen as Call Out mark (0 = none). */
     final const CALL_OUT_MARK_ID = 'call_out_mark_id';
+    /**
+     * Card-effect callout (Bass Reeves _24077): Dude id whose effect boots and moves the leader to
+     * an adjacent mark's location if the callout is accepted (0 = none). Consumed at SHOOTOUT_BEGIN.
+     */
+    final const CALL_OUT_MOVE_LEADER_SOURCE_ID = 'call_out_move_leader_source_id';
     /** 1 while a Job is in progress (may nest a shootout). */
     final const JOB_ACTIVE = 'job_active';
     /** 1 if the current Job succeeded. */

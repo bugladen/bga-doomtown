@@ -102,6 +102,17 @@ php tests/run.php
 
 When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-outfit/wiring.md) (states, Actin hub, `.dt2` JS). Shootout Hex/Miracle/Spirit casts live on **Spells** — see [`../create-spell/wiring.md`](../create-spell/wiring.md). Post-cast Dude Reacts: Pattern A + `React_NNNNN` + section above (not Pattern B / not on the Dude class).
 
+### Card-effect Noon call-out & shootout-reveal `EventCheatinHand` (`_24077` Bass Reeves)
+
+| Piece | Where |
+|---|---|
+| Call-out globals | `Game::CALL_OUT_LEADER_ID`, `CALL_OUT_MARK_ID`, `CALL_OUT_MOVE_LEADER_SOURCE_ID` (+ `FakeGame` mirror) |
+| Announce helper | `ShootoutTrait::announceCallOutIssued($leader, $mark, $playerId)` — emits `callOutIssued` + booted-mark log |
+| Card state transitions | `'callOutRespond' => States::HIGH_NOON_CALL_OUT_RESPOND`, `'callOutAccept' => States::SHOOTOUT_BEGIN` (plus `'back'`, `'next'`, `'done'`) |
+| Deferred adjacent move | `stShootoutBegin` calls `applyCardEffectCallOutLeaderMove($leader, $mark)` (boots + `moveCard` + `moveDude` + `refreshDeedControlAfterMove`) and reloads `$leader` before posse seeding; `clearCallOutStaging()` resets the flag on refuse/end |
+| Multi-mode JS | `showHighNoon24077` highlights `actinDudeIds` (union) and stores `_24077CallOutIds` / `_24077BootIds`; `refreshHighNoon24077Buttons` shows only legal mode button(s) → `actConfirm24077(dudeId, mode)` |
+| Reveal cheatin' event | `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent` per cheatin' hand **after** `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`, then `runEvents(true)` |
+
 ### Noon deed-target Actin' (`_24079` Ike)
 
 | Piece | Where |

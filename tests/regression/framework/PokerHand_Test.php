@@ -277,6 +277,48 @@ class PokerHand_Test extends TestCase
                 $raised = $dmh->withHandRankDelta(20);
                 Assert::same(11, $raised->handRank, 'max 11');
             },
+
+            'getTiebreakerDetail explains ranking cards, kickers, and modified rank' => function () {
+                // Full house: tied trips (7s), pair decides (9 vs 8)
+                $fhA = PokerHand::fromFaces($this->faces([
+                    [7, 'Clubs'], [7, 'Spades'], [7, 'Hearts'], [9, 'Diams'], [9, 'Clubs'],
+                ]));
+                $fhB = PokerHand::fromFaces($this->faces([
+                    [7, 'Diams'], [7, 'Clubs'], [7, 'Spades'], [8, 'Hearts'], [8, 'Diams'],
+                ]));
+                $tbFh = $fhA->getTiebreakerDetail($fhB);
+                Assert::same('card', $tbFh['type'], 'full house card tiebreaker');
+                Assert::same('pair', $tbFh['label'], 'full house pair label');
+                Assert::same('9', $tbFh['selfValue'], 'winner pair 9');
+                Assert::same('8', $tbFh['otherValue'], 'loser pair 8');
+
+                // Three of a kind: tied trips (6s), kicker decides (10 vs 8)
+                $tripsA = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Spades'], [6, 'Hearts'], [10, 'Diams'], [9, 'Clubs'],
+                ]));
+                $tripsB = PokerHand::fromFaces($this->faces([
+                    [6, 'Diams'], [6, 'Clubs'], [6, 'Spades'], [8, 'Hearts'], [4, 'Diams'],
+                ]));
+                $tbTrips = $tripsA->getTiebreakerDetail($tripsB);
+                Assert::same('kicker', $tbTrips['label'], 'trips kicker label');
+                Assert::same('10', $tbTrips['selfValue'], 'winner kicker 10');
+                Assert::same('8', $tbTrips['otherValue'], 'loser kicker 8');
+
+                // Modified vs unmodified same rank
+                $pair = PokerHand::fromFaces($this->faces([
+                    [6, 'Clubs'], [6, 'Spades'], [2, 'Hearts'], [3, 'Diams'], [4, 'Clubs'],
+                ]));
+                $modPair = PokerHand::fromFaces($this->faces([
+                    [1, 'Clubs'], [3, 'Spades'], [5, 'Hearts'], [7, 'Diams'], [9, 'Clubs'],
+                ]))->withHandRankDelta(1);
+                $tbMod = $pair->getTiebreakerDetail($modPair);
+                Assert::same('modified', $tbMod['type'], 'modified tiebreaker');
+
+                // Identical hands → null
+                Assert::same(null, $pair->getTiebreakerDetail($pair), 'identical returns null');
+                // Different ranks → null
+                Assert::same(null, $fhA->getTiebreakerDetail($pair), 'different rank returns null');
+            },
         ];
     }
 }

@@ -37,7 +37,7 @@ Hand Jobs → [`create-action`](../create-action/SKILL.md) (`pattern-job.md`). T
 |---|---|
 | Rules | Override **`Card::getEffectiveCost(Game, playerId): int`** on the card. Printed `Cost` is never mutated. Floor at 0. |
 | Consumers | `canRecruitDude`, `actSelectRecruitDude` (affordability check, payment **and** notify) all call `getEffectiveCost` — keep it that way; recruitable ids are server-authoritative so the client follows. |
-| Gate | Gang gates use the player's **outfit** gang (`getOutfitGangCode`), not the Dude's own gang icon. Count only **in-play, controlled** Dudes (the Dude is in hand and cannot count itself). |
+| Gate | Gang gates use the player's **outfit** gang (`getOutfitGangCode`), not the Dude's own gang icon. Count only **in-play** Dudes (own controlled for Jessica `_24090`, opposing `ControllerId !== $playerId` for Bass `_24077`; the Dude is in hand and cannot count itself). |
 | Hand overlay | `Card::getHandPropertyArray($game, $playerId)` adds `effectiveCost` **only when it differs from printed** (absent key → no overlay, so a vanished discount clears on next sync; other cards' payloads unchanged). Do NOT put it in `getPropertyArray` (public/in-play payloads, no playerId). |
 | Client | `applyHandCostOverlay` (from `setupHandCardFront`) + `syncHandCostOverlays` (same-ids branch of `populateStartingHand`, which otherwise skips rebuilding fronts). CSS `.dt-hand-cost-overlay`, %-sized circle over the printed cost. |
 | Live updates | Hub sends private `handCostsChanged` `[{id, effectiveCost|null}]` for **every** hand card (null clears stale overlays without diffing); register in the Notifications.js `notifs` list or the handler never fires. |

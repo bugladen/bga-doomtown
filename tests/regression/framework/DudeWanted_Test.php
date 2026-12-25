@@ -328,6 +328,30 @@ class DudeWanted_Test extends TestCase
                 Assert::true($wanted[0]['args']['wanted'], 'became wanted');
                 Assert::same(9, $this->lastHandCosts($game, 1)[$jessica->Id], 'hand repriced');
             },
+
+            'Opposing player gets handCostsChanged when a dude becomes or stops being wanted (Bass _24077)' => function () {
+                $game = $this->game();
+                $lawDogsOutfit = $game->createCardInLocation('24009', $game->getPlayerHomeName(2), 2, 2);
+                $game->players[2]['outfit_card_id'] = $lawDogsOutfit->Id;
+                $bass = $game->createCardInLocation('24077', $game->getPlayerHandName(2), 2, 2);
+                $p1Dude = $this->putDude($game, '24078', 1, Game::LOCATION_TOWN_SQUARE);
+
+                $game->notify->messages = [];
+                $game->addBountyToDude($p1Dude, 1);
+                $game->world->runEvents(true);
+
+                $costs = $this->lastHandCosts($game, 2);
+                Assert::true($costs !== null && array_key_exists($bass->Id, $costs), 'opponent receives handCostsChanged on Became-wanted');
+                Assert::same(8, $costs[$bass->Id], 'Bass 9 → 8');
+
+                $game->notify->messages = [];
+                $game->setBountyOnDude($game->getCardObjectFromDb($p1Dude->Id), 0);
+                $game->world->runEvents(true);
+
+                $costsAfterClear = $this->lastHandCosts($game, 2);
+                Assert::true($costsAfterClear !== null && array_key_exists($bass->Id, $costsAfterClear), 'opponent receives handCostsChanged on No-longer-wanted');
+                Assert::true($costsAfterClear[$bass->Id] === null, 'Bass back to printed cost (null)');
+            },
         ];
     }
 }
