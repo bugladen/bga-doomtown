@@ -380,6 +380,9 @@ trait DeckTrait
 
         // WHY capture before overwrite: Rattler bullets-for-control UI edge needs from→to.
         $previousLocation = (string) $card->Location;
+        // WHY: Bobo (_24045) reads every in-play Dude, so an in-play edge can move other dudes'
+        // bullets. Captured before Location changes; compared again after the move.
+        $wasInPlay = $card->isInPlay();
 
         $card->Location = $location;
         if ($this->isDiscardOrBootHillLocation($location)) {
@@ -430,6 +433,15 @@ trait DeckTrait
         ) {
             $this->refreshDudeLocationValue($card);
         }
+        // WHY after the move notifs: the Bobo bullet log reads as a consequence of the dude
+        // entering or leaving. Only in-play edges matter; in-play → in-play moves are silent.
+        if (
+            $card instanceof \Bga\Games\doomtown\cards\Dude
+            && $wasInPlay !== $card->isInPlay()
+            && is_callable([$this, 'refreshInPlayAbilityBulletBonuses'])
+        ) {
+            $this->refreshInPlayAbilityBulletBonuses($card);
+        }
 
         return $card;
     }
@@ -437,6 +449,97 @@ trait DeckTrait
     public function isDiscardOrBootHillLocation(string $location): bool
     {
         return str_starts_with($location, 'Discard-') || str_starts_with($location, 'BootHill-');
+    }
+
+    /**
+     * Grant a keyword in play (e.g. "Huckster 2") and queue EventDudeKeywordChanged
+     * when the Dude's effective rating for that keyword actually changes.
+     *
+     * Caller drains world events. WHY not refresh listeners here: cards such as Bobo
+     * (_24045) react in handleEvent, so a missing drain is visible in tests.
+     * WHY GrantedKeywords: printed Keywords stay the constructor list.
+     *
+     * @param string $keywordLabel Full label, already clienttranslate'd by the caller
+     *        when it is player-facing ("Huckster 2").
+     */
+    public function grantKeywordToDude(Dude $dude, string $keywordLabel, int $sourceId = 0): void
+    {
+        $keywordLabel = trim($keywordLabel);
+        if ($keywordLabel === '') {
+            return;
+        }
+
+        $base = Card::keywordBaseName($keywordLabel);
+        $previous = $dude->getKeywordRating($base);
+        if (!in_array($keywordLabel, $dude->GrantedKeywords, true)) {
+            $dude->GrantedKeywords[] = $keywordLabel;
+        }
+        $rating = $dude->getKeywordRating($base);
+        if ($previous === $rating) {
+            // Grant stored, but the effective rating did not move (already had this or higher).
+            $this->updateCardObjectInDb($dude);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+            return;
+        }
+
+        $this->persistKeywordChange($dude, $base, $previous, $rating, $sourceId);
+    }
+
+    /**
+     * Drop every granted copy of a base keyword and queue EventDudeKeywordChanged
+     * when the effective rating changes. Printed keywords stay.
+     */
+    public function removeGrantedKeywordFromDude(Dude $dude, string $keyword, int $sourceId = 0): void
+    {
+        $base = Card::keywordBaseName($keyword);
+        $previous = $dude->getKeywordRating($base);
+        $kept = [];
+        foreach ($dude->GrantedKeywords as $label) {
+            if (Card::keywordBaseName($label) !== $base) {
+                $kept[] = $label;
+            }
+        }
+        $dude->GrantedKeywords = $kept;
+        $rating = $dude->getKeywordRating($base);
+        if ($previous === $rating) {
+            $this->updateCardObjectInDb($dude);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+            return;
+        }
+
+        $this->persistKeywordChange($dude, $base, $previous, $rating, $sourceId);
+    }
+
+    /**
+     * Persist a keyword rating change and queue the World event.
+     * WHY buildWorld first: a later getCardById must not rebuild RAM and drop this instance.
+     */
+    private function persistKeywordChange(
+        Dude $dude,
+        string $keyword,
+        ?int $previousRating,
+        ?int $rating,
+        int $sourceId
+    ): void {
+        $dude->IsUpdated = true;
+        $this->updateCardObjectInDb($dude);
+        if (!isset($this->world)) {
+            return;
+        }
+        $this->world->buildWorld();
+        $this->world->addCardToWorld($dude);
+        $this->world->queueEvent(EventFactory::createDudeKeywordChangedEvent(
+            $dude->Id,
+            (int) $dude->ControllerId,
+            $keyword,
+            $previousRating,
+            $rating,
+            $sourceId
+        ));
     }
 
     /**

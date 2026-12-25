@@ -5,12 +5,16 @@
 | File | What it demonstrates |
 |---|---|
 | `modules/php/cards/Dude.php` | Base dude: Bullets/Influence/Control/`BonusControl`/Upkeep/Shooter/`Bounty`; `getInPlayValue`; `canBeInStartingGang` (Gadget). |
-| `modules/php/cards/Card.php` | `hasKeyword`, `getKeywordRating`, `Conditions`, `handleEvent` → Actions, `getInjectCode`. |
+| `modules/php/cards/Card.php` | `hasKeyword`, `getKeywordRating` (printed + `GrantedKeywords`), `Conditions`, `handleEvent` → Actions, `getInjectCode`. |
 | `modules/php/cards/dt2/_24082.php` | **Canonical continuous While on durable stats.** `getAbilityInfluenceBonus` / `getAbilityBulletBonus` folded into `refreshDudeAttachmentBonuses`; bounty refresh in `setBountyOnDude`; CP via `commitCardControlChange` / TurnControl helpers (`EventCardControlChanged`); `dudeControlChanged` carries `influence`. |
+| `modules/php/cards/dt2/_24045.php` | **Canonical board-reading bullet bonus.** `getAbilityBulletBonus(Game $game)` = highest Huckster rating in play; `moveCard` refreshes on in-play edges; `handleEvent` on `EventDudeKeywordChanged` for mid-play grants. Abomination = targeting-only. |
+| `modules/php/LocationTrait.php` (`getHighestSkillRatingInPlay`, `refreshInPlayAbilityBulletBonuses`) + `DeckTrait.php` (`grantKeywordToDude`, `removeGrantedKeywordFromDude`) | Board scan, dirty-checked refresh, keyword-grant choke point. |
+| `modules/php/world/events/EventDudeKeywordChanged.php` | Keyword rating change (`null` = absent). Hub sends `dudeBulletsChanged` from `EventCardBulletsChanged`. |
+| `tests/regression/dt2/_24045_Test.php` | Highest not sum, opponent Huckster, enter/leave notify, grant only after drain, hover props `modifiedBullets`. |
 | `modules/php/cards/dt2/_24094.php` | **Per-dude deed-control metric + confirm-only Shootout Stud.** `contributesBulletsToDeedControl` in contest totals (not Rowdy); props flag for client reminder. |
 | `modules/php/cards/dt2/actions/Action_24094.php` | Confirm-only Shootout: opposing posse size === 1 at use; `markDudeStudUntilShootoutEnd`; `addCardToWorld` before `setUsed`. |
 | `modules/php/States/dt2/State_shootout24094.php` | Confirm / Back from Shootout Plays (`4024094`). |
-| `modules/php/cards/dt2/_24071.php` + `Action_24071.php` + `State_shootout24071.php` | **Canonical `Shootout Repeat` (once per shootout) + shootout bullet bonus.** `isRepeat` + `isOncePerShootout` + `markResolvedAbilityUsed`; read-only wanted-opposing scan (`Bounty > 0`, no protection check); `addShootoutBulletsToDude($owner, max(0, $owner->ModifiedInfluence))` + `dudeBulletsChanged`; `markDudeStudUntilShootoutEnd`; confirm-only (`4024071`). |
+| `modules/php/cards/dt2/_24071.php` + `Action_24071.php` + `State_shootout24071.php` | **Canonical `Shootout Repeat` (once per shootout) + shootout bullet bonus.** `isRepeat` + `isOncePerShootout` + `markResolvedAbilityUsed`; read-only wanted-opposing scan (`Bounty > 0`, no protection check); `addShootoutBulletsToDude($owner, max(0, $owner->ModifiedInfluence))` (hub sends `dudeBulletsChanged`); `markDudeStudUntilShootoutEnd`; confirm-only (`4024071`). |
 | `modules/php/cards/actions/CardAction.php` (`isRepeat`, `isOncePerShootout`, `markResolvedAbilityUsed`) + `ShootoutTrait.php` (`markShootoutRepeatSpent`, `isShootoutRepeatSpent`, `clearShootoutRepeatSpent`) | Base `Repeat` gate (skips turn `Used`) and `Game::SHOOTOUT_REPEAT_SPENT` spend list reset + hover un-strike at `clearShootoutState()`. |
 | `tests/regression/dt2/_24071_Test.php` | Wanted opposing / own wanted ignored, bullets = influence + stud + `dudeBulletsChanged`, once-per-shootout block, Repeat ignores turn `Used`, shootout-end reset + `actionUsed(false)`, next-shootout reuse, unlimited Repeat. |
 | `modules/php/DeckTrait.php` (`moveCard`) + `LocationTrait.php` (`notifyDudeBulletsForControlIfChanged`) | Edge-only enter/leave deed sync for bullets-for-control UI. |
@@ -95,6 +99,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | You are implementing… | Start from |
 |---|---|
 | "While has a CP / bounty ≥ N → +stat" | `_24082` + `getAbility*Bonus` in refresh ([pattern-a.md](pattern-a.md) § Miranda) |
+| "bullet bonus equal to the highest skill rating in play" | `_24045` + `getAbilityBulletBonus($game)` + `moveCard` refresh + `EventDudeKeywordChanged` ([pattern-a.md](pattern-a.md) § Bobo) |
 | Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
 | Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
 | Noon Job printed on a Dude / "ace the mark" | `_24090` + `Action_24090` + [pattern-c.md](pattern-c.md) (hand Jobs: `create-action` `_24216`) |
@@ -114,7 +119,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | One Dude contests deed control with **his** bullets (deed not Rowdy) | `_24094` `contributesBulletsToDeedControl` in `getControlContestTotalsAtDeed` |
 | Board reminder for bullets-for-control (no Condition) | `_24094` props + location gate + `dudeBulletsForControlChanged` via `moveCard` ([wiring.md](wiring.md)) |
 | Confirm-only Shootout → Stud until shootout end | `_24094` + `Action_24094` + `markDudeStudUntilShootoutEnd` (gate opposing posse size at use; no Jacqueline Condition) |
-| `Shootout Repeat` / "once per shootout" + shootout bullet bonus | `_24071` + `Action_24071` (`isRepeat`, `isOncePerShootout`, `markResolvedAbilityUsed`, `SHOOTOUT_REPEAT_SPENT`, `addShootoutBulletsToDude` + `dudeBulletsChanged`) |
+| `Shootout Repeat` / "once per shootout" + shootout bullet bonus | `_24071` + `Action_24071` (`isRepeat`, `isOncePerShootout`, `markResolvedAbilityUsed`, `SHOOTOUT_REPEAT_SPENT`, `addShootoutBulletsToDude`; hub `dudeBulletsChanged`, caller `message` log) |
 | Panel bullet pulse for **per-dude** Stud/Draw | `getShootoutPanelBulletTypeChanges` — pulse only changed ids (not every badge) |
 | Temporary CP "until he leaves … / end of the turn" | `_24081` + `TurnControl` / `TurnControlLocation` ([pattern-b.md](pattern-b.md)) |
 | "A deed you own / do not own" | Gate on `Deed::OwnerId` (not `ControllerId`) — `_24081` |

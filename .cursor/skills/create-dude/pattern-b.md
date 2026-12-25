@@ -151,7 +151,7 @@ For Shootout abilities that change a dude's bullets until the end of the shootou
 | Piece | Habit |
 |---|---|
 | Mutator | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` — folds into `ModifiedBullets` via `refreshDudeAttachmentBonuses`, syncs World RAM, and rechecks deed control. **Not** `TurnBullets` (wrong lifetime) or raw `$dude->ModifiedBullets +=` (wiped on refresh). |
-| Client notify | `addShootoutBulletsToDude` does **not** notify — caller must emit `dudeBulletsChanged` with `'card_id' => $owner->Id` and `'dude' => $owner->getPropertyArray($game)` so both board seat and Shootout panel bullet badges update and pulse. |
+| Client notify | `refreshDudeAttachmentBonuses` drains `EventCardBulletsChanged`; EventHub sends `dudeBulletsChanged` with full `dude` props so board and panel badges update and pulse. Caller keeps the play log as a `message` notify. Do **not** also emit `dudeBulletsChanged`. |
 | Snapshot vs live | *"gets a bullet bonus equal to his influence"* snapshots `max(0, $owner->ModifiedInfluence)` at resolve (includes attached goods/buffs at that moment; does not retroactively change if influence changes later in the shootout). |
 | Expiry | `ShootoutTrait::clearShootoutState()` calls `clearAllShootoutBullets()` automatically, restoring `ModifiedBullets` and notifying `dudeBulletsChanged`. |
 
@@ -185,4 +185,4 @@ For Shootout abilities that change a dude's bullets until the end of the shootou
 - Stamp Jacqueline's Stud Condition for a Shootout-play grant — panel already exists; Condition was only for job-form-before-panel.
 - Pulse every shootout-panel bullet badge on per-dude Stud/Draw changes — filter via `getShootoutPanelBulletTypeChanges`.
 - Gate a `Repeat` ability on turn `Used` (or implement once-per-shootout with `Used` alone) — use `isRepeat()` + `isOncePerShootout()` + `markResolvedAbilityUsed()` backed by `Game::SHOOTOUT_REPEAT_SPENT`.
-- Use `TurnBullets` or raw `ModifiedBullets +=` for shootout-duration bullet bonuses, or forget to emit `dudeBulletsChanged` after `addShootoutBulletsToDude` (`_24071`).
+- Use `TurnBullets` or raw `ModifiedBullets +=` for shootout-duration bullet bonuses, or emit a second `dudeBulletsChanged` after `addShootoutBulletsToDude` (hub already sends it).

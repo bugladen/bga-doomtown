@@ -120,6 +120,24 @@ Printed: *While Miranda has a control point, she gets +1 influence. While Mirand
 
 **Log:** override `notifyAbilityStatBonusChanged` — refresh tracks `AppliedAbilityInfluenceBonus` / `AppliedAbilityBulletBonus` and calls the hook only on edges (skip discard/Boot Hill). Use `message` + `getInjectCode()` (e.g. "gets +1 influence" / "no longer gets +2 bullets").
 
+#### Board-reading continuous bullet bonus (canonical — Bobo `_24045`)
+
+Printed: *Bobo gets a bullet bonus equal to the highest Huckster skill rating in play.* Keyword Abomination is targeting-only.
+
+Miranda's hook only reads this Dude's own fields. A bonus keyed to **other dudes** must override `getAbilityBulletBonus(Game $game)` and scan the board (`getHighestSkillRatingInPlay('Huckster')` — highest, not sum; bare keyword = 0; no skill in play = 0). Off the board (`!isInPlay()`) return 0 so discard / Boot Hill cannot keep a phantom bonus. `resetCard` on leave-play clears `AppliedAbilityBulletBonus`.
+
+**WHY `Game $game` on the hook:** the no-arg form cannot see other dudes. Every override, including Miranda, takes `$game`. PHP rejects an override that drops the parameter.
+
+**Refresh when the in-play set changes:** `DeckTrait::moveCard` is the funnel for recruit, move, discard, and ace. On an in-play edge only, call `refreshInPlayAbilityBulletBonuses`. Dirty-check `getAbilityBulletBonus($game) !== AppliedAbilityBulletBonus` so unchanged dudes are not rewritten. When the moved card is the one being refreshed, use the caller's object — the caller writes it again later, and a stale copy would wipe the bonus. Re-add other refreshed dudes to World RAM.
+
+**Mid-play keyword grant is not an enter-play edge.** A Huckster arriving already printed is covered by `moveCard`. A dude *getting* Huckster (or a higher rating, or losing a grant) must go through `grantKeywordToDude` / `removeGrantedKeywordFromDude`, which queue `EventDudeKeywordChanged` (previous and new rating; `null` = keyword absent). Bobo's `handleEvent` refolds only when `$event->keyword === 'Huckster'` and he is in play. Do **not** refresh bullets inside the grant helper — the test that bullets stay put until `runEvents` is what proves the card responded. Caller drains.
+
+**Granted keywords:** store grants on `GrantedKeywords`, not by mutating printed `Keywords`. `hasKeyword` / `getKeywordRating` read both and keep the higher rating (same keyword twice still counts once). `resetCard` clears grants. Hover `keywords` ships the merged list.
+
+**Badge and hover:** `refreshDudeAttachmentBonuses` drains `EventCardBulletsChanged`; EventHub sends `dudeBulletsChanged` with full `dude` props. Do not add a second `dudeBulletsChanged` from the card. Hover must show `modifiedBullets` (and printed bullets when they differ). `refreshTooltipForCard` needs the card object, not a bare id.
+
+**Tests:** no Huckster → printed bullets; opponent Huckster counts; highest not sum; Huckster 0 → no bonus; enter/leave play notifies `dudeBulletsChanged` with `dude.modifiedBullets`; in-play moves stay silent; grant updates only after `runEvents`; non-Huckster grant ignored; hand grant ignored; discard clears the stored bonus.
+
 #### Per-dude deed-control metric (canonical — Rattler Young 'Un `_24094`)
 
 Printed: *While Rattler Young 'Un is at a deed, he uses his bullet rating to determine control of the deed instead of his influence.*

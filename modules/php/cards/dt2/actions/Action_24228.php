@@ -190,8 +190,9 @@ class Action_24228 extends HandAction
         $freshOwnDude = $game->getCardObjectFromDb($ownDude->Id);
         if ($freshOwnDude instanceof Dude) {
             $game->addShootoutBulletsToDude($freshOwnDude, -1, $owner->Id);
+            // WHY message: EventHub already sent dudeBulletsChanged from the refresh.
             $game->notifyAllPlayers(
-                'dudeBulletsChanged',
+                'message',
                 clienttranslate('${dude_inject_code} gets -1 bullets from ${card_inject_code}'),
                 [
                     'player_id' => $playerId,

@@ -2715,8 +2715,9 @@ trait ShootoutTrait
         $this->addShootoutBulletsToDude($dude, -$penalty);
 
         $playerId = (int) $dude->ControllerId;
+        // WHY message: EventHub already sent dudeBulletsChanged from the refresh.
         $this->notifyAllPlayers(
-            'dudeBulletsChanged',
+            'message',
             clienttranslate('${dude_inject_code} gets -${penalty} bullets from Pinned Down'),
             [
                 'player_id' => $playerId,
@@ -2745,7 +2746,7 @@ trait ShootoutTrait
                 if (!$this->isDiscardOrBootHillLocation($dude->Location)) {
                     $playerId = (int) $dude->ControllerId;
                     $this->notifyAllPlayers(
-                        'dudeBulletsChanged',
+                        'message',
                         clienttranslate('${dude_inject_code}\'s shootout bullet modifiers end'),
                         [
                             'player_id' => $playerId,
@@ -2773,7 +2774,7 @@ trait ShootoutTrait
             $this->clearShootoutBulletsOnDude($dude);
             $playerId = (int) $dude->ControllerId;
             $this->notifyAllPlayers(
-                'dudeBulletsChanged',
+                'message',
                 clienttranslate('${dude_inject_code}\'s shootout bullet modifiers end'),
                 [
                     'player_id' => $playerId,

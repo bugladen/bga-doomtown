@@ -153,9 +153,12 @@ abstract class Dude extends Card
 
     /**
      * Continuous card-text bullet bonus (e.g. Miranda _24082 "While … has at least 2
-     * bounty"). Folded into ModifiedBullets by refreshDudeAttachmentBonuses.
+     * bounty"; Bobo _24045 "highest Huckster rating in play"). Folded into ModifiedBullets
+     * by refreshDudeAttachmentBonuses.
+     *
+     * WHY $game: some bonuses read other dudes on the board, not just this Dude's fields.
      */
-    public function getAbilityBulletBonus(): int
+    public function getAbilityBulletBonus(Game $game): int
     {
         return 0;
     }

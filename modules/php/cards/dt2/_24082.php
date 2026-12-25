@@ -72,7 +72,7 @@ class _24082 extends Dude
     /**
      * While Miranda has at least 2 bounty, she gets +2 bullets.
      */
-    public function getAbilityBulletBonus(): int
+    public function getAbilityBulletBonus(Game $game): int
     {
         return $this->Bounty >= 2 ? 2 : 0;
     }

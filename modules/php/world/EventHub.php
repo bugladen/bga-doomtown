@@ -29,8 +29,10 @@ use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
+use Bga\Games\doomtown\world\events\EventDudeKeywordChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
+use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
@@ -73,6 +75,11 @@ trait EventHub
                 // for future amount-keyed UI sync that is not a Wanted status edge.
                 break;
 
+            case $event instanceof EventDudeKeywordChanged:
+                // Card reacts only today (Bobo _24045 refreshes his Huckster bullet bonus
+                // in handleEvent). Hub reserved for a future keyword-hover sync.
+                break;
+
             case $event instanceof EventCardControlChanged:
                 // Card reacts only today (Miranda refreshes at mutate time via
                 // commitCardControlChange). Hub reserved for future CP-keyed UI sync.
@@ -81,6 +88,13 @@ trait EventHub
             case $event instanceof EventCardInfluenceChanged:
                 // Card reacts only today (queued from refreshDudeAttachmentBonuses).
                 // Hub reserved for future influence-keyed UI sync.
+                break;
+
+            case $event instanceof EventCardBulletsChanged:
+                // WHY hub owns dudeBulletsChanged: board badge + hover must refresh on
+                // every ModifiedBullets delta (Bobo Huckster bonus, goods, continuous
+                // abilities). Callers keep their own log line as a message notify.
+                $this->handleCardBulletsChanged($event);
                 break;
 
             case $event instanceof EventCardValueChanged:
@@ -376,6 +390,32 @@ trait EventHub
      * WHY name the source (Cattle Market): a bare from→to does not tell players *why*
      * grit/hover moved; location folds are otherwise silent beside the move line.
      */
+    private function handleCardBulletsChanged(EventCardBulletsChanged $event): void
+    {
+        $card = $this->getCardById($event->cardId);
+        if ($card === null) {
+            $card = $this->game->getCardObjectFromDb($event->cardId);
+        }
+        if (!$card instanceof Dude) {
+            return;
+        }
+
+        $controllerId = (int) $card->ControllerId;
+        $this->game->notifyAllPlayers(
+            'dudeBulletsChanged',
+            clienttranslate('${dude_inject_code} bullets: ${bullets}'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->game->getPlayerNameById($controllerId),
+                'dude_inject_code' => $card->getInjectCode(),
+                'card_id' => $card->Id,
+                'previous_bullets' => $event->previousBullets,
+                'bullets' => $event->bullets,
+                'dude' => $card->getPropertyArray($this->game),
+            ]
+        );
+    }
+
     private function handleCardValueChanged(EventCardValueChanged $event): void
     {
         $card = $this->getCardById($event->cardId);

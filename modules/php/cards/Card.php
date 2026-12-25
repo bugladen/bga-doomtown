@@ -61,6 +61,14 @@ abstract class Card
     public string $Flavor = '';
     /** @var list<string> */
     public array $Keywords = [];
+    /**
+     * Keywords granted in play (card effects), kept apart from printed Keywords.
+     * WHY separate: resetCard on leave-play must drop grants without rewriting the
+     * printed list, and a reshuffled card must not keep a granted Huckster / Deputy.
+     *
+     * @var list<string>
+     */
+    public array $GrantedKeywords = [];
     public string $Illustrator = '';
     public string $Image = '';
 
@@ -143,12 +151,36 @@ abstract class Card
     }
 
     /**
+     * Printed keywords plus any granted in play. Hover and skill checks both read this.
+     *
+     * @return list<string>
+     */
+    public function getAllKeywordLabels(): array
+    {
+        return array_values(array_merge($this->Keywords, $this->GrantedKeywords));
+    }
+
+    /**
+     * Base name of a keyword label ("Huckster 2" → "Huckster", "Out of Town" unchanged).
+     */
+    public static function keywordBaseName(string $label): string
+    {
+        $label = trim($label);
+        if (preg_match('/^(.*\S)\s+-?\d+$/', $label, $m) === 1) {
+            return $m[1];
+        }
+
+        return $label;
+    }
+
+    /**
      * Match a keyword by exact label or typed form ("Gadget 6" matches "Gadget").
+     * Printed and granted labels both count.
      */
     public function hasKeyword(string $keyword): bool
     {
-        foreach ($this->Keywords as $printed) {
-            if ($printed === $keyword || str_starts_with($printed, $keyword . ' ')) {
+        foreach ($this->getAllKeywordLabels() as $label) {
+            if ($label === $keyword || str_starts_with($label, $keyword . ' ')) {
                 return true;
             }
         }
@@ -159,26 +191,45 @@ abstract class Card
     /**
      * Numeric rating on a typed keyword ("Kung Fu 1" → 1, "Gadget 6" → 6).
      * Bare keyword with no number → 0. Missing keyword → null.
+     * When printed and granted copies both exist, the higher rating wins
+     * (DT2e: the same keyword gained more than once still counts once).
      */
     public function getKeywordRating(string $keyword): ?int
     {
-        foreach ($this->Keywords as $printed) {
-            if ($printed === $keyword) {
-                return 0;
-            }
-            $prefix = $keyword . ' ';
-            if (!str_starts_with($printed, $prefix)) {
+        $found = false;
+        $best = 0;
+        foreach ($this->getAllKeywordLabels() as $label) {
+            $rating = $this->ratingOnKeywordLabel($label, $keyword);
+            if ($rating === null) {
                 continue;
             }
-            $rest = substr($printed, strlen($prefix));
-            if ($rest !== '' && preg_match('/^-?\d+$/', $rest) === 1) {
-                return (int) $rest;
+            if (!$found || $rating > $best) {
+                $best = $rating;
+                $found = true;
             }
-
-            return 0;
         }
 
-        return null;
+        return $found ? $best : null;
+    }
+
+    /**
+     * Rating this label contributes for $keyword, or null when the label is a different keyword.
+     */
+    private function ratingOnKeywordLabel(string $label, string $keyword): ?int
+    {
+        if ($label === $keyword) {
+            return 0;
+        }
+        $prefix = $keyword . ' ';
+        if (!str_starts_with($label, $prefix)) {
+            return null;
+        }
+        $rest = substr($label, strlen($prefix));
+        if ($rest !== '' && preg_match('/^-?\d+$/', $rest) === 1) {
+            return (int) $rest;
+        }
+
+        return 0;
     }
 
     /**
@@ -212,6 +263,8 @@ abstract class Card
     public function resetCard(): void
     {
         $this->Booted = false;
+        // WHY clear grants: leaving play must not keep a granted keyword on the card.
+        $this->GrantedKeywords = [];
         // WHY Rank (not $Value string): gameplay value is the numeric poker rank.
         $this->ModifiedValue = $this->Rank ?? 0;
     }
@@ -301,7 +354,8 @@ abstract class Card
             'text' => $this->Text,
             // WHY: Tippy hover shows printed flavor when non-empty (all card types).
             'flavor' => $this->Flavor,
-            'keywords' => $this->Keywords,
+            // WHY merge grants: hover must show a Huckster / Deputy granted in play.
+            'keywords' => $this->getAllKeywordLabels(),
             // WHY: Tippy hover credits; proper name — not wrapped for i18n on the client.
             'illustrator' => $this->Illustrator,
             'suit' => $this->Suit,

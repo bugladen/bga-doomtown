@@ -155,7 +155,7 @@ Sloane `_24012` remains the hover-only Condition exemplar (no board token). Ike 
 |---|---|
 | `CardAction::isShootoutAction()` | Return true; Noon + Resolution scanners skip |
 | `Repeat` / once-per-shootout | Override `CardAction::isRepeat()` (+ `isOncePerShootout()`); resolve via `$action->markResolvedAbilityUsed($game)`. Spend lives in `Game::SHOOTOUT_REPEAT_SPENT` (+ `FakeGame` mirror), cleared by `ShootoutTrait::clearShootoutRepeatSpent()` inside `clearShootoutState()` (resets `Used` + emits `actionUsed` `used: false`) |
-| Shootout bullets | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` (`Dude::$ShootoutBullets`, auto-cleared by `clearAllShootoutBullets()`); caller emits `dudeBulletsChanged` with full `dude` props so board + panel badges update & pulse |
+| Shootout bullets | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` (`Dude::$ShootoutBullets`, auto-cleared by `clearAllShootoutBullets()`). Refresh drains `EventCardBulletsChanged`; EventHub sends `dudeBulletsChanged` with full `dude` props. Caller logs with a `message` notify and does not emit a second `dudeBulletsChanged`. |
 | Hub | `shootoutPlays` — `actShootoutPlayChosen` + `actions` args |
 | Dispatch | `transitionToChosenShootoutAction` (`instanceof` branch + `"NNNNN"` in `states.inc.php`) |
 | Advance | `advanceShootoutPlaysAfterPlay` (empty posse → end, no flee) |

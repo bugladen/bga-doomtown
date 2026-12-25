@@ -137,6 +137,18 @@ class Card_Base_Test extends TestCase
                 Assert::same(6, $dude->getInPlayValue(), 'in-play value');
             },
 
+            'Granted keyword counts for hasKeyword and higher rating wins' => function () {
+                $dude = new _24095();
+                $dude->GrantedKeywords[] = 'Huckster 2';
+                Assert::true($dude->hasKeyword('Huckster'), 'granted Huckster');
+                Assert::same(2, $dude->getKeywordRating('Huckster'), 'granted rating');
+                $dude->GrantedKeywords[] = 'Huckster 1';
+                Assert::same(2, $dude->getKeywordRating('Huckster'), 'higher rating kept');
+                $dude->resetCard();
+                Assert::false($dude->hasKeyword('Huckster'), 'reset drops grant');
+                Assert::true($dude->hasKeyword('Kung Fu'), 'printed Kung Fu remains');
+            },
+
             'Kung Fu lives in ModifiedValue; getInPlayValue does not re-add from keyword' => function () {
                 $dude = new _24095();
                 Assert::same(6, $dude->ModifiedValue, 'Rank 5 + KF 1 at reset');

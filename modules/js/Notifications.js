@@ -2586,7 +2586,8 @@ export class Notifications extends Utilities {
             }
             if (dudeId) {
                 if (typeof this.refreshTooltipForCard === 'function') {
-                    this.refreshTooltipForCard(dudeId);
+                    // WHY pass the card object: refreshTooltipForCard ignores a bare id.
+                    this.refreshTooltipForCard(this.cardProperties?.[dudeId] || args.dude);
                 }
                 this.pulseDudeBulletBadges(dudeId);
             }

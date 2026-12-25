@@ -254,6 +254,18 @@ class EventFactory_Test extends TestCase
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
 
+            'createDudeKeywordChangedEvent' => function () {
+                $event = EventFactory::createDudeKeywordChangedEvent(42, 7, 'Huckster', null, 2, 9);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventDudeKeywordChanged::class, $event, 'type');
+                Assert::same(42, $event->dudeId, 'dude');
+                Assert::same(7, $event->controllerId, 'controller');
+                Assert::same('Huckster', $event->keyword, 'keyword');
+                Assert::same(null, $event->previousRating, 'was absent');
+                Assert::same(2, $event->rating, 'new rating');
+                Assert::same(9, $event->sourceId, 'source');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
             'createDudeBountyChangedEvent' => function () {
                 $event = EventFactory::createDudeBountyChangedEvent(42, 7, 1, 3, 9);
                 Assert::instanceOf(\Bga\Games\doomtown\world\events\EventDudeBountyChanged::class, $event, 'type');

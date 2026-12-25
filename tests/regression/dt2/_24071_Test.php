@@ -190,7 +190,12 @@ class _24071_Test extends TestCase
                     static fn(array $m): bool => ($m['type'] ?? '') === 'dudeBulletsChanged'
                 ));
                 Assert::count(1, $bulletNotifs, 'dudeBulletsChanged emitted');
-                Assert::same(1, (int) ($bulletNotifs[0]['args']['bullets'] ?? 0), 'notif bullets');
+                // Hub notify carries the new ModifiedBullets total, not the +influence delta.
+                Assert::same(
+                    $fresh->ModifiedBullets,
+                    (int) ($bulletNotifs[0]['args']['bullets'] ?? 0),
+                    'notif bullets total'
+                );
                 Assert::same(
                     $fresh->ModifiedBullets,
                     (int) ($bulletNotifs[0]['args']['dude']['modifiedBullets'] ?? -1),

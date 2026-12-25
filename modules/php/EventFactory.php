@@ -29,6 +29,7 @@ use Bga\Games\doomtown\world\events\EventCardUnbooted;
 use Bga\Games\doomtown\world\events\EventDudeAced;
 use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
+use Bga\Games\doomtown\world\events\EventDudeKeywordChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletTypeChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
@@ -394,6 +395,27 @@ class EventFactory
             $event->controllerId = $controllerId;
             $event->previousBounty = $previousBounty;
             $event->bounty = $bounty;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createDudeKeywordChangedEvent(
+        int $dudeId,
+        int $controllerId,
+        string $keyword,
+        ?int $previousRating,
+        ?int $rating,
+        int $sourceId = 0
+    ): EventDudeKeywordChanged {
+        $event = self::createEvent(Events::DudeKeywordChanged);
+        if ($event instanceof EventDudeKeywordChanged) {
+            $event->dudeId = $dudeId;
+            $event->controllerId = $controllerId;
+            $event->keyword = $keyword;
+            $event->previousRating = $previousRating;
+            $event->rating = $rating;
             $event->sourceId = $sourceId;
         }
 

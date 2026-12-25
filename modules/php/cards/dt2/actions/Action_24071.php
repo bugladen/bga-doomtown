@@ -121,10 +121,10 @@ class Action_24071 extends CardAction
         // WHY Jacqueline helper: duration = end of shootout (rulebook § Shootout Plays).
         $game->markDudeStudUntilShootoutEnd($owner->Id);
 
-        // WHY dudeBulletsChanged: pulses the board + panel bullet badge. addShootoutBulletsToDude
-        // itself does not notify.
+        // WHY message: addShootoutBulletsToDude drains EventCardBulletsChanged and EventHub
+        // sends dudeBulletsChanged for the badge. This line is the play log.
         $game->notifyAllPlayers(
-            'dudeBulletsChanged',
+            'message',
             clienttranslate('${player_name} uses ${card_inject_code}: gets +${bullets} bullets and becomes a stud until the end of the shootout'),
             [
                 'player_id' => $playerId,

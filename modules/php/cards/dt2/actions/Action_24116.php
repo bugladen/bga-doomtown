@@ -236,8 +236,10 @@ class Action_24116 extends CardAction
         }
 
         $targetControllerId = (int) $target->ControllerId;
+        // WHY message: addTurnBulletsToDude drains EventCardBulletsChanged and EventHub
+        // sends dudeBulletsChanged for the badge. This line is the play log.
         $game->notifyAllPlayers(
-            'dudeBulletsChanged',
+            'message',
             $log,
             [
                 'player_id' => $targetControllerId,

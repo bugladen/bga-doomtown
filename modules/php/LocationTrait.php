@@ -612,7 +612,7 @@ trait LocationTrait
         // see the rebuilt ModifiedControl; a flag ±N would be wiped on the next attach.
         $dude->ModifiedControl = max(0, $dude->ModifiedControl);
         $newInfBonus = $dude->getAbilityInfluenceBonus();
-        $newBulletBonus = $dude->getAbilityBulletBonus();
+        $newBulletBonus = $dude->getAbilityBulletBonus($this);
         // WHY max(0, ...): DT2e Maximums & Minimums — default minimum for number values
         // is 0 for gameplay purposes. Raw Turn* / Bonus* fields stay unclamped so +/-
         // modifiers still stack properly before flooring the effective Modified* stat.
@@ -661,6 +661,12 @@ trait LocationTrait
             && isset($this->world)
             && !$this->isDiscardOrBootHillLocation($dude->Location)
         ) {
+            // WHY buildWorld + addCardToWorld + drain: recruit / move / grant callers do not
+            // always hit a later runEvents, and World RAM may still hold a stale Dude.
+            // EventHub must send dudeBulletsChanged with the new ModifiedBullets so the
+            // board badge and hover update (same pattern as cardValueChanged above).
+            $this->world->buildWorld();
+            $this->world->addCardToWorld($dude);
             $this->world->queueEvent(EventFactory::createCardBulletsChangedEvent(
                 $dude->Id,
                 (int) $dude->ControllerId,
@@ -668,6 +674,7 @@ trait LocationTrait
                 $bullets,
                 $sourceId
             ));
+            $this->world->runEvents(true);
         }
 
         $influence = (int) $dude->ModifiedInfluence;
@@ -973,8 +980,10 @@ trait LocationTrait
     public function notifyDudeTurnBulletsEnded(Dude $dude): void
     {
         $playerId = (int) $dude->ControllerId;
+        // WHY message, not dudeBulletsChanged: refresh already drained EventCardBulletsChanged
+        // and EventHub sent the badge notify. This line is the Nightfall log only.
         $this->notifyAllPlayers(
-            'dudeBulletsChanged',
+            'message',
             clienttranslate('${dude_inject_code}\'s temporary bullets end'),
             [
                 'player_id' => $playerId,
@@ -1190,6 +1199,50 @@ trait LocationTrait
         }
 
         return $dudes;
+    }
+
+    /**
+     * Highest numeric rating for a skill keyword across every Dude in play (any controller).
+     * A bare keyword with no number counts as 0; no in-play Dude with the skill → 0.
+     * Bobo (_24045) "highest Huckster skill rating in play".
+     */
+    public function getHighestSkillRatingInPlay(string $skill): int
+    {
+        $highest = 0;
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $rating = $dude->getKeywordRating($skill);
+            if ($rating !== null && $rating > $highest) {
+                $highest = $rating;
+            }
+        }
+
+        return $highest;
+    }
+
+    /**
+     * Re-fold continuous bullet bonus on every in-play Dude whose text reads the board
+     * (Bobo _24045). Called from moveCard when a Dude enters or leaves play.
+     *
+     * WHY dirty-check against AppliedAbilityBulletBonus: refresh writes the DB and queues
+     * events, so only dudes whose computed bonus actually moved should pay that cost.
+     * WHY use $movedCard in place of its fresh DB copy: the moveCard caller still holds that
+     * object and will write it again later; a stale copy would wipe the bonus.
+     * WHY addCardToWorld for other dudes: World RAM must not flush an old bullet total.
+     */
+    public function refreshInPlayAbilityBulletBonuses(Dude $movedCard): void
+    {
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($dude->Id === $movedCard->Id) {
+                $dude = $movedCard;
+            }
+            if ($dude->getAbilityBulletBonus($this) === $dude->AppliedAbilityBulletBonus) {
+                continue;
+            }
+            $this->refreshDudeAttachmentBonuses($dude, $movedCard->Id);
+            if (isset($this->world) && $dude !== $movedCard) {
+                $this->world->addCardToWorld($dude);
+            }
+        }
     }
 
     /**

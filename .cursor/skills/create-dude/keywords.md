@@ -6,10 +6,12 @@ Printed `Keywords[]` are `clienttranslate(...)` strings. Matching helpers:
 
 | Helper | Behavior |
 |---|---|
-| `Card::hasKeyword('Kung Fu')` | Exact **or** prefix `"Kung Fu "` (so `Kung Fu 1` matches) |
-| `Card::getKeywordRating('Kung Fu')` | `1` from `Kung Fu 1`; bare keyword → `0`; missing → `null` |
+| `Card::hasKeyword('Kung Fu')` | Exact **or** prefix `"Kung Fu "` (so `Kung Fu 1` matches). Printed and granted labels both count. |
+| `Card::getKeywordRating('Kung Fu')` | `1` from `Kung Fu 1`; bare keyword → `0`; missing → `null`. Printed + granted: higher rating wins. |
 
 Do not invent a second keyword parser per card.
+
+**Granting a keyword in play:** `grantKeywordToDude` / `removeGrantedKeywordFromDude` only. Grants live on `GrantedKeywords` (cleared by `resetCard`). A rating change queues `EventDudeKeywordChanged`. Do not append to printed `Keywords` — leave-play would keep the grant, and cards that read the board (Bobo `_24045`) would never see the change.
 
 ### Loaded keywords (rulebook glossary — implement rules, not just display)
 

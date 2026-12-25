@@ -2979,7 +2979,16 @@ export class Utilities {
             row(_('Type'), this.cardTypeLabel(card.type)),
             row(_('Gang'), card.gang ? _(card.gang) : ''),
             blank,
-            row(_('Bullets'), card.bullets ?? ''),
+            // WHY current bullets: badge shows ModifiedBullets (Bobo Huckster bonus, goods).
+            // Printed stays visible when they differ so the bonus is readable in hover.
+            row(_('Bullets'), card.modifiedBullets ?? card.bullets ?? ''),
+            ...(
+                card.modifiedBullets !== undefined
+                && card.modifiedBullets !== null
+                && Number(card.modifiedBullets) !== Number(card.bullets ?? 0)
+                    ? [row(_('Printed&nbsp;Bullets'), card.bullets ?? '')]
+                    : []
+            ),
             row(_('Influence'), card.influence ?? ''),
         ];
 
