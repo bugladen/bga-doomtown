@@ -81,6 +81,84 @@ class DebugTrait_Test extends TestCase
                 Assert::same(0, $game->cards->countCardsInLocation('Hand-1'), 'no card');
             },
 
+            'debug_DiscardFromPlayHand discards leftmost cards in HandStock order' => function () {
+                $game = new DebugTraitHost();
+                // Seed deed first so id order would discard the deed; visual order
+                // puts the later dude leftmost.
+                $deed = $game->createCardInLocation('24113', 'Hand-1', 1, 1);
+                $dudeA = $game->createCardInLocation('24095', 'Hand-1', 1, 1);
+                $dudeB = $game->createCardInLocation('24070', 'Hand-1', 1, 1);
+                $keep = $game->createCardInLocation('24156', 'Hand-1', 1, 1);
+                $gambling = $game->createCardInLocation('24095', 'GamblingHand-1', 1, 1);
+                $otherHand = $game->createCardInLocation('24095', 'Hand-2', 2, 2);
+                $game->gamestate->transitions = [];
+
+                $game->notify->messages = [];
+                $game->debug_DiscardFromPlayHand(2, 1);
+
+                Assert::same(2, $game->cards->countCardsInLocation('Hand-1'), 'two remain');
+                Assert::same('Discard-1', $game->getCardObjectFromDb($dudeA->Id)->Location, 'first non-deed');
+                Assert::same('Discard-1', $game->getCardObjectFromDb($dudeB->Id)->Location, 'second non-deed');
+                Assert::same('Hand-1', $game->getCardObjectFromDb($keep->Id)->Location, 'goods stays');
+                Assert::same('Hand-1', $game->getCardObjectFromDb($deed->Id)->Location, 'deed stays');
+                Assert::same('GamblingHand-1', $game->getCardObjectFromDb($gambling->Id)->Location, 'draw hand untouched');
+                Assert::same('Hand-2', $game->getCardObjectFromDb($otherHand->Id)->Location, 'other player untouched');
+                Assert::same(2, $game->cards->countCardsInLocation('Discard-1'), 'discard pile');
+                Assert::same([], $game->gamestate->transitions, 'skipTransitions');
+
+                $notifs = $game->notifsOfType('cardDiscardedFromHand');
+                Assert::count(2, $notifs, 'one notif per discarded card');
+                Assert::same((int) $dudeA->Id, (int) $notifs[0]['args']['card_id'], 'first discard id');
+                Assert::same($dudeA->getInjectCode(), $notifs[0]['args']['card_inject_code'], 'inject');
+                Assert::same(1, (int) $notifs[0]['args']['player_id'], 'player_id');
+                Assert::contains('DEBUG:', $notifs[0]['message'], 'debug log');
+            },
+
+            'debug_DiscardFromPlayHand discards remaining cards when count exceeds hand size' => function () {
+                $game = new DebugTraitHost();
+                $a = $game->createCardInLocation('24095', 'Hand-1', 1, 1);
+                $b = $game->createCardInLocation('24070', 'Hand-1', 1, 1);
+
+                $game->debug_DiscardFromPlayHand(9, 1);
+
+                Assert::same(0, $game->cards->countCardsInLocation('Hand-1'), 'hand emptied');
+                Assert::same('Discard-1', $game->getCardObjectFromDb($a->Id)->Location, 'a discarded');
+                Assert::same('Discard-1', $game->getCardObjectFromDb($b->Id)->Location, 'b discarded');
+                Assert::count(2, $game->notifsOfType('cardDiscardedFromHand'), 'two notifs');
+            },
+
+            'debug_DiscardFromPlayHand rejects invalid player, non-positive count, and empty hand' => function () {
+                $game = new DebugTraitHost();
+                $game->createCardInLocation('24095', 'Hand-1', 1, 1);
+
+                foreach ([0, -1, 999] as $badId) {
+                    try {
+                        $game->debug_DiscardFromPlayHand(1, $badId);
+                        Assert::true(false, "expected UserException for player {$badId}");
+                    } catch (UserException $e) {
+                        Assert::contains('Invalid player', $e->getMessage(), 'invalid player msg');
+                    }
+                }
+
+                try {
+                    $game->debug_DiscardFromPlayHand(0, 1);
+                    Assert::true(false, 'expected UserException for zero count');
+                } catch (UserException $e) {
+                    Assert::contains('Count must be positive', $e->getMessage(), 'zero count msg');
+                }
+
+                $empty = new DebugTraitHost();
+                try {
+                    $empty->debug_DiscardFromPlayHand(1, 1);
+                    Assert::true(false, 'expected UserException for empty hand');
+                } catch (UserException $e) {
+                    Assert::contains('Play hand is empty', $e->getMessage(), 'empty hand msg');
+                }
+
+                Assert::same(1, $game->cards->countCardsInLocation('Hand-1'), 'hand untouched after rejects');
+                Assert::count(0, $game->notifsOfType('cardDiscardedFromHand'), 'no discard notif');
+            },
+
             'debug_AddCardToShootoutHand creates card in GamblingHand-{id} and notifies full hand' => function () {
                 $game = new DebugTraitHost();
                 $existing = $game->createCardInLocation('24095', 'GamblingHand-1', 1, 1);

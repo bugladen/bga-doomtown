@@ -39,6 +39,10 @@
 | `modules/php/cards/dt2/actions/Action_24114.php` | Non-Dealer gate (`Game::DEALER`); reloaded-card `setUsed` lookup; `addGhostRockToStash` + `stash` notify with `card_id` for card-to-stash GR flight. |
 | `modules/php/States/dt2/State_highNoon24114.php` | Confirm-only single-step GameState (`4024114`); `findAction()` honors `Game::CHOSEN_ACTION` for multi-copy deeds. |
 | `tests/regression/dt2/_24114_Test.php` | Full regression (Private/Ranch/Out of Town, Dealer/booted/controller gates, street Actin' transition, boot/Used/`stash`+`card_id`/Nightfall refresh, Dealer rejection). |
+| `modules/php/cards/dt2/_24125.php` | **Canonical confirm-only play-hand + draw Controller Noon Boot deed.** Private Ranch in-town; Cost 3 / Control 1 / Production 2; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24125.php` | Play-hand size gate (`Hand-{pid}` ≤ 3, not `GamblingHand`); can-draw gate (deck or discard nonempty); `playerDrawCard` + private `drawCard` / public `message` / `notifyPlayerDeckCount`; reloaded-card `setUsed`. |
+| `modules/php/States/dt2/State_highNoon24125.php` | Confirm-only single-step GameState (`4024125`); `findAction()` honors `Game::CHOSEN_ACTION`. |
+| `tests/regression/dt2/_24125_Test.php` | Full regression (Private/Ranch in-town, 3-vs-4 play hand, gambling hand ignored, empty piles, discard reshuffle, street Actin', boot/Used/draw notifies, Nightfall Used, `getArgs()`). |
 | `modules/php/cards/dt2/_24116.php` | **Canonical location-scoped modal Controller Noon Boot deed.** Public Saloon; `TargetDudeId`; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24116.php` | Any dude at `Deed-{id}` (any controller); two-step `+2`/`-2` `TurnBullets` until Nightfall + hover `Condition` stamp (`Game::CHARLIES_PLACE_*_CONDITION`) + `EventCardBulletsChanged` + `dudeBulletsChanged`. |
 | `modules/php/world/events/EventCardBulletsChanged.php` | `ModifiedBullets` amount-delta world event (queued by `refreshDudeAttachmentBonuses`). |
@@ -76,6 +80,7 @@
 | Shootout-start trigger + continuous deed cost modifier / hand overlay | `_24124` + [pattern-a.md](pattern-a.md) |
 | Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
+| Controller Noon Boot + confirm / play-hand size / draw a card | `_24125` + `State_highNoon24125` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty), `_24105` (nearby `±1` `TurnInfluence` incl. Town Square), or `_24116` (at-location `TurnBullets` + Condition) |
 | Controller Shootout Boot + nearby deed / Gunslinger token | `_24118` + `State_shootout24118` + `spawnGunslingerTokenInPosse` |

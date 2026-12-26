@@ -92,6 +92,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24114':
                 this.refreshHighNoon24114Buttons();
                 break;
+            case 'highNoon24125':
+                this.refreshHighNoon24125Buttons();
+                break;
             case 'highNoon24105':
                 this.refreshHighNoon24105Buttons();
                 break;
@@ -601,6 +604,22 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24114(), {
             id: 'actConfirm24114-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-actin-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshHighNoon24125Buttons() {
+        ['actConfirm24125-btn', 'actBack-actin-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24125(), {
+            id: 'actConfirm24125-btn',
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-actin-btn',

@@ -19,6 +19,7 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\Actions\Debug;
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
 
@@ -95,6 +96,69 @@ trait DebugTrait
                 'card' => $card->getHandPropertyArray($this, $playerId),
             ]
         );
+    }
+
+    /**
+     * Discard the first `$count` cards from a player's play hand (Hand-{id}).
+     *
+     * "First" follows the play-hand HandStock order (non-deeds, then deeds, then
+     * by id) so Studio matches the leftmost cards on screen. Count larger than
+     * the hand discards the remainder. GamblingHand is left alone.
+     */
+    #[Debug]
+    public function debug_DiscardFromPlayHand(int $count, int $playerId): void
+    {
+        $players = $this->loadPlayersBasicInfos();
+        if ($playerId <= 0 || !isset($players[$playerId])) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+        if ($count <= 0) {
+            throw new UserException(clienttranslate('Count must be positive'));
+        }
+
+        $handLocation = $this->getPlayerHandName($playerId);
+        $handCards = [];
+        foreach ($this->cards->getCardsInLocation($handLocation) as $row) {
+            $cardId = (int) ($row['id'] ?? $row['card_id'] ?? 0);
+            if ($cardId <= 0) {
+                continue;
+            }
+            $handCards[] = $this->getCardObjectFromDb($cardId);
+        }
+        if ($handCards === []) {
+            throw new UserException(clienttranslate('Play hand is empty'));
+        }
+
+        // WHY visual sort: Hand-{id} location_arg is the player id, not a pile index.
+        // HandStock shows non-deeds before deeds, then by id — "first" means leftmost.
+        usort($handCards, static function (Card $a, Card $b): int {
+            $weightA = $a->TypeCode === 'deed' ? 2 : 1;
+            $weightB = $b->TypeCode === 'deed' ? 2 : 1;
+            if ($weightA !== $weightB) {
+                return $weightA <=> $weightB;
+            }
+            return $a->Id <=> $b->Id;
+        });
+
+        $toDiscard = array_slice($handCards, 0, min($count, count($handCards)));
+        $discardLocation = $this->getPlayerDiscardName($playerId);
+        $playerName = $players[$playerId]['player_name'];
+
+        foreach ($toDiscard as $card) {
+            $this->moveCard($card->Id, $discardLocation, $playerId, $card);
+            $this->notifyAllPlayers(
+                'cardDiscardedFromHand',
+                clienttranslate('DEBUG: ${player_name} discards ${card_inject_code}'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $playerName,
+                    'card_id' => $card->Id,
+                    'card_inject_code' => $card->getInjectCode(),
+                    'card' => $card->getPropertyArray($this),
+                    'discard' => $this->getCardPropertiesInPlayerDiscard($playerId),
+                ]
+            );
+        }
     }
 
     /**

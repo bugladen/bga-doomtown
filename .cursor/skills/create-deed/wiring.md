@@ -96,12 +96,13 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 
 ## Tests (minimum for a Controller Noon deed)
 
-- Unavailable when booted / no legal targets / wrong controller
-- Available for the **broad** target case the text allows (e.g. opponent Wanted at their home — `_24113`)
+- Unavailable when booted / no legal targets / wrong controller / printed **If** fails (Dealer, play-hand size, empty deck+discard)
+- Available for the **broad** target case the text allows (e.g. opponent Wanted at their home — `_24113`); for confirm-only draw, available at the printed hand-size cap and when only discard can reshuffle (`_24125`)
+- `"your hand"`: assert `GamblingHand-{pid}` cards do **not** count toward a play-hand gate (`_24125`)
 - Reject illegal target
 - `actHighNoonActinChosen` → hub key (proves street Actin' discovery)
 - Multi-step: stash + mode transition; Boot false until mode resolve
-- Resolve: Booted, Used, effect, `dudeBountyChanged` / equivalent; exactly one `cardBooted`
+- Resolve: Booted, Used, effect, `dudeBountyChanged` / `stash` / private `drawCard` + public draw `message` as printed; exactly one `cardBooted`
 - Nightfall refresh clears Used
 - `getPropertyArray` exposes `actions` + `available`
 - Private (if keyword): `hasKeyword` + `isPrivateLocation` on deed seat

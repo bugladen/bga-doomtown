@@ -4,12 +4,13 @@ description: >-
   Implement or finish a Doomtown Deed card (modules/php/cards/<expansion>/_NNNNN.php
   extending Deed). Use when the user asks to implement, finish, scaffold, or wire up
   a Deed / location, or references a stub whose class extends Deed (e.g. "finish
-  _24113", "implement B & B Attorneys", "wire Cattle Market", "wire this Controller
-  Noon Boot deed"). Covers Controller Noon Actin' Actions (single- and multi-step /
-  modal), Pattern A continuous CP / location value (canonical _24122), Private /
-  Public / Out of Town / Rowdy / Ranch keywords, bounty adjust, GameState classes,
-  dt2 JS expansion layers, street-vs-seat Actin' discovery, and regression tests
-  under tests/regression/<expansion>/.
+  _24113", "implement B & B Attorneys", "wire Cattle Market", "wire Circle M Ranch",
+  "wire this Controller Noon Boot deed"). Covers Controller Noon Actin' Actions
+  (single- and multi-step / modal / confirm-only), Pattern A continuous CP /
+  location value (canonical _24122), Private / Public / Out of Town / Rowdy / Ranch
+  keywords, bounty adjust, play-hand gates, draw-a-card, GameState classes, dt2 JS
+  expansion layers, street-vs-seat Actin' discovery, and regression tests under
+  tests/regression/<expansion>/.
 ---
 
 # Creating a Deed
@@ -128,7 +129,9 @@ Field notes:
 |---|---|
 | **Stats / Keywords / flavor only** | Constructor fields + [keywords.md](keywords.md). |
 | **`<b>Controller Noon, Boot:</b>` / `<b>Controller Noon:</b>`** | Pattern B — `IHasActions` + `Action_NNNNN` + Actin'. Canonical: `_24113` (modal), `_24114` (confirm-only). |
-| **Confirm-only / no target ("If you are not the Dealer, gain 1 ghost rock")** | Pattern B single-step confirm (`4`+code, Confirm/Back, no dude highlight) — gate condition (`Game::DEALER`) in `isAvailableToPlayer` + resolve; `addGhostRockToStash` + `stash` notify with `card_id` for GR flight. Canonical: `_24114`. |
+| **Confirm-only / no target** | Pattern B single-step confirm (`4`+code, Confirm/Back, no dude highlight). Gate the printed **If** in `isAvailableToPlayer` **and** re-check on resolve so Actin' is not a dead-end boot. Canonical UX: `_24114`. |
+| **"If you are not the Dealer, gain 1 ghost rock"** | Confirm-only + `Game::DEALER` gate; `addGhostRockToStash` + `stash` notify with `card_id` for GR flight. Canonical: `_24114`. |
+| **"If you have N or fewer cards in your hand, draw a card"** | Confirm-only. **"Your hand"** is the **play hand** (`Hand-{pid}`), not `GamblingHand` / draw hand. Gate hand size **and** that a draw is possible (deck or discard nonempty — empty deck reshuffles discard). Draw via `playerDrawCard` + private `drawCard` / public `message` / `notifyPlayerDeckCount` (Tusk `_24154` notify shape). Canonical: `_24125`. |
 | **`<b>Controller Noon Job, Boot:</b>`** | Pattern B Job shape — `isJob()` / `beginJob` / mark this deed; mirror create-action / Dude Jobs. |
 | **`<b>Controller Shootout…</b>` / `<b>Controller React…</b>`** | Pattern B Shootout Action (`isShootoutAction`, `SHOOTOUT_PLAYS` transition, `transitionToChosenShootoutAction`, `advanceShootoutPlaysAfterPlay`; canonical `_24118` with nearby-deed gate + `spawnGunslingerTokenInPosse`) **or** `IHasReacts` + `React_NNNNN` — not methods on the Deed class. |
 | **"Give … or remove …" / modal choose-one after a target** | Pattern B — **two** GameStates; stash `TargetDudeId` on the deed; mode buttons on step 2. Boot on **mode resolve**, not target pick. Canonical: `_24113`. |

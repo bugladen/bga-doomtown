@@ -355,6 +355,13 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24114', {});
     }
 
+    onConfirm24125() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24125', {});
+    }
+
     onAddBounty24113() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

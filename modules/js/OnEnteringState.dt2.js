@@ -71,6 +71,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24114':
                 this.showHighNoon24114(stateArgs);
                 break;
+            case 'highNoon24125':
+                this.showHighNoon24125(stateArgs);
+                break;
             case 'highNoon24123':
                 this.showHighNoon24123(stateArgs);
                 break;
@@ -385,6 +388,23 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24114() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Confirm booting Circle M Ranch (_24125) to draw a card.
+     *
+     * @param {object} _args
+     */
+    showHighNoon24125(_args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshHighNoon24125Buttons();
+    }
+
+    clearHighNoon24125() {
         this.clearActinDudeUi();
     }
 

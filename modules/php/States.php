@@ -296,6 +296,12 @@ class States
     const HIGH_NOON_24123 = 4024123;
 
     /**
+     * Circle M Ranch (_24125) Controller Noon Boot — draw a card when play hand has 3 or fewer cards.
+     * Defined by GameState class State_highNoon24125 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24125 = 4024125;
+
+    /**
      * Long Strides Ranch (_24117) Controller Noon Boot — step 1: choose a Horse from hand.
      * Defined by GameState class State_highNoon24117 (not a states.inc.php body).
      */

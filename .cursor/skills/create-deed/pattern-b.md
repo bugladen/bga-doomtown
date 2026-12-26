@@ -94,12 +94,23 @@ Call `$usedAction->setUsed($game, true)` (not bare `$action->Used = true`), sync
 
 **Reloaded-card `setUsed` trap (`_24114`):** After `EventCardBooted` + `runEvents(true)`, calling `$owner = $game->getCardObjectFromDb($owner->Id)` returns a **fresh** `Action_NNNNN` object inside `$owner->getActions()`. Calling `$this->setUsed($game, true)` mutates the stale `$this` while World/DB keeps the fresh action with `Used = false`. Look up the matching `$candidate->Id === $this->Id` on the reloaded `$owner` and call `$usedAction->setUsed($game, true)`.
 
-### Confirm-only / Dealer-gated / Ghost Rock gain (canonical — Clanton Ranch `_24114`)
+### Confirm-only / no target (canonical UX — Clanton Ranch `_24114`)
 
 - **No-target confirm state:** Single GameState (`4`+code) with `actConfirmNNNNN` + `actBack`; JS `showHighNoonNNNNN` clears actin highlights and shows `Confirm` / `Back` (no dude selection needed).
-- **Dealer gate:** For `"If you are not the Dealer, …"`, gate `isAvailableToPlayer` (and re-check on resolve) with `(int) $game->globals->get(Game::DEALER, 0) !== $playerId` so Actin' does not offer a dead-end boot when the controller is Dealer.
+- **Printed "If …" is an availability gate:** Put the condition in `isAvailableToPlayer` **and** re-check it on resolve (`resolveNoonBoot` already calls `isAvailableToPlayer`). WHY: Actin' only appears when the Action is available; a confirm that cannot finish after Boot is a dead-end (and Boot would already have rotated the deed).
 - **Multiple copies in play (`Quantity = 2`):** In `State_highNoonNNNNN::findAction()`, match `(string) $this->game->globals->get(Game::CHOSEN_ACTION, '')` against `$action->Id` first before falling back to the first matching `Action_NNNNN`, so choosing copy #2 resolves copy #2.
-- **Ghost Rock gain + flight animation:** Use `$stash = $game->addGhostRockToStash($playerId, $amount)` and emit `notifyAllPlayers('stash', …)` with `'card_id' => $owner->Id`, `'deed_inject_code' => $owner->getInjectCode()`, `'amount' => $amount`, `'stash' => $stash`. Client `notif_stash` flies Ghost Rock from `#card-{card_id}` into `#ghostrock-{playerId}` via `Utilities.animateGhostRockFromCard`.
+- **Dealer gate (`_24114`):** For `"If you are not the Dealer, …"`, gate with `(int) $game->globals->get(Game::DEALER, 0) !== $playerId`.
+- **Ghost Rock gain + flight animation (`_24114`):** Use `$stash = $game->addGhostRockToStash($playerId, $amount)` and emit `notifyAllPlayers('stash', …)` with `'card_id' => $owner->Id`, `'deed_inject_code' => $owner->getInjectCode()`, `'amount' => $amount`, `'stash' => $stash`. Client `notif_stash` flies Ghost Rock from `#card-{card_id}` into `#ghostrock-{playerId}` via `Utilities.animateGhostRockFromCard`.
+
+### Play-hand size gate + draw a card (canonical — Circle M Ranch `_24125`)
+
+Printed: *If you have 3 or fewer cards in your hand, draw a card.* Same confirm-only UX as `_24114`; different gates and effect.
+
+- **"Your hand" = play hand.** Rulebook: each player has a play hand of cards (usually referred to as `your hand`). Count `$game->cards->countCardsInLocation($game->getPlayerHandName($playerId))` (`Hand-{pid}`). Do **not** count `GamblingHand-{pid}` / draw-hand piles. Regression: five gambling-hand cards + empty play hand is still available.
+- **Hand-size gate:** Unavailable when play-hand count is greater than the printed N (Circle M: `> 3`). Zero cards is legal.
+- **Draw must be possible before Boot:** `$game->playerDrawCard($playerId)` reshuffles `Discard-{pid}` when `Deck-{pid}` is empty. If **both** piles are empty, the printed effect cannot happen — gate `isAvailableToPlayer` on deck count **or** discard count `> 0`. WHY: resolve re-checks availability before Boot; offering Confirm and then throwing after Boot would leave the deed rotated.
+- **Draw + notifies** (same shape as Tusk `_24154` / create-good pattern-a): after Boot + reloaded `setUsed`, call `$game->playerDrawCard($playerId)` (catch `SystemException` → `UserException`). Private `drawCard` to the controller (`Private: You drew ${card_inject_code} because of ${source_inject_code}.` + `getHandPropertyArray`); public `message` (`${player_name} drew a card because of ${deed_inject_code}.`); `$game->notifyPlayerDeckCount($playerId)`. Drawing is immediate — no Nightfall duration.
+- **Tests:** 3 play-hand cards available / 4 unavailable; gambling hand ignored; empty deck+discard unavailable; discard-only reshuffles then draws; resolve leaves Booted + Used + hand size +1; exactly one `cardBooted`.
 
 ### Multi-step / modal (canonical — B & B `_24113`)
 
