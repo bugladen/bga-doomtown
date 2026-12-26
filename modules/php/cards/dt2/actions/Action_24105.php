@@ -236,10 +236,11 @@ class Action_24105 extends CardAction
             throw new UserException(clienttranslate('That Action is not available'));
         }
 
-        // WHY: Target controller's panel Influence total changed, not necessarily the actor's.
+        // WHY message: addTurnInfluenceToDude drains EventCardInfluenceChanged and
+        // EventHub sends dudeInfluenceChanged for the badge. This line is the play log.
         $targetControllerId = (int) $target->ControllerId;
         $game->notifyAllPlayers(
-            'dudeInfluenceChanged',
+            'message',
             $log,
             [
                 'player_id' => $targetControllerId,
@@ -248,8 +249,6 @@ class Action_24105 extends CardAction
                 'dude_inject_code' => $target->getInjectCode(),
                 'card_id' => $target->Id,
                 'dude' => $target->getPropertyArray($game),
-                'control' => $game->getTotalControlForPlayer($targetControllerId),
-                'influence' => $game->getTotalInfluenceForPlayer($targetControllerId),
             ]
         );
 

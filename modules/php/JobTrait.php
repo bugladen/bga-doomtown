@@ -120,9 +120,8 @@ trait JobTrait
         $players = $this->loadPlayersBasicInfos();
         $playerName = $players[$playerId]['player_name'] ?? '';
 
-        $dude->Booted = true;
-        $dude->IsUpdated = true;
-        $this->updateCardObjectInDb($dude);
+        // WHY persistDudeBooted: Hustings (_24110) keys off unbooted-at-home.
+        $this->persistDudeBooted($dude, true);
         $this->notifyAllPlayers(
             'cardBooted',
             clienttranslate('${player_name} boots ${card_inject_code}'),
@@ -565,9 +564,8 @@ trait JobTrait
                 array_values(array_filter($joinBooted, static fn(int $id) => $id !== $dude_id))
             );
             if ($dude->Booted) {
-                $dude->Booted = false;
-                $dude->IsUpdated = true;
-                $this->updateCardObjectInDb($dude);
+                // WHY persistDudeBooted: Hustings (_24110) reapplies if they unboot at home.
+                $this->persistDudeBooted($dude, false);
                 $this->notifyAllPlayers(
                     'cardUnbooted',
                     clienttranslate('${player_name} unboots ${card_inject_code}'),
@@ -638,9 +636,8 @@ trait JobTrait
         }
 
         if ($match['needsBoot'] && !$dude->Booted) {
-            $dude->Booted = true;
-            $dude->IsUpdated = true;
-            $this->updateCardObjectInDb($dude);
+            // WHY persistDudeBooted: Hustings (_24110) lifts when this Dude boots at home.
+            $this->persistDudeBooted($dude, true);
             $players = $this->loadPlayersBasicInfos();
             $this->notifyAllPlayers(
                 'cardBooted',
@@ -709,9 +706,8 @@ trait JobTrait
         }
 
         if ($joinInfo['needsBoot']) {
-            $dude->Booted = true;
-            $dude->IsUpdated = true;
-            $this->updateCardObjectInDb($dude);
+            // WHY persistDudeBooted: Hustings (_24110) lifts when this Dude boots at home.
+            $this->persistDudeBooted($dude, true);
             $players = $this->loadPlayersBasicInfos();
             $this->notifyAllPlayers(
                 'cardBooted',

@@ -86,6 +86,12 @@ abstract class Dude extends Card
     public int $AppliedAbilityInfluenceBonus = 0;
     public int $AppliedAbilityBulletBonus = 0;
     /**
+     * Last continuous deed influence total folded into ModifiedInfluence (Hustings _24110).
+     * WHY persist separately from AppliedAbilityInfluenceBonus: Miranda's While log must
+     * not fire when a street deed changes this Dude's influence.
+     */
+    public int $AppliedDeedInfluenceBonus = 0;
+    /**
      * Last location value bonus folded into ModifiedValue (Cattle Market _24122).
      * WHY persist: getInPlayValue must swap deed bonuses without re-deriving Kung Fu
      * from the keyword (KF lives in ModifiedValue via resetCard) and without double-add.
@@ -132,6 +138,7 @@ abstract class Dude extends Card
         $this->Bounty = 0;
         $this->AppliedAbilityInfluenceBonus = 0;
         $this->AppliedAbilityBulletBonus = 0;
+        $this->AppliedDeedInfluenceBonus = 0;
         $this->AppliedLocationValueBonus = 0;
         $this->AppliedLocationValueSourceId = 0;
         $this->AppliedAttachmentValueBonus = 0;

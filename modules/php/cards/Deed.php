@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards;
 
 use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\cards\Dude;
 
 abstract class Deed extends Card
 {
@@ -128,6 +129,21 @@ abstract class Deed extends Card
      */
     public function getValueBonusForDudesHere(): int
     {
+        return 0;
+    }
+
+    /**
+     * Continuous influence modifier this in-play deed applies to $dude (Hustings _24110).
+     * Folded into Dude::ModifiedInfluence via refreshDudeAttachmentBonuses.
+     *
+     * WHY on Deed (not Dude::getAbilityInfluenceBonus): the source is another card on
+     * the street. Folding it into the Dude While bonus would make Miranda's edge log
+     * fire when Hustings applies or lifts.
+     */
+    public function getInfluenceBonusForDude(Game $game, Dude $dude): int
+    {
+        unset($game, $dude);
+
         return 0;
     }
 

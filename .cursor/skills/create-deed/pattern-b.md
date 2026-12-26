@@ -181,11 +181,13 @@ For Noon ±influence (`_24112` single-step `+1` picker; `_24105` two-step nearby
 $game->addTurnInfluenceToDude($target, 1, $owner->Id);
 $game->world->runEvents(true);
 
+// WHY message: addTurnInfluenceToDude drains EventCardInfluenceChanged and
+// EventHub sends dudeInfluenceChanged (empty log) for the badge. This line is the play log.
 // WHY $targetControllerId (not $playerId): boosting an opponent's dude changes
 // THEIR panel influence total, not the actor's.
 $targetControllerId = (int) $target->ControllerId;
 $game->notifyAllPlayers(
-    'dudeInfluenceChanged',
+    'message',
     clienttranslate('${deed_inject_code}: ${dude_inject_code} gets +1 influence until Nightfall'),
     [
         'player_id' => $targetControllerId,
@@ -194,13 +196,11 @@ $game->notifyAllPlayers(
         'dude_inject_code' => $target->getInjectCode(),
         'card_id' => $target->Id,
         'dude' => $target->getPropertyArray($game),
-        'control' => $game->getTotalControlForPlayer($targetControllerId),
-        'influence' => $game->getTotalInfluenceForPlayer($targetControllerId),
     ]
 );
 ```
 
-Nightfall cleanup is already wired in `EventHub` (`EventNightfallRefresh` → `endTurnInfluenceForPlayer`), so expiry never depends on the source deed still being in play and automatically re-checks deed control + notifies `dudeInfluenceChanged`.
+Nightfall cleanup is already wired in `EventHub` (`EventNightfallRefresh` → `endTurnInfluenceForPlayer`), so expiry never depends on the source deed still being in play. Zero `TurnInfluence` without pre-mutating `ModifiedInfluence` so refresh still queues `EventCardInfluenceChanged`; EventHub then notifies `dudeInfluenceChanged`.
 
 ### TurnBullets, `EventCardBulletsChanged` & Hover Conditions (canonical — Charlie's Place `_24116`)
 

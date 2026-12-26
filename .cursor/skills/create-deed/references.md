@@ -4,29 +4,33 @@
 
 | File | What it demonstrates |
 |---|---|
-| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere`; `getPropertyArray` + `IHasActions` hover. |
+| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude`; `getPropertyArray` + `IHasActions` hover. |
 | `modules/php/cards/dt2/_24122.php` | **Canonical Pattern A deed.** Private Ranch; +1 CP if another Ranch; +3 value at seat; ability-CP notify. |
-| `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl`; `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`. |
+| `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl`; `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`; `getDeedInfluenceBonusForDude` / `refreshAllInPlayDudeAttachmentBonuses` / `persistDudeBooted`. |
 | `modules/php/world/events/EventCardValueChanged.php` | ModifiedValue amount-delta event. |
 | `modules/php/world/EventHub.php` (`handleCardValueChanged`) | `cardValueChanged` log with cause (`at` / `from` source) + Tippy props. |
-| `modules/php/DeckTrait.php` (`moveCard`) | In-play Dude moves call `refreshDudeLocationValue`. |
+| `modules/php/DeckTrait.php` (`moveCard`) | In-play Dude moves call `refreshDudeLocationValue` and `refreshDudeAttachmentBonuses` (Hustings home edge). |
 | `modules/js/Notifications.js` (`notif_cardValueChanged`, `notif_deedControlPointsChanged`) | Value hover sync; deed CP amount (≠ controller flip). |
 | `modules/js/Utilities.js` (`appendValueRows`, `updateDeedInPlayStats`) | Tippy Printed / Current Value; deed CP badge refresh. |
 | `tests/regression/dt2/_24122_Test.php` | Pattern A regression (Ranch CP, two Markets, build ModifiedControl, value move/clear, Private). |
 | `tests/regression/framework/CardValue_Test.php` | EventCardValueChanged + cause log + no-op. |
+| `modules/php/cards/dt2/_24110.php` | **Canonical Pattern A continuous-influence deed.** Public Government; Cost 4 / Control 1 / Production 2; `getInfluenceBonusForDude` (−1 while opposing Dude is unbooted at any `Home-*`). |
+| `modules/php/world/EventHub.php` (`handleCardInfluenceChanged`) | Hub owns `dudeInfluenceChanged` on every ModifiedInfluence delta (same split as bullets). |
+| `tests/regression/dt2/_24110_Test.php` | Pattern A regression (Public/Government, own vs opposing, booted Dude / booted deed, Town Square vs home, opponent home, 0-inf floor, boot/unboot, move, leave play, control flip, 3-player stack, Miranda While log silent). |
+| `tests/regression/framework/World_Test.php` | Nested `runEvents` must not steal the next queued event. |
 | `modules/php/cards/dt2/_24105.php` | **Canonical nearby modal ±influence Controller Noon Boot deed.** Private Government; Cost 4 / Control 2 / Production 2; `TargetDudeId`; `IHasActions`. |
-| `modules/php/cards/dt2/actions/Action_24105.php` | Nearby targeting (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — includes Town Square for in-town deeds, any controller); two-step `+1`/`-1` `TurnInfluence` via `addTurnInfluenceToDude` until Nightfall; `dudeInfluenceChanged` keyed on target controller `player_id`. |
+| `modules/php/cards/dt2/actions/Action_24105.php` | Nearby targeting (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — includes Town Square for in-town deeds, any controller); two-step `+1`/`-1` `TurnInfluence` via `addTurnInfluenceToDude` until Nightfall; play log is a `message` (hub sends `dudeInfluenceChanged`). |
 | `modules/php/States/dt2/State_highNoon24105*.php` | Two-step modal (`4024105` pick nearby dude → `5024105` `+1`/`-1` influence) with `CHOSEN_ACTION`-aware `findAction()`; step-2 Back clears `TargetDudeId` without booting. |
 | `tests/regression/dt2/_24105_Test.php` | Full regression (Private/Government metadata, nearby incl. Town Square & own Home vs opponent Home, street Actin' transition, `getArgs()` on both states, Back-without-boot, `+1`/`-1` `TurnInfluence`, `EventCardInfluenceChanged`, Nightfall refresh). |
 | `modules/php/cards/dt2/_24112.php` | **Canonical single-step Controller Noon Boot deed.** Private; Cost 3 / Control 2 / Production 1; `IHasActions`. |
-| `modules/php/cards/dt2/actions/Action_24112.php` | Any in-play dude target ("a dude"); `addTurnInfluenceToDude` (`TurnInfluence` until Nightfall); deed control re-check; `dudeInfluenceChanged` keyed on target controller `player_id`. |
+| `modules/php/cards/dt2/actions/Action_24112.php` | Any in-play dude target ("a dude"); `addTurnInfluenceToDude` (`TurnInfluence` until Nightfall); deed control re-check; play log is a `message` (hub sends `dudeInfluenceChanged`). |
 | `modules/php/States/dt2/State_highNoon24112.php` | Single-step dude picker (`4024112`) — resolves immediately on Confirm; Back → Actin list. |
 | `tests/regression/dt2/_24112_Test.php` | Full regression (stats/Private, opponent dude at home, street Actin' transition, Boot/Used/TurnInfluence, World spy for `EventCardInfluenceChanged`, deed control flip + Nightfall revert). |
 | `modules/php/cards/dt2/_24113.php` | **Canonical multi-step/modal Controller Noon Boot deed.** Private; `TargetDudeId`; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24113.php` | Wanted-any-location eligibility; multi-step stash; mode add/remove via `addBountyToDude` / `setBountyOnDude`; Boot via EventCardBooted only (no duplicate log); setUsed wipe trap. |
 | `modules/php/States/dt2/State_highNoon24113.php` | Step 1 wanted-dude picker; `'mode'` → step 2; Back → Actin list. |
 | `modules/php/States/dt2/State_highNoon24113Mode.php` | Step 2 Give/Remove; Back clears pending without `Game::actBack`; zombie prefers add. |
-| `modules/php/FrameworkActionsTrait.php` (`getInPlayCardsWithActionsForPlayer`, `transitionToChosenNoonAction`, `placeBuiltDeed`) | Street-deed Actin' scan; build path refreshes ability CP. |
+| `modules/php/FrameworkActionsTrait.php` (`getInPlayCardsWithActionsForPlayer`, `transitionToChosenNoonAction`, `placeBuiltDeed`) | Street-deed Actin' scan; build path refreshes ability CP / production and `refreshAllInPlayDudeAttachmentBonuses` (Hustings). |
 | `modules/php/ShootoutTrait.php` (`isPrivateLocation`, `setBountyOnDude`, `addBountyToDude`) | Private keyword → bounty on join; bounty mutate + Wanted events. |
 | `modules/php/LocationTrait.php` (`getAllInPlayDeeds`, `getDeedLocationName`, `isDeedRowdy`) | Street deeds vs dude seats; Rowdy contest. |
 | `states.inc.php` / `States.php` | Hub keys `"24113"`; `HIGH_NOON_24113` / `HIGH_NOON_24113_MODE`. |
@@ -77,6 +81,7 @@
 | You are implementing… | Start from |
 |---|---|
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
+| Continuous "−N influence while unbooted at home" / board-wide Dude stat trait | `_24110` + [pattern-a.md](pattern-a.md) |
 | Shootout-start trigger + continuous deed cost modifier / hand overlay | `_24124` + [pattern-a.md](pattern-a.md) |
 | Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |

@@ -85,6 +85,36 @@ class World_Test extends TestCase
                 Assert::same([2], $game->gamestate->activePlayerChanges, 'active');
             },
 
+            'nested runEvents does not steal the next queued event' => function () {
+                $game = new Game();
+                $seen = [];
+                $spy = new class extends \Bga\Games\doomtown\cards\Dude {
+                    /** @var list<string> */
+                    public array $seen = [];
+
+                    public function handleEvent(Event $event): void
+                    {
+                        parent::handleEvent($event);
+                        $this->seen[] = $event::class;
+                        if (count($this->seen) === 1) {
+                            $event->world->runEvents(true);
+                        }
+                    }
+                };
+                $spy->Id = 91001;
+                $spy->Location = Game::LOCATION_TOWN_SQUARE;
+                $game->world->buildWorld();
+                $game->world->addCardToWorld($spy);
+
+                $first = EventFactory::createTableSetupEvent();
+                $second = EventFactory::createTableSetupEvent();
+                $game->world->queueEvent($first);
+                $game->world->queueEvent($second);
+                $game->world->runEvents(true);
+
+                Assert::same(2, count($spy->seen), 'both events delivered');
+            },
+
             'runEvents honors EventChangeActivePlayer' => function () {
                 $game = new Game();
                 $game->world->queueEvent(EventFactory::createChangeActivePlayerEvent(2));

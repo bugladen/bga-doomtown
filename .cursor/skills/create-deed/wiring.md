@@ -84,7 +84,7 @@ Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
 | `cardBooted` | EventHub only for Boot cost |
 | `dudeBountyChanged` | After bounty mutate + `runEvents`; include full `dude` props |
 | `dudeControlChanged` | After `addBonusControlToDude` / `addTurnControlToDude` + `runEvents` (`EventHub` does not notify on `EventCardControlChanged`); pass `player_id`, `card_id`, `dude` props, `control`, `influence` (`_24123`) |
-| `dudeInfluenceChanged` | After `addTurnInfluenceToDude` / Nightfall `endTurnInfluenceForPlayer`; pass target controller's `player_id`, `dude` props, `control`, `influence` |
+| `dudeInfluenceChanged` | Hub owns this on `EventCardInfluenceChanged` (Hustings, goods, Miranda, TurnInfluence). Callers keep a `message` log. Pass target controller's `player_id`, `dude` props, `control`, `influence`. |
 | `dudeBulletsChanged` | After `addTurnBulletsToDude` / Nightfall `endTurnBulletsForPlayer`; pass `dude` props; client calls `updateDudeInPlayStats` + `refreshTooltipForCard` (for Condition stamp) |
 | `dudeWantedChanged` | Hub on Wanted edge (empty log) |
 | `actionUsed` | From `setUsed` → EventActionUsed |
@@ -110,5 +110,17 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Turn-duration bullets (if applicable): `TurnBullets` + `EventCardBulletsChanged` (call `$game->world->buildWorld()` **before** `addCardToWorld($spy)` or the first `runEvents(true)` wipes the RAM-only spy), hover `Condition` stamped on resolve and cleared at Nightfall, Nightfall `EventCardBulletsChanged` + `dudeBulletsChanged`
 - **`getArgs()` on every `State_highNoonNNNNN*` class** — catches undefined `Game` methods and hand-privacy leaks (`_private[$pid]['hand']`, never public `$args['hand']`)
 - State ids unique (`4`+code / `5`+code / `6`+code / `7`+code) + `States_Integrity_Test`
+
+### Pattern A continuous influence (Hustings `_24110`)
+
+- Place the deed on a street, then `refreshAllInPlayDudeAttachmentBonuses` (build path does this; `createCardInLocation` alone does not — Debug play-at-home must refresh after insert).
+- Opposing unbooted Dude at home: `ModifiedInfluence` drops by 1; own / booted / Town Square Dudes stay.
+- Unbooted opposing Dude at the Hustings controller's home still counts (`isHomeLocation`).
+- Boot / unboot via `EventCardBooted` / `EventCardUnbooted` **or** a path that writes `Booted` itself — both must hit `persistDudeBooted`.
+- Boot Hustings: the −1 still applies (trait while in play).
+- Move home ↔ Town Square; discard Hustings; flip `ControllerId`.
+- 3-player: two Hustings from distinct owners stack.
+- Attach +influence goods after Hustings: rebuild stacks (printed 1 under −1 becomes 0; +1 goods becomes 1).
+- Do not poke `ModifiedInfluence` and then `moveCard` — move rebuilds from printed + goods + Hustings.
 
 Harness: place deed with `createCardInLocation` on `getPlayerStreetLeftName` + `moveCard` order (see `_24113_Test` / `_24079_Test` putDeed).

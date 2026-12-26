@@ -336,9 +336,10 @@ class MoveDude_Test extends TestCase
 
             'zero influence at deed leaves owner in control' => function () {
                 $game = $this->highNoonGame();
-                $dude = $this->putDudeAtHome($game, 1);
-                $dude->ModifiedInfluence = 0;
-                $game->updateCardObjectInDb($dude);
+                // WHY 24078: moveCard now rebuilds ModifiedInfluence, so a manual
+                // ModifiedInfluence=0 poke would be overwritten from printed Influence.
+                $dude = $this->putDudeAtHome($game, 1, '24078');
+                Assert::same(0, (int) $dude->Influence, 'printed 0 influence');
                 $deed = $this->putDeedOnStreet($game, 2, 'left');
                 $seat = $game->getDeedLocationName($deed->Id);
                 $game->moveCard($dude->Id, $seat, $deed->Id, $dude);

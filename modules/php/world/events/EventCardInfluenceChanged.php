@@ -14,8 +14,8 @@
  * WHY amount-delta (not an edge only): grit, deed contests, upkeep surcharges, and
  * future reacts need every change — Fancy New Hat attach/detach, Miranda _24082
  * "While has a control point" ±1, and any later BonusInfluence-style grants.
- * Client panel totals stay on dudeControlChanged / attach notifies; this event is
- * for card / hub reactions.
+ * EventHub sends dudeInfluenceChanged so the board badge and panel Influence
+ * stay in sync on every ModifiedInfluence delta (Hustings, goods, Miranda, Turn*).
  *
  * WHY Card (not Dude-only): matches EventCardControlChanged naming; influence is a
  * card anatomy field even though only Dudes expose ModifiedInfluence today.

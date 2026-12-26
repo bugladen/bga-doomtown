@@ -5,9 +5,10 @@ description: >-
   extending Deed). Use when the user asks to implement, finish, scaffold, or wire up
   a Deed / location, or references a stub whose class extends Deed (e.g. "finish
   _24113", "implement B & B Attorneys", "wire Cattle Market", "wire Circle M Ranch",
-  "wire this Controller Noon Boot deed"). Covers Controller Noon Actin' Actions
+  "wire this Controller Noon Boot deed", "wire Hustings"). Covers Controller Noon Actin' Actions
   (single- and multi-step / modal / confirm-only), Pattern A continuous CP /
-  location value (canonical _24122), Private / Public / Out of Town / Rowdy / Ranch
+  location value (canonical _24122) / continuous influence on other dudes
+  (canonical _24110), Private / Public / Out of Town / Rowdy / Ranch
   keywords, bounty adjust, play-hand gates, draw-a-card, GameState classes, dt2 JS
   expansion layers, street-vs-seat Actin' discovery, and regression tests under
   tests/regression/<expansion>/.
@@ -20,7 +21,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 ## How to use this skill (progressive disclosure)
 
 1. Confirm the stub `extends Deed` (not `Dude` / `Outfit` / `Goods` / `Action`).
-2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify Cost / Control / Production against the card JPG **and** DTDB — OCR / vision often swaps Cost ↔ Production **and** misreads the blue Control chip vs Production skull (`_24122`: Control 0 / Production 2).
+2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify Cost / Control / Production **and Text** against the card JPG **and** DTDB — OCR / vision often swaps Cost ↔ Production **and** misreads the blue Control chip vs Production skull (`_24122`: Control 0 / Production 2). Stub Text can also disagree with art (`_24110`: scaffold "booted" vs printed "unbooted").
 3. Classify each Text clause with **Pick the Right Ability Shape** below.
 4. **Read only the companion files that match** — do not load every pattern file.
 5. Mirror a code exemplar from [references.md](references.md) rather than inventing.
@@ -31,7 +32,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 | File | Read when |
 |---|---|
 | [pattern-b.md](pattern-b.md) | `<b>Controller Noon…</b>` / `<b>Noon…</b>` Actin' Action + GameState steps (canonical `_24113`) |
-| [pattern-a.md](pattern-a.md) | Passive / Forced / continuous CP+value (canonical `_24122`) / deferred Nightfall |
+| [pattern-a.md](pattern-a.md) | Passive / Forced / continuous CP+value (canonical `_24122`) / continuous influence on other dudes (canonical `_24110`) / deferred Nightfall |
 | [keywords.md](keywords.md) | Private, Public, Out of Town, Rowdy, Saloon, Casino, … |
 | [wiring.md](wiring.md) | Street vs dude seats, Actin' discovery, states, JS `.dt2`, boot log/CSS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
@@ -50,7 +51,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 - **React (when printed):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Deed class or as `Action_NNNNN`.
 - GameState: `modules/php/States/dt2/State_highNoon24113.php` (Pascal `State_*` prefix)
 - Multi-step: `State_highNoon24113.php` + `State_highNoon24113Mode.php` (step 2 keeps the same card code)
-- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A)
+- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence)
 
 New **framework** classes stay Pascal Case (`Deed.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
@@ -107,7 +108,7 @@ Field notes:
 - **`Production` / `ModifiedProduction`** → Ghost Rock the controller gains in Production.
 - **`Rank` / `ModifiedValue`** → poker face value (A=1…K=13). `$Value` is the composite string (`Diams7`), not the live stat. Location value bonuses fold into **Dude** `ModifiedValue` at the seat — see [pattern-a.md](pattern-a.md).
 - **`OwnerId` vs `ControllerId`** — builder owns; control can flip. **Controller Noon** gates on `ControllerId` (`CardAction` already does). Text that says "own" / "you do not own" uses `OwnerId` (see Lawrence `_24081` on create-dude).
-- **Verify Cost / Control / Production / Keywords / Text against card art + DTDB** — scaffolds and vision OCR invent wrong numbers (Cost↔Production swap; Control chip ↔ Production skull).
+- **Verify Cost / Control / Production / Keywords / Text against card art + DTDB** — scaffolds and vision OCR invent wrong numbers (Cost↔Production swap; Control chip ↔ Production skull). Stub Text can also be wrong (`_24110` scaffold said "booted"; JPG + DTDB say "unbooted").
 - All player-facing strings: `clienttranslate(...)`. Log card names use `$card->getInjectCode()` — see `.cursor/rules/game-log-card-inject.mdc`.
 
 ### Deed location lifecycle
@@ -137,7 +138,7 @@ Field notes:
 | **"Give … or remove …" / modal choose-one after a target** | Pattern B — **two** GameStates; stash `TargetDudeId` on the deed; mode buttons on step 2. Boot on **mode resolve**, not target pick. Canonical: `_24113`. |
 | **"a wanted dude"** (no nearby / opposing) | Any in-play dude with `Bounty > 0`, any controller. Use `addBountyToDude` / `setBountyOnDude` + `dudeBountyChanged`. |
 | **"a dude"** (no nearby / opposing / your) | Any in-play dude (`getAllInPlayDudes()`), any controller, any location. Canonical: `_24112`. |
-| **"Give a dude +N influence"** / **"Give +N or -N influence to a nearby dude"** (Noon, no duration printed) | Pattern B — Noon abilities last **until end of turn (Nightfall)**. Single-step picker (`_24112`) or two-step modal (`4`+code / `5`+code, `_24105` with `areLocationsAdjacent` nearby filter incl. Town Square). Use `addTurnInfluenceToDude` (`TurnInfluence`, supports positive and negative deltas) + `dudeInfluenceChanged` (target controller's `player_id`). |
+| **"Give a dude +N influence"** / **"Give +N or -N influence to a nearby dude"** (Noon, no duration printed) | Pattern B — Noon abilities last **until end of turn (Nightfall)**. Single-step picker (`_24112`) or two-step modal (`4`+code / `5`+code, `_24105` with `areLocationsAdjacent` nearby filter incl. Town Square). Use `addTurnInfluenceToDude` (`TurnInfluence`, supports positive and negative deltas). EventHub sends `dudeInfluenceChanged` on `EventCardInfluenceChanged`; the Action logs a `message`. |
 | **"Boot your dude without a control point at this location" + bounty / permanent CP** (Noon, single target) | Pattern B single-step picker — eligible = your unbooted dude at `Deed-{id}` with `ModifiedControl <= 0`; boot deed + dude via `EventCardBooted`; `addBountyToDude` + `addBonusControlToDude` (permanent, not TurnControl). Canonical: `_24123`. |
 | **"Give a dude at this location +N or -N bullets"** (Noon modal) | Pattern B two-step modal (`4`+code / `5`+code) — filter to `Deed-{this->OwnerId}` (any controller), use `addTurnBulletsToDude` (`TurnBullets` + `EventCardBulletsChanged`) + hover `Condition` stamp + `dudeBulletsChanged` (`refreshTooltipForCard`). Canonical: `_24116`. |
 | **"a nearby dude / location"** | This deed's seat + adjacent locations (TS adjacent to in-town deeds/homes). Out of Town → adjacent to nothing. Do **not** invent nearby when Text omits it. |
@@ -146,6 +147,7 @@ Field notes:
 | **"When a shootout starts, boot this deed" / continuous deed cost modifier** | Pattern A — `handleEvent(EventShootoutStarted)` (`$event->world->queueEvent(EventCardBooted)`) + `Deed::getOtherPlayerDeedCostIncrease` (summed in `Deed::getEffectiveCost`, logged via `Deed::getCostIncreaseSources`, live hand overlay via `notifyAllPlayersHandCostsChanged`). Canonical: `_24124`. |
 | **"Attach a [Goods] from your hand to your dude" (incl. Gadget inventing)** | Pattern B multi-step (`4`/`5`/`6`/`7`+code) — `_private` hand args (`getCardPropertiesInPlayerHand`), any controller dude ("your dude"), `getEligibleMadScientistsForPlayer($pid, false)` for Gadgets (DT2e p. 29), `startSkillPull` / `completeSkillPull`, shared Joker buttons. Canonical: `_24117`. |
 | **"Dudes at this deed get +N value"** | Pattern A — `getValueBonusForDudesHere` + `ModifiedValue` on move. Canonical: `_24122`. |
+| **"All dudes not controlled by this deed's controller have -N influence while unbooted at home"** | Pattern A — `getInfluenceBonusForDude` folded in `refreshDudeAttachmentBonuses` (`AppliedDeedInfluenceBonus`). **"at home"** = any `Home-*` (`isHomeLocation`), including an opponent's home. Deed booted still applies (trait while in play). Canonical: `_24110`. |
 | **"While …" / continuous on controller's dudes** | Pattern A — `handleEvent` / bonus hooks; prefer edges over per-tick spam. |
 | **Private / Public / Out of Town / Rowdy / Ranch / …** | [keywords.md](keywords.md) — usually constructor Keywords only; framework already reads `hasKeyword`. Trait tags matter when Text says "another Ranch". |
 | **Temporary Rowdy stamped by a Dude** | Not a deed ability — Ike `_24079` stamps Condition; see create-dude Pattern B. |
@@ -155,13 +157,13 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 ## Finish (short)
 
 1. Each Text clause → exactly one pattern.
-2. Constructor: Code/Number/Image match; Cost/Control/Production/Keywords verified against **card JPG + DTDB**; `resetCard()`.
+2. Constructor: Code/Number/Image match; Cost/Control/Production/Keywords/**Text** verified against **card JPG + DTDB**; `resetCard()`.
 3. **Pattern B** Controller Noon: `IHasActions` + `Action_NNNNN`; Actin' dispatch in `transitionToChosenNoonAction`; hub keys on High Noon **and** Actin choose. Skip `__wakeup` while pre-production.
-4. **Pattern A** continuous CP / value: override deed hooks only — do not invent parallel listeners; reuse enter/leave + `moveCard` chokes ([pattern-a.md](pattern-a.md)).
+4. **Pattern A** continuous CP / value / influence: override deed hooks only — do not invent parallel listeners; reuse enter/leave + `moveCard` + boot chokes ([pattern-a.md](pattern-a.md)).
 5. `Deed::getPropertyArray` already exposes Actions when `IHasActions` — do not bypass hover Used.
 6. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons (Pattern B).
 7. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
-8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log.
-9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log).
+8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack.
+9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted).
 
 **Deep checklist:** [checklist.md](checklist.md)

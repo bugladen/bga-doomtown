@@ -124,8 +124,10 @@ class Action_24223_1 extends HandAction
         }
 
         $targetControllerId = (int) $target->ControllerId;
+        // WHY message: addNextNoonInfluenceToDude drains EventCardInfluenceChanged and
+        // EventHub sends dudeInfluenceChanged for the badge. This line is the play log.
         $game->notifyAllPlayers(
-            'dudeInfluenceChanged',
+            'message',
             clienttranslate('${card_inject_code}: ${dude_inject_code} gets +1 bullets and +1 influence until Noon next turn'),
             [
                 'player_id' => $targetControllerId,
@@ -134,8 +136,6 @@ class Action_24223_1 extends HandAction
                 'dude_inject_code' => $target->getInjectCode(),
                 'card_id' => $target->Id,
                 'dude' => $target->getPropertyArray($game),
-                'control' => $game->getTotalControlForPlayer($targetControllerId),
-                'influence' => $game->getTotalInfluenceForPlayer($targetControllerId),
             ]
         );
 

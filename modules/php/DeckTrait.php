@@ -433,6 +433,16 @@ trait DeckTrait
         ) {
             $this->refreshDudeLocationValue($card);
         }
+        // WHY here: Hustings (_24110) keys off unbooted-at-home. Every Dude move that
+        // stays in play must re-fold deed influence (enter/leave Home-*). Leave-play
+        // skips — resetCard restores printed Influence.
+        if (
+            $card instanceof \Bga\Games\doomtown\cards\Dude
+            && $card->isInPlay()
+            && is_callable([$this, 'refreshDudeAttachmentBonuses'])
+        ) {
+            $this->refreshDudeAttachmentBonuses($card, $card->Id);
+        }
         // WHY after the move notifs: the Bobo bullet log reads as a consequence of the dude
         // entering or leaving. Only in-play edges matter; in-play → in-play moves are silent.
         if (

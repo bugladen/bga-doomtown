@@ -86,8 +86,11 @@ trait EventHub
                 break;
 
             case $event instanceof EventCardInfluenceChanged:
-                // Card reacts only today (queued from refreshDudeAttachmentBonuses).
-                // Hub reserved for future influence-keyed UI sync.
+                // WHY hub owns dudeInfluenceChanged: board badge + panel Influence
+                // must refresh on every ModifiedInfluence delta (Hustings, goods,
+                // Miranda, TurnInfluence). Callers keep their own log line as a
+                // message notify.
+                $this->handleCardInfluenceChanged($event);
                 break;
 
             case $event instanceof EventCardBulletsChanged:
@@ -220,6 +223,8 @@ trait EventHub
         if ($wasDeed) {
             $this->game->refreshAllDeedAbilityControl($event->cardId);
             $this->game->notifyAllPlayersHandCostsChanged();
+            // WHY: Hustings (_24110) −1 influence ends when the deed leaves play.
+            $this->game->refreshAllInPlayDudeAttachmentBonuses($event->cardId);
         }
         // WHY: Long Strides Ranch (_24117) loses +2 production when a controlled Horse leaves.
         if ($wasGoods) {
@@ -407,9 +412,39 @@ trait EventHub
     }
 
     /**
-     * Sync Tippy Current Value and log the ModifiedValue delta with cause when known.
-     * WHY name the source (Cattle Market): a bare from→to does not tell players *why*
-     * grit/hover moved; location folds are otherwise silent beside the move line.
+     * Repaint the Dude influence badge and the controller's panel Influence total.
+     * WHY empty log: callers / Hustings edge messages already narrate *why*.
+     */
+    private function handleCardInfluenceChanged(EventCardInfluenceChanged $event): void
+    {
+        $card = $this->getCardById($event->cardId);
+        if ($card === null) {
+            $card = $this->game->getCardObjectFromDb($event->cardId);
+        }
+        if (!$card instanceof Dude) {
+            return;
+        }
+
+        $controllerId = (int) $card->ControllerId;
+        $this->game->notifyAllPlayers(
+            'dudeInfluenceChanged',
+            '',
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->game->getPlayerNameById($controllerId),
+                'dude_inject_code' => $card->getInjectCode(),
+                'card_id' => $card->Id,
+                'previous_influence' => $event->previousInfluence,
+                'influence_value' => $event->influence,
+                'dude' => $card->getPropertyArray($this->game),
+                'control' => $this->game->getTotalControlForPlayer($controllerId),
+                'influence' => $this->game->getTotalInfluenceForPlayer($controllerId),
+            ]
+        );
+    }
+
+    /**
+     * Sync the Dude bullets badge and log the ModifiedBullets delta.
      */
     private function handleCardBulletsChanged(EventCardBulletsChanged $event): void
     {
@@ -515,6 +550,9 @@ trait EventHub
             // WHY: Persist Booted before getAllInPlayDeeds() recomputes effectiveCost.
             $this->game->updateCardObjectInDb($card);
             $this->game->notifyAllPlayersHandCostsChanged();
+        } elseif ($card instanceof Dude) {
+            // WHY persist + refresh: Hustings (_24110) lifts when a Dude boots at home.
+            $this->game->persistDudeBooted($card, true, $event->cardId);
         }
     }
 
@@ -543,6 +581,10 @@ trait EventHub
             // WHY: Persist Booted before getAllInPlayDeeds() recomputes effectiveCost.
             $this->game->updateCardObjectInDb($card);
             $this->game->notifyAllPlayersHandCostsChanged();
+        } elseif ($card instanceof Dude) {
+            // WHY persist + refresh: Hustings (_24110) applies when a Dude unboots at home
+            // (Nightfall unboot is the common edge).
+            $this->game->persistDudeBooted($card, false, $event->cardId);
         }
     }
 

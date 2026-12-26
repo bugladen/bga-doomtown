@@ -33,6 +33,12 @@ class World
 
     private DB $db;
     private bool $worldBuilt = false;
+    /**
+     * WHY: refreshDudeAttachmentBonuses drains Modified* events with runEvents(true).
+     * A nested drain would steal the next queued event (e.g. the other player's
+     * NightfallRefresh) before the outer event finishes delivering to cards.
+     */
+    private bool $runningEvents = false;
 
     use EventHub;
 
@@ -192,6 +198,20 @@ class World
      * Drain the event queue until empty or a transition interrupts.
      */
     public function runEvents(bool $skipTransitions = false): void
+    {
+        if ($this->runningEvents) {
+            return;
+        }
+
+        $this->runningEvents = true;
+        try {
+            $this->drainEvents($skipTransitions);
+        } finally {
+            $this->runningEvents = false;
+        }
+    }
+
+    private function drainEvents(bool $skipTransitions): void
     {
         $this->buildWorld();
 

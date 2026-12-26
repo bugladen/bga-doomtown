@@ -340,6 +340,8 @@ trait FrameworkActionsTrait
         $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
         $this->refreshAllDeedAbilityProduction($deed->Id, $deed->Id);
         $this->notifyAllPlayersHandCostsChanged();
+        // WHY: Hustings (_24110) −1 influence starts when the deed enters play.
+        $this->refreshAllInPlayDudeAttachmentBonuses($deed->Id);
         $deed = $this->getCardObjectFromDb($deed->Id);
         if (!$deed instanceof Deed) {
             throw new UserException(clienttranslate('Pending Core deed is invalid'));
@@ -1603,9 +1605,8 @@ trait FrameworkActionsTrait
 
         // WHY: Boot is the cost of the Noon move — apply before leaving the origin.
         if ($willBoot) {
-            $dude->Booted = true;
-            $dude->IsUpdated = true;
-            $this->updateCardObjectInDb($dude);
+            // WHY persistDudeBooted: Hustings (_24110) lifts when this Dude boots at home.
+            $this->persistDudeBooted($dude, true);
             $this->notifyAllPlayers(
                 'cardBooted',
                 clienttranslate('${player_name} boots ${card_inject_code}'),
@@ -2130,6 +2131,8 @@ trait FrameworkActionsTrait
         $this->refreshAllDeedAbilityControl($deed->Id, $deed->Id);
         $this->refreshAllDeedAbilityProduction($deed->Id, $deed->Id);
         $this->notifyAllPlayersHandCostsChanged();
+        // WHY: Hustings (_24110) −1 influence starts when the deed enters play.
+        $this->refreshAllInPlayDudeAttachmentBonuses($deed->Id);
     }
 
     /** After a successful Noon play: clear pass streak and advance. */

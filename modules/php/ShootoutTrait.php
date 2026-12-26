@@ -195,9 +195,8 @@ trait ShootoutTrait
         $from = $mark->Location;
         $home = $this->getPlayerHomeName($playerId);
 
-        $mark->Booted = true;
-        $mark->IsUpdated = true;
-        $this->updateCardObjectInDb($mark);
+        // WHY persistDudeBooted: Hustings (_24110) lifts if the mark boots at home.
+        $this->persistDudeBooted($mark, true);
         $this->notifyAllPlayers(
             'cardBooted',
             clienttranslate('${player_name} boots ${card_inject_code}'),
@@ -384,9 +383,8 @@ trait ShootoutTrait
         $from = $dude->Location;
 
         if ($joinInfo['needsBoot']) {
-            $dude->Booted = true;
-            $dude->IsUpdated = true;
-            $this->updateCardObjectInDb($dude);
+            // WHY persistDudeBooted: Hustings (_24110) lifts when this Dude boots at home.
+            $this->persistDudeBooted($dude, true);
             $joinBooted = $this->getPosseIds(Game::SHOOTOUT_JOIN_BOOTED_IDS);
             if (!in_array($dude->Id, $joinBooted, true)) {
                 $joinBooted[] = $dude->Id;
@@ -521,9 +519,8 @@ trait ShootoutTrait
                 array_values(array_filter($joinBooted, static fn(int $id): bool => $id !== $dude_id))
             );
             if ($dude->Booted) {
-                $dude->Booted = false;
-                $dude->IsUpdated = true;
-                $this->updateCardObjectInDb($dude);
+                // WHY persistDudeBooted: Hustings (_24110) reapplies if they unboot at home.
+                $this->persistDudeBooted($dude, false);
                 $this->notifyAllPlayers(
                     'cardUnbooted',
                     clienttranslate('${player_name} unboots ${card_inject_code}'),
@@ -1921,9 +1918,8 @@ trait ShootoutTrait
         $playerName = $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId);
 
         // Same ordering as actRefuseCallOut: persist the boot first, then move the same object.
-        $leader->Booted = true;
-        $leader->IsUpdated = true;
-        $this->updateCardObjectInDb($leader);
+        // WHY persistDudeBooted: Hustings (_24110) lifts if the leader boots at home.
+        $this->persistDudeBooted($leader, true);
         $this->notifyAllPlayers(
             'cardBooted',
             clienttranslate('${player_name} boots ${card_inject_code}'),
@@ -3795,9 +3791,8 @@ trait ShootoutTrait
 
         $this->removeDudeFromPosse($dude->Id, $side);
 
-        $dude->Booted = true;
-        $dude->IsUpdated = true;
-        $this->updateCardObjectInDb($dude);
+        // WHY persistDudeBooted: Hustings (_24110) keys off unbooted-at-home.
+        $this->persistDudeBooted($dude, true);
         $this->notifyAllPlayers(
             'cardBooted',
             clienttranslate('${player_name} boots ${card_inject_code}'),

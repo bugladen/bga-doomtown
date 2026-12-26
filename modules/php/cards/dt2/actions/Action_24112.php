@@ -157,8 +157,10 @@ class Action_24112 extends CardAction
         }
 
         $targetControllerId = (int) $target->ControllerId;
+        // WHY message: addTurnInfluenceToDude drains EventCardInfluenceChanged and
+        // EventHub sends dudeInfluenceChanged for the badge. This line is the play log.
         $game->notifyAllPlayers(
-            'dudeInfluenceChanged',
+            'message',
             clienttranslate('${deed_inject_code}: ${dude_inject_code} gets +1 influence until Nightfall'),
             [
                 'player_id' => $targetControllerId,
@@ -167,8 +169,6 @@ class Action_24112 extends CardAction
                 'dude_inject_code' => $target->getInjectCode(),
                 'card_id' => $target->Id,
                 'dude' => $target->getPropertyArray($game),
-                'control' => $game->getTotalControlForPlayer($targetControllerId),
-                'influence' => $game->getTotalInfluenceForPlayer($targetControllerId),
             ]
         );
 

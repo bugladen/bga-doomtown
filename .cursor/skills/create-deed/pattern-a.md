@@ -2,7 +2,7 @@
 
 ## Pattern A — Passive / Forced / deferred on a Deed
 
-Pattern A is for continuous or event-driven text with **no Actin' button**. Canonical shipped deed: **Cattle Market `_24122`**.
+Pattern A is for continuous or event-driven text with **no Actin' button**. Canonical shipped deeds: **Cattle Market `_24122`** (CP + location value) and **Hustings `_24110`** (continuous influence on other dudes).
 
 Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) and [`create-dude/pattern-a.md`](../create-dude/pattern-a.md): prefer typed World events / framework refresh chokes over ad-hoc listeners; clear pending on leave-play. Miranda `_24082` (continuous While on durable fields) is the closest Dude analogue for CP/value folds.
 
@@ -14,6 +14,7 @@ Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) an
 | **"While you control [N+ cards], this deed gets +N production"** | Override `Deed::getAbilityProductionBonus(Game)`. Framework: `LocationTrait::refreshDeedAbilityProduction` at `placeBuiltDeed` (deed enters play), `applyDeedControlCheck` (deed flips controller), `attachGoodsToDude` (goods enters play), and `EventHub::handleCardDiscardedFromPlay` when `$wasGoods` (goods leaves play). Client: `notif_deedProductionChanged` reuses `updateDeedInPlayStats`. Canonical: `_24117`. |
 | **"When a shootout starts, …" + continuous deed cost modifier** | Override `handleEvent(Event)` for `EventShootoutStarted` (fired in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`; guard `$this->isInPlay() && !$this->Booted`; queue via `$event->world->queueEvent(...)`). Override `Deed::getOtherPlayerDeedCostIncrease(Game, int)` — `Deed::getEffectiveCost` sums across all in-play deeds (stacks across players in 3+ player games) and `Deed::getCostIncreaseSources` feeds the `playDeed` log (`+${cost_increase} from ${cost_source_inject_code}`). Live hand overlay syncs via `notifyAllPlayersHandCostsChanged()` on build, discard, boot/unboot (`EventHub` persists `Booted` to DB before recomputing), and control flip; all hand-draw sites use `getHandPropertyArray`. Canonical: `_24124`. |
 | **"Dudes at this deed get +N value"** | Override `Deed::getValueBonusForDudesHere()`. Fold into `Dude::ModifiedValue` via `refreshDudeLocationValue` on `moveCard` (`AppliedLocationValueBonus` + `AppliedLocationValueSourceId` → `commitCardValueChange` → `EventCardValueChanged` → hub `cardValueChanged`). Kung Fu is already in `ModifiedValue` from `Dude::resetCard` — do not re-add it. Canonical: `_24122`. |
+| **"All dudes not controlled by this deed's controller have -N influence while unbooted at home"** | Override `Deed::getInfluenceBonusForDude(Game, Dude)`. Sum via `getDeedInfluenceBonusForDude` and fold into `ModifiedInfluence` in `refreshDudeAttachmentBonuses` (`AppliedDeedInfluenceBonus`). **"at home"** = any `Home-*` (`isHomeLocation`). Controller = deed `ControllerId`. Canonical: `_24110`. |
 | **"While …" / "Your dudes at nearby locations …"** continuous | Bonus hooks or recompute on location/control edges — not per-tick spam. Nearby = this seat + adjacent (Out of Town: nowhere). |
 | **"… until after Nightfall / next Production"** started by a Noon Action | Pattern B Noon stashes pending → Pattern A listens `EventNightfallBegin` / `EventProductionPhaseEnd`. Prefer **EventHub sweep** when the deed may leave play (Ike Rowdy model on create-dude). |
 | **React printed on the deed** | `IHasReacts` + `React_NNNNN` — not `handleEvent` methods crammed on the Deed for optional you-may. |
@@ -30,6 +31,44 @@ Printed: *If another Ranch is in play, this deed gets +1 control points. Dudes a
 | Value fold | Framework `refreshDudeLocationValue` (do not hand-roll on the deed) |
 
 **"Another Ranch"** excludes this instance. Two Cattle Markets each see the other → both get +1. Regression that case.
+
+### Hustings recipe (`_24110`)
+
+Printed: *All dudes not controlled by this deed's controller have -1 influence while unbooted at home.* Public • Government. Cost 4 / Control 1 / Production 2.
+
+| Clause | Hook |
+|---|---|
+| −1 influence while unbooted at home, not this deed's controller | `getInfluenceBonusForDude` → `0` or `-1` |
+| Fold + attach/Turn rebuild | `refreshDudeAttachmentBonuses` adds `getDeedInfluenceBonusForDude` **after** goods, then `max(0, …)` |
+| Edge tracker / log | `AppliedDeedInfluenceBonus` + `notifyDudeDeedInfluenceBonusChanged` (`gets −N influence from` / `no longer gets`) |
+| UI | Hub `handleCardInfluenceChanged` → `dudeInfluenceChanged` (empty log; callers keep `message`) |
+
+**"at home"** is any `Home-*`, not only the Dude's own home. Test an unbooted opposing Dude at the Hustings controller's home.
+
+**Deed booted:** the trait still applies. Printed "while unbooted" keys off the Dude.
+
+**Rebuild, do not flag:** a later +1 influence goods attach calls `refreshDudeAttachmentBonuses`, which starts from printed Influence, adds goods, then re-adds Hustings. A one-shot `$dude->ModifiedInfluence -= 1` would be wiped or double-counted.
+
+**Do not fold into `Dude::getAbilityInfluenceBonus`.** That total drives Miranda's While log. Hustings applying at home would make Miranda print "gets +1 influence".
+
+Two Hustings from **distinct owners** stack (−1 each). Unique per owner — test stacking in a 3-player game.
+
+### Continuous deed influence — choke points
+
+```
+deed enters play     → placeBuiltDeed / Core place → refreshAllInPlayDudeAttachmentBonuses
+deed leaves play     → EventHub after EventCardDiscardedFromPlay → refreshAllInPlayDudeAttachmentBonuses
+deed control flip    → applyDeedControlCheck → refreshAllInPlayDudeAttachmentBonuses
+Dude move (in play)  → moveCard → refreshDudeAttachmentBonuses
+Dude boot / unboot   → persistDudeBooted (EventHub + call/join/refuse/send-home writes that skip EventCardBooted)
+goods attach/detach  → existing refreshDudeAttachmentBonuses
+```
+
+WHY `persistDudeBooted`: Noon move, callout refuse, posse join, and send-home write `Booted` themselves. Hooking only `EventCardBooted` leaves Sundown influence wrong.
+
+WHY drain `EventCardInfluenceChanged` inside refresh: boot / move / build callers do not always `runEvents`. Nested `World::runEvents` must return while a drain is already running, or it steals the next queued event (Yan Li Nightfall Used).
+
+WHY zero `TurnInfluence` without pre-mutating `ModifiedInfluence` in `clearTurnInfluenceOnDude`: same as TurnBullets — Nightfall expiry must still emit `EventCardInfluenceChanged`.
 
 ### Continuous deed CP — choke points
 
@@ -72,11 +111,23 @@ WHY no parallel Dude `BonusValue` field: same Modified* pattern as bullets/influ
 5. **`AppliedLocationValueSourceId` for log why** — leave clears the bonus after the Dude already left `Deed-{id}`; without the stashed source id the hub cannot name Cattle Market.
 6. **Art Control vs Production** — blue poker chip in art is often **Control 0**; skull/+N is **Production**. Vision OCR and Cost↔Production swaps are common — prefer DTDB + JPG together. See `_24122` (Control 0 / Production 2).
 
+### Hustings WHYs (do not "simplify" away)
+
+1. **Deed hook, not Dude While** — the source is a street deed affecting many Dudes. `getAbilityInfluenceBonus` is the Dude's own printed While.
+2. **`AppliedDeedInfluenceBonus` separate from `AppliedAbilityInfluenceBonus`** — Miranda's edge log must stay silent when Hustings applies or lifts.
+3. **Any `Home-*`** — printed text says "at home", not "at their home".
+4. **`persistDudeBooted` + `moveCard`** — Hustings keys off Booted and Location; EventHub alone misses refuse / join / Noon-move boots.
+5. **Traits while the deed is in play** — booting Hustings does not turn the −1 off.
+6. **Floor after stacking** — 0-influence Dude + Hustings stays 0; attach +1 goods then rebuilds `0 + 1 − 1 = 0`.
+
 ### Do not
 
 - Put Controller Noon player choice in Pattern A — that is Pattern B Actin'.
 - Invent a parallel listener that mutates + notifies while skipping `World::runEvents` (cards cannot react).
 - Assume Private/Public need Pattern A code — Keywords + `isPrivateLocation` already handle shootout bounty.
 - Hand-roll `$dude->ModifiedValue += 3` on enter without `refreshDudeLocationValue` / `EventCardValueChanged` (hover + log + grit stay wrong).
+- Hand-roll `$dude->ModifiedInfluence -= 1` for Hustings (the next goods attach rebuilds ModifiedInfluence and drops or doubles the flag).
+- Treat a booted Hustings as off — the printed "unbooted" is the Dude.
+- Narrow "at home" to `Home-{dude ControllerId}` unless the card says "their home".
 - Re-parse Kung Fu inside location value math — KF lives in `ModifiedValue` from `Dude::resetCard`.
 - Empty-log `cardValueChanged` — players need the cause (`at` / `from` source inject).

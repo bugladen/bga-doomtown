@@ -157,9 +157,8 @@ trait ZombieTrait
                             : 0;
                         $from = $mark->Location;
                         $home = $this->getPlayerHomeName($playerId);
-                        $mark->Booted = true;
-                        $mark->IsUpdated = true;
-                        $this->updateCardObjectInDb($mark);
+                        // WHY persistDudeBooted: Hustings (_24110) lifts if the mark boots at home.
+                        $this->persistDudeBooted($mark, true);
                         $this->notifyAllPlayers(
                             'cardBooted',
                             clienttranslate('${player_name} boots ${card_inject_code}'),

@@ -291,6 +291,12 @@ trait DebugTrait
 
         $home = $this->getPlayerHomeName($playerId);
         $dude = $this->createCardInLocation($cardCode, $home, $playerId, $playerId);
+        // WHY: createCardInLocation skips moveCard, so Hustings (_24110) would not fold.
+        $this->refreshDudeAttachmentBonuses($dude, $dude->Id);
+        $dude = $this->getCardObjectFromDb($dude->Id);
+        if (!$dude instanceof Dude) {
+            throw new UserException(clienttranslate('Card is not a Dude'));
+        }
 
         $props = $dude->getPropertyArray($this);
         $props['ownerId'] = $playerId;

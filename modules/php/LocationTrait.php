@@ -619,15 +619,20 @@ trait LocationTrait
         // see the rebuilt ModifiedControl; a flag ±N would be wiped on the next attach.
         $dude->ModifiedControl = max(0, $dude->ModifiedControl);
         $newInfBonus = $dude->getAbilityInfluenceBonus($this);
+        // WHY separate from Dude While bonuses: Hustings (_24110) is a street-deed trait.
+        // Mixing it into AppliedAbilityInfluenceBonus would make Miranda log "gets +1
+        // influence" whenever a dude unboots at home under Hustings.
+        $newDeedInfBonus = $this->getDeedInfluenceBonusForDude($dude);
         $newBulletBonus = $dude->getAbilityBulletBonus($this);
         // WHY max(0, ...): DT2e Maximums & Minimums — default minimum for number values
         // is 0 for gameplay purposes. Raw Turn* / Bonus* fields stay unclamped so +/-
         // modifiers still stack properly before flooring the effective Modified* stat.
-        $dude->ModifiedInfluence = max(0, $dude->ModifiedInfluence + $newInfBonus);
+        $dude->ModifiedInfluence = max(0, $dude->ModifiedInfluence + $newInfBonus + $newDeedInfBonus);
         $dude->ModifiedBullets = max(0, $dude->ModifiedBullets + $newBulletBonus);
 
         $oldInfBonus = $dude->AppliedAbilityInfluenceBonus;
         $oldBulletBonus = $dude->AppliedAbilityBulletBonus;
+        $oldDeedInfBonus = (int) $dude->AppliedDeedInfluenceBonus;
         if ($newInfBonus !== $oldInfBonus || $newBulletBonus !== $oldBulletBonus) {
             $dude->AppliedAbilityInfluenceBonus = $newInfBonus;
             $dude->AppliedAbilityBulletBonus = $newBulletBonus;
@@ -639,6 +644,19 @@ trait LocationTrait
                     $newInfBonus,
                     $oldBulletBonus,
                     $newBulletBonus
+                );
+            }
+        }
+
+        if ($newDeedInfBonus !== $oldDeedInfBonus) {
+            $dude->AppliedDeedInfluenceBonus = $newDeedInfBonus;
+            // WHY skip leave-play: discard/ace already log; restoring home influence is noise.
+            if (!$this->isDiscardOrBootHillLocation($dude->Location)) {
+                $this->notifyDudeDeedInfluenceBonusChanged(
+                    $dude,
+                    $oldDeedInfBonus,
+                    $newDeedInfBonus,
+                    $sourceId
                 );
             }
         }
@@ -690,6 +708,11 @@ trait LocationTrait
             && isset($this->world)
             && !$this->isDiscardOrBootHillLocation($dude->Location)
         ) {
+            // WHY buildWorld + addCardToWorld + drain: boot / move / Hustings enter
+            // callers do not always hit a later runEvents. EventHub must send
+            // dudeInfluenceChanged with the new ModifiedInfluence so the badge pulses.
+            $this->world->buildWorld();
+            $this->world->addCardToWorld($dude);
             $this->world->queueEvent(EventFactory::createCardInfluenceChangedEvent(
                 $dude->Id,
                 (int) $dude->ControllerId,
@@ -697,6 +720,7 @@ trait LocationTrait
                 $influence,
                 $sourceId
             ));
+            $this->world->runEvents(true);
         }
 
         $value = (int) $dude->ModifiedValue;
@@ -828,7 +852,11 @@ trait LocationTrait
             return 0;
         }
 
-        $removed = $dude->clearTurnInfluence();
+        // WHY: Zero TurnInfluence without pre-mutating ModifiedInfluence so
+        // refreshDudeAttachmentBonuses sees the previous → new delta and queues
+        // EventCardInfluenceChanged for Nightfall expiry (same as TurnBullets).
+        $removed = $dude->TurnInfluence;
+        $dude->TurnInfluence = 0;
         $this->refreshDudeAttachmentBonuses($dude, $sourceId);
         if (isset($this->world)) {
             $this->world->addCardToWorld($dude);
@@ -849,8 +877,11 @@ trait LocationTrait
     public function notifyDudeTurnInfluenceEnded(Dude $dude): void
     {
         $playerId = (int) $dude->ControllerId;
+        // WHY message, not dudeInfluenceChanged: refresh already drained
+        // EventCardInfluenceChanged and EventHub sent the badge notify. This line
+        // is the Nightfall log only (same split as notifyDudeTurnBulletsEnded).
         $this->notifyAllPlayers(
-            'dudeInfluenceChanged',
+            'message',
             clienttranslate('${dude_inject_code}\'s temporary influence ends'),
             [
                 'player_id' => $playerId,
@@ -858,8 +889,6 @@ trait LocationTrait
                 'dude_inject_code' => $dude->getInjectCode(),
                 'card_id' => $dude->Id,
                 'dude' => $dude->getPropertyArray($this),
-                'control' => $this->getTotalControlForPlayer($playerId),
-                'influence' => $this->getTotalInfluenceForPlayer($playerId),
             ]
         );
     }
@@ -1067,8 +1096,10 @@ trait LocationTrait
             }
 
             $controllerId = (int) $dude->ControllerId;
+            // WHY message: refresh already drained EventCardInfluenceChanged and
+            // EventHub sent dudeInfluenceChanged for the badge.
             $this->notifyAllPlayers(
-                'dudeInfluenceChanged',
+                'message',
                 clienttranslate('${dude_inject_code}\'s until-Noon bonus ends'),
                 [
                     'player_id' => $controllerId,
@@ -1076,8 +1107,6 @@ trait LocationTrait
                     'dude_inject_code' => $dude->getInjectCode(),
                     'card_id' => $dude->Id,
                     'dude' => $dude->getPropertyArray($this),
-                    'control' => $this->getTotalControlForPlayer($controllerId),
-                    'influence' => $this->getTotalInfluenceForPlayer($controllerId),
                 ]
             );
         }
@@ -1650,6 +1679,9 @@ trait LocationTrait
         // and deed cost modifiers (Sherman Mortgage _24124) must recompute on flip.
         $this->refreshDeedAbilityProduction($deed, $deedId);
         $this->notifyAllPlayersHandCostsChanged();
+        // WHY: Hustings (_24110) keys off this deed's ControllerId. A flip changes
+        // which home dudes take −1 influence.
+        $this->refreshAllInPlayDudeAttachmentBonuses($deedId);
 
         return true;
     }
@@ -1983,5 +2015,94 @@ trait LocationTrait
             $notify = $skipNotifyDeedId === null || (int) $deed->Id !== $skipNotifyDeedId;
             $this->refreshDeedAbilityProduction($deed, $sourceId, $notify);
         }
+    }
+
+    /**
+     * Sum of continuous deed influence modifiers that apply to $dude (Hustings _24110).
+     */
+    public function getDeedInfluenceBonusForDude(Dude $dude): int
+    {
+        $total = 0;
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            $total += $deed->getInfluenceBonusForDude($this, $dude);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Re-fold continuous bonuses on every in-play Dude (Hustings enter / leave / flip).
+     *
+     * WHY refresh every Dude: getInfluenceBonusForDude is a per-dude predicate
+     * (controller, Booted, home). Dirty-checking AppliedDeedInfluenceBonus would
+     * still need a rebuild to know the new value, and refresh already no-ops events
+     * when ModifiedInfluence did not move.
+     */
+    public function refreshAllInPlayDudeAttachmentBonuses(int $sourceId = 0): void
+    {
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+        }
+    }
+
+    /**
+     * Persist a Dude's Booted flag and re-fold continuous bonuses.
+     *
+     * WHY a choke: many call / join / refuse paths write Booted without
+     * EventCardBooted. Hustings (_24110) keys off unbooted-at-home, so every Dude
+     * boot or unboot must rebuild ModifiedInfluence.
+     */
+    public function persistDudeBooted(Dude $dude, bool $booted, int $sourceId = 0): void
+    {
+        $dude->Booted = $booted;
+        $dude->IsUpdated = true;
+        $this->updateCardObjectInDb($dude);
+        if ($dude->isInPlay()) {
+            $this->refreshDudeAttachmentBonuses($dude, $sourceId > 0 ? $sourceId : $dude->Id);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+        }
+    }
+
+    /**
+     * Game-log when a Dude's continuous deed influence total changes (Hustings).
+     */
+    public function notifyDudeDeedInfluenceBonusChanged(
+        Dude $dude,
+        int $oldBonus,
+        int $newBonus,
+        int $sourceId = 0
+    ): void {
+        if ($newBonus === $oldBonus) {
+            return;
+        }
+
+        $source = $sourceId > 0 ? $this->getCardObjectFromDb($sourceId) : null;
+        $sourceInject = ($source instanceof Deed) ? $source->getInjectCode() : '';
+        $delta = $newBonus - $oldBonus;
+        $args = [
+            'dude_inject_code' => $dude->getInjectCode(),
+            'delta' => $delta,
+            'bonus' => $newBonus,
+        ];
+        if ($sourceInject !== '') {
+            $args['source_inject_code'] = $sourceInject;
+            $message = $newBonus < $oldBonus
+                ? clienttranslate('${dude_inject_code} gets ${delta} influence from ${source_inject_code}')
+                : clienttranslate('${dude_inject_code} no longer gets ${bonus} influence from ${source_inject_code}');
+            if ($newBonus >= $oldBonus) {
+                $args['bonus'] = $oldBonus;
+            }
+        } else {
+            $message = $newBonus < $oldBonus
+                ? clienttranslate('${dude_inject_code} gets ${delta} influence while unbooted at home')
+                : clienttranslate('${dude_inject_code} influence restored');
+        }
+
+        $this->notifyAllPlayers('message', $message, $args);
     }
 }
