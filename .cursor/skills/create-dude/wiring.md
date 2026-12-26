@@ -149,7 +149,7 @@ Sloane `_24012` remains the hover-only Condition exemplar (no board token). Ike 
 | Advance | `advanceShootoutResolutionAfterPlay` (clears pass streak) |
 | Hand rank | `raiseShootoutHandRank` + `evaluateGamblingHandWithMods` in compare |
 
-### Shootout Plays Actions (first spell: `_24181`; confirm-only Dude: `_24094`; Shootout Repeat + bullets: `_24071`)
+### Shootout Plays Actions (first spell: `_24181`; confirm-only Dude: `_24094`; Shootout Repeat + bullets: `_24071`; opposing-wanted −bullets pick: `_24076`)
 
 | Piece | Where |
 |---|---|
@@ -162,7 +162,8 @@ Sloane `_24012` remains the hover-only Condition exemplar (no board token). Ike 
 | Full cast / skill test | [`../create-spell/`](../create-spell/SKILL.md) |
 | Dude pick UI | Overlay posse only — `.cursor/rules/shootout-panel-select.mdc`; mirror `applyShootout24181Highlights` |
 | Confirm-only Dude (no pick) | `_24094` / `_24071` — Confirm/Back only; no board actin seats; Stud via `markDudeStudUntilShootoutEnd`; gate prerequisites at use; `buildWorld` + `addCardToWorld` before `setUsed` / `markResolvedAbilityUsed` |
-| State id | `States::SHOOTOUT_NNNNN` = `402NNNN` pattern (`4024094`, `4024071`); uniqueness checklist + integrity test |
+| Opposing-wanted −bullets pick | `_24076` — `opposingDudeIds` from `getOpposingTargetIds` (posse + `Bounty > 0` + protection); `showShootout24076` reuses `applyShootout24181Highlights`; Confirm after select → `actConfirm24076(dude_id)`; `addShootoutBulletsToDude($target, -3)`; no Boot gate |
+| State id | `States::SHOOTOUT_NNNNN` = `402NNNN` pattern (`4024094`, `4024071`, `4024076`); uniqueness checklist + integrity test |
 
 ### Per-dude bullets-for-control board reminder (`_24094`)
 

@@ -2,14 +2,14 @@
 
 ## Pattern B — Player-choice Actions on a Dude
 
-Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Confirm-only Shootout Stud: **Rattler Young 'Un `_24094`**. Confirm-only **Shootout Repeat (once per shootout) + shootout bullet bonus**: **"Thunder Boy" Nabbe `_24071`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
+Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only `State_highNoon24078`). Deed-target Noon + timed Condition: **Ike Clanton `_24079`**. Temporary location-bounded control: **Lawrence Blackwood `_24081`**. Confirm-only Shootout Stud: **Rattler Young 'Un `_24094`**. Confirm-only **Shootout Repeat (once per shootout) + shootout bullet bonus**: **"Thunder Boy" Nabbe `_24071`**. **Shootout pick of an opposing wanted dude + −3 bullets**: **Hattie DeLorre `_24076`**. Outfit Actin' (`_24009` / `_24012`) remains the multi-dude / Nightfall exemplar. Reuse that stack's habits — do not invent a parallel framework.
 
 ### Classify the timing word
 
 | Printed timing | Rough home |
 |---|---|
 | `<b>Noon…</b>` | High Noon Actin'-like choose → card GameState (mirror create-outfit Pattern B) |
-| `<b>Shootout…</b>` | Shootout Plays hub — `isShootoutAction()` (confirm-only Dude: `_24094`; **spell** Shootout Hexes → [`create-spell`](../create-spell/SKILL.md) `_24181`; Resolutions use the Resolution hub) |
+| `<b>Shootout…</b>` | Shootout Plays hub — `isShootoutAction()` (confirm-only Dude: `_24094`; **pick opposing wanted dude**: `_24076`; **spell** Shootout Hexes → [`create-spell`](../create-spell/SKILL.md) `_24181`; Resolutions use the Resolution hub) |
 | `<b>React…</b> After … casts a Shootout Hex` | **Not Pattern B** — Pattern A + `IHasReacts` + `React_NNNNN` + `EventHexCastResolved` + confirm/decline GameState. Canonical: `_24086` / `React_24086`. See [pattern-a.md](pattern-a.md). |
 | `<b>React…</b>` other windows | Prefer Pattern A (`React_NNNNN` on shared World event + short GameState). Full `playerReaction` suite is still a scaffold — do not invent a parallel hub. |
 | `<b>Resolution…</b>` | Shootout Resolution hub (`shootoutResolution`) → card GameState. Canonical: `_24085` Baker. Not Cheatin' Resolution (opponent punish). |
@@ -111,6 +111,29 @@ Lawrence `_24081`: **Noon, Boot:** If at a deed you do not own, give him 1 contr
 
 Do **not** invent a second temporary-CP field, or clear TurnControl only from the card class — future "until he leaves X / end of turn" CP cards reuse `TurnControl` + the existing moveCard / Nightfall hooks.
 
+### Shootout pick: opposing wanted dude + −N bullets (canonical — Hattie `_24076`)
+
+Printed: *`<b>Shootout:</b> Give one opposing wanted dude -3 bullets.`*
+
+This is a **hub play with a target**, not confirm-only and not a While. Mirror Soul Blast `_24181` for the panel pick and Nabbe/Pinned Down for shootout-duration bullets.
+
+| Piece | Habit |
+|---|---|
+| Timing word | `<b>Shootout:</b>` = hub play (`isShootoutAction`). No `Boot` on the timing line → do **not** gate on `!$owner->Booted`. |
+| Presence | Owner must be in **your** posse (`isDudeInPlayerPosse`). Target must be in the **opposing posse** (rulebook: a dude must be present in the shootout to be targeted). A wanted opposing dude sitting at home / another street is illegal. |
+| Wanted | `$dude->Bounty > 0`. Own wanted dudes never count — "opposing" in a shootout = opposing posse (`.cursor/rules/opposing-keyword.mdc`). |
+| Protection | This ability **targets and affects** the dude → filter every candidate through `canOpposingShootoutAbilityAffectDude()` in **both** `getOpposingTargetIds` and the `act*` / `resolveConfirm` re-check. Contrast Nabbe `_24071`, which only **counts** wanted opposing dudes and skips the protection check. |
+| Availability | In posse + `getOpposingTargetIds() !== []` (+ `!Used`). If every wanted opposing dude is protected, the Action is unavailable. |
+| Duration | Until end of shootout → `addShootoutBulletsToDude($target, -3, $owner->Id)`. Refresh clamps `ModifiedBullets` at 0; keep the raw `ShootoutBullets` negative so a later +bonus still stacks. **Not** `TurnBullets`. |
+| UX | Panel-only: `opposingDudeIds` + `applyShootout24181Highlights`. Confirm appears after a panel dude is selected; Back returns to the hub. Do **not** auto-resolve when only one legal target (Soul Blast still Confirms). |
+| JS | `showShootout24076` / `refreshShootout24076Buttons` / `actConfirm24076(dude_id)` — card number, never the title. |
+| Advance | `advanceShootoutPlaysAfterPlay` |
+| Used wipe | `buildWorld` + `addCardToWorld($owner)` before `setUsed` (no boot on this card). |
+| Log | `message` notify with both inject codes; hub already sends `dudeBulletsChanged` — do not emit a second one. |
+| Tests | Wanted opposing happy path; unwanted opposing ignored; own wanted ignored; wanted-but-not-in-shootout ignored; booted owner still legal; protection excludes + Nightfall restore; −3 with clamp at 0; shootout-end restore; reject unwanted / own / bogus id **before** `getCardObjectFromDb`. |
+
+Do **not** treat this as confirm-only just because the text is short. Do **not** skip the protection filter because Nabbe's wanted scan skipped it.
+
 ### Confirm-only Shootout Action (canonical — Rattler `_24094`)
 
 Printed: *`<b>Shootout:</b> If there is only one dude in the opposing posse, Rattler Young 'Un becomes a stud`*
@@ -146,11 +169,11 @@ DT2e rulebook § Abilities: `Repeat` means the ability can be used more than onc
 
 ### Shootout-duration bullet bonuses (`Dude::$ShootoutBullets`)
 
-For Shootout abilities that change a dude's bullets until the end of the shootout (Nabbe `_24071` `+ModifiedInfluence`, Pinned Down `_24236` `-3`, Pistol Whip `_24228` `-1`):
+For Shootout abilities that change a dude's bullets until the end of the shootout (Nabbe `_24071` `+ModifiedInfluence`, Hattie `_24076` `-3` on an opposing wanted dude, Pinned Down `_24236` `-3`, Pistol Whip `_24228` `-1`):
 
 | Piece | Habit |
 |---|---|
-| Mutator | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` — folds into `ModifiedBullets` via `refreshDudeAttachmentBonuses`, syncs World RAM, and rechecks deed control. **Not** `TurnBullets` (wrong lifetime) or raw `$dude->ModifiedBullets +=` (wiped on refresh). |
+| Mutator | `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` — folds into `ModifiedBullets` via `refreshDudeAttachmentBonuses`, syncs World RAM, and rechecks deed control. **Not** `TurnBullets` (wrong lifetime) or raw `$dude->ModifiedBullets +=` (wiped on refresh). Negative amounts: leave `ShootoutBullets` negative; `refreshDudeAttachmentBonuses` clamps `ModifiedBullets` at 0 (rulebook default minimum). |
 | Client notify | `refreshDudeAttachmentBonuses` drains `EventCardBulletsChanged`; EventHub sends `dudeBulletsChanged` with full `dude` props so board and panel badges update and pulse. Caller keeps the play log as a `message` notify. Do **not** also emit `dudeBulletsChanged`. |
 | Snapshot vs live | *"gets a bullet bonus equal to his influence"* snapshots `max(0, $owner->ModifiedInfluence)` at resolve (includes attached goods/buffs at that moment; does not retroactively change if influence changes later in the shootout). |
 | Expiry | `ShootoutTrait::clearShootoutState()` calls `clearAllShootoutBullets()` automatically, restoring `ModifiedBullets` and notifying `dudeBulletsChanged`. |
@@ -158,10 +181,11 @@ For Shootout abilities that change a dude's bullets until the end of the shootou
 ### Dude-specific traps
 
 - **Location** — eligibility must use Deck-synced Location (`getCardObjectFromDb`); dudes move.
-- **Booted** — many Noon/Shootout abilities require unbooted; "does not boot to join" React text does **not** let a booted dude join.
-- **In posse / nearby** — shootout abilities usually require the dude (or attachment) to be in the posse or at the shootout location; gate in `isAvailableToPlayer`.
+- **Booted** — many Noon/Shootout abilities require unbooted **only when the timing line says Boot** (or the text says "If unbooted"). A plain `<b>Shootout:</b>` / `<b>Noon:</b>` may be used while booted (`_24076`, `_24015`). "Does not boot to join" React text does **not** let a booted dude join.
+- **In posse / nearby** — shootout abilities usually require the dude (or attachment) to be in the posse or at the shootout location; gate in `isAvailableToPlayer`. Rulebook § Shootout Plays: a dude/goods/spell must be **present in the shootout** to use its Shootout ability, and a dude/goods must be present to be **targeted**, unless the ability moves them in / attaches to a dude already in. Deeds and outfits ignore location. Hand Action cards are not "in the shootout."
 - **Shootout dude picks (JS)** — if the target is already in a posse, highlight **`#dt-shootout-overlay .dt-shootout-dude` only** — never board `#card-{id}` actin seats. Same rule for Resolution / Shootout plays / own or opposing posse. Exemplars: `applyShooterHighlights`, `applyShootout24181Highlights`. See `.cursor/rules/shootout-panel-select.mdc`.
 - **Confirm-only Shootout** — no pick → Confirm/Back only; still gate "in posse" + printed prerequisites in `isAvailableToPlayer` (`_24094`).
+- **Shootout dude pick** — a real target (Hattie `_24076`, Soul Blast `_24181`) is **not** confirm-only. Args carry the legal id list; Confirm waits for a panel selection.
 - **`addCardToWorld` before `setUsed`** — `setUsed` loads the owner from World RAM and writes it back. After boot events **or** any resolve that only holds a fresh `getOwningCard` instance, `addCardToWorld($owner)` before `setUsed`, or Used / BonusControl / TurnControl / pending fields get wiped (Allie `_24078`, Ike `_24079`, Lawrence `_24081`, Rattler `_24094`).
 - **Validate eligible ids before `getCardObjectFromDb`** — bogus target ids must fail against the legal set first; otherwise unserialize(null) warns and soft-fails.
 - **`__wakeup`** — **skip in pre-production / Studio testing.** Only needed later for live-table deploys that must revive Actions on already-serialized cards (same as outfits).
@@ -186,3 +210,7 @@ For Shootout abilities that change a dude's bullets until the end of the shootou
 - Pulse every shootout-panel bullet badge on per-dude Stud/Draw changes — filter via `getShootoutPanelBulletTypeChanges`.
 - Gate a `Repeat` ability on turn `Used` (or implement once-per-shootout with `Used` alone) — use `isRepeat()` + `isOncePerShootout()` + `markResolvedAbilityUsed()` backed by `Game::SHOOTOUT_REPEAT_SPENT`.
 - Use `TurnBullets` or raw `ModifiedBullets +=` for shootout-duration bullet bonuses, or emit a second `dudeBulletsChanged` after `addShootoutBulletsToDude` (hub already sends it).
+- Skip `canOpposingShootoutAbilityAffectDude` on a Shootout ability that **gives** an opposing dude −N bullets — that **affects** them (`_24076`). Nabbe's wanted **count** is the read-only exception.
+- Target a wanted opposing dude who is not in the shootout — presence is required unless the ability brings them in.
+- Treat `<b>Shootout:</b> Give one opposing…` as confirm-only — there is a pick (`_24076`).
+- Trust a stub or a first full-card JPG glance for bullets / suit / flavor (`_24076`: stub Spades 12; first read said 0 bullets).

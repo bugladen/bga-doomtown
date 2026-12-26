@@ -4981,7 +4981,7 @@ export class Setup extends Notifications {
                     id: `dt-shootout-dude-${dudeId}-player-color`,
                 });
             card.innerHTML =
-                `<div class="dt-shootout-dude-art">` +
+                `<div class="dt-shootout-dude-art" data-card-id="${dudeId}">` +
                 (image
                     ? `<img class="dt-shootout-dude-img" src="${this.escapeAttr(image)}" alt="" />`
                     : `<div class="dt-shootout-dude-fallback">${title}</div>`) +

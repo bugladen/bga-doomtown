@@ -17,6 +17,7 @@ description: >-
   cost overlay, Wanted/bounty events, board-reading continuous bullet bonuses
   (highest skill rating in play), granted keywords (EventDudeKeywordChanged),
   attachment-keyed While bonuses (Mystical goods +influence, Melee Weapon → Stud),
+  Shootout pick of an opposing wanted dude + shootout-duration −N bullets (_24076),
   and regression tests under tests/regression/<expansion>/.
 ---
 
@@ -27,7 +28,7 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 ## How to use this skill (progressive disclosure)
 
 1. Confirm the stub `extends Dude` (not `Outfit` / `Deed` / `Goods` / `Spell`).
-2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify stats against the card JPG under `misc/Assets/…`.
+2. Read the printed **Text** and **Keywords** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (PDF if ambiguous). Verify stats against the card JPG under `misc/Assets/…` — **do not trust the stub or a first full-card glance**. Zoom/crop the left stat column and bottom corners; cross-check [dtdb.co](https://dtdb.co) (`Dude • Draw N` = Shooter + bullet rating). Flavor OCR often swaps a letter (`here` / `her`). See Base Anatomy § DT2 dude layout.
 3. Classify each Text clause with **Pick the Right Ability Shape** below.
 4. **Read only the companion files that match** — do not load every pattern file.
 5. Mirror a code exemplar from [references.md](references.md) rather than inventing.
@@ -38,14 +39,14 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 | File | Read when |
 |---|---|
 | [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` **or** Dude hooks folded into framework math (posse join, While…, When…, casualty-ace bonus, **React after Hex cast**) |
-| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); **`Repeat` / once-per-shootout** (`_24071`); **shootout-duration bullets** (`ShootoutBullets`); timed Conditions; **temporary control** (`TurnControl`); confirm-only Shootout Stud (`_24094`) |
+| [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); **`Repeat` / once-per-shootout** (`_24071`); **shootout-duration bullets** (`ShootoutBullets`); **Shootout pick of an opposing wanted dude** (`_24076`); timed Conditions; **temporary control** (`TurnControl`); confirm-only Shootout Stud (`_24094`) |
 | [pattern-c.md](pattern-c.md) | **Noon Job printed on the Dude** (in-play Job, auto-mark/tie, ace mark), **"costs N less"** cost modifiers + hand overlay, **Wanted / bounty** events (Jessica `_24090`) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
 | [wiring.md](wiring.md) | Join / Hex-cast events, mill helper, Stud/Draw panel notifs, JS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Rulebook-first reminders:** from `_24090` — § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), keyword text. From `_24081` — Nightfall §6 ends until-EOT effects (including Noon abilities); deed **owner** ≠ **controller** ("a deed you do not own" = `OwnerId`). Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude).
+> **Rulebook-first reminders:** from `_24090` — § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), keyword text. From `_24081` — Nightfall §6 ends until-EOT effects (including Noon abilities); deed **owner** ≠ **controller** ("a deed you do not own" = `OwnerId`). From `_24076` — § Shootout Plays: a dude must be **present in the shootout** to use its Shootout ability **and** to be targeted; Shootout effects last **until the end of the shootout**. Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude; **in a shootout** = opposing posse).
 
 > **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`create-deed`](../create-deed/SKILL.md) for Deeds / Controller Noon locations. [`create-action`](../create-action/SKILL.md) for hand **Action cards** / Noon Jobs (`extends Action`, Mugging `_24216`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit casts (skill tests, Shootout Action hub). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
@@ -114,7 +115,11 @@ Field notes:
 - **`Control` / `BonusControl`** — printed Control is rare; permanent CP from effects uses **`BonusControl`** (same as Outfit Pattern B). See create-outfit.
 - **`Bounty`** — Wanted while > 0; mutate + `dudeBountyChanged` (create-outfit `_24009`).
 - **`getInPlayValue()`** / **`ModifiedValue`** — current value (Kung Fu folded at `resetCard`; location bonuses via refresh). Use for pulls / Techniques / grit — not the poker-face Rank in a draw hand.
-- **Verify Title / stats / Text / Keywords against card art** before shipping.
+- **Verify Title / stats / Text / Keywords / Flavor against card art** before shipping. Stubs are often wrong (Hattie `_24076` stub: Spades 12 / Draw / bullets mixed). A full JPG read can also miss a `1` as `0` — crop the left column.
+
+### DT2 dude layout (JPG)
+
+Left column, top to bottom: **poker rank + suit**, **bullet rating** (brass bullet = Draw, silver = Stud), **influence** (red chip), then the **control star**. Bottom-left circle = **Cost**. Bottom-right circle = **Upkeep**. Poker **value** in this codebase is the rank (`Queen` = 12, token `Clubs12`), not a separate printed number.
 - All player-facing strings: `clienttranslate(...)`. Log card names use `$card->getInjectCode()` — see `.cursor/rules/game-log-card-inject.mdc`.
 
 ### Dude location lifecycle
@@ -142,9 +147,10 @@ Field notes:
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
-| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; temporary CP at foreign deed: `_24081`; **Noon (no Boot) discard-card + move another dude (without booting)**: `_24015`; **Noon card-effect call-out / multi-mode pick + move on adjacent accept**: `_24077`; Shootout Stud: `_24094`; **Shootout Repeat (once per shootout) + bullet bonus**: `_24071`; Resolution: `_24085`. |
+| **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; temporary CP at foreign deed: `_24081`; **Noon (no Boot) discard-card + move another dude (without booting)**: `_24015`; **Noon card-effect call-out / multi-mode pick + move on adjacent accept**: `_24077`; Shootout Stud: `_24094`; **Shootout Repeat (once per shootout) + bullet bonus**: `_24071`; **Shootout pick opposing wanted dude → −N bullets**: `_24076`; Resolution: `_24085`. |
 | **"<b>… Repeat:</b> …" / "once per shootout"** | Pattern B — override `CardAction::isRepeat()` (+ `isOncePerShootout()` when capped per shootout) and resolve with `markResolvedAbilityUsed($game)` instead of raw `setUsed(true)`. Spend lives in `Game::SHOOTOUT_REPEAT_SPENT` (cleared in `clearShootoutState`), not turn `Used` alone. Canonical: `_24071` — see [pattern-b.md](pattern-b.md) § Repeat. |
 | **"gets +N / equal to his influence bullets" (Shootout)** | Pattern B — `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` (`Dude::$ShootoutBullets`, auto-cleared by `clearAllShootoutBullets` at shootout end). Refresh drains `EventCardBulletsChanged`; EventHub sends `dudeBulletsChanged`. Caller keeps the play log as a `message` notify — do **not** also emit `dudeBulletsChanged` (double pulse, tests expect count 1). Snapshot `max(0, $owner->ModifiedInfluence)` at resolve. Canonical: `_24071` — see [pattern-b.md](pattern-b.md) § Shootout bullets. |
+| **"Give one opposing wanted dude −N bullets" (Shootout)** | Pattern B — pick from **opposing posse** + `Bounty > 0` + `canOpposingShootoutAbilityAffectDude`; then `addShootoutBulletsToDude($target, -N)`. Refresh clamps `ModifiedBullets` at 0. Panel pick only (`applyShootout24181Highlights`). Canonical: `_24076` — see [pattern-b.md](pattern-b.md) § Hattie. **Not** confirm-only. A wanted opposing dude **not in the shootout** is illegal. Nabbe `_24071` only **counts** wanted opposing dudes (no protection check); Hattie **affects** one. |
 | **"Give a deed / card … until after the next Production"** (temporary stamp) | Pattern B place `Card::$Conditions` (or keyword-named Condition); clear on `EventProductionPhaseEnd` via **EventHub sweep** — not the Dude's `handleEvent` (source may leave play). See [pattern-b.md](pattern-b.md) § Timed Conditions + [keywords.md](keywords.md) **Rowdy**. |
 | **"become a draw / stud … this round"** (shootout) | Pattern A effect via round global + `getEffectiveBulletType`; panel badges via `notifyShootoutPanelBulletTypes` ([wiring.md](wiring.md)). **"… until the end of the shootout"** → per-dude list `SHOOTOUT_STUD_UNTIL_END` (do not clear on chamber) — join-granted `_24103` (Condition + board icon before panel) vs Shootout-play Confirm `_24094` (panel only; gate prerequisites at use). Pulse **only** changed panel badges. |
 | **"<b>Noon Job, Boot:</b> Mark …"** printed on the Dude | Pattern C — in-play Job on `CardAction` (`isJob` / `bootsLeaderToStart` / `beginJob` / `resolveJobSuccess`), Dude is the leader, auto-mark when forced, ace via `aceDudeFromPlayByEffect`. Canonical: `_24090` — see [pattern-c.md](pattern-c.md). Hand Jobs → `create-action`. |
@@ -161,7 +167,7 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md). T
 ## Finish (short)
 
 1. Each Text clause → exactly one pattern; Keywords handled per [keywords.md](keywords.md).
-2. Constructor: Code/Number/Image match; stats verified against **card JPG**; `resetCard()`.
+2. Constructor: Code/Number/Image match; stats / flavor verified against **card JPG** (crop if unsure; dtdb as cross-check); `resetCard()`.
 3. Forced traits: `parent::handleEvent` first; identity gate on `$event->dudeId === $this->Id` (or scope text). **Printed Reacts:** put `handleEvent` / resolve on `React_NNNNN` (`IHasReacts` + `ReactTrait`); card `handleEvent` forwards via `Card`.
 4. New triggers: prefer a **shared World event** + fire sites over hardcoding inside `actJoinPosse` / Hex `finishCast` / one card.
 5. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php`.

@@ -392,6 +392,11 @@ class States
      */
     const SHOOTOUT_24071 = 4024071;
     /**
+     * Hattie DeLorre (_24076) Shootout — give one opposing wanted dude -3 bullets.
+     * Defined by GameState class State_shootout24076.
+     */
+    const SHOOTOUT_24076 = 4024076;
+    /**
      * Shane & Graves Security (_24118) Controller Shootout, Boot — 2-stud Gunslinger token joins posse at nearby deed.
      * Defined by GameState class State_shootout24118.
      */

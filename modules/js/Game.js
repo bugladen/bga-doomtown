@@ -23,6 +23,11 @@ window.isDebug =
 window.debug = window.isDebug
     ? console.info.bind(window.console)
     : function () {};
+// WHY: Overlay is CSS `attr(data-card-id)` on `html.dt-debug`. Class lives on
+// <html> because discard/move flyers mount on document.body, outside #game_play_area.
+if (window.isDebug) {
+    document.documentElement.classList.add('dt-debug');
+}
 
 /**
  * Inheritance chain (7s5s dojo mixins → ES classes):

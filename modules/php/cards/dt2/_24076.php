@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24076;
 
-class _24076 extends Dude
+class _24076 extends Dude implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -32,20 +37,24 @@ class _24076 extends Dude
         $this->Number = 76;
         $this->Quantity = 2;
         $this->Text = clienttranslate('<b>Shootout:</b> Give one opposing wanted dude -3 bullets.');
-        $this->Flavor = clienttranslate('"Murdered on the streets of Tombstone by my old gang. I\'ll help Deputy Dos Santos avenge here and do my best to put things right." -Maria Kingsford');
+        $this->Flavor = clienttranslate('"Murdered on the streets of Tombstone by my old gang. I\'ll help Deputy Dos Santos avenge her and do my best to put things right." -Maria Kingsford');
         $this->Keywords = [
             clienttranslate('Deputy'),
         ];
-        $this->Illustrator = 'Ramon PUassa Jr.';
+        $this->Illustrator = 'Ramon Puasa Jr.';
         $this->Image = '24076.jpg';
-        $this->Suit = clienttranslate('Spades');
+        $this->Suit = clienttranslate('Clubs');
         $this->Rank = 12;
-        $this->Value = 'Spades12';
+        $this->Value = 'Clubs12';
         $this->Cost = 4;
         $this->Bullets = 1;
         $this->Influence = 1;
         $this->Upkeep = 0;
         $this->Shooter = clienttranslate('Draw');
+
+        $this->Actions = [
+            new Action_24076(),
+        ];
 
         $this->resetCard();
     }

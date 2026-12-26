@@ -1371,6 +1371,40 @@
     pointer-events: none;
 }
 
+/*
+ * Debug-only DB card id (Studio helpers take this instance id, not the printed
+ * type code). WHY CSS attr() rather than a painted badge: Dude/Deed stat
+ * refreshes strip and rebuild child badges; a pseudo-element survives those
+ * wipes. Gated on html.dt-debug (set from window.isDebug in Game.js).
+ */
+html.dt-debug .dt-card[data-card-id]::after,
+html.dt-debug .dt-shootout-dude-art[data-card-id]::after {
+    content: attr(data-card-id);
+    position: absolute;
+    z-index: 6;
+    right: 2px;
+    bottom: 2px;
+    max-width: calc(100% - 8px);
+    padding: 0 3px;
+    box-sizing: border-box;
+    border-radius: 2px;
+    background: rgba(26, 18, 8, 0.82);
+    color: #f3e6cc;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 13px;
+    letter-spacing: -0.02em;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* WHY: Dude upkeep and Deed/Outfit production already occupy the true corner. */
+html.dt-debug .dt-card:has(> .dt-card-upkeep, > .dt-card-production)[data-card-id]::after,
+html.dt-debug .dt-shootout-dude-art:has(> .dt-card-upkeep)[data-card-id]::after {
+    bottom: 27px;
+}
+
 /********* Game log card badges (7s5s-style inject) *********/
 
 .dt-log-tooltip {
@@ -2918,6 +2952,17 @@ html[data-theme='dark'] .dt-log-suit-red {
     height: 11px;
 }
 
+html.dt-debug .dt-shootout-dude-art[data-card-id]::after,
+html.dt-debug .dt-shootout-attach[data-card-id]::after {
+    font-size: 9px;
+    line-height: 12px;
+    padding: 0 2px;
+}
+
+html.dt-debug .dt-shootout-dude-art:has(> .dt-card-upkeep)[data-card-id]::after {
+    bottom: 22px;
+}
+
 .dt-shootout-dude-img {
     width: 78px;
     height: 110px;
@@ -3195,6 +3240,10 @@ html[data-theme='dark'] .dt-log-suit-red {
         height: 24px;
         line-height: 24px;
         font-size: 12px;
+    }
+
+    html.dt-debug .dt-card:has(> .dt-card-upkeep, > .dt-card-production)[data-card-id]::after {
+        bottom: 23px;
     }
 
     .dt-card-wanted {

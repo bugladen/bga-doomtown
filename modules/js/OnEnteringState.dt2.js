@@ -140,6 +140,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24071':
                 this.showShootout24071(stateArgs);
                 break;
+            case 'shootout24076':
+                this.showShootout24076(stateArgs);
+                break;
             case 'shootout24118':
                 this.showShootout24118(stateArgs);
                 break;
@@ -1272,6 +1275,38 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24071() {
         ['actConfirm24071-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Hattie DeLorre (_24076) — pick one opposing wanted Dude in the shootout panel.
+     *
+     * @param {object} args
+     */
+    showShootout24076(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.opposingDudeIds)
+            ? args.opposingDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24076Buttons();
+        // WHY: Opposing posse targets live in the overlay — board seats stay inert
+        // (same as Soul Blast / shooter / casualty picks).
+        this.applyShootout24181Highlights();
+        this.refreshShootout24076Buttons();
+    }
+
+    clearShootout24076() {
+        this.clearActinDudeUi();
+        ['actConfirm24076-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }
