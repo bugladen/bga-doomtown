@@ -346,12 +346,33 @@ trait NightfallTrait
 
     /**
      * DT2e §6: may discard one card; card effects may change the allowance.
+     *
+     * WHY recompute from the board: control flips and leave-play must change
+     * the next Nightfall without a cached allowance. Scan deeds, dudes, and
+     * home outfits — Killer Bunnies is a deed, but 108 / Alexander print the
+     * same Nightfall discard shape.
      */
     public function getNightfallDiscardAllowance(int $playerId): int
     {
-        unset($playerId);
+        $allowance = 1;
 
-        return 1;
+        foreach ($this->getAllInPlayDeeds() as $deed) {
+            $allowance += $deed->getNightfallDiscardAllowanceBonus($this, $playerId);
+        }
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $allowance += $dude->getNightfallDiscardAllowanceBonus($this, $playerId);
+        }
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $ownerId) {
+            $home = $this->getPlayerHomeName((int) $ownerId);
+            foreach ($this->cards->getCardsInLocation($home) as $row) {
+                $card = $this->getCardObjectFromDb((int) $row['id']);
+                if ($card instanceof Outfit) {
+                    $allowance += $card->getNightfallDiscardAllowanceBonus($this, $playerId);
+                }
+            }
+        }
+
+        return max(0, $allowance);
     }
 
     /**

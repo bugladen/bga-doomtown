@@ -35,10 +35,15 @@ class World
     private bool $worldBuilt = false;
     /**
      * WHY: refreshDudeAttachmentBonuses drains Modified* events with runEvents(true).
-     * A nested drain would steal the next queued event (e.g. the other player's
-     * NightfallRefresh) before the outer event finishes delivering to cards.
+     * A nested skipTransitions drain would steal the next queued event (e.g. the
+     * other player's NightfallRefresh) before the outer event finishes delivering.
+     *
+     * Depth, not a boolean: BGA nextState runs the next game-state action
+     * immediately. After HIGH_NOON_END_EVENTS drains, SUNDOWN_BEGIN_EVENTS
+     * calls stRunEvents while the previous hub is still on the stack. That
+     * nested runEvents(false) must still drain and transition.
      */
-    private bool $runningEvents = false;
+    private int $runEventsDepth = 0;
 
     use EventHub;
 
@@ -199,15 +204,17 @@ class World
      */
     public function runEvents(bool $skipTransitions = false): void
     {
-        if ($this->runningEvents) {
+        // Nested refresh drains (skipTransitions) must not steal the outer queue.
+        // Nested hub drains (skipTransitions false) are a later stRunEvents.
+        if ($this->runEventsDepth > 0 && $skipTransitions) {
             return;
         }
 
-        $this->runningEvents = true;
+        $this->runEventsDepth++;
         try {
             $this->drainEvents($skipTransitions);
         } finally {
-            $this->runningEvents = false;
+            $this->runEventsDepth--;
         }
     }
 

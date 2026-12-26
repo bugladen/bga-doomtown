@@ -449,7 +449,13 @@ export class Notifications extends Utilities {
                             await this.startingHand.removeCards([inHand], removeSettings);
                         });
                     } else {
+                        if (typeof this.pinStartingHandMeasureWidth === 'function') {
+                            this.pinStartingHandMeasureWidth();
+                        }
                         await this.startingHand.removeCards([inHand], removeSettings);
+                        if (typeof this.syncStartingHandFanWidth === 'function') {
+                            this.syncStartingHandFanWidth();
+                        }
                     }
                     played = !!discardEl && this.areAnimationsActive?.() !== false;
                 }
@@ -1797,10 +1803,25 @@ export class Notifications extends Utilities {
 
             if (typeof this.queueStartingHandMutation === 'function') {
                 await this.queueStartingHandMutation(async () => {
+                    // WHY: pin holds the pre-draw width; bump to the post-draw fan
+                    // before addCards so the grow placeholder cannot tighten overlap.
+                    if (typeof this.syncStartingHandFanWidth === 'function') {
+                        const nextCount =
+                            (this.startingHand.getCards() || []).length + 1;
+                        this.syncStartingHandFanWidth(nextCount);
+                    }
                     await this.startingHand.addCards([card], addSettings);
                 });
             } else {
+                if (typeof this.syncStartingHandFanWidth === 'function') {
+                    const nextCount =
+                        (this.startingHand.getCards() || []).length + 1;
+                    this.syncStartingHandFanWidth(nextCount);
+                }
                 await this.startingHand.addCards([card], addSettings);
+                if (typeof this.syncStartingHandFanWidth === 'function') {
+                    this.syncStartingHandFanWidth();
+                }
             }
             played = hasDeckEl && this.areAnimationsActive?.() !== false;
         } finally {

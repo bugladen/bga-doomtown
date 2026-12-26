@@ -85,6 +85,48 @@ class World_Test extends TestCase
                 Assert::same([2], $game->gamestate->activePlayerChanges, 'active');
             },
 
+            'nested runEvents(false) still drains a later event hub' => function () {
+                $game = new Game();
+                $spy = new class extends \Bga\Games\doomtown\cards\Dude {
+                    /** @var list<string> */
+                    public array $seen = [];
+
+                    public function handleEvent(Event $event): void
+                    {
+                        parent::handleEvent($event);
+                        $this->seen[] = $event::class;
+                    }
+                };
+                $spy->Id = 91002;
+                $spy->Location = Game::LOCATION_TOWN_SQUARE;
+                $game->world->buildWorld();
+                $game->world->addCardToWorld($spy);
+
+                $game->world->queueEvent(EventFactory::createTableSetupEvent());
+
+                $game->gamestate = new class extends \Bga\Games\doomtown\Tests\Harness\FakeGamestate {
+                    public int $hubEnds = 0;
+
+                    public function nextState(?string $transition = null): void
+                    {
+                        parent::nextState($transition);
+                        if ($transition !== 'endOfEvents' || $this->hubEnds > 0 || $this->game === null) {
+                            return;
+                        }
+                        $this->hubEnds++;
+                        // BGA nextState runs the next game-state action immediately.
+                        $this->game->world->queueEvent(EventFactory::createTableSetupEvent());
+                        $this->game->world->runEvents();
+                    }
+                };
+                $game->gamestate->game = $game;
+
+                $game->world->runEvents();
+
+                Assert::same(2, count($spy->seen), 'later hub still delivered');
+                Assert::same(['endOfEvents', 'endOfEvents'], $game->gamestate->transitions, 'both hubs transitioned');
+            },
+
             'nested runEvents does not steal the next queued event' => function () {
                 $game = new Game();
                 $seen = [];

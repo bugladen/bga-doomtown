@@ -307,6 +307,7 @@ export class Setup extends Notifications {
             this.startingHandIsMobile = wantsMobile;
 
             if (cards.length) {
+                this.syncStartingHandFanWidth(cards.length);
                 await this.startingHand.addCards(cards);
             }
             this.startingHand.setSelectionMode(selectionMode);
@@ -381,6 +382,7 @@ export class Setup extends Notifications {
 
         this.startingHand = this.createStartingHandStock();
         if (cards.length) {
+            this.syncStartingHandFanWidth(cards.length);
             await this.startingHand.addCards(cards);
         }
         this.startingHand.setSelectionMode(selectionMode);
@@ -815,9 +817,75 @@ export class Setup extends Notifications {
      */
     queueStartingHandMutation(fn) {
         const previous = this._startingHandMutation || Promise.resolve();
-        const next = previous.catch(() => {}).then(fn);
+        const next = previous.catch(() => {}).then(async () => {
+            // WHY: HandStock overlap is computed from inner clientWidth. Discard/draw
+            // placeholders shrink that shrink-wrapped box, overlap climbs toward 100%,
+            // and the fan can lock as a pile. Pin the pre-mutation width for the
+            // animation, then resync to the settled card count.
+            this.pinStartingHandMeasureWidth();
+            try {
+                await fn();
+            } finally {
+                this.syncStartingHandFanWidth();
+            }
+        });
         this._startingHandMutation = next;
         return next;
+    }
+
+    /**
+     * Natural HandStock fan width at the current min overlap (37% of 108px).
+     *
+     * @param {number} cardCount
+     * @returns {number}
+     */
+    startingHandFanWidth(cardCount) {
+        const cardWidth = 108;
+        const n = Math.max(0, Number(cardCount) || 0);
+        if (n <= 1) {
+            return cardWidth;
+        }
+        const minOverlap = ((this.startingHandOverlapPct || 37) * cardWidth) / 100;
+        return Math.ceil(cardWidth + (n - 1) * (cardWidth - minOverlap));
+    }
+
+    /**
+     * Desktop HandStock measures overlap from inner clientWidth. Keep that box
+     * at least as wide as the natural fan so Nightfall discard/draw cannot
+     * collapse the hand into a pile. Mobile LineStock is a scrolling row.
+     *
+     * @param {number | null} cardCount
+     */
+    syncStartingHandFanWidth(cardCount = null) {
+        const inner = document.querySelector('#starting-hand .card-stock.hand-stock');
+        if (!inner) {
+            return;
+        }
+        if (this.isStartingHandMobile() || this.startingHandIsMobile) {
+            inner.style.removeProperty('min-width');
+            return;
+        }
+        const n =
+            cardCount !== null && cardCount !== undefined
+                ? Number(cardCount)
+                : (this.startingHand?.getCards?.() || []).length;
+        const fan = this.startingHandFanWidth(n);
+        const cap = Math.floor((window.innerWidth || fan) * 0.96);
+        inner.style.minWidth = `${Math.min(fan, Math.max(cap, 108))}px`;
+    }
+
+    /**
+     * Hold the current measured width across a HandStock add/remove animation.
+     */
+    pinStartingHandMeasureWidth() {
+        const inner = document.querySelector('#starting-hand .card-stock.hand-stock');
+        if (!inner || this.isStartingHandMobile() || this.startingHandIsMobile) {
+            return;
+        }
+        const n = (this.startingHand?.getCards?.() || []).length;
+        const pinned = Math.max(inner.clientWidth || 0, this.startingHandFanWidth(n));
+        const cap = Math.floor((window.innerWidth || pinned) * 0.96);
+        inner.style.minWidth = `${Math.min(pinned, Math.max(cap, 108))}px`;
     }
 
     /**
@@ -3963,11 +4031,14 @@ export class Setup extends Notifications {
                 // WHY: fronts aren't rebuilt here, so a changed effectiveCost
                 // (wanted dudes came or went) must be repainted explicitly.
                 this.syncHandCostOverlays();
+                // Recover a fan that collapsed during a prior discard/draw animation.
+                this.syncStartingHandFanWidth(wanted.length);
                 return;
             }
 
             // Already mounted — skip replace (remove→re-add orphans deleted-* ids).
             if (current.length > 0) {
+                this.syncStartingHandFanWidth(current.length);
                 return;
             }
 
@@ -3980,6 +4051,7 @@ export class Setup extends Notifications {
                       `${this.bga.players.getCurrentPlayerId()}-deck-count`
                   )
                 : null;
+            this.syncStartingHandFanWidth(wanted.length);
             if (deckEl) {
                 // Match showGamblingHand: 75ms stagger slides cards from deck cleanly.
                 await this.startingHand.addCards(

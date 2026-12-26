@@ -30,8 +30,9 @@
 18b. **Gadget inventing via card effect & skill pulls** (if printed) — `getEligibleMadScientistsForPlayer($pid, false)` (DT2e p. 29: inventor can be at any location allowed by the card and does not need to control it; Gadget goods need not attach to inventor); `DeckTrait::startSkillPull()` + `completeSkillPull()` so `needed_pull` is logged before `cardPulled`; `discardGadgetFromHandOnFailedInvention()` on fail; reuse `renderJokerPullValueButtons()` in JS (`_24117`).
 19. **Pattern A location value** (if printed) — `getValueBonusForDudesHere`; fold via `refreshDudeLocationValue` / `EventCardValueChanged`; hub log names source (`at` / `from` inject); Tippy Current Value updates on `cardValueChanged`. Do not invent Dude `BonusValue`.
 19b. **Pattern A continuous influence on Dudes** (if printed) — `getInfluenceBonusForDude`; fold in `refreshDudeAttachmentBonuses` via `AppliedDeedInfluenceBonus` (keep it out of `Dude::getAbilityInfluenceBonus`). Chokes: `placeBuiltDeed` / Core, deed discard, `applyDeedControlCheck`, in-play `moveCard`, `persistDudeBooted`. **"at home"** = any `Home-*`. Deed booted still applies. Floor `ModifiedInfluence` at 0 after stacking. A later +influence goods attach must rebuild from printed + goods + deed bonus (do not flag ±N on the Dude). Canonical: `_24110`.
-20. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, rejection, Actin transition (street discovery), multi-step, `getArgs()` on every `State_highNoonNNNNN*` class, Nightfall Used, hover actions, Private seat if keyword; Pattern A: alone vs another keyword, two-of-self, value enter/leave + cause log; Hustings-style: own vs opposing, booted Dude, booted deed still applies, away from home, opponent home, boot/unboot, move, leave play, control flip, 3-player stack, 0-inf floor, Miranda While log silent; run `php tests/run.php`.
-21. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (nearby-or-not, Boot timing, street Actin', duplicate log, "another Keyword", ModifiedValue source).
+19c. **Pattern A Nightfall discard allowance** (if printed) — override `Card::getNightfallDiscardAllowanceBonus`; `getNightfallDiscardAllowance` already sums in-play deeds/dudes/home outfits on top of 1. No Actin' / Boot / Used / GameState. Controller = `ControllerId`. Trait while in play (booted still applies; hand copy silent). Do not cache the allowance. Announce from `handleEvent(EventNightfallBegin)` with inject code and the real `getNightfallDiscardAllowance` (stacked copies print the stacked total). Nightfall client already reads `args.allowance`. Canonical: `_24119`.
+20. **Regression** — `tests/regression/<expansion>/_NNNNN_Test.php` covers happy path, rejection, Actin transition (street discovery), multi-step, `getArgs()` on every `State_highNoonNNNNN*` class, Nightfall Used, hover actions, Private seat if keyword; Pattern A: alone vs another keyword, two-of-self, value enter/leave + cause log; Hustings-style: own vs opposing, booted Dude, booted deed still applies, away from home, opponent home, boot/unboot, move, leave play, control flip, 3-player stack, 0-inf floor, Miranda While log silent; Killer Bunnies-style: controller vs opponent allowance, booted still applies, hand silent, control flip, leave play, 3-player stack, `argNightfallDiscard` / `actNightfallDiscard` 0..allowance, Nightfall-begin log names controller + real allowance + inject; run `php tests/run.php`.
+21. **Journal** — `.cursor/journal/YYYY-MM-DD-NN-<slug>.md` with WHYs (nearby-or-not, Boot timing, street Actin', duplicate log, "another Keyword", ModifiedValue source, Nightfall allowance query-not-cache).
 22. **Pascal Case** — framework Pascal; printed files stay `_NNNNN.php`.
 23. **Card-number identifiers** — JS/PHP actions and notifs use `NNNNN`, not titles.
 
@@ -55,6 +56,14 @@
 - Boot the opposing Dude, or move them off home: influence restores.
 - Nightfall unboot at home: penalty returns.
 - Hustings leaves play or flips controller: affected Dudes swap.
+
+### Pattern A (Nightfall discard — Killer Bunnies shape)
+- Without the deed: Nightfall discard allowance stays 1.
+- Controller of an in-play Casino: allowance 2; opponent stays 1. Booted Casino still grants 2.
+- Nightfall begin log names the controller and says they may discard up to the real allowance, with the deed inject badge.
+- Flip control: the new controller gets the extra discard and the log names them.
+- Casino in hand or after leaving play: no extra discard, no Nightfall-begin log.
+- Controller may discard 0, 1, or 2 cards; 3 is rejected.
 
 ### Shared
 - Private deed: foreign dude joining a posse there gains bounty (framework).

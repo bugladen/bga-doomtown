@@ -660,6 +660,52 @@ class StatesTrait_Test extends TestCase
                 Assert::same([''], $game->gamestate->transitions, 'next');
             },
 
+            'High Noon end chain drains Sundown begin events (GS1 2200)' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->gamestate = new class extends \Bga\Games\doomtown\Tests\Harness\FakeGamestate {
+                    public int $state = 214;
+
+                    public function nextState(?string $transition = null): void
+                    {
+                        parent::nextState($transition);
+                        if ($this->game === null) {
+                            return;
+                        }
+                        $host = $this->game;
+                        if ($this->state === 214) {
+                            $this->state = 2140;
+                            $host->stRunEvents();
+                            return;
+                        }
+                        if ($this->state === 2140 && $transition === 'endOfEvents') {
+                            $this->state = 220;
+                            $host->stSundownBegin();
+                            return;
+                        }
+                        if ($this->state === 220) {
+                            $this->state = 2200;
+                            $host->stRunEvents();
+                            return;
+                        }
+                        if ($this->state === 2200 && $transition === 'endOfEvents') {
+                            $this->state = 230;
+                        }
+                    }
+                };
+                $game->gamestate->game = $game;
+                $game->eventRows = [];
+                $game->notify->messages = [];
+
+                $game->stHighNoonEnd();
+
+                Assert::same(230, $game->gamestate->state, 'reached Sundown check');
+                Assert::same(0, count($game->eventRows), 'sundown begin drained');
+                Assert::true(
+                    in_array('endOfEvents', $game->gamestate->transitions, true),
+                    'sundown begin hub transitioned'
+                );
+            },
+
             'stSundownBegin sets phase and queues EventSundownBegin' => function () {
                 $game = new StatesTraitGame();
                 $game->eventRows = [];

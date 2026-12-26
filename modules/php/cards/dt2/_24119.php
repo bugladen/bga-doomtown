@@ -13,8 +13,20 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\world\events\Event;
+use Bga\Games\doomtown\world\events\EventNightfallBegin;
 
+/**
+ * Killer Bunnies Casino — controller may discard one extra card each Nightfall.
+ *
+ * WHY no Actin': printed text is a trait, not a Noon ability. Nightfall already
+ * lets the player discard 0..allowance, so this card only raises that allowance.
+ *
+ * WHY the deed may be booted: traits apply while the card is in play. The printed
+ * text never says unbooted.
+ */
 class _24119 extends Deed
 {
     public function __construct()
@@ -48,5 +60,61 @@ class _24119 extends Deed
         $this->Production = 2;
 
         $this->resetCard();
+    }
+
+    /**
+     * The controller of this deed may discard one additional card each Nightfall.
+     * Controller is ControllerId, not OwnerId.
+     */
+    public function getNightfallDiscardAllowanceBonus(Game $game, int $playerId): int
+    {
+        unset($game);
+        if (!$this->isInPlay()) {
+            return 0;
+        }
+        if ((int) $this->ControllerId !== $playerId) {
+            return 0;
+        }
+
+        return 1;
+    }
+
+    /**
+     * Announce at Nightfall begin so the table sees the raised discard allowance
+     * before that player's discard window opens.
+     *
+     * WHY ControllerId: printed text says controller, and a control flip moves
+     * the extra discard with the deed.
+     */
+    public function handleEvent(Event $event): void
+    {
+        parent::handleEvent($event);
+
+        if (!($event instanceof EventNightfallBegin) || !$this->isInPlay()) {
+            return;
+        }
+
+        $playerId = (int) $this->ControllerId;
+        if ($playerId <= 0) {
+            return;
+        }
+
+        $game = $event->world->game;
+        $players = $game->loadPlayersBasicInfos();
+        $playerName = $players[$playerId]['player_name']
+            ?? $game->getPlayerNameById($playerId);
+        $allowance = $game->getNightfallDiscardAllowance($playerId);
+
+        $game->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} may discard up to ${allowance} cards this Nightfall (${card_inject_code})'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'allowance' => $allowance,
+                'card_id' => $this->Id,
+                'card_inject_code' => $this->getInjectCode(),
+            ]
+        );
     }
 }

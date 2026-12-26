@@ -24,7 +24,7 @@ Do not invent a second keyword parser per card.
 | Keyword | Rule (summary) | Code note |
 |---|---|---|
 | **Rowdy** | Control contested by total **bullets** rather than influence. | `LocationTrait::isDeedRowdy` = `hasKeyword('Rowdy') \|\| hasCondition(Game::ROWDY_CONDITION)`. Contest via `getControlContestTotalsAtDeed`. Temporary grants (Ike `_24079`) stamp Condition `'Rowdy'` and clear after next Production via EventHub — do **not** strip printed Keywords. Per-dude "I use bullets for control" (Rattler) is **not** Rowdy. |
-| **Saloon** / **Casino** / **Ranch** / **Government** / **Holy Ground** / **Strike** | Trait tags other cards target. | Prefer `hasKeyword('Saloon')` etc. When Text says **"another Ranch"** (Cattle Market `_24122`), use `countOtherInPlayDeedsWithKeyword($self, 'Ranch')` — excludes this instance; two Ranches (including two Cattle Markets) each count. Keyword alone is usually display + targeting until a card Text cares. |
+| **Saloon** / **Casino** / **Ranch** / **Government** / **Holy Ground** / **Strike** | Trait tags other cards target. | Prefer `hasKeyword('Saloon')` etc. When Text says **"another Ranch"** (Cattle Market `_24122`), use `countOtherInPlayDeedsWithKeyword($self, 'Ranch')` — excludes this instance; two Ranches (including two Cattle Markets) each count. Keyword alone is usually display + targeting until a card Text cares. Killer Bunnies `_24119` extra Nightfall discard is printed Text on that deed, not a Casino loaded-keyword rule. |
 | **Non-Unique** | Each player may put any number into play. | `Card::isUnique()` / Non-Unique override. |
 
 ### Do not

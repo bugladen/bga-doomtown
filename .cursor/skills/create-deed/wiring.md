@@ -111,6 +111,16 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - **`getArgs()` on every `State_highNoonNNNNN*` class** — catches undefined `Game` methods and hand-privacy leaks (`_private[$pid]['hand']`, never public `$args['hand']`)
 - State ids unique (`4`+code / `5`+code / `6`+code / `7`+code) + `States_Integrity_Test`
 
+### Pattern A Nightfall discard (Killer Bunnies `_24119`)
+
+- Place the deed on a street (`getPlayerStreetLeftName` + `moveCard`). `createCardInLocation` alone is enough for `getNightfallDiscardAllowance` if the card is persisted on a street; the Nightfall-begin log needs the card in the World (queue/drain rebuilds from DB, or `addCardToWorld`).
+- Controller allowance is 2; opponent stays 1. Booted still 2. Hand copy stays 1 and logs nothing.
+- Control flip: `ControllerId` swap + persist; allowance and Nightfall-begin log follow the new controller.
+- `actNightfallDiscard` allows up to the raised allowance and rejects one more. `argNightfallDiscard` exposes `allowance`.
+- Drain `EventNightfallBegin` (`queueEvent` + `runEvents(true)`) and assert the `message` notify: controller `player_name`, real allowance, `card_inject_code`.
+- 3-player: two casinos from distinct owners, one controller → allowance 3; each in-play copy logs that stacked total.
+- No JS / GameState. Client Nightfall discard already reads `args.allowance`.
+
 ### Pattern A continuous influence (Hustings `_24110`)
 
 - Place the deed on a street, then `refreshAllInPlayDudeAttachmentBonuses` (build path does this; `createCardInLocation` alone does not — Debug play-at-home must refresh after insert).

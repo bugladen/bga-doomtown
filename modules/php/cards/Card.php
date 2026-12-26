@@ -117,6 +117,20 @@ abstract class Card
     }
 
     /**
+     * Extra optional Nightfall play-hand discards this card grants $playerId.
+     * Folded into NightfallTrait::getNightfallDiscardAllowance (DT2e §6 base is 1).
+     *
+     * WHY on Card (not Deed): DT2 prints this Nightfall-discard shape on deeds
+     * (Killer Bunnies Casino), outfits (108 Gracious Gifts), and dudes (Alexander).
+     */
+    public function getNightfallDiscardAllowanceBonus(Game $game, int $playerId): int
+    {
+        unset($game, $playerId);
+
+        return 0;
+    }
+
+    /**
      * Ghost Rock $playerId pays to put this card into play from hand right now.
      * WHY: printed Cost is not always what is paid ("reduce this card's cost by …").
      * Cards with such text override this; every pay / affordability site must call it
