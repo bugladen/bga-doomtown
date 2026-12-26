@@ -101,6 +101,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24090':
                 this.showHighNoon24090(stateArgs);
                 break;
+            case 'highNoon24073':
+                this.showHighNoon24073(stateArgs);
+                break;
             case 'highNoon24216':
                 this.showHighNoon24216(stateArgs);
                 break;
@@ -1382,6 +1385,30 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24090() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Judge Harry Somerset — pick a wanted Dude mark.
+     * WHY same actin-dude chrome as Jessica: board seats are the right surface here
+     * (no shootout panel exists yet during Job setup).
+     *
+     * @param {object} args
+     */
+    showHighNoon24073(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.markIds) ? args.markIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24073Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24073Buttons();
+    }
+
+    clearHighNoon24073() {
         this.clearActinDudeUi();
     }
 

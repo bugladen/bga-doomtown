@@ -1524,7 +1524,13 @@ html[data-theme='dark'] .dt-log-suit-red {
 
 .starting-hand-placeholder {
     position: relative;
-    z-index: 2;
+    /*
+     * WHY: position + z-index makes this a stacking context. The floating
+     * wrapper's z-index:200 cannot escape it, so 2 left the play/shootout
+     * hand under .dt-shootout-overlay (z-index:40). Match the wrapper so
+     * both hands paint above the shootout panel.
+     */
+    z-index: 200;
     margin: 0 auto 20px;
     min-height: 180px;
 }

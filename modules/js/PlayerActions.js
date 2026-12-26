@@ -293,6 +293,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onSelect24073Mark() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actSelect24073Mark', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
     onSelect24216Mark() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
             return;

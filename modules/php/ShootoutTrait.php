@@ -3752,6 +3752,65 @@ trait ShootoutTrait
     }
 
     /**
+     * Spawn a 2-stud Gunslinger token into the forming job leader posse (Harry _24073).
+     *
+     * WHY a separate entry: spawnGunslingerTokenInPosse requires an active shootout side.
+     * Harry's token enters during Job formation, before any shootout exists. The token
+     * enters at the leader's current location so it rides the later move to the mark.
+     */
+    public function spawnGunslingerTokenInJobLeaderPosse(int $playerId): Dude
+    {
+        $leaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
+        $leader = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+        if (!$leader instanceof Dude || (int) $leader->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $location = (string) $leader->Location;
+        $token = $this->createCardInLocation('24261', $location, $playerId, $playerId);
+        if (!$token instanceof Dude) {
+            throw new UserException(clienttranslate('Unable to create Gunslinger token'));
+        }
+        // Printed: "enters play booted".
+        $token->Booted = true;
+        $token->IsUpdated = true;
+        $this->updateCardObjectInDb($token);
+        $this->world->addCardToWorld($token);
+
+        $posseIds = $this->getJobPosseIds(Game::JOB_LEADER_POSSE);
+        if (!in_array($token->Id, $posseIds, true)) {
+            $posseIds[] = $token->Id;
+            $this->setJobPosseIds(Game::JOB_LEADER_POSSE, $posseIds);
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'tokenEnteredPlay',
+            clienttranslate('${player_name} brings ${card_inject_code} into play booted'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? '',
+                'card_id' => $token->Id,
+                'card_inject_code' => $token->getInjectCode(),
+                'location' => $location,
+                'dude' => $token->getPropertyArray($this),
+            ]
+        );
+        $this->notifyAllPlayers(
+            'jobPosseUpdated',
+            '',
+            [
+                'side' => 'leader',
+                'leader_posse' => $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
+                'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
+            ]
+        );
+        $this->fireDudeJoinedPosse($token->Id, $playerId, 'leader', 'job');
+
+        return $token;
+    }
+
+    /**
      * Join a Dude to $playerId's posse via a card ability (e.g. La Quema _24145
      * "This dude joins your posse (moving if necessary)").
      *

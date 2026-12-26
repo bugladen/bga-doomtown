@@ -712,6 +712,7 @@ $machinestates = [
             // In-play Dude Job (Jessica Patchett): startInPlayJob runs from this seat, so it
             // needs the tie-break state plus the same exits beginJobAfterMarkEffects uses.
             "24090" => States::HIGH_NOON_24090,
+            "24073" => States::HIGH_NOON_24073,
             "formLeaderPosse" => States::JOB_FORM_LEADER_POSSE,
             "formMarkPosse" => States::JOB_FORM_MARK_POSSE,
             "checkOpposition" => States::JOB_CHECK_OPPOSITION,

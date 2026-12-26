@@ -135,6 +135,17 @@ abstract class CardAction extends Action
     }
 
     /**
+     * Optional hook after the leader's posse is seeded and before join windows run
+     * (e.g. Harry _24073: a Gunslinger token joins the posse as the job starts).
+     *
+     * WHY here and not in applyMark: beginJobAfterMarkEffects resets JOB_LEADER_POSSE
+     * to [leader], and empty join windows may immediately move that posse to the mark.
+     */
+    public function onJobLeaderPosseStarted(Game $game): void
+    {
+    }
+
+    /**
      * "If this job is successful…" — runs after the leader's posse is sent home booted.
      * Default: no printed effect. Implementations must finish with
      * Game::finishJobAfterSuccessEffects() (or hand off to a GameState that does).

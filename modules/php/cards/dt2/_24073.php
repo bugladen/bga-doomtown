@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Dude;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24073;
 
-class _24073 extends Dude
+class _24073 extends Dude implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -31,7 +36,7 @@ class _24073 extends Dude
         $this->CycleNumber = 14;
         $this->Number = 73;
         $this->Quantity = 2;
-        $this->Text = clienttranslate('<p>Harry cannot be in your starting gang.</p>
+        $this->Text = clienttranslate('<p>Harry cannot be in a starting gang.</p>
 <p><b>Noon Job, Boot:</b> Mark a wanted dude. A 2-stud Gunslinger token enters play booted and joins your posse. If successful, discard the mark.</p>');
         $this->Flavor = clienttranslate('"I find the defendant guilty as sin."');
         $this->Keywords = [
@@ -49,9 +54,16 @@ class _24073 extends Dude
         $this->Upkeep = 2;
         $this->Shooter = clienttranslate('Draw');
 
+        $this->Actions = [
+            new Action_24073(),
+        ];
+
         $this->resetCard();
     }
 
+    /**
+     * DT2e: Harry cannot be in a starting gang (balance errata; also printed on dtdb).
+     */
     public function canBeInStartingGang(): bool
     {
         return false;

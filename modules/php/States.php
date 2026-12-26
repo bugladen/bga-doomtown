@@ -358,6 +358,13 @@ class States
      */
     const HIGH_NOON_24090 = 4024090;
 
+    /**
+     * Judge Harry Somerset (_24073) Noon Job — pick a wanted Dude to mark when several
+     * are legal. Defined by GameState class State_highNoon24073 (a single candidate is
+     * marked automatically and never enters this state).
+     */
+    const HIGH_NOON_24073 = 4024073;
+
     /** Shootout begin: seed posses with leader + mark. */
     const SHOOTOUT_BEGIN = 250;
     /** Shootout: leader forms their posse. */

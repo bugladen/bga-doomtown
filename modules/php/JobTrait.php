@@ -314,6 +314,13 @@ trait JobTrait
         // WHY: Leader joins without optional boot when the Job has no Boot cost (Mugging).
         $this->fireDudeJoinedPosse($leader->Id, $leaderPlayerId, 'leader', 'job');
 
+        // WHY after the posse reset: card effects that add a forced member (Harry _24073
+        // Gunslinger) must land in the list before empty join windows move the posse.
+        $jobAction = $this->getActiveJobAction();
+        if ($jobAction !== null) {
+            $jobAction->onJobLeaderPosseStarted($this);
+        }
+
         $players = $this->loadPlayersBasicInfos();
         $this->notifyAllPlayers(
             'jobStarted',
@@ -324,7 +331,7 @@ trait JobTrait
                 'leader_dude_id' => $leader->Id,
                 'mark_id' => (int) $this->globals->get(Game::JOB_MARK_ID, 0),
                 'mark_location' => (string) $this->globals->get(Game::JOB_MARK_LOCATION, ''),
-                'leader_posse' => [$leader->Id],
+                'leader_posse' => $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
             ]
         );
 
@@ -414,6 +421,7 @@ trait JobTrait
         }
 
         $markLocation = (string) $this->globals->get(Game::JOB_MARK_LOCATION, '');
+        $markId = (int) $this->globals->get(Game::JOB_MARK_ID, 0);
         $posse = $this->getJobPosseIds(Game::JOB_LEADER_POSSE);
         $inPosse = array_fill_keys($posse, true);
         $leaderLocation = $leader->Location;
@@ -426,6 +434,11 @@ trait JobTrait
                 continue;
             }
             if (isset($inPosse[$dude->Id])) {
+                continue;
+            }
+            // WHY: Harry _24073 can mark one of your own wanted dudes. The mark is the
+            // job's target and must not also join the attacking posse.
+            if ($markId > 0 && $dude->Id === $markId) {
                 continue;
             }
             if (!$this->isValidPlayLocation($dude->Location)) {
@@ -532,6 +545,11 @@ trait JobTrait
 
         $dude = $this->getCardObjectFromDb($dude_id);
         if (!$dude instanceof Dude || (int) $dude->ControllerId !== $playerId) {
+            throw new UserException(clienttranslate('That Dude cannot leave the job posse now'));
+        }
+        // WHY: Tokens that joined by card text (Harry's Gunslinger) are not voluntary
+        // joiners; pulling them out would leave a booted token stranded until job end.
+        if ($dude->hasKeyword('Token')) {
             throw new UserException(clienttranslate('That Dude cannot leave the job posse now'));
         }
 
@@ -678,6 +696,11 @@ trait JobTrait
         $posse = $this->getJobPosseIds(Game::JOB_MARK_POSSE);
         if (in_array($dude->Id, $posse, true)) {
             throw new UserException(clienttranslate('That Dude is already in the posse'));
+        }
+        // WHY: same controller can lead and mark (Harry _24073 own wanted dude). A Dude
+        // already in the leader posse cannot also join the opposing posse.
+        if (in_array($dude->Id, $this->getJobPosseIds(Game::JOB_LEADER_POSSE), true)) {
+            throw new UserException(clienttranslate('That Dude cannot join the opposing posse'));
         }
 
         $joinInfo = $this->getPosseJoinInfo($dude, $markLocation);
@@ -996,9 +1019,15 @@ trait JobTrait
 
             foreach ($this->getJobPosseIds(Game::JOB_LEADER_POSSE) as $dudeId) {
                 $dude = $this->getCardObjectFromDb($dudeId);
-                if ($dude instanceof Dude) {
-                    $this->sendDudeHomeBooted($dude, clienttranslate('returns home after the job'));
+                if (!$dude instanceof Dude) {
+                    continue;
                 }
+                // WHY: Gunslinger tokens leave the game when the job ends (clearJobState).
+                // Sending them home first would log a pointless home trip.
+                if ($dude->hasKeyword('Token')) {
+                    continue;
+                }
+                $this->sendDudeHomeBooted($dude, clienttranslate('returns home after the job'));
             }
 
             // WHY: any Job Action (hand Mugging, in-play Dude Jobs) owns its printed
@@ -1205,6 +1234,10 @@ trait JobTrait
         // would otherwise leak into the next shootout. Active shootouts clear themselves.
         if ((int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) !== 1) {
             $this->clearStudUntilShootoutEnd();
+            // WHY: Gunslinger printed text removes the token after a shootout. Harry
+            // _24073 can finish a job with no shootout (unopposed success / abandoned
+            // form), so leftover in-play Gunslingers must leave here too.
+            $this->removeInPlayGunslingerTokens();
         }
 
         $previousLeaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
@@ -1243,6 +1276,34 @@ trait JobTrait
         $this->globals->set(Game::JOB_MARK_POSSE, '[]');
         $this->globals->set(Game::JOB_JOIN_BOOTED, '[]');
         $this->globals->set(Game::CHOSEN_ACTION, '');
+    }
+
+    /**
+     * Remove every in-play Gunslinger token (_24261) from the game.
+     * Used when a Job ends without a shootout; shootout end already fires EventShootoutEnded.
+     */
+    public function removeInPlayGunslingerTokens(): void
+    {
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            if ($dude->Code !== '24261') {
+                continue;
+            }
+            $fromLocation = (string) $dude->Location;
+            if (!$this->isValidPlayLocation($fromLocation)) {
+                continue;
+            }
+            $this->moveCard($dude->Id, 'removed', 0, $dude);
+            $this->refreshDeedControlAfterMove($fromLocation, 'removed');
+            $this->notifyAllPlayers(
+                'tokenRemovedFromGame',
+                clienttranslate('${card_inject_code} is removed from the game'),
+                [
+                    'card_id' => $dude->Id,
+                    'card_inject_code' => $dude->getInjectCode(),
+                    'from_location' => $fromLocation,
+                ]
+            );
+        }
     }
 
     public function getActiveJobAction(): ?CardAction
@@ -1290,9 +1351,16 @@ trait JobTrait
             'leader_posse' => $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
             'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
             // Everyone but the job leader may be taken back out of the posse.
+            // Tokens that joined by card text stay until the job ends.
             'removableDudeIds' => array_values(array_filter(
                 $this->getJobPosseIds(Game::JOB_LEADER_POSSE),
-                fn(int $id) => $id !== (int) $this->globals->get(Game::JOB_LEADER_ID, 0)
+                function (int $id): bool {
+                    if ($id === (int) $this->globals->get(Game::JOB_LEADER_ID, 0)) {
+                        return false;
+                    }
+                    $dude = $this->getCardObjectFromDb($id);
+                    return !($dude instanceof Dude && $dude->hasKeyword('Token'));
+                }
             )),
         ];
     }
@@ -1306,12 +1374,13 @@ trait JobTrait
         $markLocation = (string) $this->globals->get(Game::JOB_MARK_LOCATION, '');
         $posse = $this->getJobPosseIds(Game::JOB_MARK_POSSE);
         $inPosse = array_fill_keys($posse, true);
+        $leaderPosse = array_fill_keys($this->getJobPosseIds(Game::JOB_LEADER_POSSE), true);
         $joinable = [];
         foreach ($this->getAllInPlayDudes() as $dude) {
             if ((int) $dude->ControllerId !== $playerId) {
                 continue;
             }
-            if (isset($inPosse[$dude->Id])) {
+            if (isset($inPosse[$dude->Id]) || isset($leaderPosse[$dude->Id])) {
                 continue;
             }
             if ($this->getPosseJoinInfo($dude, $markLocation) === null) {
