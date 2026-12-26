@@ -69,6 +69,11 @@ class States
     const GAMBLIN_CHEATIN_RESOLUTION = 126;
     /** Advance to the next player with a Gamblin' Cheatin' Resolution play or finish. */
     const GAMBLIN_CHEATIN_RESOLUTION_NEXT = 127;
+    /**
+     * After cheatin'-reveal events: open optional trait windows (Philip _24066)
+     * or resume Gamblin' Cheatin' Resolutions / shootout Resolution.
+     */
+    const CHEATIN_REVEAL_TRAITS_CHECK = 128;
 
     /** Gamblin' phase end: queue EventGamblinPhaseEnd. */
     const GAMBLIN_PHASE_END = 130;
@@ -438,6 +443,11 @@ class States
      * Defined by GameState class State_highNoon24077.
      */
     const HIGH_NOON_24077 = 4024077;
+    /**
+     * Philip Swinford (_24066) — optional discard from play hand after an opponent
+     * reveals a cheatin' hand. Defined by GameState class State_24066.
+     */
+    const CHEATIN_REVEAL_24066 = 4024066;
     /**
      * Mustang (_24155) Noon, Boot — choose a destination to move this dude (without booting).
      * Defined by GameState class State_highNoon24155.

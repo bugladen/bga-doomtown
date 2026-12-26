@@ -559,6 +559,83 @@ class DebugTrait_Test extends TestCase
                 }
             },
 
+            'debug_ForceLegalHand makes a cheatin\' GamblingHand evaluate as legal' => function () {
+                $game = new DebugTraitHost();
+                $this->seedCheatinGamblingHand($game, 1);
+
+                $before = $game->evaluateGamblingHand(1);
+                Assert::true($before !== null && $before->isCheatin(), 'cheatin\' before force');
+
+                $game->debug_ForceLegalHand(1);
+
+                Assert::true($game->isForcedLegalHand(1), 'flag set');
+                $after = $game->evaluateGamblingHand(1);
+                Assert::true($after !== null && !$after->isCheatin(), 'forced legal');
+                Assert::same($before->handRank, $after->handRank, 'rank unchanged');
+                Assert::true($game->isForcedLegalHand(1), 'sticky after evaluate');
+
+                $notifs = $game->notifsOfType('message');
+                Assert::true(count($notifs) >= 1, 'debug message');
+                Assert::contains('legal', strtolower((string) $notifs[0]['message']), 'log mentions legal');
+            },
+
+            'debug_ClearForcedLegalHand removes the force flag' => function () {
+                $game = new DebugTraitHost();
+                $this->seedCheatinGamblingHand($game, 1);
+                $this->seedCheatinGamblingHand($game, 2);
+                $game->debug_ForceLegalHand(1);
+                $game->debug_ForceLegalHand(2);
+
+                $game->notify->messages = [];
+                $game->debug_ClearForcedLegalHand(1);
+
+                Assert::false($game->isForcedLegalHand(1), 'player 1 cleared');
+                Assert::true($game->isForcedLegalHand(2), 'player 2 kept');
+                $hand = $game->evaluateGamblingHand(1);
+                Assert::true($hand !== null && $hand->isCheatin(), 'cheatin\' again');
+
+                $game->debug_ClearForcedLegalHand(0);
+                Assert::false($game->isForcedLegalHand(2), 'all cleared');
+            },
+
+            'debug_ForceLegalHand rejects invalid player' => function () {
+                $game = new DebugTraitHost();
+                try {
+                    $game->debug_ForceLegalHand(0);
+                    Assert::true(false, 'expected UserException');
+                } catch (UserException $e) {
+                    Assert::contains('Invalid player', $e->getMessage(), 'message');
+                }
+            },
+
+            'debug_ForceLegalHand clears an existing force-cheatin\' flag' => function () {
+                $game = new DebugTraitHost();
+                $this->seedLegalGamblingHand($game, 1);
+                $game->debug_ForceCheatinHand(1);
+                Assert::true($game->isForcedCheatinHand(1), 'cheatin\' forced first');
+
+                $game->debug_ForceLegalHand(1);
+
+                Assert::false($game->isForcedCheatinHand(1), 'cheatin\' flag dropped');
+                Assert::true($game->isForcedLegalHand(1), 'legal flag set');
+                $hand = $game->evaluateGamblingHand(1);
+                Assert::true($hand !== null && !$hand->isCheatin(), 'evaluates legal');
+            },
+
+            'debug_ForceCheatinHand clears an existing force-legal flag' => function () {
+                $game = new DebugTraitHost();
+                $this->seedCheatinGamblingHand($game, 1);
+                $game->debug_ForceLegalHand(1);
+                Assert::true($game->isForcedLegalHand(1), 'legal forced first');
+
+                $game->debug_ForceCheatinHand(1);
+
+                Assert::false($game->isForcedLegalHand(1), 'legal flag dropped');
+                Assert::true($game->isForcedCheatinHand(1), 'cheatin\' flag set');
+                $hand = $game->evaluateGamblingHand(1);
+                Assert::true($hand !== null && $hand->isCheatin(), 'evaluates cheatin\'');
+            },
+
             'debug_SetDealer updates DEALER global and notifies dealer' => function () {
                 $game = new DebugTraitHost();
                 $game->globals->set(Game::DEALER, 1);
@@ -739,10 +816,25 @@ class DebugTrait_Test extends TestCase
 
     private function seedLegalGamblingHand(DebugTraitHost $game, int $playerId): void
     {
-        $loc = $game->getPlayerGamblingHandName($playerId);
-        $faces = [
+        $this->seedGamblingHandFaces($game, $playerId, [
             ['Clubs', 6], ['Spades', 6], ['Hearts', 2], ['Diams', 3], ['Clubs', 4],
-        ];
+        ]);
+    }
+
+    /** Cheatin' four of a kind: duplicate 6♣. */
+    private function seedCheatinGamblingHand(DebugTraitHost $game, int $playerId): void
+    {
+        $this->seedGamblingHandFaces($game, $playerId, [
+            ['Clubs', 6], ['Clubs', 6], ['Hearts', 6], ['Diams', 6], ['Hearts', 12],
+        ]);
+    }
+
+    /**
+     * @param list<array{0:string,1:int}> $faces
+     */
+    private function seedGamblingHandFaces(DebugTraitHost $game, int $playerId, array $faces): void
+    {
+        $loc = $game->getPlayerGamblingHandName($playerId);
         $i = 1;
         foreach ($faces as [$suit, $rank]) {
             $card = $game->createCardInLocation('24095', $loc, $playerId, $playerId);

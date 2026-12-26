@@ -1006,8 +1006,8 @@ trait ShootoutTrait
                 ? (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0)
                 : (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
             $cards = $this->getGamblingHandCards($playerId);
-            // WHY: evaluateGamblingHand applies Studio force-cheatin' — do not
-            // re-evaluate via fromCards or reveal would disagree with Resolution.
+            // WHY: evaluateGamblingHand applies Studio force-cheatin' / force-legal —
+            // do not re-evaluate via fromCards or reveal would disagree with Resolution.
             $hand = $this->evaluateGamblingHand($playerId)
                 ?? PokerHand::fromCards($cards, false);
             $handProps = [];
@@ -1062,7 +1062,11 @@ trait ShootoutTrait
             $this->world->runEvents(true);
         }
 
-        $this->gamestate->nextState('');
+        // WHY: Optional traits (Philip _24066) enqueue during the drain. Pause here
+        // so the play-hand discard window opens before Resolution.
+        $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_CONTEXT, 'shootout');
+        $this->sortCheatinRevealTraitQueue();
+        $this->gamestate->nextState('traits');
     }
 
     /**
@@ -2013,6 +2017,7 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
         $this->clearShootoutHandRankMods();
         $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
+        $this->clearCheatinRevealTraitQueue();
     }
 
     public function isDudeInPlayerPosse(int $dudeId, int $playerId): bool
@@ -2158,7 +2163,8 @@ trait ShootoutTrait
 
     /**
      * Evaluate the player's current GamblingHand (shootout / Lowball), or null if not 5 cards.
-     * Honors Studio {@see Game::DEBUG_FORCE_CHEATIN_HANDS}.
+     * Honors Studio {@see Game::DEBUG_FORCE_CHEATIN_HANDS} and
+     * {@see Game::DEBUG_FORCE_LEGAL_HANDS}.
      */
     public function evaluateGamblingHand(int $playerId, bool $lowball = false): ?PokerHand
     {
@@ -2168,8 +2174,24 @@ trait ShootoutTrait
         }
 
         $hand = PokerHand::fromCards($cards, $lowball);
+
+        return $this->applyDebugGamblingHandOverrides($playerId, $hand);
+    }
+
+    /**
+     * Apply Studio force-legal / force-cheatin' flags after a natural evaluation.
+     * WHY legal first: the two flags are mutually exclusive on set, but a leftover
+     * pair must still suppress Cheatin' Resolutions the tester just turned off.
+     * Lowball resolution uses this instead of evaluateGamblingHand so a short
+     * deck (fewer than 5 cards) still ranks.
+     */
+    public function applyDebugGamblingHandOverrides(int $playerId, PokerHand $hand): PokerHand
+    {
+        if ($this->isForcedLegalHand($playerId)) {
+            return $hand->withCheatin(false);
+        }
         if ($this->isForcedCheatinHand($playerId)) {
-            $hand = $hand->withCheatin(true);
+            return $hand->withCheatin(true);
         }
 
         return $hand;
@@ -2182,26 +2204,42 @@ trait ShootoutTrait
             && in_array($playerId, $this->getJsonIntList(Game::DEBUG_FORCE_CHEATIN_HANDS), true);
     }
 
+    /** Studio debug: treat this player's GamblingHand as legal until cleared. */
+    public function isForcedLegalHand(int $playerId): bool
+    {
+        return $playerId > 0
+            && in_array($playerId, $this->getJsonIntList(Game::DEBUG_FORCE_LEGAL_HANDS), true);
+    }
+
     /**
      * Studio debug: add/remove a player from the force-cheatin' list.
      * Sticky across availability re-evals — clear explicitly or via debug_Clear.
+     * Setting force-cheatin' also drops that player from the force-legal list.
      */
     public function setForcedCheatinHand(int $playerId, bool $force): void
     {
         if ($playerId <= 0) {
             return;
         }
-        $ids = $this->getJsonIntList(Game::DEBUG_FORCE_CHEATIN_HANDS);
-        $has = in_array($playerId, $ids, true);
-        if ($force && !$has) {
-            $ids[] = $playerId;
-            $this->globals->set(Game::DEBUG_FORCE_CHEATIN_HANDS, json_encode(array_values($ids)));
-        } elseif (!$force && $has) {
-            $ids = array_values(array_filter(
-                $ids,
-                static fn(int $id): bool => $id !== $playerId
-            ));
-            $this->globals->set(Game::DEBUG_FORCE_CHEATIN_HANDS, json_encode($ids));
+        $this->setDebugPlayerIdFlag(Game::DEBUG_FORCE_CHEATIN_HANDS, $playerId, $force);
+        if ($force) {
+            $this->setDebugPlayerIdFlag(Game::DEBUG_FORCE_LEGAL_HANDS, $playerId, false);
+        }
+    }
+
+    /**
+     * Studio debug: add/remove a player from the force-legal list.
+     * Sticky across availability re-evals — clear explicitly or via debug_Clear.
+     * Setting force-legal also drops that player from the force-cheatin' list.
+     */
+    public function setForcedLegalHand(int $playerId, bool $force): void
+    {
+        if ($playerId <= 0) {
+            return;
+        }
+        $this->setDebugPlayerIdFlag(Game::DEBUG_FORCE_LEGAL_HANDS, $playerId, $force);
+        if ($force) {
+            $this->setDebugPlayerIdFlag(Game::DEBUG_FORCE_CHEATIN_HANDS, $playerId, false);
         }
     }
 
@@ -2213,6 +2251,33 @@ trait ShootoutTrait
             return;
         }
         $this->setForcedCheatinHand($playerId, false);
+    }
+
+    /** Studio debug: clear one player (or all when $playerId is 0). */
+    public function clearForcedLegalHands(int $playerId = 0): void
+    {
+        if ($playerId <= 0) {
+            $this->globals->set(Game::DEBUG_FORCE_LEGAL_HANDS, '[]');
+            return;
+        }
+        $this->setForcedLegalHand($playerId, false);
+    }
+
+    /** Add or remove a player id from a JSON-list Studio debug global. */
+    private function setDebugPlayerIdFlag(string $globalKey, int $playerId, bool $force): void
+    {
+        $ids = $this->getJsonIntList($globalKey);
+        $has = in_array($playerId, $ids, true);
+        if ($force && !$has) {
+            $ids[] = $playerId;
+            $this->globals->set($globalKey, json_encode(array_values($ids)));
+        } elseif (!$force && $has) {
+            $ids = array_values(array_filter(
+                $ids,
+                static fn(int $id): bool => $id !== $playerId
+            ));
+            $this->globals->set($globalKey, json_encode($ids));
+        }
     }
 
     /**
@@ -2938,6 +3003,180 @@ trait ShootoutTrait
         }
 
         return $cards;
+    }
+
+    /**
+     * Queue an optional cheatin'-reveal trait offer (Philip _24066).
+     *
+     * @param array{dudeId:int,playerId:int,cheaterId:int} $offer
+     */
+    public function queueCheatinRevealTraitOffer(array $offer): void
+    {
+        $queue = $this->getCheatinRevealTraitQueue();
+        $queue[] = [
+            'dudeId' => (int) ($offer['dudeId'] ?? 0),
+            'playerId' => (int) ($offer['playerId'] ?? 0),
+            'cheaterId' => (int) ($offer['cheaterId'] ?? 0),
+        ];
+        $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_QUEUE, json_encode(array_values($queue)));
+    }
+
+    /**
+     * @return list<array{dudeId:int,playerId:int,cheaterId:int}>
+     */
+    public function getCheatinRevealTraitQueue(): array
+    {
+        $raw = $this->globals->get(Game::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $queue = [];
+        foreach ($decoded as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $dudeId = (int) ($row['dudeId'] ?? 0);
+            $playerId = (int) ($row['playerId'] ?? 0);
+            if ($dudeId <= 0 || $playerId <= 0) {
+                continue;
+            }
+            $queue[] = [
+                'dudeId' => $dudeId,
+                'playerId' => $playerId,
+                'cheaterId' => (int) ($row['cheaterId'] ?? 0),
+            ];
+        }
+
+        return $queue;
+    }
+
+    public function clearCheatinRevealTraitQueue(): void
+    {
+        $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
+    }
+
+    /**
+     * Dealer-order the pending offers. Gamblin' uses the previous turn's Dealer;
+     * shootout uses the current Dealer.
+     */
+    public function sortCheatinRevealTraitQueue(): void
+    {
+        $queue = $this->getCheatinRevealTraitQueue();
+        if ($queue === []) {
+            return;
+        }
+
+        $order = $this->getCheatinRevealTraitPlayerOrder();
+        $rank = [];
+        foreach ($order as $i => $playerId) {
+            $rank[(int) $playerId] = $i;
+        }
+
+        usort(
+            $queue,
+            static function (array $a, array $b) use ($rank): int {
+                $ra = $rank[(int) $a['playerId']] ?? 99;
+                $rb = $rank[(int) $b['playerId']] ?? 99;
+                if ($ra !== $rb) {
+                    return $ra <=> $rb;
+                }
+
+                return ((int) $a['dudeId']) <=> ((int) $b['dudeId']);
+            }
+        );
+
+        $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_QUEUE, json_encode(array_values($queue)));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getCheatinRevealTraitPlayerOrder(): array
+    {
+        $context = (string) $this->globals->get(Game::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
+        $startId = $context === 'gamblin'
+            ? (int) $this->globals->get(Game::GAMBLIN_TRAIT_DEALER, 0)
+            : (int) $this->globals->get(Game::DEALER, 0);
+
+        $players = $this->loadPlayersBasicInfos();
+        $count = count($players);
+        if ($count === 0) {
+            return [];
+        }
+        if ($startId <= 0 || !isset($players[$startId])) {
+            return array_map('intval', array_keys($players));
+        }
+
+        $order = [];
+        $current = $startId;
+        do {
+            $order[] = $current;
+            $current = (int) $this->getPlayerAfter($current);
+        } while ($current !== $startId && count($order) < $count);
+
+        return $order;
+    }
+
+    /**
+     * @return array{dudeId:int,playerId:int,cheaterId:int}|null
+     */
+    public function peekCheatinRevealTraitOffer(): ?array
+    {
+        $queue = $this->getCheatinRevealTraitQueue();
+
+        return $queue[0] ?? null;
+    }
+
+    public function isGamblinHandLegal(int $playerId): bool
+    {
+        return $playerId > 0
+            && in_array($playerId, $this->getJsonIntList(Game::GAMBLIN_HAND_LEGAL), true);
+    }
+
+    public function popCheatinRevealTraitOffer(): void
+    {
+        $queue = $this->getCheatinRevealTraitQueue();
+        array_shift($queue);
+        $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_QUEUE, json_encode(array_values($queue)));
+    }
+
+    /**
+     * After cheatin'-reveal events: open the next legal optional trait, or resume
+     * Gamblin' Cheatin' Resolutions / shootout Resolution.
+     */
+    public function stCheatinRevealTraitsCheck(): void
+    {
+        $this->sortCheatinRevealTraitQueue();
+
+        while (true) {
+            $offer = $this->peekCheatinRevealTraitOffer();
+            if ($offer === null) {
+                $context = (string) $this->globals->get(Game::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
+                $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
+                $this->gamestate->nextState($context === 'shootout' ? 'shootout' : 'gamblin');
+                return;
+            }
+
+            $dude = $this->getCardObjectFromDb((int) $offer['dudeId']);
+            $playerId = (int) $offer['playerId'];
+            $handCount = $this->cards->countCardsInLocation($this->getPlayerHandName($playerId));
+            $stillLegal = $dude instanceof Dude
+                && $dude->isInPlay()
+                && (int) $dude->ControllerId === $playerId
+                && $handCount > 0;
+            if ($stillLegal) {
+                $this->gamestate->changeActivePlayer($playerId);
+                $this->gamestate->nextState('play');
+                return;
+            }
+
+            $this->popCheatinRevealTraitOffer();
+        }
     }
 
     /**

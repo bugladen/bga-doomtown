@@ -111,7 +111,20 @@ When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-
 | Card state transitions | `'callOutRespond' => States::HIGH_NOON_CALL_OUT_RESPOND`, `'callOutAccept' => States::SHOOTOUT_BEGIN` (plus `'back'`, `'next'`, `'done'`) |
 | Deferred adjacent move | `stShootoutBegin` calls `applyCardEffectCallOutLeaderMove($leader, $mark)` (boots + `moveCard` + `moveDude` + `refreshDeedControlAfterMove`) and reloads `$leader` before posse seeding; `clearCallOutStaging()` resets the flag on refuse/end |
 | Multi-mode JS | `showHighNoon24077` highlights `actinDudeIds` (union) and stores `_24077CallOutIds` / `_24077BootIds`; `refreshHighNoon24077Buttons` shows only legal mode button(s) → `actConfirm24077(dudeId, mode)` |
-| Reveal cheatin' event | `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent` per cheatin' hand **after** `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`, then `runEvents(true)` |
+| Reveal cheatin' event | `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent` per cheatin' hand **after** `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`, then `runEvents(true)`, then always `'traits'` → `CHEATIN_REVEAL_TRAITS_CHECK` |
+
+### Optional cheatin'-reveal trait (`_24066` Philip Swinford)
+
+| Piece | Where |
+|---|---|
+| Event | Same `EventCheatinHand` as Bass / Gamblin' Lowball |
+| Lowball legality | `finishGamblinResolution` snapshots `GAMBLIN_HAND_LEGAL` **before** discarding Lowball hands; saves `GAMBLIN_TRAIT_DEALER` before the new Dealer |
+| Queue | `queueCheatinRevealTraitOffer` / `sortCheatinRevealTraitQueue` / `peek` / `pop` |
+| After Gamblin' events | `GAMBLIN_RESOLUTION_EVENTS` `endOfEvents` → check `128` (was Cheatin' Resolution check) |
+| After shootout reveal | `stShootoutReveal` → `'traits'` → check `128` → empty queue resumes `SHOOTOUT_RESOLUTION_CHECK` |
+| Choice state | `State_24066` (`4024066`) `actConfirm24066(discardCardId)` / `actDecline24066`; `'next'` back to `128` |
+| JS | `showCheatinReveal24066`: acting player only — `setPlayHandBlurred(false)`, `startingHand` single select; opponent returns immediately |
+| Globals | `CHEATIN_REVEAL_TRAIT_QUEUE`, `CHEATIN_REVEAL_TRAIT_CONTEXT`, `GAMBLIN_HAND_LEGAL`, `GAMBLIN_TRAIT_DEALER` (+ `FakeGame` mirror) |
 
 ### Noon deed-target Actin' (`_24079` Ike)
 

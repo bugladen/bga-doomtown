@@ -176,6 +176,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24153Choice':
                 this.refreshShootout24153ChoiceButtons();
                 break;
+            case 'cheatinReveal24066':
+                this.refreshCheatinReveal24066Buttons();
+                break;
             case 'highNoon24015':
                 this.refreshHighNoon24015Buttons();
                 break;
@@ -1033,6 +1036,29 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         this.bga.statusBar.addActionButton(_('Move (no boot)'), () => this.onConfirm24155(dest.location), {
             id: 'actConfirm24155-btn',
         });
+    }
+
+    refreshCheatinReveal24066Buttons() {
+        ['actConfirm24066-btn', 'actDecline24066-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Decline'), () => this.onDecline24066(), {
+            id: 'actDecline24066-btn',
+            color: 'alert',
+        });
+        const selectedHand = this.startingHand?.getSelection?.() || [];
+        const discardCardId = selectedHand.length === 1 ? Number(selectedHand[0]?.id || 0) : 0;
+        if (!discardCardId) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(
+            _('Discard & draw'),
+            () => this.onConfirm24066(discardCardId),
+            { id: 'actConfirm24066-btn' }
+        );
     }
 
     refreshCheatinResolution24224Buttons() {

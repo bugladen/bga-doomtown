@@ -401,7 +401,7 @@ trait DebugTrait
      * Clear Studio force-cheatin' for one player, or all players when $playerId is 0.
      */
     #[Debug]
-    public function debug_ClearForcedCheatinHand(int $playerId = 0): void
+    public function debug_ClearForcedCheatinHand(int $playerId): void
     {
         $this->clearForcedCheatinHands($playerId);
 
@@ -420,6 +420,57 @@ trait DebugTrait
         $this->notifyAllPlayers(
             'message',
             clienttranslate('DEBUG: cleared all forced cheatin\' hands'),
+            []
+        );
+    }
+
+    /**
+     * Mark a player's GamblingHand as legal until cleared (Studio only).
+     * Use before / during Lowball or a shootout so a naturally cheatin' hand
+     * (duplicate suit+value) evaluates as legal for traits and Resolutions.
+     */
+    #[Debug]
+    public function debug_ForceLegalHand(int $playerId): void
+    {
+        if ($playerId <= 0) {
+            throw new UserException(clienttranslate('Invalid player'));
+        }
+
+        $this->setForcedLegalHand($playerId, true);
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('DEBUG: ${player_name} next GamblingHand forced legal'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $this->getPlayerNameById($playerId),
+            ]
+        );
+    }
+
+    /**
+     * Clear Studio force-legal for one player, or all players when $playerId is 0.
+     */
+    #[Debug]
+    public function debug_ClearForcedLegalHand(int $playerId): void
+    {
+        $this->clearForcedLegalHands($playerId);
+
+        if ($playerId > 0) {
+            $this->notifyAllPlayers(
+                'message',
+                clienttranslate('DEBUG: cleared forced legal for ${player_name}'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => $this->getPlayerNameById($playerId),
+                ]
+            );
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('DEBUG: cleared all forced legal hands'),
             []
         );
     }

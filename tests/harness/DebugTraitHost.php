@@ -14,7 +14,7 @@ use Bga\Games\doomtown\StatesTrait;
 
 /**
  * FakeGame + real DebugTrait for studio debug helper coverage.
- * ShootoutTrait: force-cheatin' helpers live next to evaluateGamblingHand.
+ * ShootoutTrait: force-cheatin' / force-legal helpers live next to evaluateGamblingHand.
  * StatesTrait: debug_SetControl needs getTotalControlForPlayer / getTotalInfluenceForPlayer.
  */
 class DebugTraitHost extends Game

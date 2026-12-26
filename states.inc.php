@@ -337,8 +337,21 @@ $machinestates = [
             "chooseNext" => States::GAMBLIN_RESOLUTION_CHOOSE_NEXT_ABILITY,
             "reaction" => States::GAMBLIN_RESOLUTION_REACTIONS,
             "pay" => States::GAMBLIN_RESOLUTION_PAY_FOR_REACTION,
-            "endOfEvents" => States::GAMBLIN_CHEATIN_RESOLUTION_CHECK,
+            "endOfEvents" => States::CHEATIN_REVEAL_TRAITS_CHECK,
             "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    // Optional cheatin'-reveal traits (Philip _24066) before Cheatin' Resolutions / shootout Resolution.
+    States::CHEATIN_REVEAL_TRAITS_CHECK => [
+        "name" => "cheatinRevealTraitsCheck",
+        "description" => clienttranslate('Checking for cheatin\' hand traits...'),
+        "type" => "game",
+        "action" => "stCheatinRevealTraitsCheck",
+        "transitions" => [
+            "play" => States::CHEATIN_REVEAL_24066,
+            "gamblin" => States::GAMBLIN_CHEATIN_RESOLUTION_CHECK,
+            "shootout" => States::SHOOTOUT_RESOLUTION_CHECK,
         ],
     ],
 
@@ -1002,6 +1015,7 @@ $machinestates = [
         "updateGameProgression" => true,
         "transitions" => [
             "" => States::SHOOTOUT_RESOLUTION_CHECK,
+            "traits" => States::CHEATIN_REVEAL_TRAITS_CHECK,
         ],
     ],
 

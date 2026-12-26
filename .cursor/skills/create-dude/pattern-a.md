@@ -228,6 +228,40 @@ Printed: *If your opponent in Bass' shootout reveals a cheatin' hand and yours i
 
 **Gates in `handleEvent`:** `instanceof EventCheatinHand` → `ControllerId > 0` → `$event->playerId !== $playerId` → `isDudeInPlayerPosse($this->Id, $playerId)` → `getShootoutOpponentId($playerId) === $event->playerId` → `evaluateGamblingHand($playerId)` non-null & `!isCheatin()` → `raiseShootoutHandRank($playerId, 1, $this->Id)`.
 
+### Optional cheatin'-reveal trait (canonical — Philip Swinford `_24066`)
+
+Printed: *Whenever an opponent reveals a cheatin' hand and yours is legal, you may discard a card from your play hand to draw a card.*
+
+This is a **trait** (plain text), not a printed React and not a hub Action. Do **not** copy Bass's posse / shootout-opponent gates: Philip's text never says shootout, posse, or shooter. Rulebook Gamblin': those traits fire on Lowball unless the text requires being in a shootout. Shootout reveal fires the same `EventCheatinHand`.
+
+**WHY enqueue, not resolve in `handleEvent`:** "you may" cannot auto-discard. Shootout reveal drains with `runEvents(true)`, which skips transitions. The card only calls `queueCheatinRevealTraitOffer`. After the drain, `stShootoutReveal` / Gamblin' resolution events hop to `CHEATIN_REVEAL_TRAITS_CHECK` (`128`) **before** Resolution or Gamblin' Cheatin' Resolutions (traits first).
+
+**WHY snapshot Lowball legality (`GAMBLIN_HAND_LEGAL`):** `finishGamblinResolution` discards Lowball hands **before** `EventCheatinHand` is queued. After that, `evaluateGamblingHand` is null, so "yours is legal" would never be true. Snapshot legal player ids before discard. Do **not** delay the discard — existing tests and UI already treat Lowball as discarded at resolution. Shootout hands stay until later, so shootout still uses live `evaluateGamblingHand`.
+
+**WHY not Used / not `React_NNNNN`:** traits are not once-per-turn abilities, and the card never says React. "Whenever" can fire every reveal. Decline is not a use.
+
+**WHY play hand, not the poker draw hand:** printed cost is `Hand-{id}`. Reject a `GamblingHand-{id}` card id. Empty play hand → skip the offer ("do A to do B").
+
+**Gates in `handleEvent`:** `instanceof EventCheatinHand` → `isInPlay()` → controller > 0 → `$event->playerId !== $playerId` → own draw hand legal (shootout: live evaluate; Gamblin': `isGamblinHandLegal`) → play hand count > 0 → enqueue `{dudeId, playerId, cheaterId}`.
+
+**Trait order:** Gamblin' starts with the **previous** turn's Dealer (`GAMBLIN_TRAIT_DEALER`, saved before `setDealerFromLowball`). Shootout starts with the current Dealer. Check state pops illegal leftovers (Dude left play, empty play hand).
+
+**Confirm:** validate discard id against play-hand ids **before** `getCardObjectFromDb`; `cardDiscardedFromHand` + `playerDrawCard` + private `drawCard`. Decline pops the offer only. Zombie declines.
+
+**JS:** undim (`setPlayHandBlurred(false)`) and single-select the **acting player's** play hand only. Never remount or undim an opponent's hand. Keep the poker row visible but `selectionMode: 'none'`.
+
+#### Tests (`_24066_Test`)
+
+| Case | Expect |
+|---|---|
+| Shootout: opponent cheatin', own legal, Philip at home | offer + check opens `24066` |
+| Own hand also cheatin' / opponent legal / Philip in hand / empty play hand | no offer |
+| Confirm | play-hand card discarded, deck card drawn, queue empty |
+| Confirm a poker draw-hand id | rejected |
+| Decline | play hand unchanged |
+| Gamblin' full flow | snapshot survives Lowball discard; drain offers Philip |
+| Empty queue | resumes shootout Resolution check or Gamblin' Cheatin' Resolution check |
+
 ### React after Shootout Hex cast (canonical — Dave `_24086` + `React_24086`)
 
 Printed: *React: After Dave casts a Shootout Hex, you may discard the Hex to have all dudes currently in the shootout become a draw for this round.*
@@ -312,3 +346,9 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Require only `Weapon` for **"Melee Weapon"** — both keywords must match; Shotgun is not Melee.
 - Queue attachment discard without `addCardToWorld` — `buildWorld` skips `Dude-{id}`, so EventHub never sees the goods and the While stays on.
 - Put host attachment refresh in `moveCard` for While-on-goods — attach still holds the caller's Dude; refresh in the hub discard path (and existing attach/trade helpers) instead.
+- Copy Bass `_24077` posse / "Bass' shootout" gates onto a cheatin'-reveal trait whose text does **not** mention shootout, posse, or shooter (`_24066`).
+- Treat **"Whenever … you may …"** cheatin'-reveal text as a printed React (`React_NNNNN` + Used). It is an optional trait: enqueue, confirm/decline, no Used.
+- Auto-resolve an optional cheatin'-reveal trait inside `handleEvent`, or `nextState` from the card during `runEvents(true)`.
+- Ask `evaluateGamblingHand` for "yours is legal" after Lowball hands are discarded — use `GAMBLIN_HAND_LEGAL`.
+- Discard from / select the poker draw hand when the text says **play hand**.
+- Undim or remount an opponent's private hand when opening the play-hand discard window.

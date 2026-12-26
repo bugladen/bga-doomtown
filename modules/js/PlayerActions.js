@@ -1030,6 +1030,20 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24015', { discardCardId, dudeId, location });
     }
 
+    onConfirm24066(discardCardId) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24066', { discardCardId });
+    }
+
+    onDecline24066() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actDecline24066', {});
+    }
+
     onConfirm24077(dudeId, mode) {
         this.bga.actions.performAction('actConfirm24077', { dudeId, mode });
     }

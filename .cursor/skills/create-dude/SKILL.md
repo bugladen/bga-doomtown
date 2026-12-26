@@ -18,6 +18,7 @@ description: >-
   (highest skill rating in play), granted keywords (EventDudeKeywordChanged),
   attachment-keyed While bonuses (Mystical goods +influence, Melee Weapon → Stud),
   Shootout pick of an opposing wanted dude + shootout-duration −N bullets (_24076),
+  optional cheatin'-reveal traits that discard from the play hand (_24066),
   and regression tests under tests/regression/<expansion>/.
 ---
 
@@ -38,7 +39,7 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 
 | File | Read when |
 |---|---|
-| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` **or** Dude hooks folded into framework math (posse join, While…, When…, casualty-ace bonus, **React after Hex cast**) |
+| [pattern-a.md](pattern-a.md) | Passive / Forced / `handleEvent` **or** Dude hooks folded into framework math (posse join, While…, When…, casualty-ace bonus, **React after Hex cast**, **optional cheatin'-reveal trait** `_24066`) |
 | [pattern-b.md](pattern-b.md) | `<b>Noon…</b>` / `<b>Shootout…</b>` / `<b>Resolution…</b>` player-choice Actions (hub plays); **`Repeat` / once-per-shootout** (`_24071`); **shootout-duration bullets** (`ShootoutBullets`); **Shootout pick of an opposing wanted dude** (`_24076`); timed Conditions; **temporary control** (`TurnControl`); confirm-only Shootout Stud (`_24094`) |
 | [pattern-c.md](pattern-c.md) | **Noon Job printed on the Dude** (in-play Job, auto-mark/tie, ace mark), **"costs N less"** cost modifiers + hand overlay, **Wanted / bounty** events (Jessica `_24090`) |
 | [keywords.md](keywords.md) | Loaded keywords (Kung Fu, Gadget, Harrowed, skills, …) |
@@ -46,7 +47,7 @@ Dudes are recruitable / starting-gang characters with **Bullets**, **Influence**
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Rulebook-first reminders:** from `_24090` — § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), keyword text. From `_24081` — Nightfall §6 ends until-EOT effects (including Noon abilities); deed **owner** ≠ **controller** ("a deed you do not own" = `OwnerId`). From `_24076` — § Shootout Plays: a dude must be **present in the shootout** to use its Shootout ability **and** to be targeted; Shootout effects last **until the end of the shootout**. Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude; **in a shootout** = opposing posse).
+> **Rulebook-first reminders:** from `_24090` — § Jobs (leader/mark/posse steps; posse goes home **only on success**), § Bounty & Wanted (who claims bounty), keyword text. From `_24081` — Nightfall §6 ends until-EOT effects (including Noon abilities); deed **owner** ≠ **controller** ("a deed you do not own" = `OwnerId`). From `_24076` — § Shootout Plays: a dude must be **present in the shootout** to use its Shootout ability **and** to be targeted; Shootout effects last **until the end of the shootout**. From `_24066` — Traits are plain text (no bold timing); Gamblin' cheatin' traits fire unless the text requires a shootout / posse / shooter; **"you may"** traits are optional; traits are **not** once-per-turn abilities. Classify "opposing" via `.cursor/rules/opposing-keyword.mdc` (outside a shootout = any opponent-controlled dude; **in a shootout** = opposing posse).
 
 > **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Outfit Actin' / Nightfall / Conditions (reuse Action + GameState habits when a Dude gets a Noon Action). [`create-deed`](../create-deed/SKILL.md) for Deeds / Controller Noon locations. [`create-action`](../create-action/SKILL.md) for hand **Action cards** / Noon Jobs (`extends Action`, Mugging `_24216`). [`create-spell`](../create-spell/SKILL.md) for Hex / Miracle / Spirit casts (skill tests, Shootout Action hub). [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `create-character` ability tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
@@ -135,7 +136,8 @@ Left column, top to bottom: **poker rank + suit**, **bullet rating** (brass bull
 |---|---|
 | **Stats / Keywords / flavor only** (empty or flavor Text) | Constructor fields + [keywords.md](keywords.md). |
 | **"Whenever / When … joins a posse"** | Pattern A — `EventDudeJoinedPosse` + `handleEvent`. Reference: `_24095`. |
-| **"If your opponent in …'s shootout reveals a cheatin' hand …"** | Pattern A — `EventCheatinHand` + `handleEvent` (`stShootoutReveal` queues it *after* `clearShootoutHandRankMods()`). Gate on `isDudeInPlayerPosse` + `getShootoutOpponentId` + `!evaluateGamblingHand()->isCheatin()`. Canonical: `_24077` — see [pattern-a.md](pattern-a.md). |
+| **"If your opponent in …'s shootout reveals a cheatin' hand …"** (forced, shootout-scoped) | Pattern A — `EventCheatinHand` + `handleEvent` (`stShootoutReveal` queues it *after* `clearShootoutHandRankMods()`). Gate on `isDudeInPlayerPosse` + `getShootoutOpponentId` + `!evaluateGamblingHand()->isCheatin()`. Canonical: `_24077` — see [pattern-a.md](pattern-a.md). |
+| **"Whenever an opponent reveals a cheatin' hand and yours is legal, you may …"** (optional trait, no shootout/posse wording) | Pattern A — same `EventCheatinHand`, **no** posse gate. Fires on Lowball **and** shootout. Enqueue; do not auto-resolve. Snapshot Lowball legality before hands discard. Confirm/decline GameState; **do not** mark Used. Discard is from the **play hand**. Canonical: `_24066` — see [pattern-a.md](pattern-a.md) § Philip. |
 | **"When … joins a mark's posse / opposing a job"** | Pattern A — same event; gate on `side === 'mark'` (opposing job posse + call-out mark's posse; leader never). Jobs already fire `context: 'job'`. "Becomes a stud … until end of shootout" → `SHOOTOUT_STUD_UNTIL_END` + hover Condition + board icon + `actLeaveJobPosse` undo. Canonical: `_24103` — see [pattern-a.md](pattern-a.md) § Jacqueline. |
 | **"While … in a shootout / in a posse"** continuous | Pattern A — listen for join/leave/end shootout events; prefer edge transitions over recompute spam. |
 | **"While … has a control point / bounty ≥ N → +N influence/bullets"** | Pattern A — override `Dude::getAbilityInfluenceBonus(Game $game)` / `getAbilityBulletBonus(Game $game)`; fold into `refreshDudeAttachmentBonuses`. Canonical: `_24082`. Do **not** use a 7s flag ±N alone — refresh would wipe it. |

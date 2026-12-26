@@ -1194,11 +1194,9 @@ trait StatesTrait
                         $cards[] = $this->getCardObjectFromDb((int) $row['id']);
                     }
                     $hand = PokerHand::fromCards($cards, true);
-                    // WHY: Honor Studio debug_ForceCheatinHand during Lowball too so
-                    // Gamblin' Cheatin' Resolutions (e.g. Coachwhip! _24224) can be tested.
-                    if ($this->isForcedCheatinHand($playerId)) {
-                        $hand = $hand->withCheatin(true);
-                    }
+                    // WHY: Honor Studio force-cheatin' / force-legal during Lowball.
+                    // fromCards (not evaluateGamblingHand) so a short deck still ranks.
+                    $hand = $this->applyDebugGamblingHandOverrides($playerId, $hand);
                     $evaluated[$playerId] = $hand;
                     continue;
                 }
@@ -1208,9 +1206,7 @@ trait StatesTrait
                     $cards[] = $this->getCardObjectFromDb((int) $row['id']);
                 }
                 $hand = PokerHand::fromCards($cards, true);
-                if ($this->isForcedCheatinHand($playerId)) {
-                    $hand = $hand->withCheatin(true);
-                }
+                $hand = $this->applyDebugGamblingHandOverrides($playerId, $hand);
                 $evaluated[$playerId] = $hand;
 
                 $handProps = [];
@@ -1266,7 +1262,23 @@ trait StatesTrait
     private function finishGamblinResolution(int $dealerId, array $players, array $evaluated): void
     {
         $this->notifyLowballTiebreakerIfNeeded($dealerId, $players, $evaluated);
+        // WHY: Gamblin' cheatin' traits start with the previous turn's Dealer.
+        $this->globals->set(
+            Game::GAMBLIN_TRAIT_DEALER,
+            (int) $this->globals->get(Game::DEALER, 0)
+        );
         $this->setDealerFromLowball($dealerId, $players);
+
+        $legalPlayers = [];
+        foreach ($evaluated as $playerId => $hand) {
+            if (!$hand->isCheatin()) {
+                $legalPlayers[] = (int) $playerId;
+            }
+        }
+        // WHY: Lowball hands are discarded below, before EventCheatinHand drains.
+        $this->globals->set(Game::GAMBLIN_HAND_LEGAL, json_encode(array_values($legalPlayers)));
+        $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_CONTEXT, 'gamblin');
+        $this->clearCheatinRevealTraitQueue();
 
         $handRanks = [];
         foreach ($evaluated as $playerId => $hand) {

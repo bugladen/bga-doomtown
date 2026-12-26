@@ -107,12 +107,17 @@ class Game
     final const SHOOTOUT_RESOLUTION_PASS_COUNT = 'shootout_resolution_pass_count';
     final const SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST = 'shootout_cheatin_resolution_used_against';
     final const GAMBLIN_CHEATIN_PLAYERS = 'gamblin_cheatin_players';
+    final const GAMBLIN_HAND_LEGAL = 'gamblin_hand_legal';
+    final const GAMBLIN_TRAIT_DEALER = 'gamblin_trait_dealer';
+    final const CHEATIN_REVEAL_TRAIT_QUEUE = 'cheatin_reveal_trait_queue';
+    final const CHEATIN_REVEAL_TRAIT_CONTEXT = 'cheatin_reveal_trait_context';
     final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
     final const CHEATIN_RESOLUTION_CONTEXT = 'cheatin_resolution_context';
     final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
     final const SHOOTOUT_HAND_RANK_MODIFIED = 'shootout_hand_rank_modified';
     final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
     final const DEBUG_FORCE_CHEATIN_HANDS = 'debug_force_cheatin_hands';
+    final const DEBUG_FORCE_LEGAL_HANDS = 'debug_force_legal_hands';
 
     public FakeGlobals $globals;
     public FakeNotify $notify;
@@ -210,6 +215,11 @@ class Game
         $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
         $this->globals->set(self::DEBUG_FORCE_CHEATIN_HANDS, '[]');
+        $this->globals->set(self::DEBUG_FORCE_LEGAL_HANDS, '[]');
+        $this->globals->set(self::GAMBLIN_HAND_LEGAL, '[]');
+        $this->globals->set(self::GAMBLIN_TRAIT_DEALER, 0);
+        $this->globals->set(self::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
+        $this->globals->set(self::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

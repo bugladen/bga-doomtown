@@ -242,6 +242,17 @@ class Game extends Table
     final const SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST = 'shootout_cheatin_resolution_used_against';
     /** JSON list of player ids who revealed a cheatin' hand during Gamblin' Lowball. */
     final const GAMBLIN_CHEATIN_PLAYERS = 'gamblin_cheatin_players';
+    /**
+     * JSON list of player ids whose Lowball hand was legal at Gamblin' reveal.
+     * WHY snapshot: Lowball hands are discarded before EventCheatinHand drains.
+     */
+    final const GAMBLIN_HAND_LEGAL = 'gamblin_hand_legal';
+    /** Dealer id before Lowball set the new Dealer — Gamblin' trait order starts here. */
+    final const GAMBLIN_TRAIT_DEALER = 'gamblin_trait_dealer';
+    /** JSON list of pending optional cheatin'-reveal trait offers. */
+    final const CHEATIN_REVEAL_TRAIT_QUEUE = 'cheatin_reveal_trait_queue';
+    /** 'gamblin' | 'shootout' — where the trait window must resume. */
+    final const CHEATIN_REVEAL_TRAIT_CONTEXT = 'cheatin_reveal_trait_context';
     /** Consecutive passes during Gamblin' Cheatin' Resolution window. */
     final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
     /** JSON context for an in-progress Cheatin' Resolution card target selection. */
@@ -261,6 +272,13 @@ class Game extends Table
      * consumed by availability checks (those re-evaluate often).
      */
     final const DEBUG_FORCE_CHEATIN_HANDS = 'debug_force_cheatin_hands';
+    /**
+     * Studio debug: JSON list of player ids whose next GamblingHand evaluates as
+     * legal even with duplicate suit+value. Sticky until cleared — not consumed
+     * by availability checks (those re-evaluate often). Opposite of
+     * DEBUG_FORCE_CHEATIN_HANDS; setting one clears the other for that player.
+     */
+    final const DEBUG_FORCE_LEGAL_HANDS = 'debug_force_legal_hands';
 
     public World $world;
 
@@ -487,12 +505,17 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
         $this->globals->set(self::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST, '[]');
         $this->globals->set(self::GAMBLIN_CHEATIN_PLAYERS, '[]');
+        $this->globals->set(self::GAMBLIN_HAND_LEGAL, '[]');
+        $this->globals->set(self::GAMBLIN_TRAIT_DEALER, 0);
+        $this->globals->set(self::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
+        $this->globals->set(self::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
         $this->globals->set(self::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
         $this->globals->set(self::CHEATIN_RESOLUTION_CONTEXT, '');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
         $this->globals->set(self::DEBUG_FORCE_CHEATIN_HANDS, '[]');
+        $this->globals->set(self::DEBUG_FORCE_LEGAL_HANDS, '[]');
 
         $this->activeNextPlayer();
     }

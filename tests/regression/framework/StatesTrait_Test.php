@@ -1278,6 +1278,42 @@ class StatesTrait_Test extends TestCase
                 Assert::same(['play'], $game->gamestate->transitions, 'opens Gamblin Cheatin Resolution window');
             },
 
+            'stGamblinResolution honors forced legal hand and skips Cheatin\' Resolution window' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stGamblin();
+                // Alice: legal high card. Bob: naturally cheatin' quads.
+                $this->forceGamblingHandFaces($game, 1, [
+                    [1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades'],
+                ]);
+                $this->forceGamblingHandFaces($game, 2, [
+                    [6, 'Clubs'], [6, 'Clubs'], [6, 'Hearts'], [6, 'Diams'], [12, 'Hearts'],
+                ]);
+                $game->setForcedLegalHand(2, true);
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->stGamblinResolution();
+
+                $reveals = $game->notifsOfType('lowballHandReveal');
+                Assert::false((bool) $reveals[0]['args']['cheatin'], 'alice legal');
+                Assert::false((bool) $reveals[1]['args']['cheatin'], 'bob forced legal');
+
+                Assert::same('[]', (string) $game->globals->get(Game::GAMBLIN_CHEATIN_PLAYERS, '[]'), 'no cheatin\' player');
+                Assert::true($game->isGamblinHandLegal(2), 'bob snapshotted legal');
+
+                $events = [];
+                foreach ($game->eventRows as $row) {
+                    $events[] = unserialize($row['event_serialized']);
+                }
+                Assert::count(1, $events, 'resolution only');
+                Assert::instanceOf(EventGamblinResolution::class, $events[0], 'no cheatin\' event');
+
+                $game->gamestate->transitions = [];
+                $game->stGamblinCheatinResolutionCheck();
+                Assert::same(['done'], $game->gamestate->transitions, 'skips Gamblin Cheatin Resolution window');
+            },
+
             'stGamblinCheatinResolutionNext skips straight to done when neither player has plays' => function () {
                 $game = new FrameworkActionsGame();
                 $game->globals->set(Game::GAMBLIN_CHEATIN_PLAYERS, '[1]');

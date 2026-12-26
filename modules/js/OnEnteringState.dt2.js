@@ -173,6 +173,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24015':
                 this.showHighNoon24015(stateArgs);
                 break;
+            case 'cheatinReveal24066':
+                void this.showCheatinReveal24066(stateArgs);
+                break;
             case 'highNoon24077':
                 this.showHighNoon24077(stateArgs);
                 break;
@@ -1665,6 +1668,56 @@ export class OnEnteringState extends OnEnteringStateCore {
             }
             seat._dtMoveClick = handler;
             seat.addEventListener('click', handler);
+        });
+    }
+
+    /**
+     * Philip Swinford (_24066): undim the play hand so a discard card can be chosen.
+     * The poker draw hand stays visible but is not selectable.
+     *
+     * @param {object} args
+     */
+    async showCheatinReveal24066(args) {
+        this.clearCheatinReveal24066();
+        if (args?.shootout?.active && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (this.gamblingHand && typeof this.gamblingHand.setSelectionMode === 'function') {
+            this.gamblingHand.setSelectionMode('none');
+            if (typeof this.gamblingHand.unselectAll === 'function') {
+                this.gamblingHand.unselectAll();
+            }
+        }
+        // WHY: Only the acting player discards. Never undim or remount an opponent's hand.
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        // WHY: Gamblin' / shootout prep blur the play hand; this trait discards from it.
+        if (typeof this.setPlayHandBlurred === 'function') {
+            this.setPlayHandBlurred(false);
+        }
+        const privateArgs = args?._private || args;
+        const hand = this.asCardList(privateArgs?.hand ?? args?.hand ?? this.gamedatas?.hand);
+        await this.showPlayHand(hand);
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('single');
+            this.startingHand.onSelectionChange = () => {
+                this.refreshCheatinReveal24066Buttons();
+            };
+        }
+        this.refreshCheatinReveal24066Buttons();
+    }
+
+    clearCheatinReveal24066() {
+        if (this.startingHand) {
+            this.startingHand.setSelectionMode('none');
+            this.startingHand.onSelectionChange = () => {};
+            if (typeof this.startingHand.unselectAll === 'function') {
+                this.startingHand.unselectAll();
+            }
+        }
+        ['actConfirm24066-btn', 'actDecline24066-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
         });
     }
 
