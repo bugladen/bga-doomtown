@@ -111,7 +111,8 @@ When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-
 | Card state transitions | `'callOutRespond' => States::HIGH_NOON_CALL_OUT_RESPOND`, `'callOutAccept' => States::SHOOTOUT_BEGIN` (plus `'back'`, `'next'`, `'done'`) |
 | Deferred adjacent move | `stShootoutBegin` calls `applyCardEffectCallOutLeaderMove($leader, $mark)` (boots + `moveCard` + `moveDude` + `refreshDeedControlAfterMove`) and reloads `$leader` before posse seeding; `clearCallOutStaging()` resets the flag on refuse/end |
 | Multi-mode JS | `showHighNoon24077` highlights `actinDudeIds` (union) and stores `_24077CallOutIds` / `_24077BootIds`; `refreshHighNoon24077Buttons` shows only legal mode button(s) → `actConfirm24077(dudeId, mode)` |
-| Reveal cheatin' event | `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent` per cheatin' hand **after** `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`, then `runEvents(true)`, then always `'traits'` → `CHEATIN_REVEAL_TRAITS_CHECK` |
+| Reveal cheatin' event | `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent($revealedPlayerId, …)` per cheatin' hand **after** `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`, then `runEvents(true)`, then always `'traits'` → `CHEATIN_REVEAL_TRAITS_CHECK`. `$revealedPlayerId` is the cheater, not the Dude's controller. |
+| Hand-rank raise | `raiseShootoutHandRank($playerId, $delta, $sourceCardId)` — hub `shootoutHandRankChanged`. Tommy `_24067`: `$delta` 1 or 2 from the controller's legality **after** opponent-trigger gates. |
 
 ### Optional cheatin'-reveal trait (`_24066` Philip Swinford)
 

@@ -228,6 +228,32 @@ Printed: *If your opponent in Bass' shootout reveals a cheatin' hand and yours i
 
 **Gates in `handleEvent`:** `instanceof EventCheatinHand` → `ControllerId > 0` → `$event->playerId !== $playerId` → `isDudeInPlayerPosse($this->Id, $playerId)` → `getShootoutOpponentId($playerId) === $event->playerId` → `evaluateGamblingHand($playerId)` non-null & `!isCheatin()` → `raiseShootoutHandRank($playerId, 1, $this->Id)`.
 
+**WHY `$event->playerId` is the trigger:** `stShootoutReveal` queues one event per cheatin' draw hand, tagged with **that** player's id. `$event->playerId !== controller` plus `getShootoutOpponentId` means the raise fires because the **opponent** cheated. Evaluating the controller's hand is only for Bass's "and yours is legal" clause. Own-side cheatin' with a legal opponent must leave the delta at 0.
+
+#### Amount upgrade when own hand is legal (canonical — Tommy Harden `_24067`)
+
+Printed: *If your opponent in Tommy's shootout reveals a cheatin' hand, raise your hand rank by 1 this round. If your draw hand is also legal, raise it by 2 instead.*
+
+Same Bass posse / shootout-opponent gates. Do **not** copy Bass's `!isCheatin()` early-return: Tommy still raises **+1** when the controller's hand is also cheatin'. Own legality only chooses the amount.
+
+**WHY +2 instead, not +1 then +2:** "instead" replaces the +1. A legal own hand is a single `raiseShootoutHandRank($playerId, 2, $this->Id)`. Assert delta **2**, not 3.
+
+**WHY `evaluateGamblingHand($playerId)` after the opponent gates:** that call reads the **controller's** draw hand for the amount. It is not a second cheatin' check on the trigger. If the hand is null, skip (no shootout hand to raise).
+
+`raiseShootoutHandRank` already queues `EventShootoutHandRankChanged`; EventHub logs `shootoutHandRankChanged` with the source inject code. Do not add a second card `message` for the same raise.
+
+#### Tests (Bass `_24077` / Tommy `_24067`)
+
+| Case | Expect |
+|---|---|
+| Opponent cheatin', own legal, Dude in posse | Bass +1; Tommy +2 |
+| Both hands cheatin' | Bass 0; Tommy +1 |
+| Own cheatin', opponent legal | 0 (leader **and** mark) |
+| Dude at home / not in posse | 0 |
+| Synthetic `EventCheatinHand` tagged as the controller | 0, even if both hands are cheatin' |
+| Synthetic `EventCheatinHand` tagged as the opponent | raise the controller only |
+| Lowball `EventCheatinHand` | 0 ("…'s shootout") |
+
 ### Optional cheatin'-reveal trait (canonical — Philip Swinford `_24066`)
 
 Printed: *Whenever an opponent reveals a cheatin' hand and yours is legal, you may discard a card from your play hand to draw a card.*
@@ -347,6 +373,10 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Queue attachment discard without `addCardToWorld` — `buildWorld` skips `Dude-{id}`, so EventHub never sees the goods and the While stays on.
 - Put host attachment refresh in `moveCard` for While-on-goods — attach still holds the caller's Dude; refresh in the hub discard path (and existing attach/trade helpers) instead.
 - Copy Bass `_24077` posse / "Bass' shootout" gates onto a cheatin'-reveal trait whose text does **not** mention shootout, posse, or shooter (`_24066`).
+- Copy Bass's `!evaluateGamblingHand()->isCheatin()` early-return onto a shootout-reveal raise whose text still pays +1 when the controller's hand is cheatin' (`_24067`). Own legality is an amount upgrade only when the card says so.
+- Treat `$event->playerId` on `EventCheatinHand` as the controller. It is the player who **revealed** the cheatin' hand. Ignore the event when that id is the Dude's controller; require it to equal `getShootoutOpponentId`.
+- Raise +1 and then +2 when the text says **"raise it by N instead"**. "Instead" is one raise of N.
+- Emit a second `message` after `raiseShootoutHandRank` — EventHub already logs `shootoutHandRankChanged`.
 - Treat **"Whenever … you may …"** cheatin'-reveal text as a printed React (`React_NNNNN` + Used). It is an optional trait: enqueue, confirm/decline, no Used.
 - Auto-resolve an optional cheatin'-reveal trait inside `handleEvent`, or `nextState` from the card during `runEvents(true)`.
 - Ask `evaluateGamblingHand` for "yours is legal" after Lowball hands are discarded — use `GAMBLIN_HAND_LEGAL`.
