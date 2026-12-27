@@ -75,6 +75,20 @@ abstract class Deed extends Card
     }
 
     /**
+     * Ghost Rock discount this in-play deed grants to spells played at its seat
+     * (Mount Moriah Cemetery _24120). Folded by Spell::getEffectiveCostAtLocation.
+     *
+     * WHY on Deed: "this location" is the deed's dude seat (`Deed-{id}`), not the
+     * street pile. Homes and Town Square have no deed hook.
+     */
+    public function getSpellCostReductionAtThisLocation(Game $game): int
+    {
+        unset($game);
+
+        return 0;
+    }
+
+    /**
      * Breakdown of in-play deeds increasing this deed's cost for $playerId.
      *
      * @return list<array{source: Deed, amount: int}>

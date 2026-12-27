@@ -452,6 +452,15 @@ trait DeckTrait
         ) {
             $this->refreshInPlayAbilityBulletBonuses($card);
         }
+        // WHY: Mount Moriah (_24120) spell cost keys off a caster standing at the seat.
+        // Enter / leave / in-play moves change the cheapest learn cost overlay.
+        if (
+            $card instanceof \Bga\Games\doomtown\cards\Dude
+            && ($wasInPlay || $card->isInPlay())
+            && is_callable([$this, 'notifyAllPlayersHandCostsChanged'])
+        ) {
+            $this->notifyAllPlayersHandCostsChanged();
+        }
 
         return $card;
     }

@@ -5,13 +5,15 @@ description: >-
   extending Deed). Use when the user asks to implement, finish, scaffold, or wire up
   a Deed / location, or references a stub whose class extends Deed (e.g. "finish
   _24113", "implement B & B Attorneys", "wire Cattle Market", "wire Circle M Ranch",
-  "wire this Controller Noon Boot deed", "wire Hustings", "wire Killer Bunnies").
+  "wire this Controller Noon Boot deed", "wire Hustings", "wire Killer Bunnies",
+  "wire Mount Moriah").
   Covers Controller Noon Actin' Actions (single- and multi-step / modal /
   confirm-only), Pattern A continuous CP / location value (canonical _24122) /
   continuous influence on other dudes (canonical _24110) / Nightfall discard
-  allowance (canonical _24119), Private / Public / Out of Town / Rowdy / Ranch
-  keywords, bounty adjust, play-hand gates, draw-a-card, GameState classes, dt2 JS
-  expansion layers, street-vs-seat Actin' discovery, and regression tests under
+  allowance (canonical _24119) / location spell-cost reduction (canonical _24120),
+  Private / Public / Out of Town / Rowdy / Ranch keywords, bounty adjust,
+  play-hand gates, draw-a-card, GameState classes, dt2 JS expansion layers,
+  street-vs-seat Actin' discovery, and regression tests under
   tests/regression/<expansion>/.
 ---
 
@@ -33,7 +35,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 | File | Read when |
 |---|---|
 | [pattern-b.md](pattern-b.md) | `<b>Controller Noon…</b>` / `<b>Noon…</b>` Actin' Action + GameState steps (canonical `_24113`) |
-| [pattern-a.md](pattern-a.md) | Passive / Forced / continuous CP+value (canonical `_24122`) / continuous influence on other dudes (canonical `_24110`) / Nightfall discard allowance (canonical `_24119`) / deferred Nightfall |
+| [pattern-a.md](pattern-a.md) | Passive / Forced / continuous CP+value (canonical `_24122`) / continuous influence on other dudes (canonical `_24110`) / Nightfall discard allowance (canonical `_24119`) / location spell-cost reduction (canonical `_24120`) / deferred Nightfall |
 | [keywords.md](keywords.md) | Private, Public, Out of Town, Rowdy, Saloon, Casino, … |
 | [wiring.md](wiring.md) | Street vs dude seats, Actin' discovery, states, JS `.dt2`, boot log/CSS, tests |
 | [references.md](references.md) | card id → what it demonstrates |
@@ -52,7 +54,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 - **React (when printed):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Deed class or as `Action_NNNNN`.
 - GameState: `modules/php/States/dt2/State_highNoon24113.php` (Pascal `State_*` prefix)
 - Multi-step: `State_highNoon24113.php` + `State_highNoon24113Mode.php` (step 2 keeps the same card code)
-- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence) / `_24119_Test.php` (Pattern A Nightfall discard)
+- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence) / `_24119_Test.php` (Pattern A Nightfall discard) / `_24120_Test.php` (Pattern A location spell cost)
 
 New **framework** classes stay Pascal Case (`Deed.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
@@ -150,6 +152,7 @@ Field notes:
 | **"Dudes at this deed get +N value"** | Pattern A — `getValueBonusForDudesHere` + `ModifiedValue` on move. Canonical: `_24122`. |
 | **"All dudes not controlled by this deed's controller have -N influence while unbooted at home"** | Pattern A — `getInfluenceBonusForDude` folded in `refreshDudeAttachmentBonuses` (`AppliedDeedInfluenceBonus`). **"at home"** = any `Home-*` (`isHomeLocation`), including an opponent's home. Deed booted still applies (trait while in play). Canonical: `_24110`. |
 | **"The controller of this deed may discard one additional card each Nightfall"** | Pattern A — `Card::getNightfallDiscardAllowanceBonus` summed in `NightfallTrait::getNightfallDiscardAllowance` (base 1). Existing Nightfall UI already discards 0..allowance, so raising the allowance **is** the "may". Controller = `ControllerId`. Trait while in play (booted still applies). Announce at Nightfall begin from the card's `handleEvent(EventNightfallBegin)` with inject code and the **real** allowance. Canonical: `_24119`. |
+| **"Spells played at this location have their cost reduced by N (minimum zero)"** | Pattern A — `Deed::getSpellCostReductionAtThisLocation` folded by `Spell::getEffectiveCostAtLocation` (floor 0). **"Played"** = DT2e 4.4 Learn a Spell at the dude's seat (`Deed-{id}`), not a cast skill test. `Spell::getEffectiveCost` is the cheapest attachable seat (hand overlay + `canLearnSpell`). Pay / select-dude use the chosen dude's location. Trait while in play (booted still applies). Canonical: `_24120`. |
 | **"While …" / continuous on controller's dudes** | Pattern A — `handleEvent` / bonus hooks; prefer edges over per-tick spam. |
 | **Private / Public / Out of Town / Rowdy / Ranch / …** | [keywords.md](keywords.md) — usually constructor Keywords only; framework already reads `hasKeyword`. Trait tags matter when Text says "another Ranch". |
 | **Temporary Rowdy stamped by a Dude** | Not a deed ability — Ike `_24079` stamps Condition; see create-dude Pattern B. |
@@ -161,11 +164,11 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 1. Each Text clause → exactly one pattern.
 2. Constructor: Code/Number/Image match; Cost/Control/Production/Keywords/**Text** verified against **card JPG + DTDB**; `resetCard()`.
 3. **Pattern B** Controller Noon: `IHasActions` + `Action_NNNNN`; Actin' dispatch in `transitionToChosenNoonAction`; hub keys on High Noon **and** Actin choose. Skip `__wakeup` while pre-production.
-4. **Pattern A** continuous CP / value / influence / Nightfall discard: override the matching hook only — do not invent parallel listeners or a Nightfall Action; reuse enter/leave + `moveCard` + boot chokes, or Nightfall's live allowance query ([pattern-a.md](pattern-a.md)).
+4. **Pattern A** continuous CP / value / influence / Nightfall discard / location spell cost: override the matching hook only — do not invent parallel listeners or a Nightfall Action; reuse enter/leave + `moveCard` + boot chokes, Nightfall's live allowance query, or Learn a Spell location cost ([pattern-a.md](pattern-a.md)).
 5. `Deed::getPropertyArray` already exposes Actions when `IHasActions` — do not bypass hover Used.
 6. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons (Pattern B).
 7. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
-8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack; Killer Bunnies-style: controller allowance, booted still applies, hand silent, flip, leave, 3-player stack, discard 0..allowance, Nightfall-begin log.
-9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted, Killer Bunnies query-not-cache / Card hook).
+8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack; Killer Bunnies-style: controller allowance, booted still applies, hand silent, flip, leave, 3-player stack, discard 0..allowance, Nightfall-begin log; Mount Moriah-style: seat vs home/TS, min zero, booted deed, hand silent, learn pay at seat vs home, stash below printed, select-dude affordability, overlay on move/boot, control flip, 3-player seats independent.
+9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted, Killer Bunnies query-not-cache / Card hook, Mount Moriah cheapest-seat overlay / location pay).
 
 **Deep checklist:** [checklist.md](checklist.md)

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\cards\Deed;
 
 class _24120 extends Deed
@@ -47,5 +48,21 @@ class _24120 extends Deed
         $this->Production = 1;
 
         $this->resetCard();
+    }
+
+    /**
+     * "Spells played at this location have their cost reduced by 1 (minimum zero)."
+     *
+     * Trait while in play — printed text does not say unbooted or controller.
+     * Learn a Spell already requires the player to control the location.
+     */
+    public function getSpellCostReductionAtThisLocation(Game $game): int
+    {
+        unset($game);
+        if (!$this->isInPlay()) {
+            return 0;
+        }
+
+        return 1;
     }
 }

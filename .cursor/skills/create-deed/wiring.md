@@ -133,4 +133,16 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Attach +influence goods after Hustings: rebuild stacks (printed 1 under −1 becomes 0; +1 goods becomes 1).
 - Do not poke `ModifiedInfluence` and then `moveCard` — move rebuilds from printed + goods + Hustings.
 
+### Pattern A location spell cost (Mount Moriah `_24120`)
+
+- Place the deed on a street (`getPlayerStreetLeftName` + `moveCard`). Seat a matching caster at `Deed-{id}` (`getDeedLocationName`).
+- `getEffectiveCostAtLocation` is printed −N at that seat and printed at home / Town Square. Cost 0 stays 0.
+- Booted cemetery still discounts. Hand copy is silent.
+- `actAttachLearnSpell` at the seat pays reduced; at home pays printed. `attachSpell` log `cost` is the paid amount.
+- Stash = printed − N: `canLearnSpell` / `actLearnSpell` / `argHighNoon` succeed only with a caster at the seat. Select-dude omits the unaffordable home caster.
+- Overlay: caster move onto the seat ships `effectiveCost`; boot or move home clears it (`array_key_exists` — `null ?? 'missing'` is a false fail).
+- Control flip: learning player must control the seat (rulebook 4.4); cheapest cost follows the new controller's casters.
+- 3-player: two cemeteries from distinct owners discount only their own seats.
+- No JS / GameState. Learn a Spell UI already reads `learnableSpellIds` and `attachableDudeIds`.
+
 Harness: place deed with `createCardInLocation` on `getPlayerStreetLeftName` + `moveCard` order (see `_24113_Test` / `_24079_Test` putDeed).

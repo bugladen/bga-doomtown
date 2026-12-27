@@ -51,6 +51,50 @@ abstract class Spell extends Card
         return null;
     }
 
+    /**
+     * Ghost Rock to learn/plant this spell at $location right now.
+     *
+     * WHY location: Mount Moriah (_24120) discounts spells played at its seat only.
+     * Home / Town Square / other deeds keep the printed (or player-global) cost.
+     */
+    public function getEffectiveCostAtLocation(Game $game, int $playerId, string $location): int
+    {
+        $cost = parent::getEffectiveCost($game, $playerId);
+        if (is_callable([$game, 'getSpellCostReductionAtLocation'])) {
+            $cost -= (int) $game->getSpellCostReductionAtLocation($location);
+        }
+
+        return max(0, $cost);
+    }
+
+    /**
+     * Cheapest current Learn-a-Spell cost for $playerId (hand overlay + affordability).
+     *
+     * WHY cheapest, not printed: a caster at Mount Moriah can make an otherwise
+     * unaffordable spell legal. Overlay shows that best legal price; attach still
+     * pays getEffectiveCostAtLocation for the chosen dude.
+     */
+    public function getEffectiveCost(Game $game, int $playerId): int
+    {
+        $printed = parent::getEffectiveCost($game, $playerId);
+        if (
+            $this->getRequiredSpellcasterSkill() === null
+            || !is_callable([$game, 'getSpellAttachableDudesForPlayer'])
+        ) {
+            return $printed;
+        }
+
+        $cheapest = $printed;
+        foreach ($game->getSpellAttachableDudesForPlayer($playerId, $this) as $dude) {
+            $cheapest = min(
+                $cheapest,
+                $this->getEffectiveCostAtLocation($game, $playerId, (string) $dude->Location)
+            );
+        }
+
+        return $cheapest;
+    }
+
     public function getPropertyArray(Game $game): array
     {
         $properties = parent::getPropertyArray($game);

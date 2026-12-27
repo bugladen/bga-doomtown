@@ -239,7 +239,7 @@ trait ArgumentsTrait
                 if (
                     $card instanceof Spell
                     && $this->canLearnSpell($card, $playerId, $stash)
-                    && $this->getSpellAttachableDudesForPlayer($playerId, $card) !== []
+                    && $this->getAffordableSpellAttachableDudesForPlayer($playerId, $card, $stash) !== []
                 ) {
                     $learnable[] = $card->Id;
                 }
@@ -484,9 +484,12 @@ trait ArgumentsTrait
             $card = $this->getCardObjectFromDb($spellId);
             if ($card instanceof Spell) {
                 $spell = $card->getPropertyArray($this);
+                $stash = (int) $this->getUniqueValueFromDB(
+                    "SELECT player_stash FROM player WHERE player_id = {$activeId}"
+                );
                 $attachableIds = array_map(
                     static fn($dude) => $dude->Id,
-                    $this->getSpellAttachableDudesForPlayer($activeId, $card)
+                    $this->getAffordableSpellAttachableDudesForPlayer($activeId, $card, $stash)
                 );
             }
         }

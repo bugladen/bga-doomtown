@@ -165,6 +165,46 @@ trait LocationTrait
     }
 
     /**
+     * Attachable casters who can pay this spell's location-specific cost.
+     *
+     * WHY separate from getSpellAttachableDudesForPlayer: Spell::getEffectiveCost
+     * walks attachable dudes to find the cheapest seat. Filtering stash there
+     * would recurse. Select-dude / attach re-check affordability at the chosen seat.
+     *
+     * @return list<Dude>
+     */
+    public function getAffordableSpellAttachableDudesForPlayer(int $playerId, Spell $spell, int $stash): array
+    {
+        $affordable = [];
+        foreach ($this->getSpellAttachableDudesForPlayer($playerId, $spell) as $dude) {
+            if ($spell->getEffectiveCostAtLocation($this, $playerId, (string) $dude->Location) <= $stash) {
+                $affordable[] = $dude;
+            }
+        }
+
+        return $affordable;
+    }
+
+    /**
+     * Ghost Rock discount for spells played at $location (Mount Moriah _24120).
+     * Homes and Town Square are never a deed seat, so they return 0.
+     */
+    public function getSpellCostReductionAtLocation(string $location): int
+    {
+        $deedId = $this->parseDeedIdFromLocation($location);
+        if ($deedId === null) {
+            return 0;
+        }
+
+        $deed = $this->getCardObjectFromDb($deedId);
+        if (!$deed instanceof Deed || !$deed->isInPlay()) {
+            return 0;
+        }
+
+        return max(0, $deed->getSpellCostReductionAtThisLocation($this));
+    }
+
+    /**
      * @return list<int>
      */
     public function getTradedGoodsThisTurn(): array
@@ -2064,6 +2104,11 @@ trait LocationTrait
             $this->refreshDudeAttachmentBonuses($dude, $sourceId > 0 ? $sourceId : $dude->Id);
             if (isset($this->world)) {
                 $this->world->addCardToWorld($dude);
+            }
+            // WHY: Mount Moriah (_24120) overlay uses unbooted casters at the seat.
+            // Booting the last caster there restores the printed spell cost.
+            if (is_callable([$this, 'notifyAllPlayersHandCostsChanged'])) {
+                $this->notifyAllPlayersHandCostsChanged();
             }
         }
     }

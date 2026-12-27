@@ -648,7 +648,7 @@ trait FrameworkActionsTrait
             if (
                 $card instanceof Spell
                 && $this->canLearnSpell($card, $playerId, $stash)
-                && $this->getSpellAttachableDudesForPlayer($playerId, $card) !== []
+                && $this->getAffordableSpellAttachableDudesForPlayer($playerId, $card, $stash) !== []
             ) {
                 $hasLearnable = true;
                 break;
@@ -694,7 +694,7 @@ trait FrameworkActionsTrait
             if ($spell->getRequiredSpellcasterSkill() === null) {
                 throw new UserException(clienttranslate('That spell cannot be learned as a Noon play'));
             }
-            $cost = (int) ($spell->Cost ?? 0);
+            $cost = $spell->getEffectiveCost($this, $playerId);
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
@@ -704,7 +704,7 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('You cannot learn that spell'));
         }
 
-        if ($this->getSpellAttachableDudesForPlayer($playerId, $spell) === []) {
+        if ($this->getAffordableSpellAttachableDudesForPlayer($playerId, $spell, $stash) === []) {
             throw new UserException(clienttranslate('You have no unbooted spellcaster who can learn that spell'));
         }
 
@@ -762,7 +762,7 @@ trait FrameworkActionsTrait
             if ($spell->hasKeyword('Totem')) {
                 throw new UserException(clienttranslate('Totems are planted at locations, not learned by Dudes'));
             }
-            $cost = (int) ($spell->Cost ?? 0);
+            $cost = $spell->getEffectiveCost($this, $playerId);
             if ($cost > $stash) {
                 throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
             }
@@ -772,7 +772,12 @@ trait FrameworkActionsTrait
             throw new UserException(clienttranslate('You cannot learn that spell'));
         }
 
-        $cost = (int) ($spell->Cost ?? 0);
+        // WHY location cost: Mount Moriah (_24120) discounts only at its seat.
+        // canLearnSpell uses the cheapest attachable seat; this dude may cost more.
+        $cost = $spell->getEffectiveCostAtLocation($this, $playerId, (string) $dude->Location);
+        if ($cost > $stash) {
+            throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+        }
         $remaining = $stash - $cost;
         $this->DbQuery(
             "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
@@ -1871,7 +1876,8 @@ trait FrameworkActionsTrait
         if ($spell->getRequiredSpellcasterSkill() === null) {
             return false;
         }
-        $cost = (int) ($spell->Cost ?? 0);
+        // WHY getEffectiveCost: cheapest legal seat (Mount Moriah _24120), not printed Cost.
+        $cost = $spell->getEffectiveCost($this, $playerId);
         if ($cost > $stash) {
             return false;
         }

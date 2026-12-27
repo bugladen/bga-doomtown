@@ -4,7 +4,7 @@
 
 | File | What it demonstrates |
 |---|---|
-| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude`; `getPropertyArray` + `IHasActions` hover. Nightfall discard uses `Card::getNightfallDiscardAllowanceBonus` (default 0). |
+| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude` / `getSpellCostReductionAtThisLocation`; `getPropertyArray` + `IHasActions` hover. Nightfall discard uses `Card::getNightfallDiscardAllowanceBonus` (default 0). |
 | `modules/php/cards/dt2/_24122.php` | **Canonical Pattern A deed.** Private Ranch; +1 CP if another Ranch; +3 value at seat; ability-CP notify. |
 | `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl`; `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`; `getDeedInfluenceBonusForDude` / `refreshAllInPlayDudeAttachmentBonuses` / `persistDudeBooted`. |
 | `modules/php/world/events/EventCardValueChanged.php` | ModifiedValue amount-delta event. |
@@ -21,6 +21,11 @@
 | `modules/php/cards/Card.php` (`getNightfallDiscardAllowanceBonus`) | Default 0. WHY on Card: outfits and dudes print the same Nightfall-discard shape. |
 | `modules/php/NightfallTrait.php` (`getNightfallDiscardAllowance`) | Base 1 + sum of in-play deeds, dudes, and home outfits. Recompute from the board each Nightfall. |
 | `tests/regression/dt2/_24119_Test.php` | Pattern A regression (allowance 1 vs 2, booted still applies, hand silent, control flip, leave play, 3-player stack to 3, discard 2 ok / 3 reject, Nightfall-begin log). |
+| `modules/php/cards/dt2/_24120.php` | **Canonical Pattern A location spell-cost deed.** Private Holy Ground; Cost 2 / Control 1 / Production 1; `getSpellCostReductionAtThisLocation` (−1 while in play). |
+| `modules/php/cards/Spell.php` (`getEffectiveCost` / `getEffectiveCostAtLocation`) | Cheapest attachable-seat cost for overlay / `canLearnSpell`; location cost for Learn pay. Floor 0. |
+| `modules/php/LocationTrait.php` (`getSpellCostReductionAtLocation`, `getAffordableSpellAttachableDudesForPlayer`) | Discount only at `Deed-{id}` seats; payable caster list for select-dude. |
+| `modules/php/FrameworkActionsTrait.php` (`canLearnSpell`, `actAttachLearnSpell`) | Learn path uses effective / location cost, never raw `$spell->Cost`. |
+| `tests/regression/dt2/_24120_Test.php` | Pattern A regression (seat vs home/TS, min zero, booted deed, hand silent, learn pay, stash below printed, select-dude affordability, overlay move/boot, control flip, 3-player seats). |
 | `tests/regression/framework/World_Test.php` | Nested `runEvents` must not steal the next queued event. |
 | `modules/php/cards/dt2/_24105.php` | **Canonical nearby modal ±influence Controller Noon Boot deed.** Private Government; Cost 4 / Control 2 / Production 2; `TargetDudeId`; `IHasActions`. |
 | `modules/php/cards/dt2/actions/Action_24105.php` | Nearby targeting (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — includes Town Square for in-town deeds, any controller); two-step `+1`/`-1` `TurnInfluence` via `addTurnInfluenceToDude` until Nightfall; play log is a `message` (hub sends `dudeInfluenceChanged`). |
@@ -87,6 +92,7 @@
 | Continuous "if another Keyword / dudes at this deed get +value" | `_24122` + [pattern-a.md](pattern-a.md) |
 | Continuous "−N influence while unbooted at home" / board-wide Dude stat trait | `_24110` + [pattern-a.md](pattern-a.md) |
 | Nightfall "controller may discard one additional card" / extra play-hand discard | `_24119` + [pattern-a.md](pattern-a.md) |
+| Location "spells played here cost −N" / Learn a Spell discount | `_24120` + [pattern-a.md](pattern-a.md) |
 | Shootout-start trigger + continuous deed cost modifier / hand overlay | `_24124` + [pattern-a.md](pattern-a.md) |
 | Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |

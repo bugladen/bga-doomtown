@@ -1,8 +1,8 @@
-> Part of **create-deed**. Open from [SKILL.md](SKILL.md) when Text is passive / Forced / Nightfall discard / deferred Nightfall — keep WHYs intact.
+> Part of **create-deed**. Open from [SKILL.md](SKILL.md) when Text is passive / Forced / Nightfall discard / location spell cost / deferred Nightfall — keep WHYs intact.
 
 ## Pattern A — Passive / Forced / deferred on a Deed
 
-Pattern A is for continuous or event-driven text with **no Actin' button**. Canonical shipped deeds: **Cattle Market `_24122`** (CP + location value), **Hustings `_24110`** (continuous influence on other dudes), and **Killer Bunnies Casino `_24119`** (Nightfall discard allowance).
+Pattern A is for continuous or event-driven text with **no Actin' button**. Canonical shipped deeds: **Cattle Market `_24122`** (CP + location value), **Hustings `_24110`** (continuous influence on other dudes), **Killer Bunnies Casino `_24119`** (Nightfall discard allowance), and **Mount Moriah Cemetery `_24120`** (location spell-cost reduction).
 
 Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) and [`create-dude/pattern-a.md`](../create-dude/pattern-a.md): prefer typed World events / framework refresh chokes over ad-hoc listeners; clear pending on leave-play. Miranda `_24082` (continuous While on durable fields) is the closest Dude analogue for CP/value folds.
 
@@ -16,6 +16,7 @@ Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) an
 | **"Dudes at this deed get +N value"** | Override `Deed::getValueBonusForDudesHere()`. Fold into `Dude::ModifiedValue` via `refreshDudeLocationValue` on `moveCard` (`AppliedLocationValueBonus` + `AppliedLocationValueSourceId` → `commitCardValueChange` → `EventCardValueChanged` → hub `cardValueChanged`). Kung Fu is already in `ModifiedValue` from `Dude::resetCard` — do not re-add it. Canonical: `_24122`. |
 | **"All dudes not controlled by this deed's controller have -N influence while unbooted at home"** | Override `Deed::getInfluenceBonusForDude(Game, Dude)`. Sum via `getDeedInfluenceBonusForDude` and fold into `ModifiedInfluence` in `refreshDudeAttachmentBonuses` (`AppliedDeedInfluenceBonus`). **"at home"** = any `Home-*` (`isHomeLocation`). Controller = deed `ControllerId`. Canonical: `_24110`. |
 | **"The controller of this deed may discard one additional card each Nightfall"** | Override `Card::getNightfallDiscardAllowanceBonus(Game, int)` (+N when in play and `ControllerId` matches). `NightfallTrait::getNightfallDiscardAllowance` starts at 1 and sums in-play deeds, dudes, and home outfits. Nightfall UI already discards 0..allowance. Announce from `handleEvent(EventNightfallBegin)`. Canonical: `_24119`. |
+| **"Spells played at this location have their cost reduced by N (minimum zero)"** | Override `Deed::getSpellCostReductionAtThisLocation(Game)` (+N while in play). `LocationTrait::getSpellCostReductionAtLocation` applies only at `Deed-{id}` seats. `Spell::getEffectiveCostAtLocation` floors at 0. `Spell::getEffectiveCost` is the cheapest currently attachable seat (overlay + `canLearnSpell`). Learn pay / select-dude use the chosen dude's location. Canonical: `_24120`. |
 | **"While …" / "Your dudes at nearby locations …"** continuous | Bonus hooks or recompute on location/control edges — not per-tick spam. Nearby = this seat + adjacent (Out of Town: nowhere). |
 | **"… until after Nightfall / next Production"** started by a Noon Action | Pattern B Noon stashes pending → Pattern A listens `EventNightfallBegin` / `EventProductionPhaseEnd`. Prefer **EventHub sweep** when the deed may leave play (Ike Rowdy model on create-dude). |
 | **React printed on the deed** | `IHasReacts` + `React_NNNNN` — not `handleEvent` methods crammed on the Deed for optional you-may. |
@@ -84,6 +85,55 @@ Printed: *The controller of this deed may discard one additional card each Night
 **Casino / Saloon** are constructor Keywords. The extra discard is printed Text, not a Casino loaded-keyword rule.
 
 Two Killer Bunnies from **distinct owners** controlled by one player stack (allowance 3). Unique per owner — test stacking in a 3-player game; never two Unique copies under one owner.
+
+### Mount Moriah recipe (`_24120`)
+
+Printed: *Spells played at this location have their cost reduced by 1 (minimum zero).* Private • Holy Ground. Cost 2 / Control 1 / Production 1.
+
+| Clause | Hook |
+|---|---|
+| Spells played here cost −1, min 0 | `getSpellCostReductionAtThisLocation` → `1` while `isInPlay()` |
+| Seat, not street pile | `getSpellCostReductionAtLocation('Deed-{id}')`; homes / Town Square return 0 |
+| Learn / overlay cost | `Spell::getEffectiveCostAtLocation` pays; `Spell::getEffectiveCost` is cheapest attachable seat |
+| Affordability | `canLearnSpell` + `getAffordableSpellAttachableDudesForPlayer`; select-dude lists only payable casters |
+
+**This is a trait, not a Noon ability.** Do not add `IHasActions`, Boot, Used, or a GameState.
+
+**"Played"** is DT2e 4.4 Learn a Spell: pay Ghost Rock, attach to an unbooted caster at a location you control. The dude's seat is the play location. Casting a Hex / Miracle / Spirit is a skill test — this card does not change difficulty.
+
+**This location** is `Deed-{id}`, where dudes stand. The deed card itself sits on a street pile.
+
+**Trait while in play.** Booted still discounts. Printed text never says unbooted (contrast Sherman `_24124`). A copy in hand grants 0.
+
+**Text never says controller.** Rulebook 4.4 already requires the learning player to control the location. After a control flip, the new controller can learn there at −1.
+
+**Do not read `$spell->Cost` on the Learn path.** `canLearnSpell`, `actLearnSpell`, `actSelectLearnSpell`, `actAttachLearnSpell`, and High Noon `learnableSpellIds` all go through effective / location cost. A 2-cost Spirit with 1 Ghost Rock is legal when a Shaman stands at Moriah.
+
+**Cheapest-seat overlay.** Hand art cannot know which dude the player will pick. `getEffectiveCost` returns the best current legal price (discounted if any attachable caster is at Moriah). Attach still charges `getEffectiveCostAtLocation` for the chosen dude; the `attachSpell` log shows that paid amount.
+
+**Select-dude must filter stash.** `getSpellAttachableDudesForPlayer` stays skill / boot / control only — `Spell::getEffectiveCost` walks that list, so filtering stash there would recurse. `getAffordableSpellAttachableDudesForPlayer` is the select-dude / Learn-button list.
+
+**Query, do not cache −1 on the spell.** Dude location, boot, and deed control change during the day.
+
+**Holy Ground** is a constructor Keyword. The discount is printed Text, not a Holy Ground loaded-keyword rule.
+
+**Totem plant** is a separate Noon play and is not implemented yet. Keep `getEffectiveCostAtLocation` on `Spell` so plant can reuse it; do not invent plant for this deed.
+
+**Card-effect "attach a spell"** (General Store stub) is not a Learn a Spell play unless that card says the spell is played at a location.
+
+Two cemeteries from **distinct owners** discount only their own seats. A dude stands at one location, so copies do not stack on one learn. Unique per owner.
+
+### Location spell cost — choke points
+
+```
+deed enters play     → placeBuiltDeed / Core place → notifyAllPlayersHandCostsChanged
+deed leaves play     → EventHub after EventCardDiscardedFromPlay → notifyAllPlayersHandCostsChanged
+deed control flip    → applyDeedControlCheck → notifyAllPlayersHandCostsChanged
+Dude move (in play)  → moveCard → notifyAllPlayersHandCostsChanged
+Dude boot / unboot   → persistDudeBooted → notifyAllPlayersHandCostsChanged
+```
+
+WHY dude move + `persistDudeBooted`: cheapest overlay keys off unbooted attachable casters at the discounted seat. Sherman's deed-tax overlay never needed those Dude edges.
 
 ### Continuous deed influence — choke points
 
@@ -161,6 +211,15 @@ WHY no parallel Dude `BonusValue` field: same Modified* pattern as bullets/influ
 5. **Booted still applies** — traits produce an effect while the card is in play. Printed text never says unbooted.
 6. **Announce on `EventNightfallBegin` from the deed** — the table sees the raised allowance before that player's discard window. NightfallTrait should not name Killer Bunnies.
 
+### Mount Moriah WHYs (do not "simplify" away)
+
+1. **Location cost, not player-global cost** — Sherman taxes every deed a player builds. Moriah discounts only a Learn a Spell whose caster stands at `Deed-{id}`.
+2. **Cheapest seat for overlay / `canLearnSpell`** — printed cost can be unaffordable while a discounted seat is legal. Attach still pays the chosen location.
+3. **Affordable select-dude, unfiltered attachable list** — overlay walks attachable dudes; stash filtering belongs on the payable subset.
+4. **Trait while in play** — booting Moriah does not turn the −1 off. Printed text never says unbooted.
+5. **Holy Ground stays a tag** — the discount is the printed sentence, not the keyword.
+6. **Dude move / boot overlay chokes** — a caster leaving or booting at the seat restores printed hand cost.
+
 ### Do not
 
 - Put Controller Noon player choice in Pattern A — that is Pattern B Actin'.
@@ -173,6 +232,12 @@ WHY no parallel Dude `BonusValue` field: same Modified* pattern as bullets/influ
 - Cache Nightfall discard allowance on the player at Nightfall begin.
 - Put `getNightfallDiscardAllowanceBonus` only on `Deed` — outfits and dudes print the same bonus.
 - Hardcode "up to 2" in the Nightfall-begin log — log `getNightfallDiscardAllowance` so stacked copies stay honest.
+- Invent Pattern B Actin' / Boot / Used for "spells played at this location have their cost reduced" — that is Mount Moriah Pattern A.
+- Read `$spell->Cost` on Learn a Spell after a location discount exists — use `getEffectiveCost` / `getEffectiveCostAtLocation`.
+- Apply a location spell discount at home or Town Square, or to a cast skill-test difficulty.
+- Cache a −1 on the spell in hand — cheapest cost keys off casters, boot, and control.
+- Filter stash inside `getSpellAttachableDudesForPlayer` — `Spell::getEffectiveCost` walks that list.
+- Treat Holy Ground as the cost rule — the discount is printed Text.
 - Narrow "at home" to `Home-{dude ControllerId}` unless the card says "their home".
 - Re-parse Kung Fu inside location value math — KF lives in `ModifiedValue` from `Dude::resetCard`.
 - Empty-log `cardValueChanged` — players need the cause (`at` / `from` source inject).
