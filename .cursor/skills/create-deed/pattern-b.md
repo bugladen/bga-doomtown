@@ -67,9 +67,11 @@ WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPl
 |---|---|
 | "a dude" (no nearby/opposing/your) | Any in-play dude (`getAllInPlayDudes()`), any controller — `_24112` |
 | "a wanted dude" (no nearby/opposing) | Any in-play dude with `Bounty > 0` (`getAllInPlayDudes`) — `_24113` |
-| "a nearby dude" | Dudes at this deed seat **or** adjacent locations (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — for in-town deeds, includes Town Square, adjacent street deeds/home, and this deed; Out of Town is adjacent to nothing) — `_24105` |
+| "a nearby dude" / "a dude … at a nearby location" | Dudes at this deed seat **or** adjacent locations (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — for in-town deeds, includes Town Square, adjacent street deeds/home, and this deed; Out of Town is adjacent to nothing) — `_24105` / `_24121`. **"at a nearby location"** is this Dude-seat filter. Do **not** copy the Shootout `"nearby deed"` `Deed-` prefix check (`_24118`) — that excludes Town Square and homes. |
 | "a dude at this location" | Dudes at `Deed-{this->Id}` only |
 | "your dude without a control point at this location" | `Location === Deed-{id}`, `ControllerId === deed->ControllerId`, `!$dude->Booted`, `(int) $dude->ModifiedControl <= 0` (current CP, not printed `Control`) — `_24123` |
+| "Boot a dude …" (effect, not just cost) | Also require `!$dude->Booted`. Boot cannot turn a card that is already sideways. Offering a booted target would Boot the deed and then fail the effect — `_24121` / `_24123`. Mayor's Office `_24105` may still target booted dudes because it changes influence, not boot state. |
+| "value of N or less" / any dude value comparison in a card effect | `$dude->getValueForCardEffect($game, $deed->ControllerId)` — not printed `Rank` or raw `ModifiedValue`. Location bonuses (Cattle Market +3 at that seat) and Tusk `_24154` +5 (only when this controller is opposing the host) change eligibility. See `.cursor/rules/dude-value-for-card-effects.mdc`. Canonical: `_24121`. |
 | "opposing …" outside shootout | Opponent-controlled (`.cursor/rules/opposing-keyword.mdc`) |
 | "opposing …" in shootout | Opposing posse only |
 
@@ -88,11 +90,22 @@ $game->world->runEvents(true);
 
 Flavor messages that are **different** sentences ("boots X in Town Square") still exist on some Dude Actions — only avoid duplicating the **same** generic boots line.
 
-**Booting both deed (cost) and chosen dude (effect) (`_24123`):** Queue both `EventFactory::createCardBootedEvent(...)` calls before a single `runEvents(true)` so EventHub logs one boots line per card. When chaining further event drains (`setUsed` → `addBountyToDude` → `addBonusControlToDude`), reload the owner/target from DB between drains so a stale instance never overwrites an earlier mutation.
+**Booting both deed (cost) and chosen dude (effect) (`_24123`, `_24121`):** Queue both `EventFactory::createCardBootedEvent(...)` calls before a single `runEvents(true)` so EventHub logs one boots line per card. Expect **two** `cardBooted` notifies. When chaining further event drains (`setUsed` → `addBountyToDude` → `addBonusControlToDude`), reload the owner/target from DB between drains so a stale instance never overwrites an earlier mutation.
 
 Call `$usedAction->setUsed($game, true)` (not bare `$action->Used = true`), sync World (`addCardToWorld` before setUsed — wipe trap), `runEvents(true)`, then `$game->advanceHighNoonAfterPlay()`. See `.cursor/rules/ability-used.mdc`.
 
 **Reloaded-card `setUsed` trap (`_24114`):** After `EventCardBooted` + `runEvents(true)`, calling `$owner = $game->getCardObjectFromDb($owner->Id)` returns a **fresh** `Action_NNNNN` object inside `$owner->getActions()`. Calling `$this->setUsed($game, true)` mutates the stale `$this` while World/DB keeps the fresh action with `Used = false`. Look up the matching `$candidate->Id === $this->Id` on the reloaded `$owner` and call `$usedAction->setUsed($game, true)`.
+
+### Nearby low-value boot (canonical — Nickel Night Inn `_24121`)
+
+Printed: *Controller Noon, Boot: Boot a dude with a value of 3 or less at a nearby location.* Same single-step picker as Hunter Protections `_24123`; nearby filter from Mayor's Office `_24105`; extra value gate.
+
+- **"a dude"** — no your / opposing. Any controller at a nearby Dude seat.
+- **"at a nearby location"** — `$dude->Location === $seat || $game->areLocationsAdjacent($seat, $dude->Location)`. In-town: this seat, Town Square, adjacent street Home/deeds. Opponent Home is not nearby. Do **not** require `str_starts_with($location, 'Deed-')`.
+- **Value** — `getValueForCardEffect($game, (int) $owner->ControllerId) <= 3`. Printed rank 1 at Cattle Market is 4 and illegal. Opposing Tusk host printed 1 is 6 and illegal; own Tusk host stays printed.
+- **Unbooted** — skip `$dude->Booted`. Gate availability on a real remaining target so Actin' is not a dead-end Boot.
+- **Resolve** — queue deed + dude `EventCardBooted`, reload, `setUsed` on the reloaded Action, `advanceHighNoonAfterPlay`. No extra boots `message`. No `TargetDudeId` stash.
+- **Tests:** nearby TS / own Home included, opponent Home excluded; value 4+ excluded; already-booted excluded; Tusk opposing excluded / own Tusk still legal; Cattle Market seat +3 excludes printed 1; two `cardBooted`; `getArgs()`; Nightfall Used.
 
 ### Confirm-only / no target (canonical UX — Clanton Ranch `_24114`)
 

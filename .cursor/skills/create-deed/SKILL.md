@@ -6,7 +6,7 @@ description: >-
   a Deed / location, or references a stub whose class extends Deed (e.g. "finish
   _24113", "implement B & B Attorneys", "wire Cattle Market", "wire Circle M Ranch",
   "wire this Controller Noon Boot deed", "wire Hustings", "wire Killer Bunnies",
-  "wire Mount Moriah").
+  "wire Mount Moriah", "wire Nickel Night Inn").
   Covers Controller Noon Actin' Actions (single- and multi-step / modal /
   confirm-only), Pattern A continuous CP / location value (canonical _24122) /
   continuous influence on other dudes (canonical _24110) / Nightfall discard
@@ -54,7 +54,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 - **React (when printed):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Deed class or as `Action_NNNNN`.
 - GameState: `modules/php/States/dt2/State_highNoon24113.php` (Pascal `State_*` prefix)
 - Multi-step: `State_highNoon24113.php` + `State_highNoon24113Mode.php` (step 2 keeps the same card code)
-- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence) / `_24119_Test.php` (Pattern A Nightfall discard) / `_24120_Test.php` (Pattern A location spell cost)
+- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence) / `_24119_Test.php` (Pattern A Nightfall discard) / `_24120_Test.php` (Pattern A location spell cost) / `_24121_Test.php` (Pattern B nearby low-value boot)
 
 New **framework** classes stay Pascal Case (`Deed.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
@@ -143,8 +143,9 @@ Field notes:
 | **"a dude"** (no nearby / opposing / your) | Any in-play dude (`getAllInPlayDudes()`), any controller, any location. Canonical: `_24112`. |
 | **"Give a dude +N influence"** / **"Give +N or -N influence to a nearby dude"** (Noon, no duration printed) | Pattern B — Noon abilities last **until end of turn (Nightfall)**. Single-step picker (`_24112`) or two-step modal (`4`+code / `5`+code, `_24105` with `areLocationsAdjacent` nearby filter incl. Town Square). Use `addTurnInfluenceToDude` (`TurnInfluence`, supports positive and negative deltas). EventHub sends `dudeInfluenceChanged` on `EventCardInfluenceChanged`; the Action logs a `message`. |
 | **"Boot your dude without a control point at this location" + bounty / permanent CP** (Noon, single target) | Pattern B single-step picker — eligible = your unbooted dude at `Deed-{id}` with `ModifiedControl <= 0`; boot deed + dude via `EventCardBooted`; `addBountyToDude` + `addBonusControlToDude` (permanent, not TurnControl). Canonical: `_24123`. |
+| **"Boot a dude with a value of N or less at a nearby location"** (Noon, single target) | Pattern B single-step picker — nearby = this seat **or** adjacent locations (Town Square and homes **are** nearby; do **not** reuse the Shootout `"nearby deed"` `Deed-` prefix). Any controller. Eligible = unbooted **and** `$dude->getValueForCardEffect($game, $deed->ControllerId) <= N` (Cattle Market +value and Tusk opposing +5 count). Boot deed + dude via `EventCardBooted` (two `cardBooted`). Canonical: `_24121`. |
 | **"Give a dude at this location +N or -N bullets"** (Noon modal) | Pattern B two-step modal (`4`+code / `5`+code) — filter to `Deed-{this->OwnerId}` (any controller), use `addTurnBulletsToDude` (`TurnBullets` + `EventCardBulletsChanged`) + hover `Condition` stamp + `dudeBulletsChanged` (`refreshTooltipForCard`). Canonical: `_24116`. |
-| **"a nearby dude / location"** | This deed's seat + adjacent locations (TS adjacent to in-town deeds/homes). Out of Town → adjacent to nothing. Do **not** invent nearby when Text omits it. |
+| **"a nearby dude"** / **"at a nearby location"** | This deed's seat + adjacent locations (TS adjacent to in-town deeds/homes). Out of Town → adjacent to nothing. **"at a nearby location"** is the same Dude-seat filter, not the Shootout `"nearby deed"` check. Do **not** invent nearby when Text omits it. |
 | **"If another [Keyword] is in play, this deed gets +N control"** | Pattern A — `getAbilityControlBonus` + enter/leave refresh. Canonical: `_24122`. |
 | **"While you control [N+ cards], this deed gets +N production"** | Pattern A — `getAbilityProductionBonus` + `refreshDeedAbilityProduction` (chokes: build, control flip, goods attach/discard) + `deedProductionChanged`. Canonical: `_24117`. |
 | **"When a shootout starts, boot this deed" / continuous deed cost modifier** | Pattern A — `handleEvent(EventShootoutStarted)` (`$event->world->queueEvent(EventCardBooted)`) + `Deed::getOtherPlayerDeedCostIncrease` (summed in `Deed::getEffectiveCost`, logged via `Deed::getCostIncreaseSources`, live hand overlay via `notifyAllPlayersHandCostsChanged`). Canonical: `_24124`. |
@@ -168,7 +169,7 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 5. `Deed::getPropertyArray` already exposes Actions when `IHasActions` — do not bypass hover Used.
 6. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons (Pattern B).
 7. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
-8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack; Killer Bunnies-style: controller allowance, booted still applies, hand silent, flip, leave, 3-player stack, discard 0..allowance, Nightfall-begin log; Mount Moriah-style: seat vs home/TS, min zero, booted deed, hand silent, learn pay at seat vs home, stash below printed, select-dude affordability, overlay on move/boot, control flip, 3-player seats independent.
-9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted, Killer Bunnies query-not-cache / Card hook, Mount Moriah cheapest-seat overlay / location pay).
+8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack; Killer Bunnies-style: controller allowance, booted still applies, hand silent, flip, leave, 3-player stack, discard 0..allowance, Nightfall-begin log; Mount Moriah-style: seat vs home/TS, min zero, booted deed, hand silent, learn pay at seat vs home, stash below printed, select-dude affordability, overlay on move/boot, control flip, 3-player seats independent; Nickel Night Inn-style: nearby incl. TS / own Home vs opponent Home, value cap via `getValueForCardEffect` (Tusk opposing + Cattle Market seat), skip already-booted, two `cardBooted`.
+9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, nearby location vs nearby deed, value-for-card-effect, Boot-as-effect unbooted gate, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted, Killer Bunnies query-not-cache / Card hook, Mount Moriah cheapest-seat overlay / location pay).
 
 **Deep checklist:** [checklist.md](checklist.md)

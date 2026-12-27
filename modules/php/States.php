@@ -296,6 +296,12 @@ class States
     const HIGH_NOON_24123 = 4024123;
 
     /**
+     * Nickel Night Inn (_24121) Controller Noon Boot — choose a nearby Dude of value 3 or less to boot.
+     * Defined by GameState class State_highNoon24121 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24121 = 4024121;
+
+    /**
      * Circle M Ranch (_24125) Controller Noon Boot — draw a card when play hand has 3 or fewer cards.
      * Defined by GameState class State_highNoon24125 (not a states.inc.php body).
      */

@@ -102,7 +102,7 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Reject illegal target
 - `actHighNoonActinChosen` → hub key (proves street Actin' discovery)
 - Multi-step: stash + mode transition; Boot false until mode resolve
-- Resolve: Booted, Used, effect, `dudeBountyChanged` / `stash` / private `drawCard` + public draw `message` as printed; exactly one `cardBooted`
+- Resolve: Booted, Used, effect, `dudeBountyChanged` / `stash` / private `drawCard` + public draw `message` as printed; one `cardBooted` per card actually booted (deed cost only = 1; deed + dude effect = 2 — `_24121` / `_24123`)
 - Nightfall refresh clears Used
 - `getPropertyArray` exposes `actions` + `available`
 - Private (if keyword): `hasKeyword` + `isPrivateLocation` on deed seat
@@ -110,6 +110,16 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Turn-duration bullets (if applicable): `TurnBullets` + `EventCardBulletsChanged` (call `$game->world->buildWorld()` **before** `addCardToWorld($spy)` or the first `runEvents(true)` wipes the RAM-only spy), hover `Condition` stamped on resolve and cleared at Nightfall, Nightfall `EventCardBulletsChanged` + `dudeBulletsChanged`
 - **`getArgs()` on every `State_highNoonNNNNN*` class** — catches undefined `Game` methods and hand-privacy leaks (`_private[$pid]['hand']`, never public `$args['hand']`)
 - State ids unique (`4`+code / `5`+code / `6`+code / `7`+code) + `States_Integrity_Test`
+
+### Pattern B nearby low-value boot (Nickel Night Inn `_24121`)
+
+- Nearby Dude seats: this deed, Town Square, adjacent own Home. Opponent Home is not nearby.
+- **"at a nearby location"** includes Town Square and homes. Do not reuse `_24118`'s `"nearby deed"` `Deed-` prefix.
+- Value 3 legal, value 4+ illegal. Compare with `getValueForCardEffect($game, $deed->ControllerId)`, not printed Rank.
+- Tusk on an opposing printed-1 dude makes value 6 → illegal; Tusk on the controller's own dude stays legal.
+- Printed 1 at an adjacent Cattle Market seat is value 4 → illegal.
+- Already-booted nearby low-value dude is illegal.
+- Resolve boots deed and dude: two `cardBooted`, no duplicate generic boots `message`.
 
 ### Pattern A Nightfall discard (Killer Bunnies `_24119`)
 

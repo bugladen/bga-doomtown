@@ -72,6 +72,10 @@
 | `modules/php/cards/dt2/actions/Action_24123.php` | Single-step dude picker: unbooted controller dude at `Deed-{id}` with `ModifiedControl <= 0`; boots deed + dude via `EventCardBooted`; `addBountyToDude(+2)` + `addBonusControlToDude(+1)` (permanent); `dudeBountyChanged` + `dudeControlChanged`. |
 | `modules/php/States/dt2/State_highNoon24123.php` | Single-step picker (`4024123`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
 | `tests/regression/dt2/_24123_Test.php` | Gates (CP / opponent / booted / elsewhere rejected), street Actin' transition, double boot + Used + bounty + permanent CP, Nightfall keeps CP. |
+| `modules/php/cards/dt2/_24121.php` | **Canonical "boot a nearby low-value dude" Controller Noon deed.** Private Saloon; Cost 4 / Control 1 / Production 2; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24121.php` | Single-step nearby picker (`seat` or `areLocationsAdjacent`); any controller; unbooted; `getValueForCardEffect(...) <= 3`; boots deed + dude via `EventCardBooted`. |
+| `modules/php/States/dt2/State_highNoon24121.php` | Single-step picker (`4024121`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
+| `tests/regression/dt2/_24121_Test.php` | Nearby TS / own Home vs opponent Home, value 4+ / booted / Tusk opposing / Cattle Market +3 excluded, street Actin', two `cardBooted`, Nightfall Used, `getArgs()`. |
 | `modules/php/cards/dt2/_24124.php` | **Canonical shootout-start trigger + continuous deed cost modifier.** Public; Cost 2 / Control 1 / Production 1; `handleEvent(EventShootoutStarted)` boots via `EventCardBooted`; `getOtherPlayerDeedCostIncrease` (+1 per 4 `OwnerId` deeds for other players while unbooted). |
 | `modules/php/world/events/EventShootoutStarted.php` | Typed shootout-start World event raised in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`. |
 | `tests/regression/dt2/_24124_Test.php` | Full regression (shootout-start boot + no double-boot + hand guard, 0–8 `OwnerId` scaling, 3-player stacking from distinct owners, per-owner Unique + Boot Hill check, `actBuildDeed` cost enforcement + `playDeed` source log, live `handCostsChanged` on build/discard/boot/unboot/flip/Nightfall draw). |
@@ -98,6 +102,7 @@
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + confirm / play-hand size / draw a card | `_24125` + `State_highNoon24125` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
+| Controller Noon Boot + boot a nearby dude of value ≤ N | `_24121` + `State_highNoon24121` (nearby Dude seats, `getValueForCardEffect`, unbooted, two `cardBooted`) |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty), `_24105` (nearby `±1` `TurnInfluence` incl. Town Square), or `_24116` (at-location `TurnBullets` + Condition) |
 | Controller Shootout Boot + nearby deed / Gunslinger token | `_24118` + `State_shootout24118` + `spawnGunslingerTokenInPosse` |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24115`) + [keywords.md](keywords.md) |

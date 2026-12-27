@@ -77,6 +77,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24123':
                 this.showHighNoon24123(stateArgs);
                 break;
+            case 'highNoon24121':
+                this.showHighNoon24121(stateArgs);
+                break;
             case 'highNoon24117':
                 void this.showHighNoon24117(stateArgs);
                 break;
@@ -477,6 +480,30 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24123() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Highlight nearby unbooted Dudes of value 3 or less for Nickel Night Inn (_24121).
+     *
+     * @param {object} args
+     */
+    showHighNoon24121(args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24121Buttons();
+        this.applyActinDudeHighlights();
+        this.refreshHighNoon24121Buttons();
+    }
+
+    clearHighNoon24121() {
         this.clearActinDudeUi();
     }
 
