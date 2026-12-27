@@ -1102,24 +1102,27 @@
     background-image: url('img/icons/bullet_draw.png');
 }
 
+/* WHY column + min-height: printed cards stack rank over suit; a fixed
+ * circular height from the old horizontal chip would clip the stack. */
 .dt-card-value {
     position: absolute;
     z-index: 2;
     left: 20%;
     top: 3.6%;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 3px;
+    min-width: 18px;
+    min-height: 28px;
+    padding: 2px 3px 1px;
     box-sizing: border-box;
     border-radius: 999px;
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1px;
+    gap: 0;
     background: radial-gradient(circle at 32% 28%, #fffdf6 0%, #f3e6cc 68%, #dec79e 100%);
     border: 1.5px solid #6b4e2a;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1;
     pointer-events: none;
@@ -1133,9 +1136,18 @@
     color: #b81d13;
 }
 
+.dt-card-value-num {
+    font-size: 1em;
+    line-height: 1;
+}
+
+/* WHY 1.25em: Unicode suit glyphs ink shorter than digits at the same
+ * font-size. 1.25em matches suit ink height to the rank, like the printed
+ * card corner. em keeps shootout / mobile scaling with rank. */
 .dt-card-value-suit {
     font-size: 1.25em;
     line-height: 1;
+    margin-top: 0;
 }
 
 .dt-card-influence {
@@ -2844,10 +2856,10 @@ html[data-theme='dark'] .dt-log-suit-red {
 }
 
 .dt-shootout-dude-art > .dt-card-value {
-    min-width: 21px;
-    height: 21px;
-    padding: 0 2px;
-    font-size: 10px;
+    min-width: 15px;
+    min-height: 24px;
+    padding: 2px 2px 1px;
+    font-size: 9px;
 }
 
 /* Dave / future bullet-type plays: panel badge pops when Stud ↔ Draw changes.
@@ -3205,10 +3217,10 @@ html.dt-debug .dt-shootout-dude-art:has(> .dt-card-upkeep)[data-card-id]::after 
     }
 
     .dt-card-value {
-        min-width: 19px;
-        height: 19px;
-        padding: 0 2px;
-        font-size: 9px;
+        min-width: 14px;
+        min-height: 22px;
+        padding: 1px 2px 1px;
+        font-size: 8px;
     }
 
     .dt-card-bullets.dt-card-bonus {

@@ -1549,7 +1549,8 @@ export class Utilities {
     }
 
     /**
-     * Suit + current value badge to the right of the bullets badge on an in-play Dude.
+     * Current value + suit badge to the right of the bullets badge on an in-play Dude.
+     * Rank sits above the suit, matching the printed card corner.
      *
      * @param {object} card
      * @returns {string}
@@ -1589,7 +1590,9 @@ export class Utilities {
         const suitHtml = glyph
             ? `<span class="dt-card-value-suit">${glyph}</span>`
             : '';
-        return `<div class="dt-card-value ${colorClass}" title="${this.escapeAttr(title)}" aria-label="${this.escapeAttr(title)}">${suitHtml}<span class="dt-card-value-num">${value}</span></div>`;
+        // WHY: Printed Doomtown cards stack rank over suit. Number first so a
+        // column flex (or no-flex fallback) still reads top-to-bottom that way.
+        return `<div class="dt-card-value ${colorClass}" title="${this.escapeAttr(title)}" aria-label="${this.escapeAttr(title)}"><span class="dt-card-value-num">${value}</span>${suitHtml}</div>`;
     }
 
     /**
