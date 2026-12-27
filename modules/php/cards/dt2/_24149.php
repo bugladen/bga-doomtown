@@ -13,10 +13,18 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\Game;
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24149;
 
-class _24149 extends Goods
+class _24149 extends Goods implements IHasActions
 {
+    use ActionTrait {
+        getActionsArray as traitGetActionsArray;
+    }
+
     public function __construct()
     {
         parent::__construct();
@@ -46,8 +54,92 @@ class _24149 extends Goods
         $this->Cost = 1;
         $this->Bullets = 1;
         $this->Influence = null;
+        $this->Control = null;
+        // WHY printed Bonus: the art is a blue +1. Stud is granted by text, and only
+        // while the opposing-gun shutoff is off — see getEffectiveShooter().
         $this->Shooter = clienttranslate('Bonus');
 
+        $this->Actions = [
+            new Action_24149(),
+        ];
+
         $this->resetCard();
+    }
+
+    public function hasConditionalAttachmentStats(): bool
+    {
+        return true;
+    }
+
+    public function getEffectiveBullets(?Game $game = null): ?int
+    {
+        if ($this->isSuppressedByOpposingGuns($game)) {
+            return 0;
+        }
+
+        return $this->Bullets;
+    }
+
+    public function getEffectiveShooter(?Game $game = null): string
+    {
+        if ($this->isSuppressedByOpposingGuns($game)) {
+            return $this->Shooter;
+        }
+
+        return clienttranslate('Stud');
+    }
+
+    /**
+     * The attach-from-hand play is only a hover row while the knife is still in hand.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getActionsArray(Game $game, bool $mustBeAvailable = false): array
+    {
+        if ($this->isInPlay()) {
+            return [];
+        }
+
+        return $this->traitGetActionsArray($game, $mustBeAvailable);
+    }
+
+    /**
+     * Shut off when the controller is in a shootout and the opposing posse has an
+     * unbooted Weapon that is not Melee. Outside a shootout there is no opposing posse.
+     */
+    private function isSuppressedByOpposingGuns(?Game $game): bool
+    {
+        if ($game === null || !$this->isInPlay()) {
+            return false;
+        }
+        if ((int) $game->globals->get(Game::SHOOTOUT_ACTIVE, 0) !== 1) {
+            return false;
+        }
+        if (!is_callable([$game, 'getOpposingPosseDudeIds']) || !is_callable([$game, 'getGoodsAttachedToDude'])) {
+            return false;
+        }
+
+        $controllerId = (int) $this->ControllerId;
+        if ($controllerId <= 0) {
+            return false;
+        }
+
+        foreach ($game->getOpposingPosseDudeIds($controllerId) as $dudeId) {
+            foreach ($game->getGoodsAttachedToDude((int) $dudeId) as $weapon) {
+                if (!$weapon instanceof Goods) {
+                    continue;
+                }
+                if (!$weapon->hasKeyword('Weapon') || $weapon->hasKeyword('Melee')) {
+                    continue;
+                }
+                if ($weapon->Booted) {
+                    continue;
+                }
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }

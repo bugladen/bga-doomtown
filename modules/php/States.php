@@ -482,6 +482,11 @@ class States
      * Defined by GameState class State_shootout24163.
      */
     const SHOOTOUT_24163 = 4024163;
+    /**
+     * Bowie Knife (_24149) — attach from hand as a Shootout play.
+     * Defined by GameState class State_shootout24149.
+     */
+    const SHOOTOUT_24149 = 4024149;
 
     const SHOOTOUT_24236 = 4024236;
     const SHOOTOUT_24228 = 4024228;

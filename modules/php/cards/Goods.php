@@ -83,6 +83,37 @@ abstract class Goods extends Card
     }
 
     /**
+     * Bullet bonus folded onto the host while attached. Default is the printed value.
+     * Override when a trait can shut the bonus off (Bowie Knife _24149).
+     */
+    public function getEffectiveBullets(?Game $game = null): ?int
+    {
+        unset($game);
+
+        return $this->Bullets;
+    }
+
+    /**
+     * Stud/Draw/Bonus grant folded onto the host while attached. Default is printed.
+     * Override when a trait can shut the grant off (Bowie Knife _24149).
+     */
+    public function getEffectiveShooter(?Game $game = null): string
+    {
+        unset($game);
+
+        return $this->Shooter;
+    }
+
+    /**
+     * True when attach bonuses depend on board/shootout state and must be re-folded
+     * after posse, boot, or leave-play changes.
+     */
+    public function hasConditionalAttachmentStats(): bool
+    {
+        return false;
+    }
+
+    /**
      * @return array{bullets: ?int, influence: ?int, control: ?int, shooter: string}
      */
     private function printedCombatStats(): array

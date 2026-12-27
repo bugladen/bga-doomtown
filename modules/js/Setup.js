@@ -5306,7 +5306,11 @@ export class Setup extends Notifications {
             if (!id) {
                 return;
             }
-            const label = action?.name || action?.shortName || id;
+            let label = action?.name || action?.shortName || id;
+            if (action?.fromHand) {
+                const cost = Number(action?.cost || 0);
+                label = `${label} (${cost} GR)`;
+            }
             this.bga.statusBar.addActionButton(_(label), () => this.onShootoutPlayChosen(id), {
                 id: `actShootoutPlayChosen-${id}-btn`,
             });

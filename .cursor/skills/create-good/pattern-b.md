@@ -9,6 +9,7 @@ Canonical Shootout Goods Action: **Faithful Hound `_24153`** (`Action_24153` + `
 | Printed timing | Hub |
 |---|---|
 | `<b>Shootout, Boot:</b>` / `<b>Shootout:</b>` | Shootout plays — `isShootoutAction() === true`; choose via `actShootoutPlayChosen` |
+| *"You may attach this card … as a Shootout play"* | Shootout plays — play the **Goods from hand**. Not an in-play ability. Canonical: `_24149` |
 | `<b>Noon, Boot:</b>` / `<b>Noon:</b>` | High Noon Actin' — default `CardAction` (not shootout/resolution); mirror create-deed / create-outfit |
 | `<b>Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true`; mirror Baker (`_24085`) or LeMat (`_24162`) |
 | `<b>Cheatin' Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true` **and** `isCheatinResolutionAction() === true`; max 1 per cheatin' opponent per round (`_24162`) |
@@ -37,7 +38,7 @@ class _NNNNN extends Goods implements IHasActions
 
 ### Action availability gates (`isAvailableToPlayer`)
 
-Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks controller, `!$this->Used`, and `$owner->isInPlay()` — `.cursor/rules/actions-in-play.mdc`):
+Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks controller, `!$this->Used`, and `$owner->isInPlay()` — `.cursor/rules/actions-in-play.mdc`). **Exception:** a printed attach-from-hand Shootout play (`_24149`) skips that parent gate — see below.
 
 1. `$owner instanceof _NNNNN` and (`!$owner->Booted` when `Boot` is a printed cost).
 2. Host Dude from `Location` `Dude-{id}` (`getHostDude`), controlled by `$playerId`.
@@ -46,6 +47,28 @@ Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks contro
    - **Shootout (joins posse, DT2e p. 24 — canonical `_24145`)**: if the ability moves/joins the host Dude into your posse, allow use from **anywhere in play** when the host is not yet in your posse. If the host is **already** in your posse, require at least one legal target for any secondary effect (e.g. an unbooted opposing posse dude) so it never offers a no-op.
    - **Noon**: follow printed location / nearby / control gates.
 4. At least one real legal target exists (never offer an Action that can only reject).
+
+### Attach this Goods from hand as a Shootout play (`_24149`)
+
+Bowie Knife: *"You may attach this card to your dude in a posse (paying all costs) as a Shootout play (even to a booted dude, or at a location you don't control)."*
+
+This is **playing the Goods**, not using a Shootout ability on an attached card. `.cursor/rules/actions-in-play.mdc` still bars printed in-play abilities from leaking out of hand. The printed sentence is the exception: only this attach play may be offered from hand.
+
+- `IHasActions` + `Action_NNNNN` with `isShootoutAction() === true`. Do **not** extend `HandAction` — that class requires `owner instanceof Action`.
+- `isAvailableToPlayer` does **not** call `parent::` (the parent requires in-play). Gate: owner is this Goods, `OwnerId`, location `Hand-{playerId}`, shootout active, player is leader or mark, stash covers `getEffectiveCost()`, at least one legal host.
+- Legal hosts: controlled Dude in **your** posse who does **not** already have that keyword (`if ($game->dudeHasAttachedKeyword($dudeId, 'Weapon')) continue;`). Booted hosts and uncontrolled locations are legal because the parenthetical waives those 4.2 limits. "Paying all costs" still means Ghost Rock, Unique, and the one-Weapon-per-Dude limit.
+- Unique: Buy Goods already checks `isUniqueTitleAlreadyInPlay`. This hand play does not inherit that check — add it if the Goods prints Unique. Bowie is non-Unique, so `_24149` skips it.
+- Only the shootout leader or mark may play it. Knife enters unbooted; a booted host stays booted (`attachGoodsToDude`).
+- Back is legal: costs are not paid until `actSelectNNNNN`. Zombie attaches to the first eligible host.
+- Noon 4.2 Buy Goods still uses the normal unbooted + controlled-location rules. The Shootout play is extra, not a replacement.
+- Scanner: `getAvailableShootoutActionsForPlayer` walks `getHandGoodsWithActionsForPlayer`. Do **not** add Goods to `getHandCardsWithActionsForPlayer` — that helper is Action-card only, and Noon Actin' would otherwise list the attach.
+- After attach, `isAvailableToPlayer` is false (card left hand). Override `getActionsArray` to return `[]` while in play so hover does not show a fake unused "attach" row.
+- `getPropertyArray`: `fromHand => true` and `cost` so Shootout Plays buttons can show `(N GR)`.
+- GameState `findAction()` looks in **hand** Goods (`getHandGoodsWithActionsForPlayer`), `CHOSEN_ACTION` first. Do not search in-play copies.
+- Resolve: pay GR, `attachGoodsToDude(..., false)`, `attachGoods` notify (reuse the Buy Goods client path so the card flies from hand), `raiseCardEnteredPlayEvent` after the notify, `notifyPosseSync()`, `advanceShootoutPlaysAfterPlay()`.
+- Do **not** `setUsed`. The card is now in play; there is no once-per-turn ability to refresh.
+- JS: panel-only pick of own posse dudes (`#dt-shootout-overlay .dt-shootout-dude`), `applyHandActionContextHighlight(cardId)`, Confirm → `actSelectNNNNN`. Mirror `showShootout24149`.
+- Two copies in hand are non-Unique: `CHOSEN_ACTION` must attach the copy that was clicked.
 
 ### Joining a posse via Shootout ability (`joinDudeToPosseByAbility`)
 
@@ -128,7 +151,9 @@ Always grep `States.php` for the numeric literal before adding (`.cursor/rules/u
 
 ### Do not
 
-- Forget `Game::CHOSEN_ACTION` in `findAction()` — Goods are non-Unique, so two copies in the same posse must resolve the exact copy clicked.
+- Forget `Game::CHOSEN_ACTION` in `findAction()` — Goods are non-Unique, so two copies in the same posse **or in hand** must resolve the exact copy clicked.
+- Put a hand-attach Shootout play on `HandAction` or widen the Action-card hand scanner.
+- Mark Used when the Shootout play was attaching the Goods from hand.
 - Allow Back after the Good is already booted or the pull is revealed.
 - Call raw `pullTopCardFromPlayerDeck()` without logging the pull description + target value immediately before it.
 - Highlight board `#card-{id}` seats during a shootout — panel nodes only.

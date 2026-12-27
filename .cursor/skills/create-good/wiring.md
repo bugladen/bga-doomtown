@@ -15,6 +15,7 @@ shootoutPlays (args.actions)
 | Flag | `CardAction::isShootoutAction()` — Noon + Resolution scanners skip |
 | Scanner | `FrameworkActionsTrait::getAvailableShootoutActionsForPlayer` |
 | Attachments | `FrameworkActionsTrait::getInPlayCardsWithActionsForPlayer` already walks `Dude-{id}` for controlled Dudes |
+| Hand Goods attach plays | `FrameworkActionsTrait::getHandGoodsWithActionsForPlayer` — only Goods with `IHasActions`; Noon scanners must keep ignoring them (`isShootoutAction`) |
 | Transition map | `FrameworkActionsTrait::transitionToChosenShootoutAction` (`instanceof Action_NNNNN`) |
 | States | `states.inc.php` `SHOOTOUT_PLAYS` `"NNNNN" => States::SHOOTOUT_NNNNN` |
 | Advance | `ShootoutTrait::advanceShootoutPlaysAfterPlay($endedByAbility)` |
@@ -36,6 +37,20 @@ if ($chosenId !== '') {
 }
 ```
 
+Hand-attach Shootout plays (`_24149`) search `getHandGoodsWithActionsForPlayer` instead of the in-play walker:
+
+```php
+if ($chosenId !== '') {
+    foreach ($this->game->getHandGoodsWithActionsForPlayer($playerId) as $card) {
+        foreach ($card->getActions() as $action) {
+            if ($action instanceof Action_NNNNN && $action->Id === $chosenId) {
+                return $action;
+            }
+        }
+    }
+}
+```
+
 ### Globals & FakeGame
 
 | Constant | Role |
@@ -47,6 +62,8 @@ if ($chosenId !== '') {
 
 **Critical:** mirror any new `Game::` constant on [`tests/harness/FakeGame.php`](../../../tests/harness/FakeGame.php) — bootstrap loads `FakeGame` instead of `modules/php/Game.php`.
 
+Shootout tests that seed posse globals must `json_encode` the id list. `ShootoutTrait::getPosseIds()` `json_decode`s a string; a raw PHP array never becomes posse membership, so Bowie shutoff / attach hosts silently fail.
+
 ## Host + attachment helpers
 
 | Helper | Where | Role |
@@ -54,7 +71,9 @@ if ($chosenId !== '') {
 | `getDudeAttachmentLocationName($dudeId)` | `LocationTrait` | Returns `Dude-{id}` |
 | `getCardsAttachedToDude($dudeId)` | `LocationTrait` | All Goods + Spells under `Dude-{id}` (filter `instanceof Goods` when excluding Spells) |
 | `getGoodsAttachedToDude($dudeId)` | `LocationTrait` | Goods only under `Dude-{id}` |
-| `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) and `ModifiedValue` (`AppliedAttachmentValueBonus` from `getHostValueBonus()`), draining `EventCardValueChanged` immediately |
+| `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) from **effective** goods bullets and `ModifiedValue` (`AppliedAttachmentValueBonus` from `getHostValueBonus()`), draining `EventCardValueChanged` immediately |
+| `dudeHasAttachedKeyword($dudeId, $keyword)` | `LocationTrait` | One Weapon / Horse / Attire check for card-effect attach (`_24149`) |
+| `refreshConditionalGoodsAttachmentBonuses($sourceId)` | `LocationTrait` | Re-folds dudes whose Goods override `hasConditionalAttachmentStats()` (Bowie Knife shutoff). Called from shootout begin, posse sync, Goods boot/unboot, goods/dude leave play, attach, shootout end |
 | `joinDudeToPosseByAbility($dude, $playerId)` | `ShootoutTrait` (`public`) | Moves host to `SHOOTOUT_LOCATION` without booting them, applies private shootout bounty, joins posse, notifies `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` |
 | `getShootoutOpponentId($playerId)` / `getShootoutShooterIdForPlayer($playerId)` | `ShootoutTrait` (`public`) | Opposing shootout player ID / chosen shooter Dude ID for a shootout participant |
 | `hasCheatinResolutionBeenUsedAgainst($playerId)` / `markCheatinResolutionUsedAgainst($playerId)` | `ShootoutTrait` (`public`) | Enforces DT2e's 1-Cheatin'-Resolution-per-cheatin'-opponent-per-round rule |
@@ -88,6 +107,15 @@ Per `.cursor/rules/shootout-panel-select.mdc`, never highlight board `#card-{id}
 - Reuse `.dt-actin-selectable` / `.dt-actin-selected` (`.dt-shootout-attach` already has `.dt-card` + `.dt-card-face`, so existing cyan/yellow selection CSS works automatically, and `clearActinDudeUi()` cleans up classes and `_dtActinClick` listeners).
 - Mirror `showShootout24153` / `applyShootout24153Highlights` / `clearShootout24153`.
 
+### Shootout panel Dude selection (attach-from-hand)
+
+When the Shootout play attaches a hand Goods to a dude already in a posse (`_24149`):
+
+- Highlight `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` only — board seats stay inert.
+- Reuse `.dt-actin-selectable` / `.dt-actin-selected` and `clearActinDudeUi()`.
+- `applyHandActionContextHighlight(cardId)` so the hand card stays locked-in while picking.
+- Confirm calls `actSelectNNNNN` with `dude_id`. Mirror `showShootout24149`.
+
 ## Noon Goods Actions
 
 For `<b>Noon…</b>` abilities on attached Goods, reuse Actin' wiring (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`, `states.inc.php` `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE_ACTION` transitions). `getInPlayCardsWithActionsForPlayer` already includes `Dude-{id}` attachments, and `State_highNoonNNNNN::findAction()` should still check `Game::CHOSEN_ACTION` first so two non-Unique copies on different dudes resolve the exact copy clicked (canonical: `_24155`).
@@ -103,7 +131,7 @@ When a Noon Goods Action picks a destination to move its host Dude:
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. |
 | `tests/regression/framework/States_Integrity_Test.php` | Unique machinestate / GameState IDs & valid transitions |
 
 ```

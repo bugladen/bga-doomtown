@@ -16,11 +16,46 @@ $this->Shooter = clienttranslate('Bonus');  // '' | 'Stud' | 'Bonus' | 'Draw'
 | Printed icon / text | `$this->Shooter` | Runtime effect |
 |---|---|---|
 | No bullet bonus | `''` | None |
-| Silver bullet / "This dude is a stud" | `clienttranslate('Stud')` | `LocationTrait::getDudeAttachmentBulletType()` makes the host a Stud on board seats (`Dude::getPropertyArray()['shooter']`) and in shootouts (`ShootoutTrait::getEffectiveBulletType()`), and `refreshDudeAttachmentBonuses()` persists `Dude::ModifiedShooter` and queues `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions (`_24156` Pearl-Handled Revolver uses `Bullets = 0`, `Shooter = 'Stud'`) |
+| Silver bullet / unconditional "This dude is a stud" | `clienttranslate('Stud')` | `LocationTrait::getDudeAttachmentBulletType()` makes the host a Stud on board seats (`Dude::getPropertyArray()['shooter']`) and in shootouts (`ShootoutTrait::getEffectiveBulletType()`), and `refreshDudeAttachmentBonuses()` persists `Dude::ModifiedShooter` and queues `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions (`_24156` Pearl-Handled Revolver uses `Bullets = 0`, `Shooter = 'Stud'`) |
 | Brass bullet (DTDB "Bonus N") | `clienttranslate('Bonus')` | Adds `Bullets` of the host's existing Stud/Draw type without changing bullet type (`_24151` Shotgun); ignored by `getDudeAttachmentBulletType()` |
+| Blue +N **and** text "This dude is a stud", possibly conditional | Printed `Shooter = Bonus`; Stud comes from `getEffectiveShooter()` | Do **not** bake Stud into printed `Shooter` when the grant can shut off (`_24149`) |
 | Draw bullet (rare) | `clienttranslate('Draw')` | Forces Draw type on board seats and in shootouts; queues `EventCardBulletTypeChanged` on transition |
 
-`Goods::getPropertyArray()` automatically re-reads printed `Bullets` / `Influence` / `Control` / `Shooter` via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses()` folds them into the host Dude's `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` (clamped at `>= 0`) and `ModifiedShooter` (queuing `EventCardBulletTypeChanged` when `previousShooter !== newShooter`). On the client, `updateDudeInPlayStats(dude, { pulseChanged: true })` diffs `prev.shooter !== merged.shooter` to flip and pulse `.dt-card-bullets` automatically, while temporary shootout-only overrides (e.g. Dave `_24086` all-Draw) stay separate on `ShootoutTrait::getEffectiveBulletType()` / `panelBulletTypes`.
+`Goods::getPropertyArray()` automatically re-reads printed `Bullets` / `Influence` / `Control` / `Shooter` via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses()` folds **effective** attach bullets (`getEffectiveBullets($game)`) into the host Dude's `ModifiedBullets` / `ModifiedInfluence` / `ModifiedControl` (clamped at `>= 0`) and `ModifiedShooter` from `getDudeAttachmentBulletType()` (which reads `getEffectiveShooter($game)`). On the client, `updateDudeInPlayStats(dude, { pulseChanged: true })` diffs `prev.shooter !== merged.shooter` to flip and pulse `.dt-card-bullets` automatically, while temporary shootout-only overrides (e.g. Dave `_24086` all-Draw) stay separate on `ShootoutTrait::getEffectiveBulletType()` / `panelBulletTypes`.
+
+## Conditional attach bullets / Stud (canonical `_24149`)
+
+When text can turn the printed bonus or Stud grant off (Bowie Knife: *"If there is an unbooted non-Melee Weapon in the opposing posse, Bowie Knife provides no bullet bonus and does not make this dude a stud"*):
+
+```php
+public function hasConditionalAttachmentStats(): bool
+{
+    return true;
+}
+
+public function getEffectiveBullets(?Game $game = null): ?int
+{
+    return $this->isSuppressed($game) ? 0 : $this->Bullets;
+}
+
+public function getEffectiveShooter(?Game $game = null): string
+{
+    return $this->isSuppressed($game) ? $this->Shooter : clienttranslate('Stud');
+}
+```
+
+- Keep printed `Bullets` / `Shooter` matching the JPG. Hover stays printed. Gameplay reads the effective hooks.
+- Outside a shootout there is no opposing posse, so the grant is fully on.
+- Shutoff keys off the **Weapon card** being unbooted, not the host Dude. Booting the dude does not restore the knife. A Melee Weapon does not count as a non-Melee Weapon.
+- A Dude While (Erik `_24070` "While Erik has a Melee Weapon, he is a stud") still applies after goods grants, via `getAbilityShooterOverride()`. Suppressing Bowie Knife does not strip Erik's own Stud.
+- Override `hasConditionalAttachmentStats()` so `refreshConditionalGoodsAttachmentBonuses()` re-folds the host when the predicate can change without attaching/detaching this card.
+- Sweep call sites already wired: shootout begin (call-out + job), `EventShootoutStarted`, `notifyPosseSync()`, Goods boot/unboot (EventHub persists Goods `Booted` **before** the sweep — `getGoodsAttachedToDude` reads DB), `EventCardDiscardedFromPlay` for Goods, dude ace/discard (casualty discard of attachments does **not** raise `EventCardDiscardedFromPlay`; the dude leave-play handler sweeps), `attachGoodsToDude`, `clearShootoutState`.
+- Restore coverage: boot of the opposing Weapon (`EventCardBooted`), discard of that Weapon, ace/discard of its host, sending that dude home (Pistol Whip — gun stays attached but leaves the opposing posse, `notifyPosseSync` sweeps). Booting the **dude** does not restore. Another remaining unbooted non-Melee Weapon keeps shutoff on.
+- Regression restore path: fire `EventCardBooted` and `runEvents(true)`. Setting `Booted` in DB and calling the sweep yourself would miss the persist-before-read bug.
+- Bowie restore always changes `ModifiedBullets` (`+0` ↔ `+1`), so `dudeBulletsChanged` ships the new shooter. `refreshDudeAttachmentBonuses` only fires that notify when bullets actually change. A future card that only toggles Stud with `+0` bullets will persist `ModifiedShooter` and queue `EventCardBulletTypeChanged`, but EventHub still has **no** handler — the board/panel type would stay stale until a later posse sync. If you ship that shape, add a client path for the type flip; do not assume the event already updates UI.
+- Rapier `_24174` uses the same opposing-gun shutoff for bullets only (`+2` → `+0`) and also prints *"This dude gets +1 value"* (`getHostValueBonus(): 1`). Reuse these hooks; do not invent a second fold path. Rapier is a 4.2 Weapon, not a hand Shootout attach.
+
+Do **not** implement this as printed `Shooter = Stud` plus a later subtract: board type would stay Stud unless `getDudeAttachmentBulletType()` was also gated. Do **not** put the predicate only in the knife's `handleEvent`: opposing gun boot/discard would never reach that card.
 
 ## Passive host Value bonus ("This dude gets +N value")
 

@@ -6,11 +6,12 @@ description: >-
   Use when the user asks to implement, finish, scaffold, or wire up a Good / Goods
   card, or references a stub whose class extends Goods (e.g. "finish _24153",
   "implement Faithful Hound", "implement Shotgun", "wire this Shootout Boot goods").
-  Covers combat stat bonuses (Stud/Bonus/Draw, Bullets/Influence/Control), attach &
-  trade rules, Shootout/Noon/React Actions on attached Goods, pulls & Jokers with
-  pre-pull target logging, shootout panel attachment selection with auto-splay,
-  discarding attached Goods + host stat refresh, and regression tests under
-  tests/regression/<expansion>/.
+  Covers combat stat bonuses (Stud/Bonus/Draw, Bullets/Influence/Control),
+  conditional Stud / bullet shutoff (Bowie Knife), attach-from-hand as a Shootout
+  play, attach & trade rules, Shootout/Noon/React Actions on attached Goods, pulls
+  & Jokers with pre-pull target logging, shootout panel attachment selection with
+  auto-splay, discarding attached Goods + host stat refresh, and regression tests
+  under tests/regression/<expansion>/.
 ---
 
 # Creating a Good
@@ -31,9 +32,9 @@ Goods are player-deck attachments (`extends Goods`) with a **Cost**, a poker fac
 | File | Read when |
 |---|---|
 | [keywords.md](keywords.md) | `Weapon` / `Horse` / `Attire` / `Sidekick` / `Gadget N` / `Mystical` / `Improvement` / `Unique`; copy limits, Trade Goods, Inventing |
-| [pattern-a.md](pattern-a.md) | Printed combat stats (`Stud`/`Bonus`/`Draw`, `Bullets`/`Influence`/`Control`), `canBeTraded()`, passive/forced `handleEvent` traits, immunities |
-| [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` player-choice abilities on Goods, pulls & Jokers, boot-vs-discard choices (canonical `_24153`) |
-| [wiring.md](wiring.md) | Shootout & Noon hubs, `Dude-{id}` scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach selection & auto-splay, discard cleanup, FakeGame, tests |
+| [pattern-a.md](pattern-a.md) | Printed combat stats (`Stud`/`Bonus`/`Draw`, `Bullets`/`Influence`/`Control`), conditional Stud / bullet shutoff (`_24149`), `canBeTraded()`, passive/forced `handleEvent` traits, immunities |
+| [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` player-choice abilities on Goods, attach-from-hand as a Shootout play (`_24149`), pulls & Jokers, boot-vs-discard choices (canonical `_24153`) |
+| [wiring.md](wiring.md) | Shootout & Noon hubs, `Dude-{id}` scanner, hand-Goods Shootout scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach / dude selection, discard cleanup, FakeGame, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
@@ -100,7 +101,7 @@ class _NNNNN extends Goods
 
 Field notes:
 
-- **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`, and `LocationTrait::refreshDudeAttachmentBonuses` sums them onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0) and persists `ModifiedShooter` (queuing `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions). `LocationTrait::getDudeAttachmentBulletType()` computes printed `Shooter` + attached Goods with explicit `Stud`/`Draw` (ignoring `Bonus`/empty), which both `Dude::getPropertyArray()` (for board-seat badges, hover, and `updateDudeInPlayStats` pulse) and `ShootoutTrait::getEffectiveBulletType()` use.
+- **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`. `LocationTrait::refreshDudeAttachmentBonuses` folds **effective** attach stats (`getEffectiveBullets` / default printed `Bullets`) onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0) and persists `ModifiedShooter` (queuing `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions). `LocationTrait::getDudeAttachmentBulletType()` computes printed `Shooter` + attached Goods whose **effective** shooter is `Stud`/`Draw` (ignoring `Bonus`/empty), which both `Dude::getPropertyArray()` (for board-seat badges, hover, and `updateDudeInPlayStats` pulse) and `ShootoutTrait::getEffectiveBulletType()` use. Hover still shows printed stats.
 - **`Rank` / `ModifiedValue`** — poker face value (A=1…K=13). Gameplay value checks (e.g. Faithful Hound comparing pull vs target goods value) read `$goods->ModifiedValue > 0 ? (int) $goods->ModifiedValue : (int) ($goods->Rank ?? 0)`.
 - **`Location` in play** — attached to a Dude under `Dude-{dudeId}` (same stack as non-Totem Spells). Improvements attach to deeds.
 - **`resetCard()`** after printed fields (and after `$this->Actions = [...]` when implementing `IHasActions`).
@@ -109,7 +110,7 @@ Field notes:
 
 ### Attach & trade lifecycle (framework — already shipped)
 
-- **High Noon 4.2 Buy Goods**: pays GR and attaches non-Gadget, non-Improvement Goods to an unbooted controlled Dude at a controlled location (enforces one `Weapon`, one `Horse`, one `Attire` per Dude; `Unique` checks).
+- **High Noon 4.2 Buy Goods**: pays GR and attaches non-Gadget, non-Improvement Goods to an unbooted controlled Dude at a controlled location (`Unique` checks). DT2e also limits one `Weapon`, one `Horse`, and one `Attire` per Dude — **4.2 does not currently enforce those three limits**. A card-effect attach (Bowie Knife `_24149` Shootout play) must check `LocationTrait::dudeHasAttachedKeyword()` itself.
 - **High Noon 4.3 Trade Goods**: moves tradable Goods between controlled Dudes (`Goods::canBeTraded()` defaults to `true`; override to `false` for "cannot be traded" cards).
 - **Inventing Gadgets (DT2e p. 29)**: `Gadget N` Goods cannot be bought via 4.2 — they route through `actInventGadget` (or card effects like Long Strides Ranch `_24117`) using `startSkillPull` (`Mad Scientist`). Once in play, Gadgets behave like normal Goods.
 - **Sidekick casualties**: `ShootoutTrait` already allows discarding a `Sidekick` Goods attached to a posse Dude to cover 1 casualty (`discardSidekickAsCasualty`).
@@ -119,12 +120,14 @@ Field notes:
 | Card phrase | Pattern |
 |---|---|
 | **Stats / Keywords / "This dude is a stud" only** | Constructor fields (`Bullets`, `Influence`, `Control`, `Shooter = clienttranslate('Stud')`) + [keywords.md](keywords.md) / [pattern-a.md](pattern-a.md). Canonical: `_24156`. |
-| **"This dude gets +N value"** | Override `Goods::getHostValueBonus(): int` — folded by `refreshDudeAttachmentBonuses()` via `Dude::AppliedAttachmentValueBonus` + `EventCardValueChanged` ([pattern-a.md](pattern-a.md)). Canonical: `_24145`. |
+| **"This dude is a stud" + blue/Bonus bullet, or Stud/bullets that can shut off** | Keep printed `Shooter = Bonus` when the art is a blue +N. Override `getEffectiveBullets` / `getEffectiveShooter` / `hasConditionalAttachmentStats` — [pattern-a.md](pattern-a.md). Canonical: `_24149`. Rapier `_24174` is the same shutoff without Stud. |
+| **"This dude gets +N value"** | Override `Goods::getHostValueBonus(): int` — folded by `refreshDudeAttachmentBonuses()` via `Dude::AppliedAttachmentValueBonus` + `EventCardValueChanged` ([pattern-a.md](pattern-a.md)). Canonical: `_24145`. Rapier `_24174` is `+1` plus the `_24149` bullet shutoff. |
 | **"This dude gets +N value for the purpose of opposing card effects"** | Override `Goods::getHostValueBonusForOpposingEffects(): int` — queried by `Dude::getValueForCardEffect($game, $effectControllerId)` and `Dude::getGrit($game, $effectControllerId)` without altering `ModifiedValue` ([pattern-a.md](pattern-a.md)). Canonical: `_24154`. |
 | **"After this card enters play, …"** (e.g. draw a card) | `handleEvent(Event $event)` for `EventCardEnteredPlay` (`attachGoodsToDude` / `raiseCardEnteredPlayEvent` after `attachGoods` notify); private `drawCard` log + public `message` + `notifyPlayerDeckCount` ([pattern-a.md](pattern-a.md)). Canonical: `_24154`. |
 | **"This card cannot be traded"** | Override `canBeTraded(): bool { return false; }` — [pattern-a.md](pattern-a.md). |
 | **Passive / Forced / Immunity / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
 | **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Canonical: `_24153`. |
+| **"You may attach this card … as a Shootout play"** | [pattern-b.md](pattern-b.md) — play the Goods **from hand**, not an in-play ability. Narrow `getHandGoodsWithActionsForPlayer` scanner; do **not** widen `getHandCardsWithActionsForPlayer` (Action cards only). Do **not** mark Used. Canonical: `_24149`. |
 | **`<b>Cheatin' Resolution…</b>` / `<b>Resolution…</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `isResolutionAction() === true` (plus `isCheatinResolutionAction() === true` for Cheatin' Resolution with `SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST`), `SHOOTOUT_RESOLUTION` transition, `advanceShootoutResolutionAfterPlay`. Canonical: `_24162`. |
 | **"This dude joins your posse *(moving if necessary)*"** | [pattern-b.md](pattern-b.md) — available from **anywhere in play** (DT2e p. 24) when host not in posse; use `ShootoutTrait::joinDudeToPosseByAbility()`. Canonical: `_24145`. |
 | **`<b>Noon, Boot:</b>` / `<b>Noon:</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `IHasActions` + `Action_NNNNN` on Actin' hub (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`). Canonical: `_24155`. |
@@ -140,9 +143,9 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 
 1. Each Text clause → exactly one pattern.
 2. Constructor: Code/Number/Image/Cost/Rank/Stats/Keywords verified against **card JPG**; `resetCard()`.
-3. Actions: call `parent::isAvailableToPlayer($playerId, $game)` (in-play gate), check unbooted + host Dude + posse/location + legal targets; unique state IDs (`40`/`50`/`60`+code).
+3. Actions: in-play Shootout/Noon abilities call `parent::isAvailableToPlayer($playerId, $game)` (in-play gate), check unbooted + host Dude + posse/location + legal targets; unique state IDs (`40`/`50`/`60`+code). A printed **attach-from-hand Shootout play** skips that parent gate, requires the Goods in `Hand-{id}`, and stays unavailable once attached.
 4. Pulls: log description + target value **immediately before** `startPull()` / `startSkillPull()` (`.cursor/rules/pull-pre-log.mdc`); handle Joker state; `finishPull`.
-5. Mark Used via `setUsed($game, true)` + `runEvents(true)` on success and fail (unless the Goods itself left play).
+5. Mark Used via `setUsed($game, true)` + `runEvents(true)` on success and fail (unless the Goods itself left play). Playing a Goods from hand as a Shootout play is not a once-per-turn in-play ability — do not mark Used.
 6. Discarding attached Goods: `EventCardDiscardedFromPlay` + `refreshDudeAttachmentBonuses` on former host Dude(s) + `notifyPosseSync()` in shootouts.
 7. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (incl. `States_Integrity_Test`).
 8. Journal under `.cursor/journal/` (WHYs of non-obvious choices).

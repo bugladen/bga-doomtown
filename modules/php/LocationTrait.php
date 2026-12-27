@@ -114,6 +114,46 @@ trait LocationTrait
     }
 
     /**
+     * Whether $dude already has an attached Goods with $keyword (Weapon / Horse / Attire).
+     */
+    public function dudeHasAttachedKeyword(int $dudeId, string $keyword): bool
+    {
+        foreach ($this->getGoodsAttachedToDude($dudeId) as $goods) {
+            if ($goods->hasKeyword($keyword)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Re-fold dudes whose attached Goods change with board/shootout state (Bowie Knife).
+     *
+     * WHY a dedicated sweep: posse membership, opposing Weapon boot, and shootout end
+     * do not attach/detach the knife, so the host would keep a stale ModifiedBullets / Stud.
+     */
+    public function refreshConditionalGoodsAttachmentBonuses(int $sourceId = 0): void
+    {
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $needs = false;
+            foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
+                if ($goods->hasConditionalAttachmentStats()) {
+                    $needs = true;
+                    break;
+                }
+            }
+            if (!$needs) {
+                continue;
+            }
+            $this->refreshDudeAttachmentBonuses($dude, $sourceId);
+            if (isset($this->world)) {
+                $this->world->addCardToWorld($dude);
+            }
+        }
+    }
+
+    /**
      * Spells currently attached to a Dude (location Dude-{id}).
      * Totems attach to locations, not Dudes — they never appear here via 4.4.
      *
@@ -634,9 +674,11 @@ trait LocationTrait
         }
 
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
-            if (stripos($goods->Shooter, 'Stud') !== false) {
+            // WHY effective: Bowie Knife _24149 grants Stud only while its shutoff is off.
+            $shooter = $goods->getEffectiveShooter($this);
+            if (stripos($shooter, 'Stud') !== false) {
                 $type = 'Stud';
-            } elseif (stripos($goods->Shooter, 'Draw') !== false) {
+            } elseif (stripos($shooter, 'Draw') !== false) {
                 $type = 'Draw';
             }
         }
@@ -682,8 +724,10 @@ trait LocationTrait
         $attachmentValueBonus = 0;
 
         foreach ($this->getGoodsAttachedToDude($dude->Id) as $goods) {
-            if ($goods->Bullets !== null) {
-                $dude->ModifiedBullets += (int) $goods->Bullets;
+            // WHY effective: Bowie Knife _24149 drops its +1 while an opposing unbooted gun is out.
+            $bulletBonus = $goods->getEffectiveBullets($this);
+            if ($bulletBonus !== null) {
+                $dude->ModifiedBullets += (int) $bulletBonus;
             }
             if ($goods->Influence !== null) {
                 $dude->ModifiedInfluence += (int) $goods->Influence;

@@ -42,6 +42,8 @@ use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
+use Bga\Games\doomtown\world\events\EventShootoutStarted;
+use Bga\Games\doomtown\cards\Goods;
 
 trait EventHub
 {
@@ -129,6 +131,12 @@ trait EventHub
 
             case $event instanceof EventShootoutHandRankChanged:
                 $this->handleShootoutHandRankChanged($event);
+                break;
+
+            case $event instanceof EventShootoutStarted:
+                // WHY: Call-out / job begin already sweep, but a later shootout-start
+                // path must still re-fold Bowie Knife against the opposing posse.
+                $this->game->refreshConditionalGoodsAttachmentBonuses();
                 break;
 
             case $event instanceof EventHighNoonBegin:
@@ -239,6 +247,8 @@ trait EventHub
         // WHY: Long Strides Ranch (_24117) loses +2 production when a controlled Horse leaves.
         if ($wasGoods) {
             $this->game->refreshAllDeedAbilityProduction($event->cardId);
+            // WHY: discarding an opposing unbooted gun can restore Bowie Knife.
+            $this->game->refreshConditionalGoodsAttachmentBonuses($event->cardId);
         }
     }
 
@@ -291,6 +301,9 @@ trait EventHub
                 'control' => $control,
             ]
         );
+
+        // WHY: a discarded dude's guns leave with them and can restore Bowie Knife.
+        $this->game->refreshConditionalGoodsAttachmentBonuses($event->dudeId);
     }
 
     private function handleDudeAced(EventDudeAced $event): void
@@ -342,6 +355,9 @@ trait EventHub
                 'control' => $control,
             ]
         );
+
+        // WHY: an aced dude's guns leave with them and can restore Bowie Knife.
+        $this->game->refreshConditionalGoodsAttachmentBonuses($event->dudeId);
     }
 
     /**
@@ -563,6 +579,11 @@ trait EventHub
         } elseif ($card instanceof Dude) {
             // WHY persist + refresh: Hustings (_24110) lifts when a Dude boots at home.
             $this->game->persistDudeBooted($card, true, $event->cardId);
+        } elseif ($card instanceof Goods) {
+            // WHY persist first: getGoodsAttachedToDude reads DB, and Bowie Knife
+            // shutoff keys off an unbooted opposing Weapon.
+            $this->game->updateCardObjectInDb($card);
+            $this->game->refreshConditionalGoodsAttachmentBonuses($card->Id);
         }
     }
 
@@ -595,6 +616,9 @@ trait EventHub
             // WHY persist + refresh: Hustings (_24110) applies when a Dude unboots at home
             // (Nightfall unboot is the common edge).
             $this->game->persistDudeBooted($card, false, $event->cardId);
+        } elseif ($card instanceof Goods) {
+            $this->game->updateCardObjectInDb($card);
+            $this->game->refreshConditionalGoodsAttachmentBonuses($card->Id);
         }
     }
 

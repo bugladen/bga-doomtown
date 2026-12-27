@@ -167,6 +167,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24163':
                 this.showShootout24163(stateArgs);
                 break;
+            case 'shootout24149':
+                this.showShootout24149(stateArgs);
+                break;
             case 'shootout24236':
                 this.showShootout24236(stateArgs);
                 break;
@@ -1479,6 +1482,56 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearShootout24163() {
         ['actConfirm24163-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootout24149(args) {
+        this.clearShootout24149();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (typeof this.applyHandActionContextHighlight === 'function') {
+            this.applyHandActionContextHighlight(args?.cardId);
+        }
+        const ids = Array.isArray(args?.dudeIds) ? args.dudeIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24149Buttons();
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (panel) {
+            ids.forEach((id) => {
+                const target = panel.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+                if (!target) {
+                    return;
+                }
+                target.classList.add('dt-actin-selectable');
+                const handler = (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this._actinDudeSelectedId = id;
+                    panel.querySelectorAll('.dt-shootout-dude.dt-actin-selected').forEach((node) => {
+                        node.classList.remove('dt-actin-selected');
+                    });
+                    target.classList.add('dt-actin-selected');
+                    this.refreshShootout24149Buttons();
+                };
+                target._dtActinClick = handler;
+                target.addEventListener('click', handler);
+            });
+        }
+        this.refreshShootout24149Buttons();
+    }
+
+    clearShootout24149() {
+        this.clearActinDudeUi();
+        if (typeof this.clearHandActionContextHighlight === 'function') {
+            this.clearHandActionContextHighlight();
+        }
+        ['actConfirm24149-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

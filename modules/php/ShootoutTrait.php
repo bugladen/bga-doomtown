@@ -284,6 +284,8 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'leader');
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, [$leader->Id]);
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, [$mark->Id]);
+        // WHY before shootoutStarted: Bowie Knife shutoff reads the opposing posse.
+        $this->refreshConditionalGoodsAttachmentBonuses();
 
         // WHY: Getting into a shootout at a Private location you don't own → +1 bounty.
         $this->applyPrivateShootoutBounty($leader, $location);
@@ -2027,6 +2029,9 @@ trait ShootoutTrait
         $this->clearShootoutHandRankMods();
         $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
         $this->clearCheatinRevealTraitQueue();
+        // WHY after clearing SHOOTOUT_ACTIVE: Bowie Knife Stud / +1 returns when there
+        // is no opposing posse.
+        $this->refreshConditionalGoodsAttachmentBonuses();
     }
 
     public function isDudeInPlayerPosse(int $dudeId, int $playerId): bool
@@ -4179,6 +4184,9 @@ trait ShootoutTrait
 
     public function notifyPosseSync(): void
     {
+        // WHY before shipping posse props: a dude joining with an unbooted gun can
+        // shut off Bowie Knife on the other side.
+        $this->refreshConditionalGoodsAttachmentBonuses();
         $this->notifyAllPlayers(
             'posseFormed',
             '',

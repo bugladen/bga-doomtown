@@ -935,6 +935,8 @@ trait JobTrait
         $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
         $this->setPosseIds(Game::SHOOTOUT_LEADER_POSSE, $this->getJobPosseIds(Game::JOB_LEADER_POSSE));
         $this->setPosseIds(Game::SHOOTOUT_MARK_POSSE, $this->getJobPosseIds(Game::JOB_MARK_POSSE));
+        // WHY before shootoutStarted: Bowie Knife shutoff reads the opposing posse.
+        $this->refreshConditionalGoodsAttachmentBonuses();
 
         $this->applyPrivateShootoutBounty($leader, $location);
         foreach ($this->getJobPosseIds(Game::JOB_MARK_POSSE) as $id) {

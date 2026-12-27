@@ -1982,6 +1982,8 @@ trait FrameworkActionsTrait
         $this->updateCardObjectInDb($goods);
         // WHY goods Id as source: InfluenceChanged / future reacts credit the attached card.
         $this->refreshDudeAttachmentBonuses($dude, $goods->Id);
+        // WHY: an attached non-Melee Weapon can shut off Bowie Knife on other dudes.
+        $this->refreshConditionalGoodsAttachmentBonuses($goods->Id);
         // WHY: Long Strides Ranch (_24117) gains +2 production at 2+ controlled Horses.
         $this->refreshAllDeedAbilityProduction($goods->Id);
         if ($emitEnteredPlay) {
@@ -2520,6 +2522,34 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Goods in the player's play hand that print a Shootout attach play (Bowie Knife _24149).
+     * WHY separate from getHandCardsWithActionsForPlayer: that helper is Action-card only
+     * so printed Goods abilities cannot leak from hand at Noon.
+     *
+     * @return list<\Bga\Games\doomtown\cards\IHasActions>
+     */
+    public function getHandGoodsWithActionsForPlayer(int $playerId): array
+    {
+        $hand = $this->getPlayerHandName($playerId);
+        $cards = [];
+        foreach ($this->cards->getCardsInLocation($hand) as $row) {
+            $card = $this->getCardObjectFromDb((int) $row['id']);
+            if (!$card instanceof \Bga\Games\doomtown\cards\Goods) {
+                continue;
+            }
+            if (!$card instanceof \Bga\Games\doomtown\cards\IHasActions) {
+                continue;
+            }
+            if ((int) $card->OwnerId !== $playerId) {
+                continue;
+            }
+            $cards[] = $card;
+        }
+
+        return $cards;
+    }
+
+    /**
      * @return list<array{card: \Bga\Games\doomtown\cards\Card, action: \Bga\Games\doomtown\cards\actions\CardAction}>
      */
     public function getAvailableShootoutActionsForPlayer(int $playerId): array
@@ -2541,6 +2571,21 @@ trait FrameworkActionsTrait
         foreach ($this->getHandCardsWithActionsForPlayer($playerId) as $card) {
             foreach ($card->getActions() as $action) {
                 if (!$action instanceof \Bga\Games\doomtown\cards\actions\HandAction) {
+                    continue;
+                }
+                if (!$action->isShootoutAction()) {
+                    continue;
+                }
+                if ($action->isAvailableToPlayer($playerId, $this)) {
+                    $found[] = ['card' => $card, 'action' => $action];
+                }
+            }
+        }
+        // WHY: Bowie Knife is a Goods card played from hand as a Shootout play, not an
+        // in-play Shootout ability. Noon scanners still ignore it (isShootoutAction).
+        foreach ($this->getHandGoodsWithActionsForPlayer($playerId) as $card) {
+            foreach ($card->getActions() as $action) {
+                if (!$action instanceof \Bga\Games\doomtown\cards\actions\CardAction) {
                     continue;
                 }
                 if (!$action->isShootoutAction()) {
@@ -2618,6 +2663,10 @@ trait FrameworkActionsTrait
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24163) {
             $this->gamestate->nextState('24163');
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24149) {
+            $this->gamestate->nextState('24149');
             return;
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24236) {
