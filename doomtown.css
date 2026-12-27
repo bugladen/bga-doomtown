@@ -284,6 +284,20 @@
     transform-origin: center center;
 }
 
+/*
+ * WHY: Move flight clones attached goods as tucked occupants of the flyer.
+ * The dest stack is hidden for the trip; without these peeks the goods would
+ * vanish from origin and pop in on landing instead of riding with the Dude.
+ */
+.dt-card-move-flyer > .dt-goods-occupant {
+    position: absolute;
+    left: calc(0px - (var(--stack-index, 0) + 1) * var(--goods-peek, 19px));
+    top: 0;
+    z-index: calc(10 - var(--stack-index, 0));
+    transform: none;
+    pointer-events: none;
+}
+
 .town-square-header .location-label {
     position: static;
     left: auto;

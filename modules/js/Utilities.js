@@ -307,6 +307,8 @@ export class Utilities {
 
     /**
      * Place a Dude at its new location and fly a clone from the old card rect.
+     * Attached goods / spells ride the same flyer so they do not pop in at the
+     * destination while the Dude is still in the air.
      * Refreshes the origin stack when the Dude left a tucked/splayed pile.
      *
      * @param {object} dude
@@ -330,6 +332,13 @@ export class Utilities {
         }
         const fromRect = existing ? existing.getBoundingClientRect() : null;
         const wasBooted = !!(dude.booted || existing?.classList.contains('dt-booted'));
+        // WHY: Snapshot before place — TS rebuilds the goods stack, and deed/home
+        // re-homes the existing wrapper, so dest attachments are the source of truth
+        // after the seat settles, but gamedatas is stable across both paths.
+        const attachments =
+            typeof this.getAttachmentsForDude === 'function'
+                ? this.getAttachmentsForDude(cardId)
+                : [];
 
         this.placeDudeAtLocation(dude);
         this.placeAttachmentsForDude(cardId);
@@ -355,42 +364,69 @@ export class Utilities {
             return;
         }
 
-        toEl.style.visibility = 'hidden';
-
-        const cardW =
-            parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-width')) ||
-            toEl.offsetWidth ||
-            100;
-        const cardH =
-            parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-height')) ||
-            toEl.offsetHeight ||
-            140;
+        // WHY: Goods live as siblings of the Dude inside `.dt-goods-stack`. Hiding
+        // only `#card-{id}` leaves the attachments painted at the destination for
+        // the whole flight. Hide the wrapper (visibility keeps layout / toRect).
+        const hideTarget = toEl.closest('.dt-goods-stack') || toEl;
+        hideTarget.style.visibility = 'hidden';
 
         const flyer = document.createElement('div');
-        flyer.className = 'dt-card-move-flyer' + (wasBooted ? ' dt-booted' : '');
-        flyer.setAttribute('aria-hidden', 'true');
-        flyer.style.width = cardW + 'px';
-        flyer.style.height = cardH + 'px';
-        // Position by visual center so booted AABB and upright layout both land cleanly.
-        const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
-        const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
-        const endX = toRect.left + toRect.width / 2 - cardW / 2;
-        const endY = toRect.top + toRect.height / 2 - cardH / 2;
-        flyer.style.left = startX + 'px';
-        flyer.style.top = startY + 'px';
-
-        const flyerCard = { ...dude, id: 'flyer-' + cardId };
-        flyer.insertAdjacentHTML('afterbegin', this.createCardHtml(flyerCard));
-        const inner = flyer.firstElementChild;
-        if (inner) {
-            inner.style.width = '100%';
-            inner.style.height = '100%';
-            inner.style.transform = 'none';
-            inner.classList.remove('dt-location-occupant', 'dt-booted');
-        }
-        document.body.appendChild(flyer);
-
         try {
+            const cardW =
+                parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-width')) ||
+                toEl.offsetWidth ||
+                100;
+            const cardH =
+                parseFloat(getComputedStyle(toEl).getPropertyValue('--dt-card-height')) ||
+                toEl.offsetHeight ||
+                140;
+
+            flyer.className = 'dt-card-move-flyer' + (wasBooted ? ' dt-booted' : '');
+            flyer.setAttribute('aria-hidden', 'true');
+            flyer.style.width = cardW + 'px';
+            flyer.style.height = cardH + 'px';
+            // Position by visual center so booted AABB and upright layout both land cleanly.
+            const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
+            const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
+            const endX = toRect.left + toRect.width / 2 - cardW / 2;
+            const endY = toRect.top + toRect.height / 2 - cardH / 2;
+            flyer.style.left = startX + 'px';
+            flyer.style.top = startY + 'px';
+
+            const flyerCard = { ...dude, id: 'flyer-' + cardId };
+            flyer.insertAdjacentHTML('afterbegin', this.createCardHtml(flyerCard));
+            const inner = flyer.firstElementChild;
+            if (inner) {
+                inner.style.width = '100%';
+                inner.style.height = '100%';
+                inner.style.transform = 'none';
+                inner.style.position = 'relative';
+                inner.style.zIndex = '20';
+                inner.classList.remove('dt-location-occupant', 'dt-booted');
+            }
+            // Collapsed tuck on the flyer: dest splay is a seated look, not a flight look.
+            attachments.forEach((att, index) => {
+                if (!att?.id) {
+                    return;
+                }
+                const flyerAtt = {
+                    ...att,
+                    id: 'flyer-att-' + cardId + '-' + att.id,
+                    booted: false,
+                };
+                flyer.insertAdjacentHTML('beforeend', this.createCardHtml(flyerAtt));
+                const attEl = flyer.lastElementChild;
+                if (attEl) {
+                    attEl.classList.add('dt-goods-occupant');
+                    attEl.style.setProperty('--stack-index', String(index));
+                    attEl.style.width = cardW + 'px';
+                    attEl.style.height = cardH + 'px';
+                    attEl.style.transform = 'none';
+                    attEl.classList.remove('dt-booted', 'dt-location-occupant');
+                }
+            });
+            document.body.appendChild(flyer);
+
             await flyer.animate(
                 [
                     {
@@ -411,10 +447,10 @@ export class Utilities {
             ).finished;
         } catch (e) {
             // Aborted on leave / replay — still settle the board card.
+        } finally {
+            flyer.remove();
+            hideTarget.style.visibility = '';
         }
-
-        flyer.remove();
-        toEl.style.visibility = '';
     }
 
     /**
