@@ -64,6 +64,12 @@ if ($chosenId !== '') {
 
 Shootout tests that seed posse globals must `json_encode` the id list. `ShootoutTrait::getPosseIds()` `json_decode`s a string; a raw PHP array never becomes posse membership, so Bowie shutoff / attach hosts silently fail.
 
+## World RAM for attachments
+
+`World::buildWorld()` loads Goods/Spells under each in-play Dude's `Dude-{id}` stack. `eventCheck` and NightfallRefresh walk that RAM set, so an attached immunity (`_24179`) or attached Action must be present on a **fresh** BGA request. `addCardToWorld` during attach does not survive into the next click.
+
+A test that attaches the hat and immediately resolves Mayor's Office can pass from leftover RAM even when `buildWorld` would have missed the hat. Always add a case that replaces `$game->world` with a new `World` (or otherwise rebuilds from DB) before the veto.
+
 ## Host + attachment helpers
 
 | Helper | Where | Role |
@@ -74,6 +80,7 @@ Shootout tests that seed posse globals must `json_encode` the id list. `Shootout
 | `refreshDudeAttachmentBonuses($dude, $sourceId)` | `LocationTrait` | Rebuilds `ModifiedBullets`/`ModifiedInfluence`/`ModifiedControl` (floored ≥ 0) from **effective** goods bullets and `ModifiedValue` (`AppliedAttachmentValueBonus` from `getHostValueBonus()`), draining `EventCardValueChanged` immediately |
 | `dudeHasAttachedKeyword($dudeId, $keyword)` | `LocationTrait` | One Weapon / Horse / Attire check for card-effect attach (`_24149`) |
 | `refreshConditionalGoodsAttachmentBonuses($sourceId)` | `LocationTrait` | Re-folds dudes whose Goods override `hasConditionalAttachmentStats()` (Bowie Knife shutoff). Called from shootout begin, posse sync, Goods boot/unboot, goods/dude leave play, attach, shootout end |
+| `eventCheckAbilityInfluenceReduction($dude, $sourceId, $amount)` | `LocationTrait` | Raises `EventCardInfluenceReducing` through `World::eventCheck` so Fancy New Hat `_24179` can veto. Call before boot/mutate. Do not `queueEvent` the Reducing event |
 | `joinDudeToPosseByAbility($dude, $playerId)` | `ShootoutTrait` (`public`) | Moves host to `SHOOTOUT_LOCATION` without booting them, applies private shootout bounty, joins posse, notifies `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` |
 | `getShootoutOpponentId($playerId)` / `getShootoutShooterIdForPlayer($playerId)` | `ShootoutTrait` (`public`) | Opposing shootout player ID / chosen shooter Dude ID for a shootout participant |
 | `hasCheatinResolutionBeenUsedAgainst($playerId)` / `markCheatinResolutionUsedAgainst($playerId)` | `ShootoutTrait` (`public`) | Enforces DT2e's 1-Cheatin'-Resolution-per-cheatin'-opponent-per-round rule |
@@ -131,7 +138,7 @@ When a Noon Goods Action picks a destination to move its host Dude:
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. |
 | `tests/regression/framework/States_Integrity_Test.php` | Unique machinestate / GameState IDs & valid transitions |
 
 ```

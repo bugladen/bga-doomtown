@@ -147,6 +147,24 @@ class World
             }
         }
 
+        // WHY: Goods/Spells live under Dude-{id}. eventCheck and NightfallRefresh
+        // walk RAM cards, so attached traits (Fancy New Hat _24179) and attached
+        // Actions must be present on a fresh BGA request — addCardToWorld during
+        // attach does not survive into the next click.
+        $dudeIds = [];
+        foreach ($this->cards as $card) {
+            if ($card instanceof \Bga\Games\doomtown\cards\Dude) {
+                $dudeIds[] = (int) $card->Id;
+            }
+        }
+        foreach ($dudeIds as $dudeId) {
+            $attachLoc = $this->game->getDudeAttachmentLocationName($dudeId);
+            foreach ($this->game->cards->getCardsInLocation($attachLoc) as $row) {
+                $attached = $this->game->getCardObjectFromDb((int) $row['id']);
+                $this->cards[$attached->Id] = $attached;
+            }
+        }
+
         $this->worldBuilt = true;
     }
 

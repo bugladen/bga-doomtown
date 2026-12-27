@@ -205,6 +205,23 @@ class World_Test extends TestCase
                 Assert::same(count($cards), count($again), 'cached');
             },
 
+            'buildWorld loads Dude attachment stacks' => function () {
+                $host = new DeckTraitHost();
+                $host->seedPlayers([1 => ['player_name' => 'A']]);
+                $host->setPlayerDeckSource(1, $host->findStarterDeckById('SDSloaneGang'));
+                $host->buildDecks();
+                $dude = $host->createCardInLocation('24081', 'Home-1', 1, 1);
+                $hat = $host->createCardInLocation(
+                    '24179',
+                    $host->getDudeAttachmentLocationName($dude->Id),
+                    1,
+                    1
+                );
+                $cards = $host->world->getAllCards();
+                Assert::true(isset($cards[$dude->Id]), 'dude in world');
+                Assert::true(isset($cards[$hat->Id]), 'attached hat in world');
+            },
+
             'buildWorld includes Boot Hill cards' => function () {
                 $host = new DeckTraitHost();
                 $host->seedPlayers([1 => ['player_name' => 'A']]);

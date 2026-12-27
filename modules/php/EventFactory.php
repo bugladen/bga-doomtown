@@ -35,6 +35,7 @@ use Bga\Games\doomtown\world\events\EventCardBulletTypeChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventCardProductionChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
+use Bga\Games\doomtown\world\events\EventCardInfluenceReducing;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
@@ -480,6 +481,25 @@ class EventFactory
             $event->previousInfluence = $previousInfluence;
             $event->influence = $influence;
             $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createCardInfluenceReducingEvent(
+        int $cardId,
+        int $controllerId,
+        int $playerId,
+        int $sourceId,
+        int $amount
+    ): EventCardInfluenceReducing {
+        $event = self::createEvent(Events::CardInfluenceReducing);
+        if ($event instanceof EventCardInfluenceReducing) {
+            $event->cardId = $cardId;
+            $event->controllerId = $controllerId;
+            $event->playerId = $playerId;
+            $event->sourceId = $sourceId;
+            $event->amount = $amount;
         }
 
         return $event;

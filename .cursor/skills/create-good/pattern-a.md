@@ -100,6 +100,74 @@ public function canBeTraded(): bool
 
 Both `LocationTrait::getTradableGoodsOnDude()` and `FrameworkActionsTrait::actTradeGoods()` already check `$goods->canBeTraded()`.
 
+## Immunity / veto (`eventCheck`) — canonical `_24179`
+
+When printed text says the host **cannot** be affected in a certain way (Fancy New Hat: *"This dude's influence cannot be reduced by other players' abilities"*):
+
+1. Create a typed **permission** event (`EventCardInfluenceReducing`) — the *ing* event, not the *Changed* result.
+2. Call `World::eventCheck($event)` **before** boot / mutate so the Good can throw `UserException`.
+3. Override `eventCheck` on the Goods class; call `parent::eventCheck($event)` first.
+
+```php
+public function eventCheck(Event $event): void
+{
+    parent::eventCheck($event);
+
+    if (!($event instanceof EventCardInfluenceReducing) || !$this->isInPlay()) {
+        return;
+    }
+    if (preg_match('/^Dude-(\d+)$/', $this->Location, $matches) !== 1) {
+        return;
+    }
+    if ((int) $matches[1] !== (int) $event->cardId) {
+        return;
+    }
+
+    $hostControllerId = (int) $event->controllerId;
+    $game = $event->world->game ?? null;
+    if ($game !== null) {
+        $host = $game->getCardObjectFromDb((int) $matches[1]);
+        if ($host instanceof Dude) {
+            $hostControllerId = (int) $host->ControllerId;
+        }
+    }
+    if ((int) $event->playerId === $hostControllerId) {
+        return; // own abilities still apply
+    }
+
+    throw new UserException(clienttranslate(
+        'This dude\'s influence cannot be reduced by other players\' abilities.'
+    ));
+}
+```
+
+### Scope (DT2e text + AEG FAQ)
+
+- **Abilities** are bold timing paragraphs (`Noon:`, `Shootout:`, …). **Traits** are plain text. Hustings `_24110` is a trait — the hat does **not** block it.
+- **"Other players"** keys off ability controller vs host `ControllerId`. Own Mayor's Office −1 still applies.
+- **Not retroactive.** A −1 already on the dude stays after the hat attaches. Only later ability reductions are vetoed.
+- Nightfall expiry of a temporary +1 is the effect ending, not an ability reducing influence.
+- Losing a goods +influence because that goods left play is not this event.
+- Do **not** follow a broader "any subsequent influence reduction is ignored" reading — printed DT2e text and the FAQ both limit the hat to other players' abilities.
+- A +1 from an opposing ability is legal. Do not "fix" a live +1 as a hat bug.
+
+### Call sites
+
+- Choke: `LocationTrait::eventCheckAbilityInfluenceReduction($dude, $sourceId, $amount)` resolves the ability controller from the source card, then `eventCheck`s `EventCardInfluenceReducing`.
+- `addTurnInfluenceToDude` / `addNextNoonInfluenceToDude` already call that helper when `$amount < 0`.
+- Player-choice abilities that boot first must also call the helper **before** `EventCardBooted` (Mayor's Office `Action_24105` minus path). A throw after boot would leave the deed booted and Used.
+- New DT2 abilities that reduce influence must go through those helpers (or the same pre-boot check): Encroaching Darkness `_24005`, E.B. Farnum `_24038`, Blood Curse `_24189`. Thirst for Blood `_24254` reduces **your** dude — the hat allows that.
+
+### Do not
+
+- Veto on `EventCardInfluenceChanged`. That event fires after `ModifiedInfluence` has already moved.
+- `queueEvent` the Reducing event. `World::queueEvent` catches the throw and logs it, so the rest of the ability would still run.
+- Call `eventCheck` from `handleEvent`. `runEvents` does not catch `UserException`.
+- Floor or restore influence inside `refreshDudeAttachmentBonuses`. That would also block Hustings and Nightfall expiry.
+- Rely on a test that keeps the hat in World RAM from attach. Rebuild `World` the way a later BGA click does (`fresh World still rejects opposing Mayor's Office -1`).
+
+`World::buildWorld()` loads `Dude-{id}` attachments so the hat's `eventCheck` runs on a fresh request. See [wiring.md](wiring.md).
+
 ## Passive / Forced traits (`handleEvent`)
 
 - Prefer typed world events under `modules/php/world/events/` (`.cursor/rules/world-events.mdc`) over ad-hoc side effects.

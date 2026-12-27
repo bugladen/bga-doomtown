@@ -8,7 +8,7 @@ All keywords live in `$this->Keywords` wrapped in `clienttranslate(...)` and are
 |---|---|---|
 | `Weapon` | DT2e: max 1 Weapon per Dude. **4.2 Buy Goods / 4.3 Trade Goods do not currently enforce this.** Card-effect attach (`_24149`) must call `dudeHasAttachedKeyword($dudeId, 'Weapon')` | Not a deck cap — deck cap is only the standard 4-of-same-suit-and-value rule. "Non-Melee Weapon" means `Weapon` without `Melee` |
 | `Horse` | DT2e: max 1 Horse per Dude. Long Strides Ranch (`_24117`) counts controlled Horses for +2 production and attaches Horses from hand. Same 4.2 enforcement gap as Weapon | Keep `Horse` exact so `hasKeyword('Horse')` matches |
-| `Attire` | DT2e: max 1 Attire per Dude. Same 4.2 enforcement gap as Weapon | Usually grants Influence / Control / defensive effects |
+| `Attire` | DT2e: max 1 Attire per Dude. Same 4.2 enforcement gap as Weapon | Usually grants Influence / Control / defensive effects. Fancy New Hat `_24179` is Attire +1 influence plus an `eventCheck` immunity — see [pattern-a.md](pattern-a.md) |
 | `Sidekick` | `ShootoutTrait` allows discarding a Sidekick in the active posse to cover 1 casualty (`discardSidekickAsCasualty`) | No 1-per-dude limit unless printed; still refreshes host stats on discard |
 | `Gadget N` | Blocked from 4.2 Buy Goods; invented via `actInventGadget` (`Mad Scientist` skill test vs difficulty `N`, DT2e p. 29) or card effects (`_24117`). Once in play, behaves like normal Goods (tradable to any Dude) | Write `clienttranslate('Gadget 6')` — `hasKeyword('Gadget')` matches prefix and `getKeywordRating('Gadget')` returns `6` |
 | `Mystical` | Keyword match for cards that reference Mystical goods | Constructor keyword only unless card adds a trait |

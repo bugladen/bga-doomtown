@@ -56,6 +56,7 @@ class Events
     public const CardControlChanged = 'EventCardControlChanged';
     public const CardProductionChanged = 'EventCardProductionChanged';
     public const CardInfluenceChanged = 'EventCardInfluenceChanged';
+    public const CardInfluenceReducing = 'EventCardInfluenceReducing';
     public const CardBulletsChanged = 'EventCardBulletsChanged';
     public const CardBulletTypeChanged = 'EventCardBulletTypeChanged';
     public const CardValueChanged = 'EventCardValueChanged';

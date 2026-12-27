@@ -193,6 +193,12 @@ class Action_24105 extends CardAction
             throw new UserException(clienttranslate('That Dude is not nearby'));
         }
 
+        // WHY eventCheck before boot: Fancy New Hat _24179 vetoes other players'
+        // ability reductions. A throw after EventCardBooted would leave the deed booted.
+        if ($mode === self::MODE_MINUS) {
+            $game->eventCheckAbilityInfluenceReduction($target, $owner->Id, 1);
+        }
+
         // WHY: Boot cost via EventCardBooted only — EventHub already logs
         // "${player_name} boots ${card_inject_code}".
         $game->world->queueEvent(

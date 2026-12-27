@@ -953,6 +953,10 @@ trait LocationTrait
             return;
         }
 
+        if ($amount < 0) {
+            $this->eventCheckAbilityInfluenceReduction($dude, $sourceId, -$amount);
+        }
+
         $dude->TurnInfluence += $amount;
         $this->refreshDudeAttachmentBonuses($dude, $sourceId);
         if (isset($this->world)) {
@@ -1187,6 +1191,37 @@ trait LocationTrait
     }
 
     /**
+     * Ask attached cards whether an ability may reduce $dude's influence.
+     *
+     * WHY eventCheck (7s EventCardMoving): Fancy New Hat _24179 vetoes by throwing.
+     * Call this before boot / mutate so the UserException reaches the acting player.
+     * queueEvent would swallow the throw. Traits and Nightfall expiry skip this.
+     */
+    public function eventCheckAbilityInfluenceReduction(Dude $dude, int $sourceId, int $amount): void
+    {
+        if ($amount <= 0 || !isset($this->world)) {
+            return;
+        }
+
+        $abilityControllerId = 0;
+        if ($sourceId > 0) {
+            $source = $this->getCardObjectFromDb($sourceId);
+            if ($source !== null) {
+                $abilityControllerId = (int) $source->ControllerId;
+            }
+        }
+
+        $this->world->buildWorld();
+        $this->world->eventCheck(EventFactory::createCardInfluenceReducingEvent(
+            $dude->Id,
+            (int) $dude->ControllerId,
+            $abilityControllerId,
+            $sourceId,
+            $amount
+        ));
+    }
+
+    /**
      * Add temporary influence lasting until Noon next turn (e.g. Belligerence _24223).
      * Persists, refreshes ModifiedInfluence, queues EventCardInfluenceChanged, syncs World.
      */
@@ -1194,6 +1229,9 @@ trait LocationTrait
     {
         if ($amount === 0) {
             return;
+        }
+        if ($amount < 0) {
+            $this->eventCheckAbilityInfluenceReduction($dude, $sourceId, -$amount);
         }
         $dude->NextNoonInfluence += $amount;
         $this->refreshDudeAttachmentBonuses($dude, $sourceId);

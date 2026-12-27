@@ -7,7 +7,8 @@ description: >-
   card, or references a stub whose class extends Goods (e.g. "finish _24153",
   "implement Faithful Hound", "implement Shotgun", "wire this Shootout Boot goods").
   Covers combat stat bonuses (Stud/Bonus/Draw, Bullets/Influence/Control),
-  conditional Stud / bullet shutoff (Bowie Knife), attach-from-hand as a Shootout
+  conditional Stud / bullet shutoff (Bowie Knife), influence-reduction immunity
+  via eventCheck (Fancy New Hat), attach-from-hand as a Shootout
   play, attach & trade rules, Shootout/Noon/React Actions on attached Goods, pulls
   & Jokers with pre-pull target logging, shootout panel attachment selection with
   auto-splay, discarding attached Goods + host stat refresh, and regression tests
@@ -32,9 +33,9 @@ Goods are player-deck attachments (`extends Goods`) with a **Cost**, a poker fac
 | File | Read when |
 |---|---|
 | [keywords.md](keywords.md) | `Weapon` / `Horse` / `Attire` / `Sidekick` / `Gadget N` / `Mystical` / `Improvement` / `Unique`; copy limits, Trade Goods, Inventing |
-| [pattern-a.md](pattern-a.md) | Printed combat stats (`Stud`/`Bonus`/`Draw`, `Bullets`/`Influence`/`Control`), conditional Stud / bullet shutoff (`_24149`), `canBeTraded()`, passive/forced `handleEvent` traits, immunities |
+| [pattern-a.md](pattern-a.md) | Printed combat stats (`Stud`/`Bonus`/`Draw`, `Bullets`/`Influence`/`Control`), conditional Stud / bullet shutoff (`_24149`), `canBeTraded()`, passive/forced `handleEvent` traits, immunities / `eventCheck` vetoes (`_24179`) |
 | [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` player-choice abilities on Goods, attach-from-hand as a Shootout play (`_24149`), pulls & Jokers, boot-vs-discard choices (canonical `_24153`) |
-| [wiring.md](wiring.md) | Shootout & Noon hubs, `Dude-{id}` scanner, hand-Goods Shootout scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach / dude selection, discard cleanup, FakeGame, tests |
+| [wiring.md](wiring.md) | Shootout & Noon hubs, `Dude-{id}` scanner, `World::buildWorld` attachment load, influence-reduction `eventCheck`, hand-Goods Shootout scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach / dude selection, discard cleanup, FakeGame, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
@@ -103,7 +104,7 @@ Field notes:
 
 - **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`. `LocationTrait::refreshDudeAttachmentBonuses` folds **effective** attach stats (`getEffectiveBullets` / default printed `Bullets`) onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0) and persists `ModifiedShooter` (queuing `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions). `LocationTrait::getDudeAttachmentBulletType()` computes printed `Shooter` + attached Goods whose **effective** shooter is `Stud`/`Draw` (ignoring `Bonus`/empty), which both `Dude::getPropertyArray()` (for board-seat badges, hover, and `updateDudeInPlayStats` pulse) and `ShootoutTrait::getEffectiveBulletType()` use. Hover still shows printed stats.
 - **`Rank` / `ModifiedValue`** — poker face value (A=1…K=13). Gameplay value checks (e.g. Faithful Hound comparing pull vs target goods value) read `$goods->ModifiedValue > 0 ? (int) $goods->ModifiedValue : (int) ($goods->Rank ?? 0)`.
-- **`Location` in play** — attached to a Dude under `Dude-{dudeId}` (same stack as non-Totem Spells). Improvements attach to deeds.
+- **`Location` in play** — attached to a Dude under `Dude-{dudeId}` (same stack as non-Totem Spells). Improvements attach to deeds. `World::buildWorld()` loads those `Dude-{id}` stacks so `eventCheck` / NightfallRefresh see attached Goods on a fresh BGA request.
 - **`resetCard()`** after printed fields (and after `$this->Actions = [...]` when implementing `IHasActions`).
 - **Verify Title / Cost / Suit / Rank / Stats / Keywords / Text against card JPG** before shipping.
 - All player-facing strings: `clienttranslate(...)`. Log card names use `$card->getInjectCode()` — see `.cursor/rules/game-log-card-inject.mdc`.
@@ -125,7 +126,8 @@ Field notes:
 | **"This dude gets +N value for the purpose of opposing card effects"** | Override `Goods::getHostValueBonusForOpposingEffects(): int` — queried by `Dude::getValueForCardEffect($game, $effectControllerId)` and `Dude::getGrit($game, $effectControllerId)` without altering `ModifiedValue` ([pattern-a.md](pattern-a.md)). Canonical: `_24154`. |
 | **"After this card enters play, …"** (e.g. draw a card) | `handleEvent(Event $event)` for `EventCardEnteredPlay` (`attachGoodsToDude` / `raiseCardEnteredPlayEvent` after `attachGoods` notify); private `drawCard` log + public `message` + `notifyPlayerDeckCount` ([pattern-a.md](pattern-a.md)). Canonical: `_24154`. |
 | **"This card cannot be traded"** | Override `canBeTraded(): bool { return false; }` — [pattern-a.md](pattern-a.md). |
-| **Passive / Forced / Immunity / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
+| **Passive / Forced / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
+| **"This dude's influence cannot be reduced by other players' abilities"** (immunity / veto) | [pattern-a.md](pattern-a.md) — `eventCheck` on a typed *Reducing* event; do **not** undo `EventCardInfluenceChanged` after the fact. Canonical: `_24179`. |
 | **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Canonical: `_24153`. |
 | **"You may attach this card … as a Shootout play"** | [pattern-b.md](pattern-b.md) — play the Goods **from hand**, not an in-play ability. Narrow `getHandGoodsWithActionsForPlayer` scanner; do **not** widen `getHandCardsWithActionsForPlayer` (Action cards only). Do **not** mark Used. Canonical: `_24149`. |
 | **`<b>Cheatin' Resolution…</b>` / `<b>Resolution…</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `isResolutionAction() === true` (plus `isCheatinResolutionAction() === true` for Cheatin' Resolution with `SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST`), `SHOOTOUT_RESOLUTION` transition, `advanceShootoutResolutionAfterPlay`. Canonical: `_24162`. |
