@@ -373,6 +373,112 @@ class StatesTrait_Test extends TestCase
                 Assert::same([], $alice['args']['deed_ids'], 'no deed ids');
             },
 
+            'stProductionPhase logs each producing card before the player total' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->globals->set(Game::DEALER, 1);
+                $game->notify->messages = [];
+                $game->gamestate->transitions = [];
+
+                $outfit = $game->getCardObjectFromDb((int) $game->players[1]['outfit_card_id']);
+                $deed = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    1
+                );
+                Assert::true($deed instanceof Deed, 'deed');
+                $deed->ModifiedProduction = $deed->Production + 2;
+                $game->updateCardObjectInDb($deed);
+
+                $zeroDeed = $game->createCardInLocation(
+                    '24104',
+                    $game->getPlayerStreetRightName(1),
+                    1,
+                    1
+                );
+                Assert::true($zeroDeed instanceof Deed, 'zero deed');
+                Assert::same(0, (int) $zeroDeed->ModifiedProduction, 'zero production');
+
+                $stolen = $game->createCardInLocation(
+                    '24125',
+                    $game->getPlayerStreetLeftName(1),
+                    1,
+                    2
+                );
+                Assert::true($stolen instanceof Deed, 'stolen deed');
+
+                $game->stProductionPhase();
+
+                $cardLogs = [];
+                foreach ($game->notifsOfType('message') as $notif) {
+                    if (!str_contains($notif['message'], 'Ghost Rock from')) {
+                        continue;
+                    }
+                    $cardLogs[] = $notif;
+                }
+
+                $outfitLog = null;
+                $deedLog = null;
+                foreach ($cardLogs as $notif) {
+                    if ((int) $notif['args']['player_id'] !== 1) {
+                        continue;
+                    }
+                    if ((int) $notif['args']['card_id'] === (int) $outfit->Id) {
+                        $outfitLog = $notif;
+                    }
+                    if ((int) $notif['args']['card_id'] === (int) $deed->Id) {
+                        $deedLog = $notif;
+                    }
+                    Assert::true(
+                        (int) $notif['args']['card_id'] !== (int) $zeroDeed->Id,
+                        'zero-production deed skipped'
+                    );
+                    Assert::true(
+                        (int) $notif['args']['card_id'] !== (int) $stolen->Id,
+                        'deed owned by another player skipped'
+                    );
+                }
+
+                Assert::true($outfitLog !== null, 'outfit production log');
+                Assert::same((int) $outfit->ModifiedProduction, (int) $outfitLog['args']['amount'], 'outfit amount');
+                Assert::same($outfit->getInjectCode(), $outfitLog['args']['card_inject_code'], 'outfit inject');
+                Assert::contains('${card_inject_code}', $outfitLog['message'], 'outfit inject token');
+
+                Assert::true($deedLog !== null, 'deed production log');
+                Assert::same((int) $deed->ModifiedProduction, (int) $deedLog['args']['amount'], 'modified deed amount');
+                Assert::same($deed->getInjectCode(), $deedLog['args']['card_inject_code'], 'deed inject');
+
+                $messages = $game->notify->messages;
+                $outfitIndex = null;
+                $deedIndex = null;
+                $totalIndex = null;
+                foreach ($messages as $i => $notif) {
+                    if (
+                        $notif['type'] === 'message'
+                        && (int) ($notif['args']['player_id'] ?? 0) === 1
+                        && (int) ($notif['args']['card_id'] ?? 0) === (int) $outfit->Id
+                    ) {
+                        $outfitIndex = $i;
+                    }
+                    if (
+                        $notif['type'] === 'message'
+                        && (int) ($notif['args']['player_id'] ?? 0) === 1
+                        && (int) ($notif['args']['card_id'] ?? 0) === (int) $deed->Id
+                    ) {
+                        $deedIndex = $i;
+                    }
+                    if (
+                        $notif['type'] === 'production'
+                        && (int) ($notif['args']['player_id'] ?? 0) === 1
+                    ) {
+                        $totalIndex = $i;
+                    }
+                }
+                Assert::true($outfitIndex !== null && $deedIndex !== null && $totalIndex !== null, 'log indexes');
+                Assert::true($outfitIndex < $deedIndex, 'outfit before deed');
+                Assert::true($deedIndex < $totalIndex, 'card logs before player total');
+            },
+
             'getAllDatas control sums ModifiedControl of deeds the player controls' => function () {
                 $game = $this->gameWithBuiltDecks();
                 // Circle M Ranch — Control 1; Alice owns, Bob controls → Bob's CP.

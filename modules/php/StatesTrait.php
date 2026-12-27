@@ -19,6 +19,7 @@ namespace Bga\Games\doomtown;
 
 use Bga\GameFramework\SystemException;
 use Bga\GameFramework\UserException;
+use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Outfit;
@@ -454,9 +455,20 @@ trait StatesTrait
             $outfitAmount = $outfit->ModifiedProduction;
             $deedAmount = 0;
             $deedIds = [];
+            $playerName = $players[$playerId]['player_name'];
+
+            // WHY per-card logs: the player total does not show which outfit/deed
+            // contributed, and ModifiedProduction can differ from printed Production.
+            $this->notifyCardProduced($playerId, $playerName, $outfit, $outfitAmount);
             foreach ($this->getInPlayDeedsControlledByPlayer($playerId) as $deed) {
                 $deedAmount += $deed->ModifiedProduction;
                 $deedIds[] = $deed->Id;
+                $this->notifyCardProduced(
+                    $playerId,
+                    $playerName,
+                    $deed,
+                    (int) $deed->ModifiedProduction
+                );
             }
             $amount = $outfitAmount + $deedAmount;
 
@@ -490,6 +502,32 @@ trait StatesTrait
         }
 
         $this->gamestate->nextState('');
+    }
+
+    /**
+     * Log one producing card's Ghost Rock. Skip zero — several deeds print Production 0.
+     */
+    private function notifyCardProduced(
+        int $playerId,
+        string $playerName,
+        Card $card,
+        int $amount
+    ): void {
+        if ($amount === 0) {
+            return;
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('${player_name} produces ${amount} Ghost Rock from ${card_inject_code}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $playerName,
+                'amount' => $amount,
+                'card_id' => $card->Id,
+                'card_inject_code' => $card->getInjectCode(),
+            ]
+        );
     }
 
     /**
