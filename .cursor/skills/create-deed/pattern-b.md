@@ -69,8 +69,10 @@ WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPl
 | "a wanted dude" (no nearby/opposing) | Any in-play dude with `Bounty > 0` (`getAllInPlayDudes`) — `_24113` |
 | "a nearby dude" / "a dude … at a nearby location" | Dudes at this deed seat **or** adjacent locations (`$dude->Location === $seat \|\| $game->areLocationsAdjacent($seat, $dude->Location)` — for in-town deeds, includes Town Square, adjacent street deeds/home, and this deed; Out of Town is adjacent to nothing) — `_24105` / `_24121`. **"at a nearby location"** is this Dude-seat filter. Do **not** copy the Shootout `"nearby deed"` `Deed-` prefix check (`_24118`) — that excludes Town Square and homes. |
 | "a dude at this location" | Dudes at `Deed-{this->Id}` only |
+| "your dude from this location" | `Location === Deed-{id}` **and** `ControllerId ===` acting player. Opponent dudes standing here are illegal. Your dudes elsewhere are illegal. Do not invent nearby. For a **Move** effect, include already-booted dudes — `_24141`. |
 | "your dude without a control point at this location" | `Location === Deed-{id}`, `ControllerId === deed->ControllerId`, `!$dude->Booted`, `(int) $dude->ModifiedControl <= 0` (current CP, not printed `Control`) — `_24123` |
-| "Boot a dude …" (effect, not just cost) | Also require `!$dude->Booted`. Boot cannot turn a card that is already sideways. Offering a booted target would Boot the deed and then fail the effect — `_24121` / `_24123`. Mayor's Office `_24105` may still target booted dudes because it changes influence, not boot state. |
+| "Boot a dude …" (effect, not just cost) | Also require `!$dude->Booted`. Boot cannot turn a card that is already sideways. Offering a booted target would Boot the deed and then fail the effect — `_24121` / `_24123`. Mayor's Office `_24105` may still target booted dudes because it changes influence, not boot state. A **Move** effect (`_24141`) also keeps booted dudes legal — do **not** copy this unbooted gate onto Move. |
+| "Move … to another location (without booting)" | Via card effect (DT2e p. 21), not Noon §4.6. Destinations = every other `getAllPlayLocations()` seat; `willBoot` always false. Canonical: `_24141`. |
 | "value of N or less" / any dude value comparison in a card effect | `$dude->getValueForCardEffect($game, $deed->ControllerId)` — not printed `Rank` or raw `ModifiedValue`. Location bonuses (Cattle Market +3 at that seat) and Tusk `_24154` +5 (only when this controller is opposing the host) change eligibility. See `.cursor/rules/dude-value-for-card-effects.mdc`. Canonical: `_24121`. |
 | "opposing …" outside shootout | Opponent-controlled (`.cursor/rules/opposing-keyword.mdc`) |
 | "opposing …" in shootout | Opposing posse only |
@@ -106,6 +108,20 @@ Printed: *Controller Noon, Boot: Boot a dude with a value of 3 or less at a near
 - **Unbooted** — skip `$dude->Booted`. Gate availability on a real remaining target so Actin' is not a dead-end Boot.
 - **Resolve** — queue deed + dude `EventCardBooted`, reload, `setUsed` on the reloaded Action, `advanceHighNoonAfterPlay`. No extra boots `message`. No `TargetDudeId` stash.
 - **Tests:** nearby TS / own Home included, opponent Home excluded; value 4+ excluded; already-booted excluded; Tusk opposing excluded / own Tusk still legal; Cattle Market seat +3 excludes printed 1; two `cardBooted`; `getArgs()`; Nightfall Used.
+
+### Via-effect move without booting (canonical — Railroad Station `_24141`)
+
+Printed: *Controller Noon, Boot: Move your dude from this location to another location (without booting).* Rulebook p. 21 Example 1 is this ability almost verbatim.
+
+- **Via card effect, not Noon §4.6.** Disregard the normal move boot cost and the home / Town Square free-move exceptions. The card already says without booting.
+- **Booted dudes stay legal.** Example 1: you can choose to move your dude even if they are booted, and if they were unbooted they do not boot. Do **not** copy `_24121` / `_24123`'s `!$dude->Booted` gate — that gate is for Boot-as-effect.
+- **"your dude"** — acting player's `ControllerId`. Opponent dudes at this seat are illegal.
+- **"from this location"** — `Deed-{id}` only. Do not invent nearby. Do not reuse `_24105` / `_24121` adjacency.
+- **"another location"** — every other `getAllPlayLocations()` seat (Town Square, homes, other deeds, including Out of Town). Adjacency does not matter. Current seat is not a destination. Ship `willBoot: false` on every destination.
+- **UX:** one GameState (`4`+code). Highlight eligible dudes **and** destinations. Confirm only when both a dude and a destination are chosen. Auto-select when exactly one dude is eligible. Mirror Asakichi `_24015` (dude + destination) without the discard, or Mustang `_24155` (destination only, host known). Do **not** split into `_24113`-style two-step unless a later mode needs a stash. Boot on Confirm, not on dude pick.
+- **Availability:** deed unbooted, at least one of your dudes at the seat (booted OK), at least one destination.
+- **Resolve:** validate dude + destination first → `EventCardBooted` on the deed only → `moveCard` without writing `Booted` → `moveDude` notify (`booted` flag is the dude's current state) → `refreshDeedControlAfterMove($from, $to)` → reload + `setUsed` on the reloaded Action → `advanceHighNoonAfterPlay`. One `cardBooted`. No extra boots `message`. Do not invent `EventDudeMoved` — `_24015` / `_24155` already use this notify path.
+- **Tests:** your unbooted dude here available; already-booted dude here still available and stays booted after the move; opponent dude here excluded; your dude elsewhere excluded; destinations include TS / own Home / opponent Home / other deeds and exclude the current seat; `willBoot` false; reject same-seat / invalid destination; street Actin'; one `cardBooted` + `moveDude`; control flip lets the new controller move *their* dude; `getArgs()`; Nightfall Used.
 
 ### Confirm-only / no target (canonical UX — Clanton Ranch `_24114`)
 

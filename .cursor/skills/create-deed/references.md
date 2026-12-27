@@ -76,6 +76,10 @@
 | `modules/php/cards/dt2/actions/Action_24121.php` | Single-step nearby picker (`seat` or `areLocationsAdjacent`); any controller; unbooted; `getValueForCardEffect(...) <= 3`; boots deed + dude via `EventCardBooted`. |
 | `modules/php/States/dt2/State_highNoon24121.php` | Single-step picker (`4024121`) with `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
 | `tests/regression/dt2/_24121_Test.php` | Nearby TS / own Home vs opponent Home, value 4+ / booted / Tusk opposing / Cattle Market +3 excluded, street Actin', two `cardBooted`, Nightfall Used, `getArgs()`. |
+| `modules/php/cards/dt2/_24141.php` | **Canonical "move your dude here without booting" Controller Noon deed.** Private; Cost 3 / Control 1 / Production 2; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24141.php` | Your dude at `Deed-{id}` including already-booted (p. 21 Example 1); destinations = every other play location with `willBoot` false; boot deed only; `moveCard` without writing Booted; `moveDude` + `refreshDeedControlAfterMove`. |
+| `modules/php/States/dt2/State_highNoon24141.php` | Single-state dude + destination (`4024141`); `actConfirm24141(dudeId, location)`; `CHOSEN_ACTION`-aware `findAction()` (Quantity 2). |
+| `tests/regression/dt2/_24141_Test.php` | Your dude here including booted; opponent here / yours elsewhere rejected; destinations TS/homes/other deeds; unbooted stays unbooted; already-booted stays booted; one `cardBooted` + `moveDude`; control flip; street Actin'; `getArgs()`. |
 | `modules/php/cards/dt2/_24124.php` | **Canonical shootout-start trigger + continuous deed cost modifier.** Public; Cost 2 / Control 1 / Production 1; `handleEvent(EventShootoutStarted)` boots via `EventCardBooted`; `getOtherPlayerDeedCostIncrease` (+1 per 4 `OwnerId` deeds for other players while unbooted). |
 | `modules/php/world/events/EventShootoutStarted.php` | Typed shootout-start World event raised in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`. |
 | `tests/regression/dt2/_24124_Test.php` | Full regression (shootout-start boot + no double-boot + hand guard, 0–8 `OwnerId` scaling, 3-player stacking from distinct owners, per-owner Unique + Boot Hill check, `actBuildDeed` cost enforcement + `playDeed` source log, live `handCostsChanged` on build/discard/boot/unboot/flip/Nightfall draw). |
@@ -87,6 +91,8 @@
 | `modules/php/cards/dt2/_24082.php` | Dude continuous While → ability bonuses in refresh (Miranda) — Pattern A mindset. |
 | `modules/php/cards/dt2/actions/Action_24079.php` | Dude Noon that **targets a deed** (Rowdy Condition) — create-dude Pattern B. |
 | `modules/php/cards/dt2/_24115.php` | Printed Rowdy + Private + Saloon Keywords (constructor-only until abilities). |
+| `modules/php/cards/dt2/actions/Action_24015.php` | Dude Noon move: pick another of your dudes at this location + destination; via-effect never boots (even if already booted). Combined dude + destination UX Railroad Station reuses. |
+| `modules/php/cards/dt2/actions/Action_24155.php` | Goods Noon, Boot: move host dude without booting; destination list + `willBoot` false; Boot cost on the goods. |
 | create-outfit `_24009` / `_24012` | Multi-step Actin' / Nightfall habits to reuse for richer deed Actions. |
 
 ## Which exemplar to mirror
@@ -103,6 +109,7 @@
 | Controller Noon Boot + confirm / play-hand size / draw a card | `_24125` + `State_highNoon24125` |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + boot a nearby dude of value ≤ N | `_24121` + `State_highNoon24121` (nearby Dude seats, `getValueForCardEffect`, unbooted, two `cardBooted`) |
+| Controller Noon Boot + move your dude here to another location without booting | `_24141` + `State_highNoon24141` (your dude at this seat including booted, any other play location, `willBoot` false, one `cardBooted`). Related UX: `_24015` / `_24155`. |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty), `_24105` (nearby `±1` `TurnInfluence` incl. Town Square), or `_24116` (at-location `TurnBullets` + Condition) |
 | Controller Shootout Boot + nearby deed / Gunslinger token | `_24118` + `State_shootout24118` + `spawnGunslingerTokenInPosse` |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24115`) + [keywords.md](keywords.md) |

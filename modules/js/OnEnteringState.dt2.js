@@ -80,6 +80,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24121':
                 this.showHighNoon24121(stateArgs);
                 break;
+            case 'highNoon24141':
+                this.showHighNoon24141(stateArgs);
+                break;
             case 'highNoon24117':
                 void this.showHighNoon24117(stateArgs);
                 break;
@@ -505,6 +508,68 @@ export class OnEnteringState extends OnEnteringStateCore {
 
     clearHighNoon24121() {
         this.clearActinDudeUi();
+    }
+
+    /**
+     * Railroad Station (_24141) Noon, Boot: pick your dude here, then a destination.
+     *
+     * @param {object} args
+     */
+    showHighNoon24141(args) {
+        this.clearHighNoon24141();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.actinDudeIds)
+            ? args.actinDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = ids.length === 1 ? ids[0] : null;
+        this._actinDudeRefreshButtons = () => this.refreshHighNoon24141Buttons();
+        this.applyActinDudeHighlights();
+
+        const destinations = Array.isArray(args?.destinations) ? args.destinations : [];
+        this._moveDudeDestinations = destinations;
+        this._moveDudeSelectedDestination = null;
+        this.applyHighNoon24141DestinationHighlights();
+        this.refreshHighNoon24141Buttons();
+    }
+
+    applyHighNoon24141DestinationHighlights() {
+        const destinations = this._moveDudeDestinations || [];
+        destinations.forEach((dest) => {
+            const seat = this.getPlayLocationElement(dest.location);
+            const paint = this.getPlayLocationHighlightElement(dest.location) || seat;
+            if (!seat || !paint) {
+                return;
+            }
+            paint.classList.add('dt-move-selectable');
+            seat.dataset.moveLocation = dest.location;
+            paint.dataset.moveLocation = dest.location;
+            const handler = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this._moveDudeSelectedDestination = dest;
+                document.querySelectorAll('[data-move-location].dt-move-selected').forEach((node) => {
+                    node.classList.remove('dt-move-selected');
+                });
+                paint.classList.add('dt-move-selected');
+                this.refreshHighNoon24141Buttons();
+            };
+            if (seat._dtMoveClick) {
+                seat.removeEventListener('click', seat._dtMoveClick);
+            }
+            seat._dtMoveClick = handler;
+            seat.addEventListener('click', handler);
+        });
+    }
+
+    clearHighNoon24141() {
+        this.clearActinDudeUi();
+        this.clearMoveDudeUi();
+        ['actBack24141-btn', 'actConfirm24141-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
     }
 
     /**

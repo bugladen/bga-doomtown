@@ -302,6 +302,12 @@ class States
     const HIGH_NOON_24121 = 4024121;
 
     /**
+     * Railroad Station (_24141) Controller Noon Boot — choose your dude here and a destination.
+     * Defined by GameState class State_highNoon24141 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24141 = 4024141;
+
+    /**
      * Circle M Ranch (_24125) Controller Noon Boot — draw a card when play hand has 3 or fewer cards.
      * Defined by GameState class State_highNoon24125 (not a states.inc.php body).
      */

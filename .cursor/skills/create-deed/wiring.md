@@ -68,6 +68,10 @@ Same `.dt2` chain as outfits:
 
 Reuse Sloane/Law Dogs actinDude chrome: `actinDudeIds` → `_actinDudeSelectedId` → `actSelectActinDude`.
 
+### Dude + destination picker (`_24141`)
+
+Railroad Station needs both a dude and a destination in one state. Reuse Asakichi `_24015` chrome without the discard: `actinDudeIds` + `destinations` (`willBoot` false). Enter highlights dudes and `dt-move-selectable` seats. Auto-select when exactly one dude is eligible. Confirm (`actConfirm24141`) only when `_actinDudeSelectedId` **and** `_moveDudeSelectedDestination` are set. Leave clears both `clearActinDudeUi` and `clearMoveDudeUi`. Do **not** Confirm on dude click alone — that would Boot the deed before a destination exists.
+
 ### Mode buttons (step 2 — `_24113`)
 
 ```js
@@ -89,6 +93,7 @@ Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
 | `dudeWantedChanged` | Hub on Wanted edge (empty log) |
 | `actionUsed` | From `setUsed` → EventActionUsed |
 | `stash` | After `addGhostRockToStash`; pass `card_id` (deed id) so `notif_stash` flies GR from `#card-{id}` to Stash via `animateGhostRockFromCard` |
+| `moveDude` | After a via-effect `moveCard` (`_24141` / `_24015` / `_24155`); pass `from_location`, `to_location`, `booted` (dude's current state), `dude` props. Then `refreshDeedControlAfterMove`. |
 
 ## Boot animation (CSS)
 
@@ -120,6 +125,16 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Printed 1 at an adjacent Cattle Market seat is value 4 → illegal.
 - Already-booted nearby low-value dude is illegal.
 - Resolve boots deed and dude: two `cardBooted`, no duplicate generic boots `message`.
+
+### Pattern B via-effect move without booting (Railroad Station `_24141`)
+
+- Your dude at `Deed-{id}` is eligible even if already booted. Opponent dude at this seat is not. Your dude elsewhere is not.
+- Destinations: Town Square, own Home, opponent Home, other deed seats. Current seat is excluded. Every destination has `willBoot` false.
+- Unbooted dude stays unbooted after the move. Already-booted dude stays booted.
+- Reject same-seat and invalid destinations. Rejections never boot the deed.
+- Resolve: one `cardBooted` (the deed), one `moveDude`, no duplicate generic boots `message`. Call `refreshDeedControlAfterMove`.
+- Control flip: new controller may move *their* dude here; the former controller cannot.
+- `getArgs()` ships `actinDudeIds` + `destinations`. No public `hand`.
 
 ### Pattern A Nightfall discard (Killer Bunnies `_24119`)
 

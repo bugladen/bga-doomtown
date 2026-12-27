@@ -74,6 +74,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24121':
                 this.refreshHighNoon24121Buttons();
                 break;
+            case 'highNoon24141':
+                this.refreshHighNoon24141Buttons();
+                break;
             case 'highNoon24117':
                 this.refreshHighNoon24117Buttons();
                 break;
@@ -694,6 +697,27 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             id: 'actBack-actin-btn',
             color: 'alert',
         });
+    }
+
+    refreshHighNoon24141Buttons() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack24141-btn',
+            color: 'secondary',
+        });
+        const dudeId = Number(this._actinDudeSelectedId || 0);
+        const dest = this._moveDudeSelectedDestination;
+        if (!dudeId || !dest) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(
+            _('Move (no boot)'),
+            () => this.onConfirm24141(dudeId, dest.location),
+            { id: 'actConfirm24141-btn' }
+        );
     }
 
     refreshHighNoon24117Buttons() {
