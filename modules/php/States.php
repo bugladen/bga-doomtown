@@ -268,6 +268,12 @@ class States
     const HIGH_NOON_24114 = 4024114;
 
     /**
+     * The Orphanage (_24111) Controller Noon Boot — confirm shifting control and production.
+     * Defined by GameState class State_highNoon24111 (not a states.inc.php body).
+     */
+    const HIGH_NOON_24111 = 4024111;
+
+    /**
      * The Mayor's Office (_24105) Controller Noon Boot — choose a nearby Dude.
      * Defined by GameState class State_highNoon24105 (not a states.inc.php body).
      */

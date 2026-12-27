@@ -56,6 +56,8 @@ class Game extends Table
     // WHY: Surfaces Hiding in the Shadows (_24226) Shootout immunity on the Dude's hover until Nightfall.
     final const HIDING_IN_THE_SHADOWS_CONDITION = 'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
     final const PINNED_DOWN_CONDITION = 'Pinned Down (must be selected as first casualty; -3 bullets if chosen as shooter)';
+    // WHY: Surfaces The Orphanage (_24111) −1 CP / +2 production on affected deeds until after next Production.
+    final const ORPHANAGE_CONDITION = 'The Orphanage (-1 control, +2 production until after the next Production phase)';
 
     // Globals
     final const DEALER = 'dealer';

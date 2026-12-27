@@ -33,6 +33,7 @@ use Bga\Games\doomtown\world\events\EventDudeKeywordChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletTypeChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
+use Bga\Games\doomtown\world\events\EventCardProductionChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
@@ -440,6 +441,25 @@ class EventFactory
             $event->controllerId = $controllerId;
             $event->previousControl = $previousControl;
             $event->control = $control;
+            $event->sourceId = $sourceId;
+        }
+
+        return $event;
+    }
+
+    public static function createCardProductionChangedEvent(
+        int $cardId,
+        int $controllerId,
+        int $previousProduction,
+        int $production,
+        int $sourceId = 0
+    ): EventCardProductionChanged {
+        $event = self::createEvent(Events::CardProductionChanged);
+        if ($event instanceof EventCardProductionChanged) {
+            $event->cardId = $cardId;
+            $event->controllerId = $controllerId;
+            $event->previousProduction = $previousProduction;
+            $event->production = $production;
             $event->sourceId = $sourceId;
         }
 

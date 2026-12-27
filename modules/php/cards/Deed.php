@@ -39,6 +39,14 @@ abstract class Deed extends Card
      */
     public int $AppliedAbilityProductionBonus = 0;
 
+    /**
+     * How many The Orphanage (_24111) −1 CP / +2 production stamps are active.
+     * WHY persist stacks (not only the hover Condition): Conditions are a unique
+     * set, so a second Orphanage cannot stamp twice. A 3-CP deed still has 2+
+     * after the first −1 and must take another −1 / +2 until Production end.
+     */
+    public int $OrphanageStacks = 0;
+
     public function __construct()
     {
         parent::__construct();
@@ -54,6 +62,28 @@ abstract class Deed extends Card
         $this->ModifiedProduction = $this->Production;
         $this->AppliedAbilityControlBonus = 0;
         $this->AppliedAbilityProductionBonus = 0;
+        $this->OrphanageStacks = 0;
+        $this->removeCondition(Game::ORPHANAGE_CONDITION);
+    }
+
+    /**
+     * Timed −1 control per Orphanage stack (until after next Production).
+     * Folded by refreshDeedAbilityControl separately from ability CP so Cattle
+     * Market does not log a Ranch edge when Orphanage applies.
+     */
+    public function getTimedControlModifier(): int
+    {
+        return -1 * (int) $this->OrphanageStacks;
+    }
+
+    /**
+     * Timed +2 production per Orphanage stack (until after next Production).
+     * Folded by refreshDeedAbilityProduction separately from ability production
+     * so Long Strides Ranch does not log a Horse edge when Orphanage applies.
+     */
+    public function getTimedProductionModifier(): int
+    {
+        return 2 * (int) $this->OrphanageStacks;
     }
 
     /**

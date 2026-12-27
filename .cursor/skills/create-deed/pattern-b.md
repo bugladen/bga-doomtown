@@ -76,6 +76,7 @@ WHY gate on real targets: Actin' only appears when `getAvailableNoonActionsForPl
 | "value of N or less" / any dude value comparison in a card effect | `$dude->getValueForCardEffect($game, $deed->ControllerId)` — not printed `Rank` or raw `ModifiedValue`. Location bonuses (Cattle Market +3 at that seat) and Tusk `_24154` +5 (only when this controller is opposing the host) change eligibility. See `.cursor/rules/dude-value-for-card-effects.mdc`. Canonical: `_24121`. |
 | "opposing …" outside shootout | Opponent-controlled (`.cursor/rules/opposing-keyword.mdc`) |
 | "opposing …" in shootout | Opposing posse only |
+| "All deeds with N or more control points" | Every **in-play** deed, **any controller**, current `ModifiedControl` ≥ N — not printed `Control`. Snapshot ids **before** any −X so a 2-CP deed becoming 1 stays in this activation. Homes / Town Square are not deeds. Canonical: `_24111`. |
 
 ### Boot as cost
 
@@ -141,6 +142,22 @@ Printed: *If you have 3 or fewer cards in your hand, draw a card.* Same confirm-
 - **Draw + notifies** (same shape as Tusk `_24154` / create-good pattern-a): after Boot + reloaded `setUsed`, call `$game->playerDrawCard($playerId)` (catch `SystemException` → `UserException`). Private `drawCard` to the controller (`Private: You drew ${card_inject_code} because of ${source_inject_code}.` + `getHandPropertyArray`); public `message` (`${player_name} drew a card because of ${deed_inject_code}.`); `$game->notifyPlayerDeckCount($playerId)`. Drawing is immediate — no Nightfall duration.
 - **Tests:** 3 play-hand cards available / 4 unavailable; gambling hand ignored; empty deck+discard unavailable; discard-only reshuffles then draws; resolve leaves Booted + Used + hand size +1; exactly one `cardBooted`.
 
+### All deeds CP / production until next Production (canonical — The Orphanage `_24111`)
+
+Printed: *Controller Noon, Boot: All deeds with 2 or more control points get -1 control points and +2 production until after the next Production phase.* Same confirm-only UX as `_24114` / `_24125`; no picker.
+
+- **Confirm-only:** one GameState (`4`+code). JS `showHighNoon24111` clears actin highlights and shows Confirm / Back. `findAction()` matches `Game::CHOSEN_ACTION` first (Quantity 2).
+- **"All deeds"** — `getAllInPlayDeeds()`, any controller, current `ModifiedControl` ≥ 2. Opponent deeds are legal. A 1-CP deed (usually this Orphanage unless something else raised it) stays unstamped. Gate Actin' on a real eligible set **and** re-check on resolve so Confirm cannot Boot for a no-op.
+- **Snapshot first.** Collect eligible ids **before** any −1. WHY: a 2-CP deed becoming 1 must still receive this activation; re-querying after the first stamp would skip later 2-CP deeds that just became 1, or re-hit a deed that is still 2+ after a partial apply.
+- **Condition + stacks.** Stamp `Game::ORPHANAGE_CONDITION` on each affected deed (hover reminder; mirror the constant on `FakeGame`). `Card::Conditions` is a unique set, so a second copy cannot stamp twice. Persist `Deed::$OrphanageStacks`. A 3-CP deed still has 2+ after the first −1 and must take another −1 / +2. `resetCard()` clears stacks + Condition. This set has no printed Control 3 — a 3-player stack test bumps Control on a fixture deed.
+- **Fold timed ± into refresh. Do not one-shot `Modified*`.** Increment stacks, stamp Condition, then `refreshDeedAbilityControl` / `refreshDeedAbilityProduction` with `notify: false`. Those chokes rebuild `ModifiedControl` / `ModifiedProduction` from printed + ability bonus + `getTimedControlModifier()` / `getTimedProductionModifier()`. A later Ranch enter/leave or Horse attach would wipe `$deed->ModifiedControl -= 1`. Keep the timed fold **separate** from `AppliedAbilityControlBonus` / `AppliedAbilityProductionBonus` so Cattle Market / Long Strides do not log a Ranch/Horse edge when Orphanage applies.
+- **Events.** `refreshDeedAbilityControl` already queues `EventCardControlChanged`. `refreshDeedAbilityProduction` queues `EventCardProductionChanged` on every `ModifiedProduction` delta (Long Strides too). Hub reserved for both; callers still send `deedControlPointsChanged` / `deedProductionChanged` with full `deed` props and **empty** log so badges pulse (`pulseChanged`) without double-logging.
+- **Printed duration overrides the Noon Nightfall default.** Day order is Gamblin' → Production → … → High Noon, so a Noon use lasts through Sundown (reduced CP still scores) and the *next* day's Production payout, then EventHub `EventProductionPhaseEnd` calls `Action_24111::clearExpiredOrphanageEffects`. Same Ike `_24079` habit: the source Orphanage may have left play. Nightfall must **not** clear stacks or the Condition. Production payout reads `ModifiedProduction`, so +2 must still be on the deed **during** `stProductionPhase`; sweep **after**.
+- **Per-deed log on apply and expiry.** One `message` per affected deed on apply, naming that deed + the source Orphanage via inject codes. One `message` per deed on expiry, naming that deed + translated `effect_name` (`The Orphanage`, listed in `i18n`). Do **not** join every deed into one line. Do **not** put the log on the badge notifs (two stats × N deeds). Do **not** guess a source inject on expiry — the source may have left play, and two copies may have stacked. Unaffected 1-CP deeds stay unnamed. Replace a generic "all deeds" activation sentence — the log is the actual list.
+- **Hover `available` is `!Used`, not eligibility.** `getPropertyArray` `actions[].available` comes from `CardAbilityTrait`. Actin' visibility is `isAvailableToPlayer`. A metadata test that expects hover `available` false because no deed has 2 CP is wrong.
+- **Boot / Used:** `EventCardBooted` only (no duplicate boots `message`). Reload after Boot; `setUsed` on the matching reloaded Action (`_24114` trap). `advanceHighNoonAfterPlay`.
+- **Tests:** 2+ vs 1 CP; opponent deed affected; Orphanage itself unstamped at printed 1; Condition + stacks; `EventCardControlChanged` + `EventCardProductionChanged`; Cattle Market / Long Strides refresh does not wipe timed ±; Production payout still sees +2, then `EventProductionPhaseEnd` restores; Nightfall keeps the effect; 3-player second copy stacks on a bumped 3-CP deed; reject with no 2-CP deed; street Actin'; per-deed apply + expiry logs; hover unused stays `available`; `getArgs()`; Nightfall Used.
+
 ### Multi-step / modal (canonical — B & B `_24113`)
 
 When the player picks a target **then** chooses a mode (give vs remove bounty):
@@ -197,6 +214,8 @@ DT2e duration defaults when card text omits a duration:
 | **React / Resolution** | Card text specifies |
 
 Only make a stat bonus **permanent** (`BonusControl`, etc.) when the card text says "permanent" (or equivalent).
+
+**Printed duration overrides the Noon Nightfall default.** `"until after the next Production phase"` lasts through Sundown and the next Production payout. Stamp the affected cards, fold timed modifiers into the deed refresh chokes, and sweep on EventHub `EventProductionPhaseEnd` so expiry never depends on the source deed still being in play. Do **not** clear at Nightfall. Canonical: The Orphanage `_24111` (deed CP / production). Ike `_24079` is the Dude-side Rowdy stamp on the same event.
 
 **Permanent CP on a dude (`_24123`):** Use `$game->addBonusControlToDude($target, $amount, $owner->Id)` + `runEvents(true)`. `EventHub` does **not** send a client notify on `EventCardControlChanged`, so emit `dudeControlChanged` (with `player_id`, `card_id`, `dude`, `control`, `influence`) for the CP badge and panel totals. Permanent `BonusControl` survives Nightfall.
 
@@ -284,6 +303,7 @@ Path: `modules/php/States/<expansion>/State_highNoonNNNNN.php`
 |---|---|---|
 | Actin' missing though deed unbooted + legal targets | Deed not in `getInPlayCardsWithActionsForPlayer` | Must walk `getAllInPlayDeeds()` — streets are not in `getAllPlayLocations()`. **Do not** stuff streets into play-location seats. |
 | Hover missing Used / actions | `Deed::getPropertyArray` skipped Actions | Base `Deed` already calls `addActionProperties` when `IHasActions` — keep it. |
+| Hover `available` false with no legal target | Assumed `available` means eligibility | Hover `available` is `!Used`. Eligibility is `isAvailableToPlayer` / Actin'. Assert unused `available` true even when Actin' is hidden (`_24111`). |
 | Actin' missing after deploy (live only) | Serialized `Actions === []` | `__wakeup` — N/A in Studio; restart table |
 | Step-2 Back dumps to High Noon | Called `Game::actBack()` mid-flow | `nextState('back')` + clear pending |
 | Duplicate "boots" log lines | Manual message + `EventCardBooted` | Drop the manual generic boots notify |

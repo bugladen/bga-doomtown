@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\world;
 
 use Bga\Games\doomtown\cards\dt2\actions\Action_24079;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24111;
 use Bga\Games\doomtown\world\events\Event;
 use Bga\Games\doomtown\world\events\EventActionUsed;
 use Bga\Games\doomtown\world\events\EventCardBooted;
@@ -31,6 +32,7 @@ use Bga\Games\doomtown\world\events\EventDudeBecameWanted;
 use Bga\Games\doomtown\world\events\EventDudeBountyChanged;
 use Bga\Games\doomtown\world\events\EventDudeKeywordChanged;
 use Bga\Games\doomtown\world\events\EventCardControlChanged;
+use Bga\Games\doomtown\world\events\EventCardProductionChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
@@ -85,6 +87,11 @@ trait EventHub
                 // commitCardControlChange). Hub reserved for future CP-keyed UI sync.
                 break;
 
+            case $event instanceof EventCardProductionChanged:
+                // Card reacts only today. Hub reserved for future production-keyed UI sync.
+                // Callers still send deedProductionChanged for the board badge pulse.
+                break;
+
             case $event instanceof EventCardInfluenceChanged:
                 // WHY hub owns dudeInfluenceChanged: board badge + panel Influence
                 // must refresh on every ModifiedInfluence delta (Hustings, goods,
@@ -135,6 +142,9 @@ trait EventHub
                 // WHY: Ike (_24079) Rowdy lasts until after next Production — sweep here so
                 // expiry does not depend on Ike still being in play.
                 Action_24079::clearExpiredRowdyConditions($this->game);
+                // WHY: The Orphanage (_24111) −1 CP / +2 production lasts until after next
+                // Production — same sweep, source deed may have left play.
+                Action_24111::clearExpiredOrphanageEffects($this->game);
                 break;
 
             case $event instanceof EventNightfallRefresh:

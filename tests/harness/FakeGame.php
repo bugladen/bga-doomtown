@@ -27,6 +27,7 @@ class Game
     final const CHARLIES_PLACE_MINUS_BULLETS_CONDITION = "Charlie's Place (-2 bullets until Nightfall)";
     final const HIDING_IN_THE_SHADOWS_CONDITION = 'Hiding in the Shadows (cannot be targeted or affected by opposing Shootout abilities)';
     final const PINNED_DOWN_CONDITION = 'Pinned Down (must be selected as first casualty; -3 bullets if chosen as shooter)';
+    final const ORPHANAGE_CONDITION = 'The Orphanage (-1 control, +2 production until after the next Production phase)';
     final const DEALER = 'dealer';
     final const DAY = 'day';
     final const PHASE = 'phase';

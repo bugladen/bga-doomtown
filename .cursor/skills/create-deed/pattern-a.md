@@ -1,4 +1,4 @@
-> Part of **create-deed**. Open from [SKILL.md](SKILL.md) when Text is passive / Forced / Nightfall discard / location spell cost / deferred Nightfall — keep WHYs intact.
+> Part of **create-deed**. Open from [SKILL.md](SKILL.md) when Text is passive / Forced / Nightfall discard / location spell cost / deferred Nightfall, or when a Pattern B ability folds timed deed CP / production into the refresh chokes — keep WHYs intact.
 
 ## Pattern A — Passive / Forced / deferred on a Deed
 
@@ -10,15 +10,15 @@ Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) an
 
 | Phrase | Approach |
 |---|---|
-| **"If another [Keyword] is in play, this deed gets +N control"** | Override `Deed::getAbilityControlBonus(Game)` + `notifyAbilityControlBonusChanged`. Framework: `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl` at **deed enter** (`placeBuiltDeed`, Core place) and **deed discard-from-play** (EventHub). Persists via `ModifiedControl` + `AppliedAbilityControlBonus`; fires `EventCardControlChanged`. Client: `deedControlPointsChanged` + `updateDeedInPlayStats`. Canonical: `_24122`. |
-| **"While you control [N+ cards], this deed gets +N production"** | Override `Deed::getAbilityProductionBonus(Game)`. Framework: `LocationTrait::refreshDeedAbilityProduction` at `placeBuiltDeed` (deed enters play), `applyDeedControlCheck` (deed flips controller), `attachGoodsToDude` (goods enters play), and `EventHub::handleCardDiscardedFromPlay` when `$wasGoods` (goods leaves play). Client: `notif_deedProductionChanged` reuses `updateDeedInPlayStats`. Canonical: `_24117`. |
+| **"If another [Keyword] is in play, this deed gets +N control"** | Override `Deed::getAbilityControlBonus(Game)` + `notifyAbilityControlBonusChanged`. Framework: `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl` at **deed enter** (`placeBuiltDeed`, Core place) and **deed discard-from-play** (EventHub). Rebuild is `max(0, printed Control + ability bonus + getTimedControlModifier())`. Persist ability CP via `AppliedAbilityControlBonus` — do **not** fold timed ± into that tracker (Cattle Market would log a Ranch edge). Fires `EventCardControlChanged`. Client: `deedControlPointsChanged` + `updateDeedInPlayStats`. Canonical: `_24122`. Timed fold canonical: `_24111`. |
+| **"While you control [N+ cards], this deed gets +N production"** | Override `Deed::getAbilityProductionBonus(Game)`. Framework: `LocationTrait::refreshDeedAbilityProduction` at `placeBuiltDeed` (deed enters play), `applyDeedControlCheck` (deed flips controller), `attachGoodsToDude` (goods enters play), and `EventHub::handleCardDiscardedFromPlay` when `$wasGoods` (goods leaves play). Rebuild is `printed Production + ability bonus + getTimedProductionModifier()`. Persist ability production via `AppliedAbilityProductionBonus` — do **not** fold timed ± into that tracker (Long Strides would log a Horse edge). `commitCardProductionChange` queues `EventCardProductionChanged` on every `ModifiedProduction` delta. Client: `notif_deedProductionChanged` reuses `updateDeedInPlayStats`; hub reserved. Canonical: `_24117`. Timed fold canonical: `_24111`. |
 | **"When a shootout starts, …" + continuous deed cost modifier** | Override `handleEvent(Event)` for `EventShootoutStarted` (fired in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`; guard `$this->isInPlay() && !$this->Booted`; queue via `$event->world->queueEvent(...)`). Override `Deed::getOtherPlayerDeedCostIncrease(Game, int)` — `Deed::getEffectiveCost` sums across all in-play deeds (stacks across players in 3+ player games) and `Deed::getCostIncreaseSources` feeds the `playDeed` log (`+${cost_increase} from ${cost_source_inject_code}`). Live hand overlay syncs via `notifyAllPlayersHandCostsChanged()` on build, discard, boot/unboot (`EventHub` persists `Booted` to DB before recomputing), and control flip; all hand-draw sites use `getHandPropertyArray`. Canonical: `_24124`. |
 | **"Dudes at this deed get +N value"** | Override `Deed::getValueBonusForDudesHere()`. Fold into `Dude::ModifiedValue` via `refreshDudeLocationValue` on `moveCard` (`AppliedLocationValueBonus` + `AppliedLocationValueSourceId` → `commitCardValueChange` → `EventCardValueChanged` → hub `cardValueChanged`). Kung Fu is already in `ModifiedValue` from `Dude::resetCard` — do not re-add it. Canonical: `_24122`. |
 | **"All dudes not controlled by this deed's controller have -N influence while unbooted at home"** | Override `Deed::getInfluenceBonusForDude(Game, Dude)`. Sum via `getDeedInfluenceBonusForDude` and fold into `ModifiedInfluence` in `refreshDudeAttachmentBonuses` (`AppliedDeedInfluenceBonus`). **"at home"** = any `Home-*` (`isHomeLocation`). Controller = deed `ControllerId`. Canonical: `_24110`. |
 | **"The controller of this deed may discard one additional card each Nightfall"** | Override `Card::getNightfallDiscardAllowanceBonus(Game, int)` (+N when in play and `ControllerId` matches). `NightfallTrait::getNightfallDiscardAllowance` starts at 1 and sums in-play deeds, dudes, and home outfits. Nightfall UI already discards 0..allowance. Announce from `handleEvent(EventNightfallBegin)`. Canonical: `_24119`. |
 | **"Spells played at this location have their cost reduced by N (minimum zero)"** | Override `Deed::getSpellCostReductionAtThisLocation(Game)` (+N while in play). `LocationTrait::getSpellCostReductionAtLocation` applies only at `Deed-{id}` seats. `Spell::getEffectiveCostAtLocation` floors at 0. `Spell::getEffectiveCost` is the cheapest currently attachable seat (overlay + `canLearnSpell`). Learn pay / select-dude use the chosen dude's location. Canonical: `_24120`. |
 | **"While …" / "Your dudes at nearby locations …"** continuous | Bonus hooks or recompute on location/control edges — not per-tick spam. Nearby = this seat + adjacent (Out of Town: nowhere). |
-| **"… until after Nightfall / next Production"** started by a Noon Action | Pattern B Noon stashes pending → Pattern A listens `EventNightfallBegin` / `EventProductionPhaseEnd`. Prefer **EventHub sweep** when the deed may leave play (Ike Rowdy model on create-dude). |
+| **"… until after Nightfall / next Production"** started by a Noon Action | Pattern B stamps the affected cards. Nightfall-default Noon bonuses still sweep on `EventNightfallRefresh`. `"Until after the next Production phase"` sweeps on EventHub `EventProductionPhaseEnd` so expiry never depends on the source still being in play (Ike `_24079` Rowdy; Orphanage `_24111` CP / production). Do **not** clear that duration at Nightfall. Timed deed CP / production must fold into `refreshDeedAbilityControl` / `refreshDeedAbilityProduction` — see [pattern-b.md](pattern-b.md). |
 | **React printed on the deed** | `IHasReacts` + `React_NNNNN` + shared `playerReaction` hub — not `handleEvent` methods crammed on the Deed for optional you-may, and not Dave `_24086`'s shootout-only GameState. Canonical: `_24126`. See [pattern-react.md](pattern-react.md). |
 
 ### Cattle Market recipe (`_24122`)
@@ -157,10 +157,27 @@ WHY zero `TurnInfluence` without pre-mutating `ModifiedInfluence` in `clearTurnI
 ```
 deed enters play  → placeBuiltDeed / Core place → refreshAllDeedAbilityControl($id, skipNotify: $id)
 deed leaves play  → EventHub after EventCardDiscardedFromPlay → refreshAllDeedAbilityControl
+timed ± apply / expiry → refreshDeedAbilityControl (folds getTimedControlModifier)
 ```
 
+- Rebuild: `max(0, printed Control + getAbilityControlBonus + getTimedControlModifier())`.
 - `playDeed` must ship `control_gained` from **`ModifiedControl`** (not printed `Control`) so ability CP shows in the build log.
 - Skip ability-CP notify on the **freshly built** deed (`skipNotifyDeedId`) — `playDeed` already narrates; other Cattle Markets still get `deedControlPointsChanged`.
+- Timed fold stays out of `AppliedAbilityControlBonus`. WHY: Cattle Market logs only when the ability bonus edge changes; Orphanage −1 must not look like a Ranch enter.
+
+### Continuous / timed deed production — choke points
+
+```
+deed enters play     → placeBuiltDeed / Core place → refreshDeedAbilityProduction
+deed control flip    → applyDeedControlCheck → refreshDeedAbilityProduction
+goods attach / leave → attachGoodsToDude / EventHub discarded Goods → refreshDeedAbilityProduction
+timed ± apply / expiry → refreshDeedAbilityProduction (folds getTimedProductionModifier)
+                         → commitCardProductionChange → EventCardProductionChanged
+```
+
+- Rebuild: `printed Production + getAbilityProductionBonus + getTimedProductionModifier()`.
+- `EventCardProductionChanged` fires on **every** `ModifiedProduction` delta, including Long Strides ability edges. Hub reserved; callers still send `deedProductionChanged` for the badge pulse.
+- Timed fold stays out of `AppliedAbilityProductionBonus`. A one-shot `$deed->ModifiedProduction += 2` is wiped on the next Horse attach.
 
 ### Location value — choke points
 
@@ -192,6 +209,7 @@ WHY no parallel Dude `BonusValue` field: same Modified* pattern as bullets/influ
 4. **`deedControlPointsChanged` ≠ `deedControlChanged`** — amount CP vs controller flip; different client handlers.
 5. **`AppliedLocationValueSourceId` for log why** — leave clears the bonus after the Dude already left `Deed-{id}`; without the stashed source id the hub cannot name Cattle Market.
 6. **Art Control vs Production** — blue poker chip in art is often **Control 0**; skull/+N is **Production**. Vision OCR and Cost↔Production swaps are common — prefer DTDB + JPG together. See `_24122` (Control 0 / Production 2).
+7. **Timed CP fold is not ability CP** — Orphanage `_24111` −1 lives in `getTimedControlModifier()`. Folding it into `AppliedAbilityControlBonus` would make Cattle Market announce a Ranch change that did not happen. A later Ranch enter must still keep the −1.
 
 ### Hustings WHYs (do not "simplify" away)
 
@@ -241,3 +259,8 @@ WHY no parallel Dude `BonusValue` field: same Modified* pattern as bullets/influ
 - Narrow "at home" to `Home-{dude ControllerId}` unless the card says "their home".
 - Re-parse Kung Fu inside location value math — KF lives in `ModifiedValue` from `Dude::resetCard`.
 - Empty-log `cardValueChanged` — players need the cause (`at` / `from` source inject).
+- Hand-roll `$deed->ModifiedControl -= 1` / `$deed->ModifiedProduction += 2` for a timed Noon effect — Ranch / Horse refresh rebuilds those fields and drops the stamp.
+- Fold timed deed CP / production into `AppliedAbilityControlBonus` / `AppliedAbilityProductionBonus` — Cattle Market / Long Strides edge logs would lie.
+- Skip `EventCardProductionChanged` because `deedProductionChanged` already pulses the badge — cards cannot react to a notify.
+- Clear "until after the next Production phase" at Nightfall, or sweep only from the source deed's `handleEvent` (the source may have left play).
+- Announce a timed all-deeds effect with one generic "all deeds" line — log **each** affected deed on apply and on expiry.

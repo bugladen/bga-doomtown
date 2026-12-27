@@ -54,6 +54,7 @@ class Events
     public const DudeBountyChanged = 'EventDudeBountyChanged';
     public const DudeKeywordChanged = 'EventDudeKeywordChanged';
     public const CardControlChanged = 'EventCardControlChanged';
+    public const CardProductionChanged = 'EventCardProductionChanged';
     public const CardInfluenceChanged = 'EventCardInfluenceChanged';
     public const CardBulletsChanged = 'EventCardBulletsChanged';
     public const CardBulletTypeChanged = 'EventCardBulletTypeChanged';

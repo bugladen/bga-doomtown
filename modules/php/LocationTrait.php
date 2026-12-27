@@ -506,6 +506,46 @@ trait LocationTrait
     }
 
     /**
+     * After mutating a deed's ModifiedProduction (caller mutates first): persist,
+     * sync World RAM, and queue EventCardProductionChanged when the value changed.
+     *
+     * WHY central: Long Strides Ranch ability edges and The Orphanage timed +2
+     * must not hand-roll persist + world sync and skip the event.
+     */
+    public function commitCardProductionChange(
+        Deed $deed,
+        int $previousModifiedProduction,
+        int $sourceId = 0
+    ): void {
+        $deed->IsUpdated = true;
+        $this->updateCardObjectInDb($deed);
+
+        if (isset($this->world)) {
+            // WHY buildWorld first: otherwise a later getCardById rebuilds RAM from the DB and
+            // drops this instance (same wipe trap as commitCardControlChange).
+            $this->world->buildWorld();
+            $this->world->addCardToWorld($deed);
+        }
+
+        $production = (int) $deed->ModifiedProduction;
+        if ($previousModifiedProduction === $production) {
+            return;
+        }
+
+        if (!isset($this->world)) {
+            return;
+        }
+
+        $this->world->queueEvent(EventFactory::createCardProductionChangedEvent(
+            $deed->Id,
+            (int) $deed->ControllerId,
+            $previousModifiedProduction,
+            $production,
+            $sourceId
+        ));
+    }
+
+    /**
      * Permanent CP grant (Allie _24078, Sloane Gang Nightfall CP). Printed Control untouched.
      */
     public function addBonusControlToDude(Dude $dude, int $amount = 1, int $sourceId = 0): void
@@ -1876,7 +1916,8 @@ trait LocationTrait
     }
 
     /**
-     * Rebuild one deed's ModifiedControl from printed Control + ability bonus.
+     * Rebuild one deed's ModifiedControl from printed Control + ability bonus
+     * + timed modifiers (The Orphanage _24111).
      * Queues EventCardControlChanged on delta; optionally notifies via the deed hook.
      *
      * @return bool true when ModifiedControl changed
@@ -1896,7 +1937,8 @@ trait LocationTrait
         $previous = (int) $deed->ModifiedControl;
         $oldBonus = (int) $deed->AppliedAbilityControlBonus;
         $newBonus = $deed->getAbilityControlBonus($this);
-        $newModified = max(0, (int) $deed->Control + $newBonus);
+        // WHY timed fold here: a later Ranch enter/leave rebuild must keep Orphanage −1.
+        $newModified = max(0, (int) $deed->Control + $newBonus + $deed->getTimedControlModifier());
 
         if ($newModified === $previous && $newBonus === $oldBonus) {
             return false;
@@ -2012,7 +2054,6 @@ trait LocationTrait
         int $sourceId = 0,
         bool $notify = true
     ): bool {
-        unset($sourceId);
         if ($this->isDiscardOrBootHillLocation($deed->Location)
             || str_starts_with($deed->Location, 'Hand-')
         ) {
@@ -2022,7 +2063,8 @@ trait LocationTrait
         $previous = (int) $deed->ModifiedProduction;
         $oldBonus = (int) $deed->AppliedAbilityProductionBonus;
         $newBonus = $deed->getAbilityProductionBonus($this);
-        $newModified = (int) $deed->Production + $newBonus;
+        // WHY timed fold here: a later Horse attach rebuild must keep Orphanage +2.
+        $newModified = (int) $deed->Production + $newBonus + $deed->getTimedProductionModifier();
 
         if ($newModified === $previous && $newBonus === $oldBonus) {
             return false;
@@ -2030,9 +2072,7 @@ trait LocationTrait
 
         $deed->ModifiedProduction = $newModified;
         $deed->AppliedAbilityProductionBonus = $newBonus;
-        $deed->IsUpdated = true;
-        $this->updateCardObjectInDb($deed);
-        $this->world->addCardToWorld($deed);
+        $this->commitCardProductionChange($deed, $previous, $sourceId);
 
         if ($notify && $newBonus !== $oldBonus) {
             $fresh = $this->getCardObjectFromDb($deed->Id);

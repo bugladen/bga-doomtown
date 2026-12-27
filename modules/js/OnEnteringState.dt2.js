@@ -68,6 +68,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24113Mode':
                 this.showHighNoon24113Mode(stateArgs);
                 break;
+            case 'highNoon24111':
+                this.showHighNoon24111(stateArgs);
+                break;
             case 'highNoon24114':
                 this.showHighNoon24114(stateArgs);
                 break;
@@ -377,6 +380,23 @@ export class OnEnteringState extends OnEnteringStateCore {
     }
 
     clearHighNoon24081() {
+        this.clearActinDudeUi();
+    }
+
+    /**
+     * Confirm booting The Orphanage (_24111) to shift control and production.
+     *
+     * @param {object} _args
+     */
+    showHighNoon24111(_args) {
+        this.clearActinDudeUi();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshHighNoon24111Buttons();
+    }
+
+    clearHighNoon24111() {
         this.clearActinDudeUi();
     }
 

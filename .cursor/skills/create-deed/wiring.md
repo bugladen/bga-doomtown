@@ -26,6 +26,8 @@ Regression: assert `actHighNoonActinChosen` → `"NNNNN"` transition with the de
 
 `Deed::getPropertyArray` calls `addActionProperties` when `instanceof IHasActions` and `addReactProperties` when `instanceof IHasReacts` (same as Dude/Outfit). Tippy needs `actions[]` / `reacts[]` + `available` for Used strikethrough. Do not bypass or reimplement.
 
+Hover `available` is `!Used` (`CardAbilityTrait::isAvailable`). It is **not** `isAvailableToPlayer`. A deed with no legal 2-CP target still ships `available: true` while unused; Actin' is what hides. First `_24111` metadata test asserted the opposite — do not repeat that.
+
 ## Backend wiring checklist
 
 | Piece | Where |
@@ -74,6 +76,10 @@ Reuse Sloane/Law Dogs actinDude chrome: `actinDudeIds` → `_actinDudeSelectedId
 
 Railroad Station needs both a dude and a destination in one state. Reuse Asakichi `_24015` chrome without the discard: `actinDudeIds` + `destinations` (`willBoot` false). Enter highlights dudes and `dt-move-selectable` seats. Auto-select when exactly one dude is eligible. Confirm (`actConfirm24141`) only when `_actinDudeSelectedId` **and** `_moveDudeSelectedDestination` are set. Leave clears both `clearActinDudeUi` and `clearMoveDudeUi`. Do **not** Confirm on dude click alone — that would Boot the deed before a destination exists.
 
+### Confirm-only (`_24114` / `_24125` / `_24111`)
+
+`showHighNoon24111` (and the Clanton / Circle M clones) clears actin highlights and paints Confirm / Back. No dude picker. Leave clears `clearActinDudeUi`. Buttons only refresh — do not re-`show*` from `onUpdateActionButtons`.
+
 ### Mode buttons (step 2 — `_24113`)
 
 ```js
@@ -106,6 +112,8 @@ Pattern B deed JS lives on the `.dt2` layers. A printed React on the shared hub 
 | `actionUsed` | From `setUsed` → EventActionUsed |
 | `stash` | After `addGhostRockToStash`; pass `card_id` (deed id) so `notif_stash` flies GR from `#card-{id}` to Stash via `animateGhostRockFromCard` |
 | `moveDude` | After a via-effect `moveCard` (`_24141` / `_24015` / `_24155`); pass `from_location`, `to_location`, `booted` (dude's current state), `dude` props. Then `refreshDeedControlAfterMove`. |
+| `deedControlPointsChanged` | After timed or ability `ModifiedControl` change (`_24111` / Cattle Market). Empty log; pass full `deed` props so `updateDeedInPlayStats(..., { pulseChanged: true })` pulses `.dt-card-control`. Distinct from `deedControlChanged` (controller flip). |
+| `deedProductionChanged` | After timed or ability `ModifiedProduction` change (`_24111` / Long Strides). Empty log; pass full `deed` props so the production badge pulses. Hub stays reserved on `EventCardProductionChanged`; callers still send this notif. |
 
 ## Boot animation (CSS)
 
@@ -121,7 +129,7 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Multi-step: stash + mode transition; Boot false until mode resolve
 - Resolve: Booted, Used, effect, `dudeBountyChanged` / `stash` / private `drawCard` + public draw `message` as printed; one `cardBooted` per card actually booted (deed cost only = 1; deed + dude effect = 2 — `_24121` / `_24123`)
 - Nightfall refresh clears Used
-- `getPropertyArray` exposes `actions` + `available`
+- `getPropertyArray` exposes `actions` + `available` (`available` is `!Used`, not eligibility)
 - Private (if keyword): `hasKeyword` + `isPrivateLocation` on deed seat
 - Turn-duration influence (if applicable): `TurnInfluence` + `EventCardInfluenceChanged` (observe via World listener spy — `runEvents(true)` drains `eventRows`), contested deed control flip, Nightfall clear + revert
 - Turn-duration bullets (if applicable): `TurnBullets` + `EventCardBulletsChanged` (call `$game->world->buildWorld()` **before** `addCardToWorld($spy)` or the first `runEvents(true)` wipes the RAM-only spy), hover `Condition` stamped on resolve and cleared at Nightfall, Nightfall `EventCardBulletsChanged` + `dudeBulletsChanged`
@@ -137,6 +145,18 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Printed 1 at an adjacent Cattle Market seat is value 4 → illegal.
 - Already-booted nearby low-value dude is illegal.
 - Resolve boots deed and dude: two `cardBooted`, no duplicate generic boots `message`.
+
+### Pattern B all-deeds CP / production until next Production (The Orphanage `_24111`)
+
+- Confirm-only: no `actinDudeIds`. `getArgs()` ships `deedId`; no public `hand`.
+- Unavailable when no in-play deed has `ModifiedControl` ≥ 2, when booted, or when not controller. Hover unused still ships `available: true`.
+- Resolve: snapshot eligible ids; Boot Orphanage; stamp Condition + stacks; 2-CP deeds lose 1 CP and gain 2 production; 1-CP deeds stay. Opponent 2-CP deeds are affected.
+- Assert `EventCardControlChanged` and `EventCardProductionChanged` for each affected deed. Badge notifs are empty-log; the table line is a per-deed `message`.
+- Cattle Market Ranch refresh and Long Strides Horse refresh must keep the timed −1 / +2.
+- Production payout still uses the raised `ModifiedProduction`. Drain `EventProductionPhaseEnd` to restore stats, clear stacks / Condition, and log each affected deed with `effect_name` + `i18n`.
+- Nightfall refresh clears Used and **keeps** the Orphanage stamp.
+- 3-player: Unique per owner. This set has no printed Control 3 — bump a fixture deed's Control so a second copy can stack.
+- `actHighNoonActinChosen` → `"24111"`. `getArgs()` on `State_highNoon24111`.
 
 ### Pattern B via-effect move without booting (Railroad Station `_24141`)
 

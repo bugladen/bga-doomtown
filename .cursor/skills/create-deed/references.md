@@ -4,13 +4,16 @@
 
 | File | What it demonstrates |
 |---|---|
-| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude` / `getSpellCostReductionAtThisLocation`; `getPropertyArray` + `IHasActions` / `IHasReacts` hover. Nightfall discard uses `Card::getNightfallDiscardAllowanceBonus` (default 0). |
+| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getAbilityProductionBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude` / `getSpellCostReductionAtThisLocation`; `OrphanageStacks` + `getTimedControlModifier` / `getTimedProductionModifier`; `resetCard` clears stacks + `ORPHANAGE_CONDITION`; `getPropertyArray` + `IHasActions` / `IHasReacts` hover. Nightfall discard uses `Card::getNightfallDiscardAllowanceBonus` (default 0). |
 | `modules/php/cards/dt2/_24122.php` | **Canonical Pattern A deed.** Private Ranch; +1 CP if another Ranch; +3 value at seat; ability-CP notify. |
-| `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl`; `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`; `getDeedInfluenceBonusForDude` / `refreshAllInPlayDudeAttachmentBonuses` / `persistDudeBooted`. |
+| `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl` (folds timed CP); `refreshDeedAbilityProduction` / `commitCardProductionChange` (folds timed production, queues `EventCardProductionChanged`); `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`; `getDeedInfluenceBonusForDude` / `refreshAllInPlayDudeAttachmentBonuses` / `persistDudeBooted`. |
 | `modules/php/world/events/EventCardValueChanged.php` | ModifiedValue amount-delta event. |
 | `modules/php/world/EventHub.php` (`handleCardValueChanged`) | `cardValueChanged` log with cause (`at` / `from` source) + Tippy props. |
 | `modules/php/DeckTrait.php` (`moveCard`) | In-play Dude moves call `refreshDudeLocationValue` and `refreshDudeAttachmentBonuses` (Hustings home edge). |
-| `modules/js/Notifications.js` (`notif_cardValueChanged`, `notif_deedControlPointsChanged`) | Value hover sync; deed CP amount (≠ controller flip). |
+| `modules/js/Notifications.js` (`notif_cardValueChanged`, `notif_deedControlPointsChanged`, `notif_deedProductionChanged`) | Value hover sync; deed CP amount (≠ controller flip); deed production badge pulse. Callers ship full `deed` props; empty-log badge notifs are intentional. |
+| `modules/php/world/events/EventCardProductionChanged.php` | ModifiedProduction amount-delta event. Queued by `refreshDeedAbilityProduction` on every delta. |
+| `modules/php/world/EventHub.php` (`handleCardProductionChanged`, `EventProductionPhaseEnd`) | Hub reserved for production UI. Production-end sweep: Ike Rowdy + `Action_24111::clearExpiredOrphanageEffects`. |
+| `tests/regression/framework/CardProduction_Test.php` | EventCardProductionChanged + no-op + Long Strides ability edges. |
 | `modules/js/Utilities.js` (`appendValueRows`, `updateDeedInPlayStats`) | Tippy Printed / Current Value; deed CP badge refresh. |
 | `tests/regression/dt2/_24122_Test.php` | Pattern A regression (Ranch CP, two Markets, build ModifiedControl, value move/clear, Private). |
 | `tests/regression/framework/CardValue_Test.php` | EventCardValueChanged + cause log + no-op. |
@@ -83,6 +86,10 @@
 | `modules/php/cards/dt2/_24124.php` | **Canonical shootout-start trigger + continuous deed cost modifier.** Public; Cost 2 / Control 1 / Production 1; `handleEvent(EventShootoutStarted)` boots via `EventCardBooted`; `getOtherPlayerDeedCostIncrease` (+1 per 4 `OwnerId` deeds for other players while unbooted). |
 | `modules/php/world/events/EventShootoutStarted.php` | Typed shootout-start World event raised in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`. |
 | `tests/regression/dt2/_24124_Test.php` | Full regression (shootout-start boot + no double-boot + hand guard, 0–8 `OwnerId` scaling, 3-player stacking from distinct owners, per-owner Unique + Boot Hill check, `actBuildDeed` cost enforcement + `playDeed` source log, live `handCostsChanged` on build/discard/boot/unboot/flip/Nightfall draw). |
+| `modules/php/cards/dt2/_24111.php` | **Canonical confirm-only all-deeds CP/production deed.** Private Government; Cost 2 / Control 1 / Production 1; `IHasActions`. |
+| `modules/php/cards/dt2/actions/Action_24111.php` | Snapshot `ModifiedControl` ≥ 2 (any controller); Boot + reloaded `setUsed`; stamp Condition + `OrphanageStacks`; refresh CP/production with `notify: false`; empty-log badge notifs; per-deed apply log; Production-end sweep restores stats and logs each deed with translated `effect_name`. |
+| `modules/php/States/dt2/State_highNoon24111.php` | Confirm-only GameState (`4024111`); `CHOSEN_ACTION`-aware `findAction()`. |
+| `tests/regression/dt2/_24111_Test.php` | 2+ vs 1 CP, opponent deed, Condition + stacks, both stat events, Cattle Market / Long Strides refresh, Production payout + expiry, Nightfall keeps effect, 3-player stack, per-deed apply/expiry logs, street Actin', `getArgs()`. |
 | `modules/php/cards/dt2/_24126.php` | **Canonical printed React deed.** Private; Cost 3 / Control 1 / Production 1; `IHasReacts`. Logic in `React_24126`, not on the Deed and not as `Action_24126`. |
 | `modules/php/cards/dt2/reacts/React_24126.php` | `handleEvent(EventDudeBountyChanged)` increase + `createReactionTransitionEvent(..., $dude->Id)`. Description / payout read `TRANSITION_CONTEXT_ID` and live `ModifiedInfluence`. Boot + `setUsed` on Use; Pass leaves both. |
 | `modules/php/cards/reacts/CardReact.php` | In-play / `ControllerId` / unused gate; Nightfall Used refresh; breadcrumb `{Title} > React: ` / `Play Hand > {Title} > React: `. |
@@ -117,6 +124,7 @@
 | Continuous production bonus + hand-card attach / Gadget inventing | `_24117` + [pattern-a.md](pattern-a.md) + [pattern-b.md](pattern-b.md) |
 | Controller Noon Boot + single confirm / self effect / GR gain | `_24114` + `State_highNoon24114` |
 | Controller Noon Boot + confirm / play-hand size / draw a card | `_24125` + `State_highNoon24125` |
+| Controller Noon Boot + all deeds with N+ CP / timed CP and production until next Production | `_24111` + `State_highNoon24111` + [pattern-b.md](pattern-b.md) (snapshot, Condition + stacks, timed fold, both stat events, Production-end sweep, per-deed apply/expiry logs). Related duration: Ike `_24079`. |
 | Controller Noon Boot + pick dude + single effect | `_24112` + `State_highNoon24112` |
 | Controller Noon Boot + boot a nearby dude of value ≤ N | `_24121` + `State_highNoon24121` (nearby Dude seats, `getValueForCardEffect`, unbooted, two `cardBooted`) |
 | Controller Noon Boot + move your dude here to another location without booting | `_24141` + `State_highNoon24141` (your dude at this seat including booted, any other play location, `willBoot` false, one `cardBooted`). Related UX: `_24015` / `_24155`. |
