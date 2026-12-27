@@ -106,6 +106,33 @@ trait ReactTrait
         }
     }
 
+    public function reactFromCard(Game $game, int $state, string $internalId, string $reactId): void
+    {
+        $react = $this->getReactById($internalId);
+        if ($react instanceof CardReact) {
+            $react->performReact($game, $state, $internalId, $reactId);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     */
+    public function updateArgsFromReact(
+        Game $game,
+        array &$args,
+        int $state,
+        string $stateName,
+        string $internalId
+    ): void {
+        $react = $this->getReactById($internalId);
+        if (!$react instanceof CardReact) {
+            return;
+        }
+        $args['buttons'] = $react->getReactButtonProperties($game);
+        $args['descriptionmyturn'] = $react->getReactDescription($game);
+        $args += $react->getArgsFromReact($game, $state, $stateName);
+    }
+
     public function addReact(CardReact $react, Game $game, bool $notify = true): void
     {
         $this->Reacts[] = $react;

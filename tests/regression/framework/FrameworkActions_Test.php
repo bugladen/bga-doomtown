@@ -124,11 +124,15 @@ class FrameworkActions_Test extends TestCase
                 );
             },
 
-            'actReactionForState returns to events hub via done' => function () {
+            'actReactionForState refuses a missing source' => function () {
                 $game = new FrameworkActionsGame();
-                $game->gamestate->transitions = [];
-                $game->actReactionForState('pass');
-                Assert::same(['done'], $game->gamestate->transitions, 'done');
+                $game->globals->set(Game::TRANSITION_SOURCE_ID, 0);
+                $game->globals->set(Game::TRANSITION_INTERNAL_ID, '');
+                Assert::throws(
+                    fn() => $game->actReactionForState('pass'),
+                    'Unable to process React',
+                    'no source'
+                );
             },
 
             'actPayForReaction returns to events hub via paid' => function () {

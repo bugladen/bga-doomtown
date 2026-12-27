@@ -320,6 +320,25 @@ abstract class Card
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function argsFromCard(Game $game, int $state, string $stateName, string $internalId): array
+    {
+        $args = [];
+        if ($stateName === 'playerReaction' && $this instanceof IHasReacts) {
+            $this->updateArgsFromReact($game, $args, $state, $stateName, $internalId);
+        }
+
+        return $args;
+    }
+
+    public function reactFromCard(Game $game, int $state, string $internalId, string $reactId): void
+    {
+        // WHY empty default: IHasReacts cards override this via ReactTrait.
+        // Calling $this->reactFromCard here would recurse.
+    }
+
     public function addCondition(string $condition): void
     {
         if ($this->hasCondition($condition)) {

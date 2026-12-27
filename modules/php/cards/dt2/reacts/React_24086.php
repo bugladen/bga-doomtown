@@ -72,6 +72,15 @@ class React_24086 extends CardReact
         $game->globals->set(Game::SHOOTOUT_HEX_CAST_REACT_HEX_ID, $hex->Id);
     }
 
+    public function getReactDescription(Game $game): string
+    {
+        // WHY parent first: CardReact owns "{Title} > React: ". Dave's window is
+        // still State_shootout24086, so the GameState copies this same breadcrumb.
+        return parent::getReactDescription($game) . clienttranslate(
+            '${you} may discard the Hex so all shootout dudes become a draw this round'
+        );
+    }
+
     /**
      * Confirm React: discard the Hex; all shootout dudes count as Draw this round.
      */

@@ -1077,6 +1077,62 @@ export class Setup extends Notifications {
      *   callOutLeaderIds: number[]
      * }}
      */
+    /**
+     * React window args. PHP nests them at `_private.active.args` (7s).
+     * `alwaysMergePrivate()` flattens that onto the state args, so the live
+     * client sees `{ buttons, descriptionmyturn }`. `onEnteringState` wraps
+     * the same payload as `args.args`.
+     *
+     * @param {object | null} raw
+     * @returns {{ buttons?: Array<{text?: string, react?: string}>, descriptionmyturn?: string }}
+     */
+    resolvePlayerReactionArgs(raw) {
+        const buckets = [
+            raw,
+            raw?.args,
+            raw?.args?.args,
+            raw?._private,
+            raw?._private?.args,
+            raw?._private?.active,
+            raw?._private?.active?.args,
+            raw?.args?._private,
+            raw?.args?._private?.args,
+            raw?.args?._private?.active,
+            raw?.args?._private?.active?.args,
+        ];
+        for (const bucket of buckets) {
+            if (!bucket || typeof bucket !== 'object') {
+                continue;
+            }
+            if (Array.isArray(bucket.buttons) || typeof bucket.descriptionmyturn === 'string') {
+                return bucket;
+            }
+        }
+
+        return {};
+    }
+
+    /**
+     * Paint the playerReaction prompt. PHP leaves states.inc descriptionmyturn
+     * empty; the React fills it in private args.
+     *
+     * WHY setTitle, not updatePageTitle: this project uses the new BGA Game
+     * class (`this.bga`). The 7s `updatePageTitle()` helper is not on that
+     * object, so the Gazette bar stayed blank while Boot / Pass still appeared.
+     *
+     * @param {object | null} raw
+     */
+    applyPlayerReactionTitle(raw) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const reactArgs = this.resolvePlayerReactionArgs(raw);
+        if (!reactArgs.descriptionmyturn) {
+            return;
+        }
+        this.bga.statusBar.setTitle(_(reactArgs.descriptionmyturn));
+    }
+
     resolveHighNoonArgs(args) {
         const playerId = this.bga.players.getCurrentPlayerId();
         const buckets = [

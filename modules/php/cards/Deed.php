@@ -194,6 +194,10 @@ abstract class Deed extends Card
         if ($this instanceof IHasActions) {
             $this->addActionProperties($game, $properties);
         }
+        // WHY: Same as Dude / Outfit — hover needs printed React Used state.
+        if ($this instanceof IHasReacts) {
+            $this->addReactProperties($game, $properties);
+        }
 
         return $properties;
     }

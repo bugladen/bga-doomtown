@@ -37,7 +37,7 @@ Goods are player-deck attachments (`extends Goods`) with a **Cost**, a poker fac
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-spell`](../create-spell/SKILL.md) for `Dude-{id}` attachment casting/skill tests. [`create-dude`](../create-dude/SKILL.md) for host-dude stats, Reacts (`React_NNNNN`), and posse rules. [`create-deed`](../create-deed/SKILL.md) for Noon Actin' modal steps and Gadget-via-card-effect inventing (`_24117`). [`create-action`](../create-action/SKILL.md) for hand Action cards. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `FactionAttachment` rules (WealthCost / Parry / Thrust / Offhand) as Doomtown rules — only progressive-disclosure layout and BGA wiring habits.
+> **Sibling skills:** [`create-spell`](../create-spell/SKILL.md) for `Dude-{id}` attachment casting/skill tests. [`create-dude`](../create-dude/SKILL.md) for host-dude stats, Reacts (`React_NNNNN`), and posse rules. [`create-deed`](../create-deed/SKILL.md) for Noon Actin' modal steps, Gadget-via-card-effect inventing (`_24117`), and the shared `playerReaction` React hub ([pattern-react](../create-deed/pattern-react.md)). [`create-action`](../create-action/SKILL.md) for hand Action cards. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s `FactionAttachment` rules (WealthCost / Parry / Thrust / Offhand) as Doomtown rules — only progressive-disclosure layout and BGA wiring habits.
 
 ## Naming (card catalog exception)
 
@@ -45,7 +45,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 
 - Card: `modules/php/cards/dt2/_24153.php` → `class _24153`
 - Action: `modules/php/cards/dt2/actions/Action_24153.php`
-- **React (when the Good prints a React):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Goods class or as `Action_NNNNN`.
+- **React (when the Good prints a React):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Goods class or as `Action_NNNNN`. Any-phase: shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)).
 - GameState: `modules/php/States/dt2/State_shootout24153.php` (Pascal `State_*` prefix; `40NNNNN`)
 - Sub-steps: `State_shootout24153Joker.php` (`50NNNNN`), `State_shootout24153Choice.php` (`60NNNNN`)
 - Test: `tests/regression/dt2/_24153_Test.php`
@@ -129,7 +129,7 @@ Field notes:
 | **"This dude joins your posse *(moving if necessary)*"** | [pattern-b.md](pattern-b.md) — available from **anywhere in play** (DT2e p. 24) when host not in posse; use `ShootoutTrait::joinDudeToPosseByAbility()`. Canonical: `_24145`. |
 | **`<b>Noon, Boot:</b>` / `<b>Noon:</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `IHasActions` + `Action_NNNNN` on Actin' hub (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`). Canonical: `_24155`. |
 | **"Move this dude *(without booting)*"** (via card effect) | [pattern-b.md](pattern-b.md) — DT2e p. 21 Example 1: works **even if host Dude is already booted**, never boots an unbooted host, preserves booted state, calls `refreshDeedControlAfterMove`. Canonical: `_24155`. |
-| **`<b>React…</b>`** | `IHasReacts` + `reacts/React_NNNNN.php` — never methods on the Goods class or as `Action_NNNNN`. |
+| **`<b>React…</b>`** | `IHasReacts` + `reacts/React_NNNNN.php` — never methods on the Goods class or as `Action_NNNNN`. Any-phase: shared `playerReaction` hub + `CardReact` breadcrumb ([create-deed pattern-react](../create-deed/pattern-react.md)). |
 | **"Pull. If the pull is lower/higher than…"** | [pattern-b.md](pattern-b.md) — **log description + target value immediately before `startPull()`** (`.cursor/rules/pull-pre-log.mdc`), Joker `50NNNNN` state (`finishPull` aces Jokers). Canonical: `_24153`. |
 | **"Target a goods in the opposing posse"** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — filter `getOpposingPosseDudeIds` → `getCardsAttachedToDude` → `instanceof Goods` (exclude Spells); panel-only JS selection on `#dt-shootout-attach-{id}` with auto-splay. Canonical: `_24153`. |
 | **"You may discard [this] to discard [target] instead"** | [pattern-b.md](pattern-b.md) — `60NNNNN` choice state entered only when pull/condition succeeded; `EventCardDiscardedFromPlay` + `refreshDudeAttachmentBonuses` on former hosts + `notifyPosseSync()`. Canonical: `_24153`. |

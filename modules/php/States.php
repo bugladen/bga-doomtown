@@ -633,4 +633,17 @@ class States
     const NIGHTFALL_END_CHOOSE_NEXT_ABILITY = 2803;
 
     const END_GAME = 99;
+
+    /**
+     * Mid-play React hub (7s playerReaction). WHY not a phase EVENTS state:
+     * High Noon / shootout / job plays drain with skipTransitions and never
+     * enter HIGH_NOON_BEGIN_EVENTS. After those plays, pending reaction
+     * transitions jump here.
+     */
+    const PLAY_REACT_EVENTS = 2280;
+    const PLAY_REACT_REACTIONS = 2281;
+    const PLAY_REACT_PAY_FOR_REACTION = 2282;
+    const PLAY_REACT_CHOOSE_NEXT_ABILITY = 2283;
+    /** After PLAY_REACT_EVENTS drains, resume the interrupted play window. */
+    const PLAY_REACT_RESUME = 2284;
 }

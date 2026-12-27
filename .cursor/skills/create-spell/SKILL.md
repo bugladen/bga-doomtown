@@ -34,7 +34,7 @@ Spells attach to skilled Dudes (or locations for Totems) and cast via printed **
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
-> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for casters / host gates. [`create-outfit`](../create-outfit/SKILL.md) for Actin' / multi-step Action habits (Noon Hex). [`create-deed`](../create-deed/SKILL.md) for Deed locations / nearby. [`create-action`](../create-action/SKILL.md) for hand Action cards / Noon Jobs. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s Sorcerer / create-character tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
+> **Sibling skills:** [`create-dude`](../create-dude/SKILL.md) for casters / host gates. [`create-outfit`](../create-outfit/SKILL.md) for Actin' / multi-step Action habits (Noon Hex). [`create-deed`](../create-deed/SKILL.md) for Deed locations / nearby and the shared `playerReaction` React hub ([pattern-react](../create-deed/pattern-react.md)). [`create-action`](../create-action/SKILL.md) for hand Action cards / Noon Jobs. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s Sorcerer / create-character tables as Doomtown rules — only progressive-disclosure *layout* and BGA wiring habits.
 
 ## Naming (card catalog exception)
 
@@ -42,7 +42,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` because `DeckTrait::getCard
 
 - Card: `modules/php/cards/dt2/_24181.php` → `class _24181`
 - Action: `modules/php/cards/dt2/actions/Action_24181.php`
-- **React (when the Spell prints a React):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` — never put React resolve/`handleEvent` on the Spell class or as `Action_NNNNN` (7s `Reaction_*`; Doomtown = React)
+- **React (when the Spell prints a React):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` — never put React resolve/`handleEvent` on the Spell class or as `Action_NNNNN` (7s `Reaction_*`; Doomtown = React). Any-phase: shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)).
 - GameState: `modules/php/States/dt2/State_shootout24181.php` (Pascal `State_*` prefix)
 - Sub-step (joker / multi-step): `State_shootout24181Joker` with id `50NNNNN` (mirror Law Dogs `5024009`)
 - Test: `tests/regression/dt2/_24181_Test.php`
@@ -111,7 +111,7 @@ High Noon **4.4 Learn a Spell** pays GR and attaches Hex/Miracle/Spirit to a mat
 | **`<b>Shootout Hex N, Boot:</b>`** / **`Spirit N`** / **`Miracle N`** | Pattern B + [casting.md](casting.md). Canonical: `_24181` Soul Blast. |
 | **`<b>Shootout Hex X, Boot:</b>`** (X = grit / other computed) | Same; difficulty from target at confirm (`Dude::getGrit()`). |
 | **`<b>Noon Hex N, Boot:</b>`** | Pattern B on Actin' hub (create-outfit habits) + skill test costs. |
-| **`<b>React … Hex …</b>`** | Printed React → own `React_NNNNN` class (`IHasReacts`), not methods on the card and not `Action_NNNNN`. React hubs incomplete for menu-style windows — design against rulebook; Dave-style after-cast uses Pattern A + confirm/decline GameState (create-dude). |
+| **`<b>React … Hex …</b>`** | Printed React → own `React_NNNNN` class (`IHasReacts`), not methods on the card and not `Action_NNNNN`. Dave-style after-cast uses Pattern A + confirm/decline GameState (create-dude). Any-phase React uses the shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)). |
 | **"If successful / unsuccessful / by N or more"** | [casting.md](casting.md) — skill test margin; ability still **Used** on fail. |
 | **"If unsuccessful, boot this Huckster/Blessed/Shaman"** | Fail effect boots the **host Dude**, not only the spell (spell often already Booted as cost). |
 | **"Totem"** | Keywords only for attach mapping (null skill). Plant is a separate Noon play — do not route through Learn a Spell. |

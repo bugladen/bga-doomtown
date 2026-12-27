@@ -184,6 +184,24 @@ class Game extends Table
     /**
      * Dude id offered a post-Hex-cast React (e.g. Dave _24086). 0 = none.
      */
+    /** 7s5s TRANSITION_SOURCE_ID — card that owns the React currently offered. */
+    final const TRANSITION_SOURCE_ID = 'transitionSourceId';
+    /** 7s5s TRANSITION_INTERNAL_ID — React ability id currently offered. */
+    final const TRANSITION_INTERNAL_ID = 'transitionInternalId';
+    /** 7s5s TRANSITION_CONTEXT_ID — per-trigger card id (Gazette: the dude whose bounty rose). */
+    final const TRANSITION_CONTEXT_ID = 'transitionContextId';
+    /** Where PLAY_REACT_EVENTS resumes after the React window closes. */
+    final const REACT_RESUME = 'reactResume';
+    final const REACT_RESUME_HIGH_NOON_AFTER_PLAY = 'highNoonAfterPlay';
+    final const REACT_RESUME_SHOOTOUT_BEGIN = 'shootoutBegin';
+    final const REACT_RESUME_JOB_SHOOTOUT_BEGIN = 'jobShootoutBegin';
+    final const REACT_RESUME_SHOOTOUT_FORM_POSSE = 'shootoutFormPosse';
+    final const REACT_RESUME_JOB_FORM_POSSE = 'jobFormPosse';
+    final const REACT_RESUME_SHOOTOUT_PLAYS_AFTER_PLAY = 'shootoutPlaysAfterPlay';
+    final const REACT_RESUME_SHOOTOUT_RESOLUTION_AFTER_PLAY = 'shootoutResolutionAfterPlay';
+    /** 1 when a Shootout play ended the fight by ability before a React window. */
+    final const REACT_RESUME_SHOOTOUT_ENDED = 'reactResumeShootoutEnded';
+
     final const SHOOTOUT_HEX_CAST_REACT_DUDE_ID = 'shootout_hex_cast_react_dude_id';
     /**
      * Hex id pending discard for the post-cast React. 0 = none.
@@ -478,6 +496,11 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_PASS_COUNT, 0);
         $this->globals->set(self::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(self::PULL_CARD_ID, 0);
+        $this->globals->set(self::TRANSITION_SOURCE_ID, 0);
+        $this->globals->set(self::TRANSITION_INTERNAL_ID, '');
+        $this->globals->set(self::TRANSITION_CONTEXT_ID, 0);
+        $this->globals->set(self::REACT_RESUME, '');
+        $this->globals->set(self::REACT_RESUME_SHOOTOUT_ENDED, 0);
         $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_DUDE_ID, 0);
         $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
         $this->globals->set(self::SHOOTOUT_ALL_DRAW_ROUND, 0);

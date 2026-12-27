@@ -110,6 +110,60 @@ trait StatesTrait
     }
 
     /**
+     * After the mid-play React hub drains, resume the interrupted window.
+     */
+    public function stReactPlayResume(): void
+    {
+        $resume = (string) $this->globals->get(Game::REACT_RESUME, '');
+        $this->globals->set(Game::REACT_RESUME, '');
+
+        if ($resume === Game::REACT_RESUME_HIGH_NOON_AFTER_PLAY) {
+            $this->advanceHighNoonAfterPlay(true);
+            return;
+        }
+        if ($resume === Game::REACT_RESUME_SHOOTOUT_PLAYS_AFTER_PLAY) {
+            $ended = (int) $this->globals->get(Game::REACT_RESUME_SHOOTOUT_ENDED, 0) === 1;
+            $this->globals->set(Game::REACT_RESUME_SHOOTOUT_ENDED, 0);
+            $this->advanceShootoutPlaysAfterPlay($ended, true);
+            return;
+        }
+        if ($resume === Game::REACT_RESUME_SHOOTOUT_RESOLUTION_AFTER_PLAY) {
+            $this->advanceShootoutResolutionAfterPlay(true);
+            return;
+        }
+        if ($resume === Game::REACT_RESUME_SHOOTOUT_BEGIN) {
+            $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+            if ($leaderPlayerId > 0) {
+                $this->gamestate->changeActivePlayer($leaderPlayerId);
+                $this->giveExtraTime($leaderPlayerId);
+            }
+            $this->gamestate->nextState('shootoutFormLeader');
+            return;
+        }
+        if ($resume === Game::REACT_RESUME_JOB_SHOOTOUT_BEGIN) {
+            $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+            if ($leaderPlayerId > 0) {
+                $this->gamestate->changeActivePlayer($leaderPlayerId);
+                $this->giveExtraTime($leaderPlayerId);
+            }
+            $this->gamestate->nextState('shootoutPlaysCheck');
+            return;
+        }
+        if ($resume === Game::REACT_RESUME_SHOOTOUT_FORM_POSSE) {
+            $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, 'leader');
+            $this->gamestate->nextState($side === 'mark' ? 'shootoutFormMark' : 'shootoutFormLeader');
+            return;
+        }
+        if ($resume === Game::REACT_RESUME_JOB_FORM_POSSE) {
+            $side = (string) $this->globals->get(Game::JOB_FORMING_SIDE, 'leader');
+            $this->gamestate->nextState($side === 'mark' ? 'jobFormMark' : 'jobFormLeader');
+            return;
+        }
+
+        $this->gamestate->nextState('highNoon');
+    }
+
+    /**
      * TOSS_COIN — pick a random Dealer for the opening turn (DT2e setup step 2).
      * Only matters through the first Gamblin' phase; Lowball chooses Dealer thereafter.
      */

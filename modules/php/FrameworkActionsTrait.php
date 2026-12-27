@@ -24,6 +24,8 @@ use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
 use Bga\Games\doomtown\cards\Spell;
 use Bga\Games\doomtown\EventFactory;
+use Bga\Games\doomtown\States;
+use Bga\Games\doomtown\cards\IHasReacts;
 
 trait FrameworkActionsTrait
 {
@@ -2141,15 +2143,38 @@ trait FrameworkActionsTrait
         $this->refreshAllInPlayDudeAttachmentBonuses($deed->Id);
     }
 
-    /** After a successful Noon play: clear pass streak and advance. */
-    public function advanceHighNoonAfterPlay(): void
+    /**
+     * If a React window is queued, jump to the mid-play events hub.
+     * WHY jumpToState: play GameStates do not carry a reactEvents transition.
+     *
+     * @return bool true when the caller must stop and wait for the React window
+     */
+    public function openPendingReactWindow(string $resume): bool
     {
+        if (!$this->world->hasQueuedReactionTransition()) {
+            return false;
+        }
+
+        $this->globals->set(Game::REACT_RESUME, $resume);
+        $this->gamestate->jumpToState(States::PLAY_REACT_EVENTS);
+
+        return true;
+    }
+
+    /** After a successful Noon play: clear pass streak and advance. */
+    public function advanceHighNoonAfterPlay(bool $fromReactResume = false): void
+    {
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_HIGH_NOON_AFTER_PLAY)) {
+            return;
+        }
+
         // WHY: 7s5s stNextPlayer banks clock for the player who just finished a major
         // action before handing off — Doomtown has no stNextPlayer hub, so do it here.
         $this->giveExtraTime((int) $this->getActivePlayerId());
         $this->globals->set(Game::PASS_COUNT, 0);
         $this->activeNextPlayer();
-        $this->gamestate->nextState('next');
+        // WHY: PLAY_REACT_RESUME has no 'next' key — High Noon plays use 'next' → HIGH_NOON.
+        $this->gamestate->nextState($fromReactResume ? 'highNoon' : 'next');
     }
 
     /**
@@ -2967,7 +2992,22 @@ trait FrameworkActionsTrait
     public function actReactionForState(string $reactionId): void
     {
         $this->checkAction('actReactionForState');
-        $this->gamestate->nextState('done');
+        $this->world->buildWorld();
+
+        $sourceId = (int) $this->globals->get(Game::TRANSITION_SOURCE_ID, 0);
+        $internalId = (string) $this->globals->get(Game::TRANSITION_INTERNAL_ID, '');
+        $state = (int) ($this->gamestate->getCurrentMainStateId() ?? 0);
+
+        if ($sourceId <= 0 || $internalId === '') {
+            throw new UserException(clienttranslate('Unable to process React. Please try again or refresh the page.'));
+        }
+
+        $card = $this->world->getCardById($sourceId);
+        if (!$card instanceof IHasReacts) {
+            throw new UserException(clienttranslate('That React is not available'));
+        }
+
+        $card->reactFromCard($this, $state, $internalId, $reactionId);
     }
 
     /**

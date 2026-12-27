@@ -15,6 +15,7 @@
 10. **Opposition / shootout** — unopposed → success; opposed → Shootout Plays with posses filled; panel **Job Shootout** + `jobCard` Tippy; public location labels.
 11. **Success text** — card `resolveJobSuccess`; framework sends leader posse home booted; then `finishJobAfterSuccessEffects`.
 12. **Discard** — `discardPlayedHandAction` at pay+announce (not resolve). **White hand-card highlight** (`--dt-select-context`) while choices are made before the discard.
+12b. **Status bars** — Job / Noon GameState titles stay `Title: ${you}…`. Do **not** rewrite them as React breadcrumbs (`{Title} > React:`). Mugging `_24216` is a Noon Job, not a React.
 13. **Used** — `setUsed(true)` at pay/trigger; Nightfall refresh via `CardAction` if the card somehow stayed in play — hand discards normally. `.cursor/rules/ability-used.mdc`.
 14. **State ids** — unique; integrity test green. `.cursor/rules/unique-state-ids.mdc`.
 15. **i18n / inject** — `clienttranslate` / `_()`; log names via `getInjectCode`.

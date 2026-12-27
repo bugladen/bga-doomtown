@@ -14,9 +14,14 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Deed;
+use Bga\Games\doomtown\cards\IHasReacts;
+use Bga\Games\doomtown\cards\ReactTrait;
+use Bga\Games\doomtown\cards\dt2\reacts\React_24126;
 
-class _24126 extends Deed
+class _24126 extends Deed implements IHasReacts
 {
+    use ReactTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -44,6 +49,12 @@ class _24126 extends Deed
         $this->Cost = 3;
         $this->Control = 1;
         $this->Production = 1;
+
+        // WHY: Printed Reacts live in React_NNNNN (7s Reaction_*), not on the Deed
+        // and not as Action_NNNNN — hub scanners must never treat them as Noon plays.
+        $this->Reacts = [
+            new React_24126(),
+        ];
 
         $this->resetCard();
     }

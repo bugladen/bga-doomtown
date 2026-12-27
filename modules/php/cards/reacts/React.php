@@ -38,6 +38,34 @@ abstract class React
         return true;
     }
 
+    public function getReactDescription(Game $game): string
+    {
+        return '';
+    }
+
+    /**
+     * @return list<array{text: string, react: string, disabled?: bool}>
+     */
+    public function getReactButtonProperties(Game $game): array
+    {
+        return [];
+    }
+
+    /**
+     * @return array{text: string, react: string}
+     */
+    public function createButtonProperty(Game $game, string $text, string $reactId): array
+    {
+        return [
+            'text' => $text,
+            'react' => $reactId,
+        ];
+    }
+
+    public function performReact(Game $game, int $state, string $internalId, string $reactId): void
+    {
+    }
+
     /**
      * @return array<string, mixed>
      */

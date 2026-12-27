@@ -31,6 +31,8 @@ Use the sibling repo `../7s5s` (7th Sea: City of Five Sails) as a **BGA architec
    - [`create-dude`](../create-dude/SKILL.md) — Dude (`extends Dude`), posse-join / forced traits, loaded keywords
    - [`create-action`](../create-action/SKILL.md) — Action card (`extends Action`), hand Noon Jobs / Actin' merge, JobTrait
    - [`create-spell`](../create-spell/SKILL.md) — Spell (`extends Spell`), Hex/Miracle/Spirit casts, skill tests / pulls
+   - [`create-deed`](../create-deed/SKILL.md) — Deed (`extends Deed`); printed any-phase React on `playerReaction` ([pattern-react](../create-deed/pattern-react.md))
+   - [`create-good`](../create-good/SKILL.md) — Goods (`extends Goods`), attach, Shootout/Noon/React abilities
 
 Open the rulebook for any rules question; fetch or open Studio docs pages for the framework feature you are touching (states, actions, notifications, Deck component, multiplayer active players, etc.) rather than guessing from memory.
 
@@ -64,13 +66,13 @@ Treat these as the backbone every feature must fit:
 - **Args** — state `args` PHP methods feed private/public client data.
 - **Notifications** — server `notify*` → client handlers for animation/UI sync.
 - **Cards / material** — prefer Deck + serialized card objects when state is rich (7s5s pattern), but schema must match Doomtown entities.
-- **Optional event hub** — 7s5s `EventHub` + `EventFactory` is a strong pattern for reaction windows; only adopt if Doomtown needs interruptible multi-step resolution (shootout plays, Noon abilities, etc.).
+- **Event hub** — Doomtown already has `EventHub` + `EventFactory` + `playerReaction`. Any-phase printed Reacts queue `createReactionTransitionEvent` and reuse that hub ([create-deed pattern-react](../create-deed/pattern-react.md)). Do not invent a parallel listener path.
 
 ## Project conventions
 
 - **Pascal Case for class names and file names** — e.g. `Dude.php` / `class Dude`, `ShootoutRound.php`, `CardReact.php`. Studio-required root files (`gameinfos.inc.php`, `states.inc.php`, …) keep their fixed BGA names. **Exception:** printed card catalog files stay `_NNNNN.php` / `Action_NNNNN.php` / `React_NNNNN.php` because `DeckTrait` routes by code — see [`create-outfit`](../create-outfit/SKILL.md) / [`create-dude`](../create-dude/SKILL.md) and `.cursor/rules/pascal-case-names.mdc`. **Printed Reacts** live in their own `React_*` classes (`IHasReacts`), mirroring 7s `Reaction_*` — never as methods on the card class or as hub `Action_*`.
 - Backend: PHP (PSR-12 style, strict types when matching Studio/7s5s practice).
-- Frontend: `modules/js/Game.js` thin hub (`export class Game`) composing `Setup` / `OnEnteringState` / `OnLeavingState` / `OnUpdateActionButtons` / `PlayerActions` (7s5s mixin split, ES classes); build UI in `setup` via `this.bga.gameArea` — do not use `.tpl` / `view.php` / `.action.php` (deprecated for new projects).
+- Frontend: `modules/js/Game.js` thin hub (`export class Game`) composing `Setup` / `OnEnteringState` / `OnLeavingState` / `OnUpdateActionButtons` / `PlayerActions` (7s5s mixin split, ES classes); build UI in `setup` via `this.bga.gameArea` — do not use `.tpl` / `view.php` / `.action.php` (deprecated for new projects). Status-bar titles use `this.bga.statusBar.setTitle` — do **not** call 7s `updatePageTitle()` (missing on the new Game class; buttons can still appear while the prompt stays blank). `playerReaction` `descriptionmyturn` in `states.inc.php` is empty; paint args from enter **and** `onUpdateActionButtons` (ACTIVE_PLAYER runs buttons first).
 - Deploy: SFTP to BGA Studio (no local npm build required unless this repo later adds one).
 - Prerequisites: complete BGA Studio tutorials (Reversi / Hearts) before deep framework work — same advice as 7s5s README.
 - Journal: **required** — follow `.cursor/rules/journal.mdc` (same discipline as 7s5s `CLAUDE.md` § REQUIRED: Journal). Path `.cursor/journal/YYYY-MM-DD-NN-topic.md`; capture WHY; work isn't finished until it's journaled.

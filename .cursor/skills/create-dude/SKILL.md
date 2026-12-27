@@ -6,7 +6,8 @@ description: >-
   a Dude, or references a stub whose class extends Dude (e.g. "finish _24095",
   "implement Mahogany Jackson", "wire Whenever joins a posse", "Dave React after Hex").
   Covers forced/passive handleEvent traits, posse-join events, post-cast Reacts
-  (IHasReacts + React_NNNNN, EventHexCastResolved), Stud/Draw round effects, loaded
+  (IHasReacts + React_NNNNN, EventHexCastResolved) and any-phase Reacts on the
+  shared playerReaction hub, Stud/Draw round effects, loaded
   keywords (Kung Fu, Gadget, skills), Noon Actin' (self / deed / Conditions),
   temporary Rowdy-style stamps, temporary location-bounded control (TurnControl),
   per-dude bullets-for-deed-control (not Rowdy) + board reminder, confirm-only
@@ -59,7 +60,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` because `DeckTrait::getCard
 
 - Card: `modules/php/cards/dt2/_24095.php` → `class _24095`
 - Action (when needed): `modules/php/cards/dt2/actions/Action_NNNNN.php`
-- **React (when needed): `modules/php/cards/dt2/reacts/React_NNNNN.php`** — never put printed React resolve/`handleEvent` on the Dude class (7s `Reaction_*` exemplar; Doomtown text = React). Canonical: `React_24086`
+- **React (when needed): `modules/php/cards/dt2/reacts/React_NNNNN.php`** — never put printed React resolve/`handleEvent` on the Dude class (7s `Reaction_*` exemplar; Doomtown text = React). Shootout Hex after-cast still uses Dave `_24086`. Any-phase React uses the shared `playerReaction` hub ([`create-deed` pattern-react](../create-deed/pattern-react.md), canonical `_24126`).
 - GameState (when needed): `modules/php/States/dt2/State_*.php` (Pascal `State_*` prefix)
 - Test: `tests/regression/dt2/_24095_Test.php`
 
@@ -151,6 +152,7 @@ Left column, top to bottom: **poker rank + suit**, **bullet rating** (brass bull
 | **"gain N ghost rock" / "discard top N of your deck"** forced | Pattern A — card-local effect (7s Corncob); use `addGhostRockToStash` / `discardTopCardsFromPlayerDeck`. Do **not** put mill in EventHub. |
 | **"pay N or discard him"** forced choice | Pattern A may queue `EventTransition` into a short GameState — do not invent menus inside `handleEvent`. |
 | **"<b>React:</b> After … casts a Shootout Hex"** (optional you-may) | Pattern A — `IHasReacts` + `React_NNNNN` on shared `EventHexCastResolved` + confirm/decline GameState. **Not** a hub Action / not methods on the Dude. Canonical: `_24086` + `React_24086`. See [pattern-a.md](pattern-a.md). |
+| **"<b>React:</b> …"** that can fire outside that Hex window | Shared `playerReaction` hub — not Dave's shootout GameState. See [`create-deed` pattern-react](../create-deed/pattern-react.md). Canonical any-phase: `_24126`. |
 | **"<b>Noon…</b>" / "<b>Shootout…</b>" / "<b>Resolution…</b>"** player choice | Pattern B — Action + GameState (see [pattern-b.md](pattern-b.md)). Canonical Dude Noon self: `_24078`; Noon **deed pick** + timed Condition: `_24079`; temporary CP at foreign deed: `_24081`; **Noon (no Boot) discard-card + move another dude (without booting)**: `_24015`; **Noon card-effect call-out / multi-mode pick + move on adjacent accept**: `_24077`; Shootout Stud: `_24094`; **Shootout Repeat (once per shootout) + bullet bonus**: `_24071`; **Shootout pick opposing wanted dude → −N bullets**: `_24076`; Resolution: `_24085`. |
 | **"<b>… Repeat:</b> …" / "once per shootout"** | Pattern B — override `CardAction::isRepeat()` (+ `isOncePerShootout()` when capped per shootout) and resolve with `markResolvedAbilityUsed($game)` instead of raw `setUsed(true)`. Spend lives in `Game::SHOOTOUT_REPEAT_SPENT` (cleared in `clearShootoutState`), not turn `Used` alone. Canonical: `_24071` — see [pattern-b.md](pattern-b.md) § Repeat. |
 | **"gets +N / equal to his influence bullets" (Shootout)** | Pattern B — `LocationTrait::addShootoutBulletsToDude($dude, $amount, $sourceId)` (`Dude::$ShootoutBullets`, auto-cleared by `clearAllShootoutBullets` at shootout end). Refresh drains `EventCardBulletsChanged`; EventHub sends `dudeBulletsChanged`. Caller keeps the play log as a `message` notify — do **not** also emit `dudeBulletsChanged` (double pulse, tests expect count 1). Snapshot `max(0, $owner->ModifiedInfluence)` at resolve. Canonical: `_24071` — see [pattern-b.md](pattern-b.md) § Shootout bullets. |

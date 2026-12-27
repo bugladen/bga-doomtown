@@ -11,7 +11,7 @@ Canonical Dude Actin': **Allie Hensman `_24078`** (`Action_24078` + confirm-only
 | `<b>Noon…</b>` | High Noon Actin'-like choose → card GameState (mirror create-outfit Pattern B) |
 | `<b>Shootout…</b>` | Shootout Plays hub — `isShootoutAction()` (confirm-only Dude: `_24094`; **pick opposing wanted dude**: `_24076`; **spell** Shootout Hexes → [`create-spell`](../create-spell/SKILL.md) `_24181`; Resolutions use the Resolution hub) |
 | `<b>React…</b> After … casts a Shootout Hex` | **Not Pattern B** — Pattern A + `IHasReacts` + `React_NNNNN` + `EventHexCastResolved` + confirm/decline GameState. Canonical: `_24086` / `React_24086`. See [pattern-a.md](pattern-a.md). |
-| `<b>React…</b>` other windows | Prefer Pattern A (`React_NNNNN` on shared World event + short GameState). Full `playerReaction` suite is still a scaffold — do not invent a parallel hub. |
+| `<b>React…</b>` other windows | Shared `playerReaction` hub ([`create-deed` pattern-react](../create-deed/pattern-react.md)). Do **not** invent a parallel hub or clone Dave `_24086` unless the trigger is shootout-Hex-only. |
 | `<b>Resolution…</b>` | Shootout Resolution hub (`shootoutResolution`) → card GameState. Canonical: `_24085` Baker. Not Cheatin' Resolution (opponent punish). |
 
 ### React vs Pattern B (WHY)

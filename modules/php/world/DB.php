@@ -52,6 +52,54 @@ class DB
         );
     }
 
+    public function peekNextEvent(): ?Event
+    {
+        $data = $this->game->getObjectFromDB(
+            'SELECT event_id AS id, event_serialized AS json FROM events ORDER BY event_priority, event_id LIMIT 1'
+        );
+        if (!$data) {
+            return null;
+        }
+
+        return $this->unserializeEvent($data['json']);
+    }
+
+    public function peekNextEventByRunImmediately(): ?Event
+    {
+        $data = $this->game->getObjectFromDB(
+            "SELECT event_id AS id, event_serialized AS json FROM events
+             WHERE event_serialized LIKE '%runImmediately\";b:1%'
+             ORDER BY event_priority, event_id LIMIT 1"
+        );
+        if (!$data) {
+            return null;
+        }
+
+        return $this->unserializeEvent($data['json']);
+    }
+
+    public function hasQueuedReactionTransition(): bool
+    {
+        $rows = $this->game->getCollectionFromDb(
+            "SELECT event_serialized AS json FROM events
+             WHERE event_serialized LIKE '%EventTransition%'
+             ORDER BY event_priority, event_id"
+        );
+        if (!is_array($rows)) {
+            return false;
+        }
+        foreach ($rows as $row) {
+            $event = $this->unserializeEvent((string) ($row['json'] ?? ''));
+            if ($event instanceof \Bga\Games\doomtown\world\events\EventTransition
+                && $event->transition === 'reaction'
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getNextEvent(): ?Event
     {
         // Same-priority events stay FIFO via event_id.

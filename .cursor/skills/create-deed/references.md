@@ -4,7 +4,7 @@
 
 | File | What it demonstrates |
 |---|---|
-| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude` / `getSpellCostReductionAtThisLocation`; `getPropertyArray` + `IHasActions` hover. Nightfall discard uses `Card::getNightfallDiscardAllowanceBonus` (default 0). |
+| `modules/php/cards/Deed.php` | Base deed: Control / Production / Modified*; `getAbilityControlBonus` / `getValueBonusForDudesHere` / `getInfluenceBonusForDude` / `getSpellCostReductionAtThisLocation`; `getPropertyArray` + `IHasActions` / `IHasReacts` hover. Nightfall discard uses `Card::getNightfallDiscardAllowanceBonus` (default 0). |
 | `modules/php/cards/dt2/_24122.php` | **Canonical Pattern A deed.** Private Ranch; +1 CP if another Ranch; +3 value at seat; ability-CP notify. |
 | `modules/php/LocationTrait.php` | `refreshDeedAbilityControl` / `refreshAllDeedAbilityControl`; `refreshDudeLocationValue` / `commitCardValueChange`; `countOtherInPlayDeedsWithKeyword`; `getLocationValueBonusForDude`; `getDeedInfluenceBonusForDude` / `refreshAllInPlayDudeAttachmentBonuses` / `persistDudeBooted`. |
 | `modules/php/world/events/EventCardValueChanged.php` | ModifiedValue amount-delta event. |
@@ -83,6 +83,16 @@
 | `modules/php/cards/dt2/_24124.php` | **Canonical shootout-start trigger + continuous deed cost modifier.** Public; Cost 2 / Control 1 / Production 1; `handleEvent(EventShootoutStarted)` boots via `EventCardBooted`; `getOtherPlayerDeedCostIncrease` (+1 per 4 `OwnerId` deeds for other players while unbooted). |
 | `modules/php/world/events/EventShootoutStarted.php` | Typed shootout-start World event raised in both `ShootoutTrait::stShootoutBegin` and `JobTrait::beginJobShootout`. |
 | `tests/regression/dt2/_24124_Test.php` | Full regression (shootout-start boot + no double-boot + hand guard, 0–8 `OwnerId` scaling, 3-player stacking from distinct owners, per-owner Unique + Boot Hill check, `actBuildDeed` cost enforcement + `playDeed` source log, live `handCostsChanged` on build/discard/boot/unboot/flip/Nightfall draw). |
+| `modules/php/cards/dt2/_24126.php` | **Canonical printed React deed.** Private; Cost 3 / Control 1 / Production 1; `IHasReacts`. Logic in `React_24126`, not on the Deed and not as `Action_24126`. |
+| `modules/php/cards/dt2/reacts/React_24126.php` | `handleEvent(EventDudeBountyChanged)` increase + `createReactionTransitionEvent(..., $dude->Id)`. Description / payout read `TRANSITION_CONTEXT_ID` and live `ModifiedInfluence`. Boot + `setUsed` on Use; Pass leaves both. |
+| `modules/php/cards/reacts/CardReact.php` | In-play / `ControllerId` / unused gate; Nightfall Used refresh; breadcrumb `{Title} > React: ` / `Play Hand > {Title} > React: `. |
+| `modules/php/EventFactory.php` (`createReactionTransitionEvent`) | 7s `EventTransition` `reaction` with `contextId`. World drain writes `TRANSITION_CONTEXT_ID`. |
+| `modules/php/FrameworkActionsTrait.php` (`openPendingReactWindow`, `actReactionForState`) | Mid-play jump to `PLAY_REACT_EVENTS`; shared Use/Pass dispatch. |
+| `modules/php/world/World.php` (skipTransitions) | Leaves only `transition === 'reaction'` queued during `runEvents(true)`. |
+| `modules/php/ArgumentsTrait.php` (`argsForStatePrivate`) | 7s `_private.active.args`. Live client is flattened by `alwaysMergePrivate`. |
+| `modules/js/Setup.js` (`resolvePlayerReactionArgs`, `applyPlayerReactionTitle`) | Merged and unmerged args; `bga.statusBar.setTitle`, not 7s `updatePageTitle()`. |
+| `modules/js/OnEnteringState.js` / `OnUpdateActionButtons.js` | Core `playerReaction` (not `.dt2`). Title paint from both — buttons run before enter. |
+| `tests/regression/dt2/_24126_Test.php` | React regression (opposing vs own, decrease, Use/Pass, DB-reload Miranda 1 GR, Noon hub + named resume, 3-player both queue, hover `reacts[]`). |
 
 ### Related (not deed Actions — still useful)
 
@@ -112,6 +122,7 @@
 | Controller Noon Boot + move your dude here to another location without booting | `_24141` + `State_highNoon24141` (your dude at this seat including booted, any other play location, `willBoot` false, one `cardBooted`). Related UX: `_24015` / `_24155`. |
 | Controller Noon Boot + pick dude + modal effect | `_24113` (bounty), `_24105` (nearby `±1` `TurnInfluence` incl. Town Square), or `_24116` (at-location `TurnBullets` + Condition) |
 | Controller Shootout Boot + nearby deed / Gunslinger token | `_24118` + `State_shootout24118` + `spawnGunslingerTokenInPosse` |
+| Printed React / `playerReaction` hub / opposing bounty increase → GR | `_24126` + `React_24126` + [pattern-react.md](pattern-react.md) |
 | Constructor / Keywords only (no ability yet) | Any stub deed (`_24115`) + [keywords.md](keywords.md) |
 | Temporary Rowdy **from a Dude** | Ike `_24079` (create-dude) — not a deed Action |
 | Multi-step influence / Nightfall like an Outfit | create-outfit `_24009` / `_24012`, then port onto Deed + street Actin' scan |

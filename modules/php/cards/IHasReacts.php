@@ -47,4 +47,17 @@ interface IHasReacts
     public function addReact(CardReact $react, Game $game, bool $notify = true): void;
 
     public function removeReact(CardReact $react, Game $game, bool $notify = true): void;
+
+    public function reactFromCard(Game $game, int $state, string $internalId, string $reactId): void;
+
+    /**
+     * @param array<string, mixed> $args
+     */
+    public function updateArgsFromReact(
+        Game $game,
+        array &$args,
+        int $state,
+        string $stateName,
+        string $internalId
+    ): void;
 }

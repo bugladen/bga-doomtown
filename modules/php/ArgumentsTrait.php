@@ -968,16 +968,33 @@ trait ArgumentsTrait
 
     /**
      * Private args for playerReaction / playerPayForReaction states.
-     * Full React option lists land with card React handlers.
+     * WHY 7s shape `_private.active.args`: Game::alwaysMergePrivate flattens
+     * `active` onto the client args, so JS reads `buttons` / `descriptionmyturn`
+     * (and `args.args` on enter).
      *
      * @return array{_private: array{active: array{args: array<string, mixed>}}}
      */
     public function argsForStatePrivate(): array
     {
+        $this->world->buildWorld();
+
+        $sourceId = (int) $this->globals->get(Game::TRANSITION_SOURCE_ID, 0);
+        $internalId = (string) $this->globals->get(Game::TRANSITION_INTERNAL_ID, '');
+        $state = (int) ($this->gamestate->getCurrentMainStateId() ?? 0);
+        $stateName = 'playerReaction';
+
+        $args = [];
+        if ($sourceId > 0 && $internalId !== '') {
+            $card = $this->world->getCardById($sourceId);
+            if ($card !== null) {
+                $args = $card->argsFromCard($this, $state, $stateName, $internalId);
+            }
+        }
+
         return [
             '_private' => [
                 'active' => [
-                    'args' => [],
+                    'args' => $args,
                 ],
             ],
         ];

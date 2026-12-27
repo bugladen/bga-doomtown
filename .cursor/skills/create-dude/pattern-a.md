@@ -298,7 +298,7 @@ This is still **Pattern A** (event → `handleEvent`), **not** Pattern B hub Act
 
 **WHY shared `EventHexCastResolved`, not a Dave branch in `Action_24181::finishCast`:** every Shootout Hex needs the same after-window. Hex Actions call `ShootoutTrait::finishShootoutHexCast(...)` once; Reacts listen. Do not hardcode Dude ids inside spell Actions.
 
-**WHY confirm/decline GameState (not `playerReaction` suite):** the shared React hub is still a scaffold. Optional "you may" mirrors Sloane Nightfall: React `handleEvent` stashes pending ids in globals → caller transitions to a card GameState. Decline ≠ Back — Back would imply aborting the cast (costs already paid).
+**WHY confirm/decline GameState (not `playerReaction` suite):** Dave is shootout-only and still on `State_shootout24086`. The shared hub now exists for any-phase Reacts (`_24126`); do not clone Dave for those. Optional "you may" mirrors Sloane Nightfall: React `handleEvent` stashes pending ids in globals → caller transitions to a card GameState. Decline ≠ Back — Back would imply aborting the cast (costs already paid).
 
 **WHY no `IHasActions` / `Action_24086`:** the React is not a Noon/Shootout/Resolution play from a hub. Resolve lives on `React_24086` (`resolveConfirm` / `resolveDecline`). Hover lists Reacts under Abilities separately from Actions.
 
@@ -329,6 +329,7 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 3. Hex still attached: `Spell` + `hasKeyword('Hex')` + Location === `Dude-{daveId}`
 4. Skip when React `Used` (once per turn); set globals; do **not** `nextState` from the React — `finishShootoutHexCast` reads the globals
 5. **Confirm** calls `setUsed(true)` + `runEvents` (hover); **Decline does not** — see `.cursor/rules/ability-used.mdc`
+6. **Status bar** — `getReactDescription` calls `parent::getReactDescription` (`{Title} > React: `) then the prompt. Dave's GameState `descriptionMyTurn` must carry the same breadcrumb — his window is not `playerReaction`, so `applyPlayerReactionTitle` never runs.
 
 #### Round Stud/Draw effect
 

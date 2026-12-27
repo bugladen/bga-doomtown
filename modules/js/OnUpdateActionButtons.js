@@ -290,6 +290,25 @@ export class OnUpdateActionButtons extends OnLeavingState {
             case 'shootoutFleeOrFight':
                 this.showShootoutFleeOrFight(args || {});
                 break;
+            case 'playerReaction': {
+                // WHY before buttons: ACTIVE_PLAYER calls this before onEnteringState.
+                this.applyPlayerReactionTitle(args);
+                const reactArgs = this.resolvePlayerReactionArgs(args);
+                (reactArgs.buttons || []).forEach((button, index) => {
+                    const buttonId = `actReact-${index}`;
+                    const reactId = button.react;
+                    const onClick = () => this.onReactForState(reactId);
+                    if (reactId === 'pass' || reactId === 'decline') {
+                        this.bga.statusBar.addActionButton(_(button.text), onClick, {
+                            id: buttonId,
+                            color: 'alert',
+                        });
+                    } else {
+                        this.bga.statusBar.addActionButton(_(button.text), onClick, { id: buttonId });
+                    }
+                });
+                break;
+            }
         }
     }
 }

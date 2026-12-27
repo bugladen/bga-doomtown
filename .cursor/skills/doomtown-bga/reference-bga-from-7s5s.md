@@ -77,6 +77,8 @@ For each interactive state:
 
 Match Studio’s expected method names and action patterns from the docs.
 
+**Do not copy 7s client title helpers blindly.** 7s `playerReaction` sets `gamedatas.gamestate.descriptionmyturn` and calls `updatePageTitle()`. Doomtown’s new BGA Game class paints with `this.bga.statusBar.setTitle`. `alwaysMergePrivate()` also flattens `_private.active.args` — unwrap with `resolvePlayerReactionArgs`, not only `args._private`.
+
 ## Naming difference (important)
 
 7s5s often uses numeric / underscore card files (`_01021.php`, `Action_01026.php`). **Doomtown does not.** This project uses **Pascal Case** for class names and matching file names (`Dude.php`, `ActionCallOut.php`). Study 7s5s for wiring patterns; when creating files here, follow `.cursor/rules/pascal-case-names.mdc`.

@@ -78,11 +78,20 @@ class World_Test extends TestCase
 
             'runEvents honors EventTransition early return' => function () {
                 $game = new Game();
-                $transition = EventFactory::createTransitionEvent(2, 0, 'reaction');
+                $transition = EventFactory::createTransitionEvent(2, 0, 'go');
                 $game->world->queueEvent($transition);
                 $game->world->runEvents();
-                Assert::same(['reaction'], $game->gamestate->transitions, 'transition');
+                Assert::same(['go'], $game->gamestate->transitions, 'transition');
                 Assert::same([2], $game->gamestate->activePlayerChanges, 'active');
+            },
+
+            'orphaned reaction transition is fail-closed' => function () {
+                $game = new Game();
+                $game->world->queueEvent(
+                    EventFactory::createReactionTransitionEvent(2, 0, 'missing')
+                );
+                $game->world->runEvents();
+                Assert::same(['endOfEvents'], $game->gamestate->transitions, 'skipped orphan');
             },
 
             'nested runEvents(false) still drains a later event hub' => function () {
@@ -155,6 +164,26 @@ class World_Test extends TestCase
                 $game->world->runEvents(true);
 
                 Assert::same(2, count($spy->seen), 'both events delivered');
+            },
+
+            'skipTransitions leaves EventTransition queued' => function () {
+                $game = new Game();
+                $game->world->queueEvent(
+                    EventFactory::createReactionTransitionEvent(1, 10, '1_React_24126')
+                );
+                $game->world->runEvents(true);
+                Assert::true($game->world->hasQueuedReactionTransition(), 'transition kept');
+                Assert::same([], $game->gamestate->transitions, 'no reaction hop');
+            },
+
+            'skipTransitions still consumes a non-reaction EventTransition' => function () {
+                $game = new Game();
+                $game->world->queueEvent(EventFactory::createTransitionEvent(1, 0, '24216'));
+                $game->world->runEvents(true);
+                Assert::false($game->world->hasQueuedReactionTransition(), 'not a react');
+                Assert::same([], $game->gamestate->transitions, 'skip does not hop');
+                $game->world->runEvents();
+                Assert::same(['endOfEvents'], $game->gamestate->transitions, 'consumed');
             },
 
             'runEvents honors EventChangeActivePlayer' => function () {

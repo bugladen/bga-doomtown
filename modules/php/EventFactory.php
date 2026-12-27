@@ -102,16 +102,21 @@ class EventFactory
         return $transition;
     }
 
+    /**
+     * @param int $contextId Optional per-trigger payload (e.g. the dude whose bounty increased).
+     */
     public static function createReactionTransitionEvent(
         int $playerId,
         int $sourceId,
-        string $internalId
+        string $internalId,
+        int $contextId = 0
     ): EventTransition {
         $transition = self::createEvent(Events::Transition);
         if ($transition instanceof EventTransition) {
             $transition->playerId = $playerId;
             $transition->sourceId = $sourceId;
             $transition->internalId = $internalId;
+            $transition->contextId = $contextId;
             $transition->transition = 'reaction';
             $transition->priority = Event::REACTION_PRIORITY;
         }

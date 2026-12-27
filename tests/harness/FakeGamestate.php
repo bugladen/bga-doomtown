@@ -36,6 +36,15 @@ class FakeGamestate
         $this->transitions[] = $transition;
     }
 
+    /** @var list<int> */
+    public array $jumpedStates = [];
+
+    public function jumpToState(int|string $next_state): void
+    {
+        $this->jumpedStates[] = (int) $next_state;
+        $this->currentMainStateId = (int) $next_state;
+    }
+
     public function changeActivePlayer(int $playerId): void
     {
         $this->activePlayerChanges[] = $playerId;

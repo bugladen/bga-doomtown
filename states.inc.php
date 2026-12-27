@@ -1661,7 +1661,38 @@ $machinestates = [
         ],
     ],
 
-    // Final state. Please do not modify (and do not overload action/args methods).
+    // Mid-play React drain (bounty / join / Resolution). See PLAY_REACT_EVENTS.
+    States::PLAY_REACT_EVENTS => [
+        "name" => "playReactEvents",
+        "description" => clienttranslate('Resolving React events...'),
+        "type" => "game",
+        "action" => "stRunEvents",
+        "transitions" => [
+            "chooseNext" => States::PLAY_REACT_CHOOSE_NEXT_ABILITY,
+            "reaction" => States::PLAY_REACT_REACTIONS,
+            "pay" => States::PLAY_REACT_PAY_FOR_REACTION,
+            "endOfEvents" => States::PLAY_REACT_RESUME,
+            "endOfGame" => States::END_GAME,
+        ],
+    ],
+
+    States::PLAY_REACT_RESUME => [
+        "name" => "playReactResume",
+        "description" => clienttranslate('Resuming play...'),
+        "type" => "game",
+        "action" => "stReactPlayResume",
+        "transitions" => [
+            "highNoon" => States::HIGH_NOON,
+            "shootoutFormLeader" => States::SHOOTOUT_FORM_LEADER_POSSE,
+            "shootoutFormMark" => States::SHOOTOUT_FORM_MARK_POSSE,
+            "jobFormLeader" => States::JOB_FORM_LEADER_POSSE,
+            "jobFormMark" => States::JOB_FORM_MARK_POSSE,
+            "shootoutPlaysCheck" => States::SHOOTOUT_PLAYS_CHECK,
+            "shootoutResolutionCheck" => States::SHOOTOUT_RESOLUTION_CHECK,
+            "shootoutEnd" => States::SHOOTOUT_END,
+        ],
+    ],
+
     States::END_GAME => [
         "name" => "gameEnd",
         "description" => clienttranslate("End of game"),
@@ -1798,4 +1829,10 @@ $machinestates += $doomtownReactionSuite(
     States::NIGHTFALL_END_REACTIONS,
     States::NIGHTFALL_END_PAY_FOR_REACTION,
     States::NIGHTFALL_END_CHOOSE_NEXT_ABILITY
+);
+$machinestates += $doomtownReactionSuite(
+    States::PLAY_REACT_EVENTS,
+    States::PLAY_REACT_REACTIONS,
+    States::PLAY_REACT_PAY_FOR_REACTION,
+    States::PLAY_REACT_CHOOSE_NEXT_ABILITY
 );

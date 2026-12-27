@@ -334,6 +334,10 @@ trait ShootoutTrait
         );
         $this->world->runEvents(true);
 
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_BEGIN)) {
+            return;
+        }
+
         $this->gamestate->changeActivePlayer($leaderPlayerId);
         // WHY: Forming posse opens a major shootout decision window for the leader.
         $this->giveExtraTime($leaderPlayerId);
@@ -466,6 +470,10 @@ trait ShootoutTrait
         // WHY: Join-triggered card abilities (Mahogany mill, Irving GR, …) run after
         // the posse list + public join notif so clients see the join first.
         $this->fireDudeJoinedPosse($dude->Id, $playerId, $side);
+
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_FORM_POSSE)) {
+            return;
+        }
 
         // Stay in the same form-posse state so more dudes can join.
         $this->gamestate->nextState('join');
@@ -1161,12 +1169,17 @@ trait ShootoutTrait
     /**
      * After a successful Resolution play: clear pass streak and advance.
      */
-    public function advanceShootoutResolutionAfterPlay(): void
+    public function advanceShootoutResolutionAfterPlay(bool $fromReactResume = false): void
     {
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_RESOLUTION_AFTER_PLAY)) {
+            return;
+        }
+
         $this->giveExtraTime((int) $this->getActivePlayerId());
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
         $this->activeNextPlayer();
-        $this->gamestate->nextState('next');
+        // WHY: PLAY_REACT_RESUME has no 'next' — Resolution plays use 'next' → RESOLUTION_CHECK.
+        $this->gamestate->nextState($fromReactResume ? 'shootoutResolutionCheck' : 'next');
     }
 
     /**
@@ -2114,21 +2127,33 @@ trait ShootoutTrait
      * After a successful Shootout play: clear pass streak and advance, or end
      * the shootout if a posse was emptied by the ability (no flee window).
      */
-    public function advanceShootoutPlaysAfterPlay(bool $endedByAbility = false): void
-    {
+    public function advanceShootoutPlaysAfterPlay(
+        bool $endedByAbility = false,
+        bool $fromReactResume = false
+    ): void {
+        if ($this->world->hasQueuedReactionTransition()) {
+            // WHY stash: resume calls this again after the React window; without the
+            // flag an ability that ended the fight would reopen Shootout Plays.
+            $this->globals->set(Game::REACT_RESUME_SHOOTOUT_ENDED, $endedByAbility ? 1 : 0);
+        }
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_PLAYS_AFTER_PLAY)) {
+            return;
+        }
+
         $this->giveExtraTime((int) $this->getActivePlayerId());
         $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->globals->set(Game::CHOSEN_ACTION, '');
 
         if ($endedByAbility || $this->isAnyPosseEmpty()) {
-            $this->gamestate->nextState('end');
+            $this->gamestate->nextState($fromReactResume ? 'shootoutEnd' : 'end');
             return;
         }
 
         $this->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
         $this->activeNextPlayer();
-        $this->gamestate->nextState('next');
+        // WHY: PLAY_REACT_RESUME has no 'next' — Shootout Plays use 'next' → PLAYS_CHECK.
+        $this->gamestate->nextState($fromReactResume ? 'shootoutPlaysCheck' : 'next');
     }
 
     /**
@@ -2498,6 +2523,8 @@ trait ShootoutTrait
                 $dude = $this->getCardObjectFromDb($dudeId);
                 if ($dude instanceof Dude) {
                     $jobAction->onDudeJoinedLeaderJobPosse($this, $dude);
+                    // WHY drain: Kidnappin' queues bounty without running events.
+                    $this->world->runEvents(true);
                 }
             }
         }

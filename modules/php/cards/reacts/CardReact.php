@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\reacts;
 
+use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\CardAbilityTrait;
 use Bga\Games\doomtown\Game;
 use Bga\Games\doomtown\world\events\Event;
@@ -69,5 +70,36 @@ abstract class CardReact extends React
                 $this->setUsed($event->world->game, false);
             }
         }
+    }
+
+    /**
+     * Status-bar breadcrumb for playerReaction (7s CardReaction / RiskReaction).
+     * In play: "{Title} > React: ". Play hand: "Play Hand > {Title} > React: ".
+     * Subclasses append the prompt via parent::getReactDescription($game).
+     */
+    public function getReactDescription(Game $game): string
+    {
+        $owner = $this->getOwningCard($game);
+        $title = $owner instanceof Card ? $owner->Title : '';
+
+        // WHY Play Hand only for Hand-{pid}: GamblingHand is the shootout / Lowball
+        // fan. 7s RiskReaction uses Faction Hand; Doomtown's UI label is Play Hand.
+        if ($owner instanceof Card && $this->ownerIsInPlayHand($owner)) {
+            return parent::getReactDescription($game) . sprintf(
+                clienttranslate('Play Hand > %s > React: '),
+                $title
+            );
+        }
+
+        return parent::getReactDescription($game) . sprintf(
+            clienttranslate('%s > React: '),
+            $title
+        );
+    }
+
+    private function ownerIsInPlayHand(Card $owner): bool
+    {
+        return $owner->Location === Game::LOCATION_HAND
+            || str_starts_with($owner->Location, 'Hand-');
     }
 }

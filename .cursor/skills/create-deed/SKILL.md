@@ -6,11 +6,13 @@ description: >-
   a Deed / location, or references a stub whose class extends Deed (e.g. "finish
   _24113", "implement B & B Attorneys", "wire Cattle Market", "wire Circle M Ranch",
   "wire this Controller Noon Boot deed", "wire Hustings", "wire Killer Bunnies",
-  "wire Mount Moriah", "wire Nickel Night Inn", "wire Railroad Station").
+  "wire Mount Moriah", "wire Nickel Night Inn", "wire Railroad Station",
+  "wire The Gomorra Gazette", "wire this Controller React").
   Covers Controller Noon Actin' Actions (single- and multi-step / modal /
   confirm-only), Pattern A continuous CP / location value (canonical _24122) /
   continuous influence on other dudes (canonical _24110) / Nightfall discard
   allowance (canonical _24119) / location spell-cost reduction (canonical _24120),
+  printed React on the shared playerReaction hub (canonical _24126),
   Private / Public / Out of Town / Rowdy / Ranch keywords, bounty adjust,
   play-hand gates, draw-a-card, GameState classes, dt2 JS expansion layers,
   street-vs-seat Actin' discovery, and regression tests under
@@ -35,6 +37,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 | File | Read when |
 |---|---|
 | [pattern-b.md](pattern-b.md) | `<b>Controller Noon…</b>` / `<b>Noon…</b>` Actin' Action + GameState steps (canonical `_24113`) |
+| [pattern-react.md](pattern-react.md) | `<b>Controller React…</b>` / printed React on the shared `playerReaction` hub (canonical `_24126`) |
 | [pattern-a.md](pattern-a.md) | Passive / Forced / continuous CP+value (canonical `_24122`) / continuous influence on other dudes (canonical `_24110`) / Nightfall discard allowance (canonical `_24119`) / location spell-cost reduction (canonical `_24120`) / deferred Nightfall |
 | [keywords.md](keywords.md) | Private, Public, Out of Town, Rowdy, Saloon, Casino, … |
 | [wiring.md](wiring.md) | Street vs dude seats, Actin' discovery, states, JS `.dt2`, boot log/CSS, tests |
@@ -43,7 +46,7 @@ Deeds are buildable locations with **Cost**, **Control**, and **Production**, a 
 
 > **Rulebook-first:** **Controller** = the player who controls the deed (`ControllerId`), not necessarily the owner. **Nearby** = this location or an adjacent one (Out of Town is adjacent to nothing). Do not invent "nearby" when Text omits it. Classify "opposing" via `.cursor/rules/opposing-keyword.mdc`.
 
-> **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Actin' / multi-step / Nightfall habits (reuse Action + GameState patterns). [`create-dude`](../create-dude/SKILL.md) when a Dude ability stamps a deed (Ike Rowdy `_24079`). [`create-action`](../create-action/SKILL.md) for hand Jobs that mark deeds. [`create-spell`](../create-spell/SKILL.md) for casts. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s location / scheme recipes as Doomtown rules.
+> **Sibling skills:** [`create-outfit`](../create-outfit/SKILL.md) for Actin' / multi-step / Nightfall habits (reuse Action + GameState patterns). [`create-dude`](../create-dude/SKILL.md) when a Dude ability stamps a deed (Ike Rowdy `_24079`). Dave `_24086` is a Dude React on a shootout-only GameState — do not clone that window for a deed React that can fire from any phase. [`create-action`](../create-action/SKILL.md) for hand Jobs that mark deeds. [`create-spell`](../create-spell/SKILL.md) for casts. [`doomtown-bga`](../doomtown-bga/SKILL.md) for BGA architecture. Do **not** treat 7s location / scheme recipes as Doomtown rules.
 
 ## Naming (card catalog exception)
 
@@ -54,7 +57,7 @@ Printed cards keep **`_NNNNN.php`** / `class _NNNNN` and `Action_NNNNN.php` beca
 - **React (when printed):** `modules/php/cards/dt2/reacts/React_NNNNN.php` via `IHasReacts` + `ReactTrait` — never put React resolve on the Deed class or as `Action_NNNNN`.
 - GameState: `modules/php/States/dt2/State_highNoon24113.php` (Pascal `State_*` prefix)
 - Multi-step: `State_highNoon24113.php` + `State_highNoon24113Mode.php` (step 2 keeps the same card code)
-- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence) / `_24119_Test.php` (Pattern A Nightfall discard) / `_24120_Test.php` (Pattern A location spell cost) / `_24121_Test.php` (Pattern B nearby low-value boot) / `_24141_Test.php` (Pattern B via-effect move without booting)
+- Test: `tests/regression/dt2/_24113_Test.php` (Pattern B) / `_24122_Test.php` (Pattern A CP+value) / `_24110_Test.php` (Pattern A influence) / `_24119_Test.php` (Pattern A Nightfall discard) / `_24120_Test.php` (Pattern A location spell cost) / `_24121_Test.php` (Pattern B nearby low-value boot) / `_24141_Test.php` (Pattern B via-effect move without booting) / `_24126_Test.php` (printed React / playerReaction hub)
 
 New **framework** classes stay Pascal Case (`Deed.php`, `CardAction.php`). See `.cursor/rules/pascal-case-names.mdc`.
 
@@ -137,7 +140,9 @@ Field notes:
 | **"If you are not the Dealer, gain 1 ghost rock"** | Confirm-only + `Game::DEALER` gate; `addGhostRockToStash` + `stash` notify with `card_id` for GR flight. Canonical: `_24114`. |
 | **"If you have N or fewer cards in your hand, draw a card"** | Confirm-only. **"Your hand"** is the **play hand** (`Hand-{pid}`), not `GamblingHand` / draw hand. Gate hand size **and** that a draw is possible (deck or discard nonempty — empty deck reshuffles discard). Draw via `playerDrawCard` + private `drawCard` / public `message` / `notifyPlayerDeckCount` (Tusk `_24154` notify shape). Canonical: `_24125`. |
 | **`<b>Controller Noon Job, Boot:</b>`** | Pattern B Job shape — `isJob()` / `beginJob` / mark this deed; mirror create-action / Dude Jobs. |
-| **`<b>Controller Shootout…</b>` / `<b>Controller React…</b>`** | Pattern B Shootout Action (`isShootoutAction`, `SHOOTOUT_PLAYS` transition, `transitionToChosenShootoutAction`, `advanceShootoutPlaysAfterPlay`; canonical `_24118` with nearby-deed gate + `spawnGunslingerTokenInPosse`) **or** `IHasReacts` + `React_NNNNN` — not methods on the Deed class. |
+| **`<b>Controller Shootout…</b>`** | Pattern B Shootout Action (`isShootoutAction`, `SHOOTOUT_PLAYS` transition, `transitionToChosenShootoutAction`, `advanceShootoutPlaysAfterPlay`; canonical `_24118` with nearby-deed gate + `spawnGunslingerTokenInPosse`). |
+| **`<b>Controller React…</b>` / `<b>React…</b>`** | Printed React — `IHasReacts` + `React_NNNNN` + shared `playerReaction` hub. Not Actin', not `Action_NNNNN`, not Dave `_24086`'s shootout-only GameState. Trigger payload on `EventTransition::$contextId`. Canonical: `_24126`. See [pattern-react.md](pattern-react.md). |
+| **"After an opposing dude's bounty increases, gain ghost rock equal to their influence"** | Printed React. Queue on `EventDudeBountyChanged` increase (not the Wanted edge). Opposing = `ControllerId`, any location. Payout = live `ModifiedInfluence` from `TRANSITION_CONTEXT_ID`. Canonical: `_24126`. |
 | **"Give … or remove …" / modal choose-one after a target** | Pattern B — **two** GameStates; stash `TargetDudeId` on the deed; mode buttons on step 2. Boot on **mode resolve**, not target pick. Canonical: `_24113`. |
 | **"a wanted dude"** (no nearby / opposing) | Any in-play dude with `Bounty > 0`, any controller. Use `addBountyToDude` / `setBountyOnDude` + `dudeBountyChanged`. |
 | **"a dude"** (no nearby / opposing / your) | Any in-play dude (`getAllInPlayDudes()`), any controller, any location. Canonical: `_24112`. |
@@ -167,10 +172,11 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 2. Constructor: Code/Number/Image match; Cost/Control/Production/Keywords/**Text** verified against **card JPG + DTDB**; `resetCard()`.
 3. **Pattern B** Controller Noon: `IHasActions` + `Action_NNNNN`; Actin' dispatch in `transitionToChosenNoonAction`; hub keys on High Noon **and** Actin choose. Skip `__wakeup` while pre-production.
 4. **Pattern A** continuous CP / value / influence / Nightfall discard / location spell cost: override the matching hook only — do not invent parallel listeners or a Nightfall Action; reuse enter/leave + `moveCard` + boot chokes, Nightfall's live allowance query, or Learn a Spell location cost ([pattern-a.md](pattern-a.md)).
-5. `Deed::getPropertyArray` already exposes Actions when `IHasActions` — do not bypass hover Used.
-6. States + JS `.dt2` layers per [wiring.md](wiring.md) — enter owns highlights; button updates only refresh buttons (Pattern B).
-7. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
-8. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack; Killer Bunnies-style: controller allowance, booted still applies, hand silent, flip, leave, 3-player stack, discard 0..allowance, Nightfall-begin log; Mount Moriah-style: seat vs home/TS, min zero, booted deed, hand silent, learn pay at seat vs home, stash below printed, select-dude affordability, overlay on move/boot, control flip, 3-player seats independent; Nickel Night Inn-style: nearby incl. TS / own Home vs opponent Home, value cap via `getValueForCardEffect` (Tusk opposing + Cattle Market seat), skip already-booted, two `cardBooted`; Railroad Station-style: your dude here including booted, opponent dude here / your dude elsewhere rejected, destinations any other play location with `willBoot` false, unbooted stays unbooted, already-booted stays booted, one `cardBooted`, control flip.
-9. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, nearby location vs nearby deed, value-for-card-effect, Boot-as-effect unbooted gate, via-effect move vs §4.6 / booted dude legal, "from this location" vs nearby, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted, Killer Bunnies query-not-cache / Card hook, Mount Moriah cheapest-seat overlay / location pay).
+5. **Printed React:** `IHasReacts` + `React_NNNNN`; queue `createReactionTransitionEvent` with `contextId`; reuse the existing `playerReaction` hub — no Actin' keys, no card GameState ([pattern-react.md](pattern-react.md)).
+6. `Deed::getPropertyArray` already exposes Actions when `IHasActions` and Reacts when `IHasReacts` — do not bypass hover Used.
+7. States + JS: Pattern B uses `.dt2` layers per [wiring.md](wiring.md). Printed React uses core `playerReaction` (`resolvePlayerReactionArgs` + `bga.statusBar.setTitle`).
+8. Boot cost → `EventCardBooted` only (no duplicate generic "boots" message notify).
+9. Regression `tests/regression/<expansion>/_NNNNN_Test.php` + `php tests/run.php` (+ `States_Integrity_Test` when new state ids). Pattern A: two-of-same keyword, build `ModifiedControl`, value enter/leave + cause log; Hustings-style: home/boot/controller/leave/flip + 3-player stack; Killer Bunnies-style: controller allowance, booted still applies, hand silent, flip, leave, 3-player stack, discard 0..allowance, Nightfall-begin log; Mount Moriah-style: seat vs home/TS, min zero, booted deed, hand silent, learn pay at seat vs home, stash below printed, select-dude affordability, overlay on move/boot, control flip, 3-player seats independent; Nickel Night Inn-style: nearby incl. TS / own Home vs opponent Home, value cap via `getValueForCardEffect` (Tusk opposing + Cattle Market seat), skip already-booted, two `cardBooted`; Railroad Station-style: your dude here including booted, opponent dude here / your dude elsewhere rejected, destinations any other play location with `willBoot` false, unbooted stays unbooted, already-booted stays booted, one `cardBooted`, control flip; Gazette-style: opposing vs own increase, decrease silent, booted/hand silent, Use vs Pass, Nightfall Used, DB-reload prompt/payout (`contextId`), Noon hub jump + resume, 3-player both copies queue.
+10. Journal under `.cursor/journal/` (WHYs — especially nearby-or-not, nearby location vs nearby deed, value-for-card-effect, Boot-as-effect unbooted gate, via-effect move vs §4.6 / booted dude legal, "from this location" vs nearby, multi-step Back, street Actin' discovery, Ranch "another", ModifiedValue source log, Hustings "at home" / persistDudeBooted, Killer Bunnies query-not-cache / Card hook, Mount Moriah cheapest-seat overlay / location pay, React `contextId` vs composite stash, `alwaysMergePrivate` args, `setTitle` vs `updatePageTitle`).
 
 **Deep checklist:** [checklist.md](checklist.md)

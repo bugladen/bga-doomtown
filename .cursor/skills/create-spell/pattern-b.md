@@ -10,7 +10,7 @@ Canonical Shootout Hex: **Soul Blast `_24181`** (`Action_24181` + `State_shootou
 |---|---|
 | `<b>Shootout… Hex/Miracle/Spirit…</b>` | Shootout plays — `isShootoutAction() === true`; choose via `actShootoutPlayChosen` |
 | `<b>Noon… Hex/Miracle/Spirit…</b>` | High Noon Actin' — default CardAction (not shootout/resolution); mirror create-outfit / Allie |
-| `<b>React…</b>` | **Not** a cast Action — own `React_NNNNN` (`IHasReacts`). Menu-style React hubs TBD; after-cast confirm/decline → create-dude Pattern A |
+| `<b>React…</b>` | **Not** a cast Action — own `React_NNNNN` (`IHasReacts`). After-cast confirm/decline → create-dude Pattern A. Any-phase → shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)). |
 | `<b>Resolution…</b>` | Unusual on spells; if printed, `isResolutionAction()` + Baker hub |
 
 ### Spell card shell

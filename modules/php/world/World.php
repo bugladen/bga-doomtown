@@ -177,6 +177,11 @@ class World
         }
     }
 
+    public function hasQueuedReactionTransition(): bool
+    {
+        return $this->db->hasQueuedReactionTransition();
+    }
+
     public function queueEvent(Event $event): void
     {
         $this->buildWorld();
@@ -223,6 +228,21 @@ class World
         $this->buildWorld();
 
         while (true) {
+            // WHY: skipTransitions drains mid-play so notifies land immediately.
+            // Only reaction EventTransitions stay queued — consuming them here
+            // would drop the 7s playerReaction window. Other transitions
+            // (hand Job '24216', etc.) still drain silently; those callers
+            // already runEvents(false) when they need the hop.
+            if ($skipTransitions) {
+                $peek = $this->db->peekNextEventByRunImmediately();
+                if (!$peek) {
+                    $peek = $this->db->peekNextEvent();
+                }
+                if ($peek instanceof EventTransition && $peek->transition === 'reaction') {
+                    return;
+                }
+            }
+
             $event = $this->db->getNextEventByRunImmediately();
             if (!$event) {
                 $event = $this->db->getNextEvent();
@@ -257,9 +277,41 @@ class World
             }
 
             if (!$skipTransitions && $event instanceof EventTransition) {
+                // WHY fail-closed (7s): orphaned reaction transitions after the
+                // source left play or the React was already Used must not open UI.
+                if ($event->transition === 'reaction') {
+                    $card = $this->getCardById($event->sourceId);
+                    if ($card === null || !($card instanceof \Bga\Games\doomtown\cards\IHasReacts)) {
+                        continue;
+                    }
+                    $react = $card->getReactById($event->internalId);
+                    if ($react === null || !$react->isAvailable()) {
+                        continue;
+                    }
+                    if ($react instanceof \Bga\Games\doomtown\cards\reacts\CardReact) {
+                        $owner = $react->getOwningCard($this->game);
+                        if ($owner === null || !$owner->isInPlay()) {
+                            continue;
+                        }
+                    }
+                }
+
                 if ($event->getPlayerId()) {
                     $this->game->gamestate->changeActivePlayer($event->getPlayerId());
                 }
+
+                $this->game->globals->set(
+                    \Bga\Games\doomtown\Game::TRANSITION_SOURCE_ID,
+                    $event->sourceId
+                );
+                $this->game->globals->set(
+                    \Bga\Games\doomtown\Game::TRANSITION_INTERNAL_ID,
+                    $event->internalId
+                );
+                $this->game->globals->set(
+                    \Bga\Games\doomtown\Game::TRANSITION_CONTEXT_ID,
+                    (int) ($event->contextId ?? 0)
+                );
 
                 $this->game->gamestate->nextState($event->transition);
                 return;

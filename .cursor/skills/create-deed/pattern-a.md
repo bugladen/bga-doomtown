@@ -19,7 +19,7 @@ Reuse habits in [`create-outfit/pattern-a.md`](../create-outfit/pattern-a.md) an
 | **"Spells played at this location have their cost reduced by N (minimum zero)"** | Override `Deed::getSpellCostReductionAtThisLocation(Game)` (+N while in play). `LocationTrait::getSpellCostReductionAtLocation` applies only at `Deed-{id}` seats. `Spell::getEffectiveCostAtLocation` floors at 0. `Spell::getEffectiveCost` is the cheapest currently attachable seat (overlay + `canLearnSpell`). Learn pay / select-dude use the chosen dude's location. Canonical: `_24120`. |
 | **"While …" / "Your dudes at nearby locations …"** continuous | Bonus hooks or recompute on location/control edges — not per-tick spam. Nearby = this seat + adjacent (Out of Town: nowhere). |
 | **"… until after Nightfall / next Production"** started by a Noon Action | Pattern B Noon stashes pending → Pattern A listens `EventNightfallBegin` / `EventProductionPhaseEnd`. Prefer **EventHub sweep** when the deed may leave play (Ike Rowdy model on create-dude). |
-| **React printed on the deed** | `IHasReacts` + `React_NNNNN` — not `handleEvent` methods crammed on the Deed for optional you-may. |
+| **React printed on the deed** | `IHasReacts` + `React_NNNNN` + shared `playerReaction` hub — not `handleEvent` methods crammed on the Deed for optional you-may, and not Dave `_24086`'s shootout-only GameState. Canonical: `_24126`. See [pattern-react.md](pattern-react.md). |
 
 ### Cattle Market recipe (`_24122`)
 

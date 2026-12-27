@@ -8,7 +8,7 @@
 4. **School Keyword** — Hex / Miracle / Spirit / Totem correct; Totem not learnable via 4.4.
 5. **i18n** — Title, Text, Keywords, notify logs, UserExceptions use `clienttranslate`. Log card names use `getInjectCode()` / `*_inject_code` (not Titles; not in `i18n`).
 6. **Action Name** — avoid `Title: Title` hub doubling (Name === Title is OK).
-6b. **Reacts** (if the Spell prints a React) — `IHasReacts` + `reacts/React_NNNNN.php`; never methods on the Spell or as `Action_NNNNN`.
+6b. **Reacts** (if the Spell prints a React) — `IHasReacts` + `reacts/React_NNNNN.php`; never methods on the Spell or as `Action_NNNNN`. `getReactDescription` uses `parent::getReactDescription` (`{Title} > React:` / `Play Hand > {Title} > React:`). Any-phase: [`create-deed` pattern-react](../create-deed/pattern-react.md); paint with `bga.statusBar.setTitle`. After-cast Dave-style GameState still needs the `{Title} > React:` breadcrumb on `descriptionMyTurn`.
 7. **Cast order** — targets → Boot spell → pull / skill test → effects; **`setUsed` on success and fail** (+ `runEvents` for hover). `.cursor/rules/ability-used.mdc`.
 8. **Host gates** — skill rating present; Shootout ⇒ in posse; spell unbooted.
 8b. **Opposing dude target (Shootout)** — if the Hex / Miracle / Spirit is a Shootout ability that targets or affects an opposing dude, filter candidates through `ShootoutTrait::canOpposingShootoutAbilityAffectDude()` (Hiding in the Shadows `_24226`), in both the target list and the `act*` re-check. Add a regression for a protected dude. `.cursor/rules/opposing-keyword.mdc`.

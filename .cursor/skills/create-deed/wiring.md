@@ -24,7 +24,7 @@ Regression: assert `actHighNoonActinChosen` → `"NNNNN"` transition with the de
 
 ### Hover / property array
 
-`Deed::getPropertyArray` calls `addActionProperties` when `instanceof IHasActions` (same as Dude/Outfit). Tippy needs `actions[]` + `available` for Used strikethrough. Do not bypass or reimplement.
+`Deed::getPropertyArray` calls `addActionProperties` when `instanceof IHasActions` and `addReactProperties` when `instanceof IHasReacts` (same as Dude/Outfit). Tippy needs `actions[]` / `reacts[]` + `available` for Used strikethrough. Do not bypass or reimplement.
 
 ## Backend wiring checklist
 
@@ -36,6 +36,8 @@ Regression: assert `actHighNoonActinChosen` → `"NNNNN"` transition with the de
 | Actin dispatch | `FrameworkActionsTrait::transitionToChosenNoonAction` |
 | Zombie | `zombie()` on the GameState class |
 | Regression | `tests/regression/<expansion>/_NNNNN_Test.php` |
+
+Printed React skips this table. It reuses `PLAY_REACT_EVENTS` / `PLAY_REACT_RESUME` / `playerReaction` already in `States.php` / `states.inc.php`. Do not add `"NNNNN"` hub keys or `State_highNoonNNNNN`.
 
 ### State ID convention
 
@@ -80,6 +82,16 @@ Railroad Station needs both a dude and a destination in one state. Reuse Asakich
 ```
 
 Do **not** re-`show*` from `onUpdateActionButtons` — wipes selection chrome.
+
+### Printed React (`playerReaction`) — not `.dt2`
+
+Pattern B deed JS lives on the `.dt2` layers. A printed React on the shared hub does not. `playerReaction` enter / buttons already live on core `OnEnteringState.js` / `OnUpdateActionButtons.js`; clicks go through `onReactForState` → `actReactionForState`.
+
+- Unwrap args with `resolvePlayerReactionArgs` — live BGA flattens `_private.active.args` via `alwaysMergePrivate`.
+- Paint `descriptionmyturn` with `applyPlayerReactionTitle` → `this.bga.statusBar.setTitle`. Do not call 7s `updatePageTitle()`.
+- Paint the title from `onUpdateActionButtons` as well as enter — ACTIVE_PLAYER runs buttons first.
+- `states.inc.php` `playerReaction` `descriptionmyturn` stays empty; the React fills args.
+- Do **not** add `showHighNoonNNNNN` / hub keys / a card GameState for a Gazette-style React.
 
 ### Notifications
 
@@ -169,5 +181,16 @@ Deeds use `.dt-location-anchor`. That rule must keep **both** opacity and transf
 - Control flip: learning player must control the seat (rulebook 4.4); cheapest cost follows the new controller's casters.
 - 3-player: two cemeteries from distinct owners discount only their own seats.
 - No JS / GameState. Learn a Spell UI already reads `learnableSpellIds` and `attachableDudeIds`.
+
+### Printed React (Gazette `_24126`)
+
+- Place the deed on a street. Hover `getPropertyArray` exposes `reacts[]`.
+- `addBountyToDude` / `setBountyOnDude` on an opposing dude queues a reaction transition; own dude / decrease / booted / hand / Used do not.
+- `openPendingReactWindow` + `stRunEvents` enters `playerReaction`. `argsForStatePrivate` ships Use + Pass and the in-play breadcrumb.
+- Reload the deed from DB (`getCardObjectFromDb`) before reading `getReactDescription` / paying — FakeGame World RAM can hide a 0 Ghost Rock prompt. Assert `TRANSITION_CONTEXT_ID` is the triggering dude.
+- Use: Booted, Used, stash += live `ModifiedInfluence`, `stash` + `card_id`, one `cardBooted`. Pass: neither Boot nor Used; a later increase queues again.
+- `advanceHighNoonAfterPlay` jumps `PLAY_REACT_EVENTS`. Resume returns named `highNoon`, not `'next'`.
+- Nightfall refresh clears Used.
+- 3-player: two Gazettes from distinct owners both queue.
 
 Harness: place deed with `createCardInLocation` on `getPlayerStreetLeftName` + `moveCard` order (see `_24113_Test` / `_24079_Test` putDeed).

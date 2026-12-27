@@ -678,6 +678,10 @@ trait JobTrait
             ]
         );
 
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_FORM_POSSE)) {
+            return;
+        }
+
         // Re-enter the form state so joinable / posse args refresh (more joins or removals).
         $this->gamestate->nextState('continue');
     }
@@ -756,6 +760,10 @@ trait JobTrait
                 'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
             ]
         );
+
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_FORM_POSSE)) {
+            return;
+        }
 
         // Re-enter the form state so joinable / posse args refresh.
         $this->gamestate->nextState('continue');
@@ -977,6 +985,10 @@ trait JobTrait
             EventFactory::createShootoutStartedEvent($location, $leaderPlayerId, $markPlayerId, true)
         );
         $this->world->runEvents(true);
+
+        if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_SHOOTOUT_BEGIN)) {
+            return;
+        }
 
         // Posses already formed — enter Shootout Plays (rulebook jobs).
         $this->gamestate->changeActivePlayer($leaderPlayerId);

@@ -67,6 +67,12 @@ class EventFactory_Test extends TestCase
                 Assert::same('reaction', $event->transition, 'transition');
                 Assert::same(Event::REACTION_PRIORITY, $event->priority, 'priority');
                 Assert::same('react-a', $event->internalId, 'internal');
+                Assert::same(0, $event->contextId, 'default context');
+            },
+
+            'createReactionTransitionEvent carries per-trigger contextId' => function () {
+                $event = EventFactory::createReactionTransitionEvent(2, 10, 'react-a', 82);
+                Assert::same(82, $event->contextId, 'dude id');
             },
 
             'createTableSetupEvent' => function () {

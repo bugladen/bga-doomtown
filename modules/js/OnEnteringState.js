@@ -133,6 +133,9 @@ export class OnEnteringState extends Setup {
             case 'shootoutResolution':
                 this.showShootoutResolution(args?.args ?? args ?? {});
                 break;
+            case 'playerReaction':
+                this.applyPlayerReactionTitle(args);
+                break;
         }
     }
 }

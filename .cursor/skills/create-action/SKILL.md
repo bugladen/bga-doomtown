@@ -12,7 +12,7 @@ description: >-
 
 # Creating an Action
 
-**Action** here means the printed **card type** (`extends Action`, `TypeCode = 'action'`) — usually played from the **hand** during High Noon. Do not confuse with:
+**Action** here means the printed **card type** (`extends Action`, `TypeCode = 'action'`) — usually played from the **hand** during High Noon. Mugging `_24216` is a Noon Job, **not** a React — keep GameState bars as `Mugging: ${you}…`. React breadcrumbs (`{Title} > React:`) belong on printed Reacts only. Do not confuse Action with:
 
 | Name | What it is |
 |---|---|
@@ -120,7 +120,7 @@ Field notes:
 | **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — `RequiresLeaderSelected = false`, skips chooseLeader; multi-ability + `getTotalGhostRockCost` exemplar: `_24223`. |
 | **`<b>Cheatin' Resolution:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` + `isCheatinResolutionAction()`; works in both `GAMBLIN_CHEATIN_RESOLUTION` and `SHOOTOUT_RESOLUTION` via one shared target-select GameState. Canonical: `_24224`. |
 | **`<b>Shootout:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isShootoutAction() => true`; scanned by `getAvailableShootoutActionsForPlayer()`, routed via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (with `actBack()` before commit/discard), panel-only selection, shootout-end cleanup in `clearShootoutState()`. Canonical: `_24236`. |
-| **`<b>React…</b>` on an Action card** | Not yet scaffolded — prefer Dude React exemplars until a hand React Action ships; do not invent a parallel hub. |
+| **`<b>React…</b>` on an Action card** | Printed React, not a Noon Job. `IHasReacts` + `React_NNNNN` on the shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)). Hand Reacts inherit `Play Hand > {Title} > React:` from `CardReact`. Do not invent a parallel hub. Job/Noon GameState bars stay `Title: ${you}…` (Mugging). |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
 When in doubt: **rulebook Jobs / 4.8 / Shootout / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24236` (hand Shootout Actions), or `_24224` (hand Cheatin' Resolutions).

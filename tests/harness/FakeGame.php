@@ -80,6 +80,18 @@ class Game
     final const SHOOTOUT_PASS_COUNT = 'shootout_pass_count';
     final const SHOOTOUT_ABILITY_TARGET_ID = 'shootout_ability_target_id';
     final const PULL_CARD_ID = 'pull_card_id';
+    final const TRANSITION_SOURCE_ID = 'transitionSourceId';
+    final const TRANSITION_INTERNAL_ID = 'transitionInternalId';
+    final const TRANSITION_CONTEXT_ID = 'transitionContextId';
+    final const REACT_RESUME = 'reactResume';
+    final const REACT_RESUME_HIGH_NOON_AFTER_PLAY = 'highNoonAfterPlay';
+    final const REACT_RESUME_SHOOTOUT_BEGIN = 'shootoutBegin';
+    final const REACT_RESUME_JOB_SHOOTOUT_BEGIN = 'jobShootoutBegin';
+    final const REACT_RESUME_SHOOTOUT_FORM_POSSE = 'shootoutFormPosse';
+    final const REACT_RESUME_JOB_FORM_POSSE = 'jobFormPosse';
+    final const REACT_RESUME_SHOOTOUT_PLAYS_AFTER_PLAY = 'shootoutPlaysAfterPlay';
+    final const REACT_RESUME_SHOOTOUT_RESOLUTION_AFTER_PLAY = 'shootoutResolutionAfterPlay';
+    final const REACT_RESUME_SHOOTOUT_ENDED = 'reactResumeShootoutEnded';
     final const SHOOTOUT_HEX_CAST_REACT_DUDE_ID = 'shootout_hex_cast_react_dude_id';
     final const SHOOTOUT_HEX_CAST_REACT_HEX_ID = 'shootout_hex_cast_react_hex_id';
     final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
@@ -644,6 +656,25 @@ class Game
                         'deck_source' => $row['deck_source'],
                     ];
                 }
+            }
+            return $out;
+        }
+
+        if (preg_match('/SELECT\s+event_serialized\s+AS\s+json\s+FROM\s+events/i', $sql)) {
+            $rows = array_values($this->eventRows);
+            usort(
+                $rows,
+                static fn(array $a, array $b): int =>
+                    [$a['event_priority'], $a['event_id']] <=> [$b['event_priority'], $b['event_id']]
+            );
+            $out = [];
+            foreach ($rows as $row) {
+                if (str_contains($sql, 'EventTransition')
+                    && !str_contains($row['event_serialized'], 'EventTransition')
+                ) {
+                    continue;
+                }
+                $out[] = ['json' => $row['event_serialized']];
             }
             return $out;
         }

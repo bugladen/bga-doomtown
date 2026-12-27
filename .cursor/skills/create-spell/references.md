@@ -18,7 +18,7 @@
 | `tests/regression/framework/LearnSpell_Test.php` | 4.4 attach; Totem excluded; school matching |
 | `modules/php/cards/dt2/_24182.php` … | Stub Shootout Hex texts (next Pattern B consumers) |
 | `modules/php/cards/dt2/_24206.php` | Stub Spirit X / grit send-home (same grit + cast shape) |
-| `modules/php/cards/dt2/_24086.php` + `reacts/React_24086.php` | **Canonical post-cast React.** `IHasReacts` + `React_24086` on `EventHexCastResolved` → `State_shootout24086` (see create-dude) |
+| `modules/php/cards/dt2/_24086.php` + `reacts/React_24086.php` | **Canonical post-cast React.** `IHasReacts` + `React_24086` on `EventHexCastResolved` → `State_shootout24086` (see create-dude). `descriptionMyTurn` breadcrumb `{Title} > React:`. |
 
 ## Framework exemplars (reuse, do not reinvent)
 
@@ -40,6 +40,7 @@
 | Attach-only / Keywords only | Constructor + [keywords.md](keywords.md) |
 | Noon Hex | `_24181` cast costs + create-outfit Actin' hub |
 | After-cast React on a Dude | `React_NNNNN` + shared cast event (not inside Hex Action; not on Dude class) |
+| Any-phase printed React | Shared `playerReaction` hub — [`create-deed` pattern-react](../create-deed/pattern-react.md), canonical `_24126` |
 
 ## 7s structure-only (do not copy lore / recipes)
 

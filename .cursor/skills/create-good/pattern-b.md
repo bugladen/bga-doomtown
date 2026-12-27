@@ -12,7 +12,7 @@ Canonical Shootout Goods Action: **Faithful Hound `_24153`** (`Action_24153` + `
 | `<b>Noon, Boot:</b>` / `<b>Noon:</b>` | High Noon Actin' — default `CardAction` (not shootout/resolution); mirror create-deed / create-outfit |
 | `<b>Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true`; mirror Baker (`_24085`) or LeMat (`_24162`) |
 | `<b>Cheatin' Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true` **and** `isCheatinResolutionAction() === true`; max 1 per cheatin' opponent per round (`_24162`) |
-| `<b>React…</b>` | **Not** an Action — own `React_NNNNN` (`IHasReacts` + `ReactTrait`) |
+| `<b>React…</b>` | **Not** an Action — own `React_NNNNN` (`IHasReacts` + `ReactTrait`). Any-phase: shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)); `getReactDescription` uses `parent::getReactDescription` (`{Title} > React:` / `Play Hand > {Title} > React:`). |
 
 ### Good card shell
 

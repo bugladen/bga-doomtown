@@ -1062,4 +1062,8 @@ export class PlayerActions extends OnUpdateActionButtons {
     onConfirm24141(dudeId, location) {
         this.bga.actions.performAction('actConfirm24141', { dudeId, location });
     }
+
+    onReactForState(reactionId) {
+        this.bga.actions.performAction('actReactionForState', { reactionId });
+    }
 }

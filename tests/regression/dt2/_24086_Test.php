@@ -173,6 +173,23 @@ class _24086_Test extends TestCase
                 );
             },
 
+            'React description uses in-play breadcrumb, not Play Hand' => function () {
+                $game = $this->game();
+                $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
+                $desc = $this->reactOf($dave)->getReactDescription($game);
+                Assert::true(
+                    str_starts_with($desc, 'Dave "Slim" Gorman > React:'),
+                    'in-play breadcrumb'
+                );
+                Assert::false(str_contains($desc, 'Play Hand'), 'not from hand');
+
+                $state = new \Bga\Games\doomtown\States\dt2\State_shootout24086($game);
+                Assert::true(
+                    str_starts_with($state->descriptionMyTurn, 'Dave "Slim" Gorman > React:'),
+                    'state bar breadcrumb'
+                );
+            },
+
             'React lives on React_24086 composite' => function () {
                 $game = $this->game();
                 $dave = $this->putDave($game, 1, Game::LOCATION_TOWN_SQUARE);
