@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24151;
 
-class _24151 extends Goods
+class _24151 extends Goods implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -47,6 +52,10 @@ class _24151 extends Goods
         // WHY: DTDB "Bonus 1" — brass goods bullet adds bullets of the dude's
         // existing stud/draw type; it does not force Draw (demo script / rulebook).
         $this->Shooter = clienttranslate('Bonus');
+
+        $this->Actions = [
+            new Action_24151(),
+        ];
 
         $this->resetCard();
     }

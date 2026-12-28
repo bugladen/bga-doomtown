@@ -2,7 +2,7 @@
 
 ## Pattern B — Player-choice Actions on a Good
 
-Canonical Shootout Goods Action: **Faithful Hound `_24153`** (`Action_24153` + `State_shootout24153` + `State_shootout24153Joker` + `State_shootout24153Choice`).
+Canonical Shootout Goods Action with a pull: **Faithful Hound `_24153`** (`Action_24153` + `State_shootout24153` + `State_shootout24153Joker` + `State_shootout24153Choice`). Canonical no-pull Shootout Boot that targets an opposing Dude: **Shotgun `_24151`** (`Action_24151` + `State_shootout24151` only — no Joker, no choice).
 
 ### Classify the timing word
 
@@ -40,7 +40,7 @@ class _NNNNN extends Goods implements IHasActions
 
 Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks controller, `!$this->Used`, and `$owner->isInPlay()` — `.cursor/rules/actions-in-play.mdc`). **Exception:** a printed attach-from-hand Shootout play (`_24149`) skips that parent gate — see below.
 
-1. `$owner instanceof _NNNNN` and (`!$owner->Booted` when `Boot` is a printed cost).
+1. `$owner instanceof _NNNNN` and (`!$owner->Booted` when `Boot` is a printed cost). The printed Boot is on the **Good**. Do **not** require `!$host->Booted` unless the text says the dude must be unbooted (`_24151`, `_24153`).
 2. Host Dude from `Location` `Dude-{id}` (`getHostDude`), controlled by `$playerId`.
 3. Timing/location gate:
    - **Shootout (standard)**: `$game->isDudeInPlayerPosse($host->Id, $playerId)` (rulebook: attachment's host Dude must be in your posse).
@@ -145,10 +145,28 @@ When a Good prints `<b>Noon, Boot:</b> Move this dude <i>(without booting)</i>` 
 
 ### Targeting opposing Goods vs opposing Dudes
 
-Classify "opposing" per `.cursor/rules/opposing-keyword.mdc` (in a shootout = opposing posse).
+Classify "opposing" per `.cursor/rules/opposing-keyword.mdc` (in a shootout = opposing posse). A dude, goods, or spell must be present in the shootout to be targeted (DT2e p. 24).
 
-- **Opposing posse Goods** (`_24153`): walk `$game->getOpposingPosseDudeIds($playerId)` → `$game->getCardsAttachedToDude($dudeId)` → keep `$attached instanceof Goods` (**exclude Spells**).
+- **Opposing posse Goods** (`_24153`): walk `$game->getOpposingPosseDudeIds($playerId)` → `$game->getCardsAttachedToDude($dudeId)` → keep `$attached instanceof Goods` (**exclude Spells**). Gate the goods' **host dude** with `canOpposingShootoutAbilityAffectDude()`.
+- **Opposing posse Dudes** (`_24151`): walk `$game->getOpposingPosseDudeIds($playerId)`, keep `$card instanceof Dude`, and filter each candidate through `$game->canOpposingShootoutAbilityAffectDude($dude, $playerId)` (Hiding in the Shadows `_24226`). Re-run that same list on confirm so a Condition that appeared after the target list was built still rejects.
 - **Already-booted targets**: unless card text says "unbooted goods/dude", allow targeting an already-booted card (e.g. Faithful Hound can still choose Discard instead). When the Boot branch resolves against an already-booted target, log `${target_inject_code} is already booted` instead of queueing a duplicate `EventCardBooted`.
+
+### Value vs bullet rating (`_24151`)
+
+Shotgun: *"Ace an opposing dude with value lower than this dude's bullet rating."*
+
+- **Target value** is an opposing card effect. Call `$dude->getValueForCardEffect($game, $playerId)` so Tusk `_24154` +5 counts. Do **not** read raw `$dude->ModifiedValue` or `$dude->Rank`. See `.cursor/rules/dude-value-for-card-effects.mdc`.
+- **Host bullet rating** is current `$host->ModifiedBullets` (DT2e grit: "current bullet rating (i.e. number of bullets)"). After attach, this already includes the Good's own `+N`. Do **not** read printed `$host->Bullets` or the Good's printed `Bullets` alone. Reload the host from DB after `refreshDudeAttachmentBonuses`.
+- Compare **strictly lower** (`<`). Equal value is illegal. If no opposing posse dude is strictly lower, the Action is a no-op and must stay off Shootout Plays.
+- Log the compared numbers on resolve (`value` and `bullet_rating`) so the table sees why the ace was legal.
+
+### Ace an opposing Dude via Shootout ability (`_24151`)
+
+Call `$ended = $game->aceOpposingDudeByAbility($target)`. That helper awards bounty, removes the dude from the posse, discards attachments to their owners, and raises `EventDudeAced`. It returns true when a posse emptied.
+
+Then reload `$owner`, `setUsed($game, true)` + `runEvents(true)`, and `$game->advanceShootoutPlaysAfterPlay($ended)`. Passing `$ended` ends the shootout with no flee window when the last opposing dude is aced. Do **not** call JobTrait `aceDudeFromPlayByEffect` during a shootout — that path skips posse lists.
+
+Pay the printed Boot on the Good **before** the ace (`EventCardBooted`). Booting a non-Melee Weapon also restores Bowie Knife `_24149` through EventHub; do not add Bowie-specific code on the ace card.
 
 ### Pulls & Jokers (pre-pull log required)
 
@@ -181,7 +199,7 @@ Follow `.cursor/rules/pull-pre-log.mdc` on **every** pull:
 
 | Step | Constant pattern | Example |
 |---|---|---|
-| Choose target / confirm | `40` + card code → `4024153` | `SHOOTOUT_24153` |
+| Choose target / confirm | `40` + card code → `4024153` / `4024151` | `SHOOTOUT_24153` / `SHOOTOUT_24151` |
 | Shared shootout + Gamblin' Cheatin' Resolution | `40` + card code → `4024165` | `CHEATIN_RESOLUTION_24165` |
 | Joker value | `50` + card code → `5024153` | `SHOOTOUT_24153_JOKER` |
 | Post-pull choice | `60` + card code → `6024153` | `SHOOTOUT_24153_CHOICE` |
@@ -201,3 +219,8 @@ Always grep `States.php` for the numeric literal before adding (`.cursor/rules/u
 - Leave `DRAW_HANDS_CONSIDERED_LEGAL` set after the hand is discarded.
 - Clear Studio force-cheatin' from `DeckTrait`. Do it in `exchangeDrawHands`.
 - Hold Lowball hands only when Quickdraw happens to be available. Hold them whenever any Lowball hand is cheatin'.
+- Copy Faithful Hound's pull / Joker / choice states onto a no-pull Shootout ability. Shotgun `_24151` is one `40NNNNN` target state.
+- Read raw Dude `ModifiedValue` / `Rank` when the ability compares an opposing dude's value. Use `getValueForCardEffect`.
+- Compare against printed `Bullets` when the text says "this dude's bullet rating". Use host `ModifiedBullets`.
+- Require an unbooted host when the printed Boot is on the Good.
+- Ace a shootout Dude with `aceDudeFromPlayByEffect`. That helper is for Jobs after posses are gone. Use `aceOpposingDudeByAbility` and pass the empty-posse flag into `advanceShootoutPlaysAfterPlay`.

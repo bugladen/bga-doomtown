@@ -1101,7 +1101,13 @@ export class Utilities {
     }
 
     /**
-     * Click the Dude (goods anchor) to toggle left splay of attached goods.
+     * Click the Dude (goods anchor) to toggle attachment splay.
+     *
+     * Board seats (deed / Outfit / Town Square) also accept a click on a Dude
+     * with no attachments: close any sibling goods fan so this Dude undims.
+     * Sibling dudes stay full opacity — dimming is only for an open goods fan.
+     * Shootout panel stacks still require occupants; collapsing auto-splayed
+     * posse goods on a bare-dude click would hide selectable attachments.
      *
      * @param {HTMLElement} stack
      */
@@ -1124,10 +1130,36 @@ export class Utilities {
                 return;
             }
             if (!stack.classList.contains('dt-goods-stack-has-occupants')) {
+                const onBoardLocation =
+                    !!stack.closest('.dt-location-stack') ||
+                    !!stack.closest('#town-square-cards, .town-square-cards');
+                if (!onBoardLocation) {
+                    return;
+                }
+                // WHY: a bare Dude is not a fan focus. Closing the other splay
+                // undims this Dude; leaving the splay mark off keeps siblings lit.
+                this.releaseBareDudeLocationFocus(stack);
                 return;
             }
             this.toggleGoodsStackSplay(stack);
         }, true);
+    }
+
+    /**
+     * Close goods fans at this Dude's location without marking the bare stack
+     * as splayed (which would dim the other dudes).
+     *
+     * @param {HTMLElement} stack
+     */
+    releaseBareDudeLocationFocus(stack) {
+        stack.classList.remove('dt-goods-stack-splayed');
+        this.closeOtherGoodsSplaysAtLocation(stack);
+        const parentStack = stack.closest('.dt-location-stack');
+        if (parentStack) {
+            this.refreshLocationStackMetrics(parentStack);
+        } else {
+            this.refreshGoodsStackMetrics(stack);
+        }
     }
 
     /**
@@ -1391,10 +1423,57 @@ export class Utilities {
                 return;
             }
             if (!stack.classList.contains('dt-location-stack-has-occupants')) {
+                // WHY: an empty deed / Outfit is not a fan focus. Closing a
+                // neighbor's splay undims this anchor; leaving the splay mark
+                // off keeps the rest of the row lit — same as a bare Dude.
+                this.releaseBareLocationFocus(stack);
                 return;
             }
             this.toggleLocationStackSplay(stack);
         });
+    }
+
+    /**
+     * Close other splayed locations on this seat's street without opening
+     * this empty deed / Outfit (which would dim the rest of the row).
+     *
+     * @param {HTMLElement} stack
+     */
+    releaseBareLocationFocus(stack) {
+        this.collectSplayedLocationsToClose(stack).forEach((other) => {
+            if (other !== stack) {
+                this.closeLocationStackSplay(other);
+            }
+        });
+    }
+
+    /**
+     * Splayed location stacks that should collapse when this stack takes
+     * street focus: other fans on the same player street, plus other
+     * players' Outfit fans when this stack is an Outfit.
+     *
+     * @param {HTMLElement} stack
+     * @returns {Set<HTMLElement>}
+     */
+    collectSplayedLocationsToClose(stack) {
+        const street = stack.closest('.player-street');
+        const toClose = new Set();
+
+        if (street) {
+            street
+                .querySelectorAll('.dt-location-stack.dt-location-stack-splayed')
+                .forEach((other) => toClose.add(other));
+        }
+
+        if (stack.closest('.street-outfit')) {
+            document
+                .querySelectorAll(
+                    '.street-outfit .dt-location-stack.dt-location-stack-splayed'
+                )
+                .forEach((other) => toClose.add(other));
+        }
+
+        return toClose;
     }
 
     /**
@@ -1437,24 +1516,7 @@ export class Utilities {
      * @param {HTMLElement} stack
      */
     openLocationStackSplay(stack) {
-        const street = stack.closest('.player-street');
-        const toClose = new Set();
-
-        if (street) {
-            street
-                .querySelectorAll('.dt-location-stack.dt-location-stack-splayed')
-                .forEach((other) => toClose.add(other));
-        }
-
-        if (stack.closest('.street-outfit')) {
-            document
-                .querySelectorAll(
-                    '.street-outfit .dt-location-stack.dt-location-stack-splayed'
-                )
-                .forEach((other) => toClose.add(other));
-        }
-
-        toClose.forEach((other) => {
+        this.collectSplayedLocationsToClose(stack).forEach((other) => {
             if (other !== stack) {
                 this.closeLocationStackSplay(other);
             }

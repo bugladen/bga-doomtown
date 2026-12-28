@@ -7,7 +7,7 @@ shootoutPlays (args.actions)
   → actShootoutPlayChosen(actionId)    // sets Game::CHOSEN_ACTION
   → transitionToChosenShootoutAction   // instanceof Action_NNNNN → nextState('NNNNN')
   → State_shootoutNNNNN (+ optional Joker 50NNNNN / Choice 60NNNNN)
-  → advanceShootoutPlaysAfterPlay      // pass streak clear / next / end
+  → advanceShootoutPlaysAfterPlay      // pass streak clear / next / end; pass true when the ability emptied a posse
 ```
 
 | Piece | Where |
@@ -118,6 +118,7 @@ A test that attaches the hat and immediately resolves Mayor's Office can pass fr
 | `refreshConditionalGoodsAttachmentBonuses($sourceId)` | `LocationTrait` | Re-folds dudes whose Goods override `hasConditionalAttachmentStats()` (Bowie Knife shutoff). Called from shootout begin, posse sync, Goods boot/unboot, goods/dude leave play, attach, shootout end |
 | `eventCheckAbilityInfluenceReduction($dude, $sourceId, $amount)` | `LocationTrait` | Raises `EventCardInfluenceReducing` through `World::eventCheck` so Fancy New Hat `_24179` can veto. Call before boot/mutate. Do not `queueEvent` the Reducing event |
 | `joinDudeToPosseByAbility($dude, $playerId)` | `ShootoutTrait` (`public`) | Moves host to `SHOOTOUT_LOCATION` without booting them, applies private shootout bounty, joins posse, notifies `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` |
+| `aceOpposingDudeByAbility($dude)` | `ShootoutTrait` (`public`) | Shootout ability ace: bounty, leave posse, discard attachments to owners, `EventDudeAced`. Returns true if a posse emptied — pass that into `advanceShootoutPlaysAfterPlay($ended)` (`_24151`) |
 | `getShootoutOpponentId($playerId)` / `getShootoutShooterIdForPlayer($playerId)` | `ShootoutTrait` (`public`) | Opposing shootout player ID / chosen shooter Dude ID for a shootout participant |
 | `hasCheatinResolutionBeenUsedAgainst($playerId)` / `markCheatinResolutionUsedAgainst($playerId)` | `ShootoutTrait` (`public`) | Enforces DT2e's 1-Cheatin'-Resolution-per-cheatin'-opponent-per-hand rule |
 | `evaluateGamblingHand($playerId, $lowball)` | `ShootoutTrait` (`public`) | Ranks the live draw hand, then applies Studio overrides and `DRAW_HANDS_CONSIDERED_LEGAL` |
@@ -167,6 +168,14 @@ When the Shootout play attaches a hand Goods to a dude already in a posse (`_241
 - `applyHandActionContextHighlight(cardId)` so the hand card stays locked-in while picking.
 - Confirm calls `actSelectNNNNN` with `dude_id`. Mirror `showShootout24149`.
 
+### Shootout panel Dude selection (opposing posse)
+
+When an in-play Shootout ability targets a Dude already in a posse (`_24151`, Soul Blast `_24181`):
+
+- Highlight `#dt-shootout-overlay .dt-shootout-dude[data-card-id="…"]` for `args.opposingDudeIds` only — board seats stay inert.
+- Reuse `.dt-actin-selectable` / `.dt-actin-selected`, `clearActinDudeUi()`, and `applyShootout24181Highlights()`.
+- Confirm calls `actConfirmNNNNN` with `dude_id`. Mirror `showShootout24151`. Do **not** auto-splay goods stacks for a dude pick.
+
 ### Confirm-only Cheatin' Resolution (`_24165`)
 
 No board or panel target. `showCheatinResolution24165` shows the shootout panel only when `args.mode === 'shootout'`, then Confirm / Back. Gamblin' mode leaves the Lowball row visible so the player can see the hands being exchanged. Mirror that enter / leave / button refresh; do not highlight dudes.
@@ -186,7 +195,7 @@ When a Noon Goods Action picks a destination to move its host Dude:
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. Draw-hand Cheatin' Resolution (`_24165`): own cheatin' hand unavailable; host outside the posse unavailable in a shootout and available in Gamblin'; exchange swaps ids; new hand is legal; rank bonus stays with the player; discarded cards and Jokers return to their owner; considered-legal clears after compare; Studio force-cheatin' clears on both players; Gamblin' exchange changes the Lowball winner; shared state Back returns to the matching hub; `CHOSEN_ACTION` boots the clicked copy. |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. Draw-hand Cheatin' Resolution (`_24165`): own cheatin' hand unavailable; host outside the posse unavailable in a shootout and available in Gamblin'; exchange swaps ids; new hand is legal; rank bonus stays with the player; discarded cards and Jokers return to their owner; considered-legal clears after compare; Studio force-cheatin' clears on both players; Gamblin' exchange changes the Lowball winner; shared state Back returns to the matching hub; `CHOSEN_ACTION` boots the clicked copy. Shotgun (`_24151`): booted host still available; equal value is not listed; Tusk `_24154` +5 pushes a target out of range; Hiding in the Shadows excludes the dude; confirm aces to Boot Hill and discards attachments to the owner; last opposing dude ends the shootout (`end`); Nightfall clears Used (do not require `EventNightfallRefresh` to unboot the Good). |
 | `tests/regression/framework/States_Integrity_Test.php` | Unique machinestate / GameState IDs & valid transitions |
 
 ```

@@ -173,6 +173,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24149':
                 this.showShootout24149(stateArgs);
                 break;
+            case 'shootout24151':
+                this.showShootout24151(stateArgs);
+                break;
             case 'shootout24236':
                 this.showShootout24236(stateArgs);
                 break;
@@ -1535,6 +1538,37 @@ export class OnEnteringState extends OnEnteringStateCore {
             this.clearHandActionContextHighlight();
         }
         ['actConfirm24149-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Shotgun — pick an opposing posse Dude whose value is lower than the host's bullet rating.
+     *
+     * @param {object} args
+     */
+    showShootout24151(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.opposingDudeIds)
+            ? args.opposingDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24151Buttons();
+        // WHY: Opposing posse targets live in the overlay — board seats stay inert.
+        this.applyShootout24181Highlights();
+        this.refreshShootout24151Buttons();
+    }
+
+    clearShootout24151() {
+        this.clearActinDudeUi();
+        ['actConfirm24151-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

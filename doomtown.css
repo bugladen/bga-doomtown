@@ -801,6 +801,17 @@
     cursor: pointer;
 }
 
+/* WHY: An empty deed / Outfit stays clickable while a neighbor is splayed so
+ * the player can close that fan and undim this location. */
+.street-row:has(.dt-location-stack-splayed)
+    .dt-location-stack:not(.dt-location-stack-has-occupants)
+    > .dt-location-anchor,
+.out-of-town-deeds:has(.dt-location-stack-splayed)
+    .dt-location-stack:not(.dt-location-stack-has-occupants)
+    > .dt-location-anchor {
+    cursor: pointer;
+}
+
 /* WHY: Open fan focuses on the splayed location and its dudes; dim sibling
  * locations on the same row so neighboring deeds/Outfit step back while the
  * splayed anchor stays full opacity to anchor which location owns the fan. */
@@ -887,7 +898,13 @@
     transition: opacity 0.25s ease, transform 0.5s ease;
 }
 
-.dt-goods-stack.dt-goods-stack-has-occupants > .dt-goods-anchor {
+.dt-goods-stack.dt-goods-stack-has-occupants > .dt-goods-anchor,
+/* WHY: Bare dudes at an open location stay clickable so the player can close
+ * a neighbor's goods fan and undim this Dude. */
+.dt-location-stack.dt-location-stack-splayed
+    > .dt-location-occupant
+    > .dt-goods-anchor,
+.town-square-cards > .dt-town-square-dude > .dt-goods-anchor {
     cursor: pointer;
 }
 
@@ -1588,12 +1605,37 @@ html[data-theme='dark'] .dt-log-suit-red {
     transition: filter 0.25s ease, opacity 0.25s ease;
 }
 
-/* High Noon Build a Deed: only affordable deeds are choosable. */
+/* High Noon hand picks (Buy Goods, Build a Deed, Learn Spell, Recruit, …).
+ * WHY: Paint Call Out solid select on `.dt-hand-card-front` (hand analogue of
+ * `.dt-card-face`). `#starting-hand .bga-cards_card { outline: none !important }`
+ * kills an outline on the wrapper, so the old wrapper ring never showed and
+ * buyable goods did not match the dude-pick cyan face outline. */
 .starting-hand-container .bga-cards_card.dt-hand-buildable {
+    cursor: pointer;
+}
+
+.starting-hand-container .bga-cards_card.dt-hand-buildable .dt-hand-card-front {
     outline: 2px solid var(--dt-select-available);
     outline-offset: 2px;
     box-shadow: 0 0 10px 2px rgba(30, 200, 230, 0.55);
-    cursor: pointer;
+}
+
+.starting-hand-container
+    .bga-cards_card.dt-hand-buildable:hover:not(:has(.bga-cards_selected-card))
+    .dt-hand-card-front {
+    outline-color: var(--dt-select-available-hot);
+    box-shadow: 0 0 14px 3px rgba(90, 216, 240, 0.7);
+}
+
+.starting-hand-container
+    .bga-cards_card.dt-hand-buildable:has(.bga-cards_selected-card)
+    .dt-hand-card-front,
+.starting-hand-container
+    .bga-cards_card.dt-hand-buildable:has(.bga-cards_selected-card):hover
+    .dt-hand-card-front {
+    outline: 3px solid var(--dt-select-chosen);
+    outline-offset: 2px;
+    box-shadow: 0 0 12px 3px rgba(255, 230, 0, 0.55);
 }
 
 .starting-hand-container .bga-cards_card.dt-hand-disabled {
@@ -2002,6 +2044,17 @@ html[data-theme='dark'] .dt-log-suit-red {
         rotate(var(--bga-cards_hand-stock-card-a, 0deg))
         scale(1.05) !important;
     z-index: 80 !important;
+}
+
+/* Buyable hand cards already wear the yellow face outline when chosen.
+ * Drop the generic selected drop-shadow so the cue matches board dudes. */
+#starting-hand
+    .card-stock.hand-stock
+    > .bga-cards_card.dt-hand-buildable:has(.bga-cards_selected-card),
+#starting-hand
+    .card-stock.hand-stock
+    > .bga-cards_card.dt-hand-buildable:has(.bga-cards_selected-card):hover {
+    filter: none;
 }
 
 /* Lib also lifts the front face when selected — we lift the whole card above */

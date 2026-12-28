@@ -17,7 +17,7 @@ $this->Shooter = clienttranslate('Bonus');  // '' | 'Stud' | 'Bonus' | 'Draw'
 |---|---|---|
 | No bullet bonus | `''` | None |
 | Silver bullet / unconditional "This dude is a stud" | `clienttranslate('Stud')` | `LocationTrait::getDudeAttachmentBulletType()` makes the host a Stud on board seats (`Dude::getPropertyArray()['shooter']`) and in shootouts (`ShootoutTrait::getEffectiveBulletType()`), and `refreshDudeAttachmentBonuses()` persists `Dude::ModifiedShooter` and queues `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions (`_24156` Pearl-Handled Revolver uses `Bullets = 0`, `Shooter = 'Stud'`) |
-| Brass bullet (DTDB "Bonus N") | `clienttranslate('Bonus')` | Adds `Bullets` of the host's existing Stud/Draw type without changing bullet type (`_24151` Shotgun); ignored by `getDudeAttachmentBulletType()` |
+| Brass bullet (DTDB "Bonus N") | `clienttranslate('Bonus')` | Adds `Bullets` of the host's existing Stud/Draw type without changing bullet type (`_24151` Shotgun); ignored by `getDudeAttachmentBulletType()`. After attach, host `ModifiedBullets` already includes this `+N` — ability text that says "this dude's bullet rating" reads that folded total |
 | Blue +N **and** text "This dude is a stud", possibly conditional | Printed `Shooter = Bonus`; Stud comes from `getEffectiveShooter()` | Do **not** bake Stud into printed `Shooter` when the grant can shut off (`_24149`) |
 | Draw bullet (rare) | `clienttranslate('Draw')` | Forces Draw type on board seats and in shootouts; queues `EventCardBulletTypeChanged` on transition |
 

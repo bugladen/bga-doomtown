@@ -487,6 +487,11 @@ class States
      * Defined by GameState class State_shootout24149.
      */
     const SHOOTOUT_24149 = 4024149;
+    /**
+     * Shotgun (_24151) Shootout, Boot — ace an opposing dude with value lower than this dude's bullet rating.
+     * Defined by GameState class State_shootout24151.
+     */
+    const SHOOTOUT_24151 = 4024151;
 
     const SHOOTOUT_24236 = 4024236;
     const SHOOTOUT_24228 = 4024228;
