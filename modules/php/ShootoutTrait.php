@@ -1006,6 +1006,8 @@ trait ShootoutTrait
     public function stShootoutReveal(): void
     {
         $players = $this->loadPlayersBasicInfos();
+        // WHY before evaluating: a previous round's "considered legal" must not leak.
+        $this->clearDrawHandsConsideredLegal();
         /** @var array<int, PokerHand> $revealedHands */
         $revealedHands = [];
         foreach (['leader', 'mark'] as $side) {
@@ -1297,6 +1299,9 @@ trait ShootoutTrait
         $discards = [];
         foreach ([$leaderPlayerId, $markPlayerId] as $playerId) {
             $this->discardGamblingHand($playerId);
+        }
+        // WHY second pass: exchanged cards land in their owner's discard pile.
+        foreach ([$leaderPlayerId, $markPlayerId] as $playerId) {
             $discards[$playerId] = $this->getCardPropertiesInPlayerDiscard($playerId);
         }
         $this->notifyAllPlayers(
@@ -2027,6 +2032,7 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
         $this->clearShootoutHandRankMods();
+        $this->clearDrawHandsConsideredLegal();
         $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
         $this->clearCheatinRevealTraitQueue();
         // WHY after clearing SHOOTOUT_ACTIVE: Bowie Knife Stud / +1 returns when there
@@ -2201,7 +2207,103 @@ trait ShootoutTrait
 
         $hand = PokerHand::fromCards($cards, $lowball);
 
-        return $this->applyDebugGamblingHandOverrides($playerId, $hand);
+        return $this->applyDrawHandLegalityOverrides($playerId, $hand);
+    }
+
+    /**
+     * Studio overrides, then card effects that make a draw hand legal.
+     * WHY effect last: "Your new hand is considered legal" must hold even when
+     * the tester forced this player's hand to be cheatin'.
+     */
+    public function applyDrawHandLegalityOverrides(int $playerId, PokerHand $hand): PokerHand
+    {
+        $hand = $this->applyDebugGamblingHandOverrides($playerId, $hand);
+        if ($this->isDrawHandConsideredLegal($playerId)) {
+            return $hand->withCheatin(false);
+        }
+
+        return $hand;
+    }
+
+    /**
+     * Swap two players' draw hands and raise EventDrawHandsExchanged.
+     * Cards keep their OwnerId, so discardGamblingHand returns them to their owner.
+     * WHY hand-rank deltas stay put: they belong to the player, not the cards.
+     */
+    public function exchangeDrawHands(
+        int $playerId,
+        int $otherPlayerId,
+        int $sourceCardId = 0,
+        bool $lowball = false,
+        bool $playerHandConsideredLegal = false
+    ): void {
+        $mine = $this->getGamblingHandCards($playerId);
+        $theirs = $this->getGamblingHandCards($otherPlayerId);
+        $mineLegal = $this->isDrawHandConsideredLegal($playerId);
+        $theirsLegal = $this->isDrawHandConsideredLegal($otherPlayerId);
+
+        foreach ($mine as $card) {
+            $this->moveCard($card->Id, $this->getPlayerGamblingHandName($otherPlayerId), $otherPlayerId, $card);
+        }
+        foreach ($theirs as $card) {
+            $this->moveCard($card->Id, $this->getPlayerGamblingHandName($playerId), $playerId, $card);
+        }
+
+        // WHY swap flags: an earlier "considered legal" described that set of cards.
+        $this->setDrawHandConsideredLegal($otherPlayerId, $mineLegal);
+        $this->setDrawHandConsideredLegal($playerId, $playerHandConsideredLegal || $theirsLegal);
+
+        // WHY clear before Lowball sync: Studio force-cheatin' is keyed to the player.
+        // After the swap it would keep the cheatin' player's new hand cheatin', and
+        // "considered legal" should drop the receiver's force-cheatin' the same way
+        // setForcedLegalHand does.
+        if ($playerHandConsideredLegal || $theirsLegal) {
+            $this->setForcedCheatinHand($playerId, false);
+            $this->setForcedCheatinHand($otherPlayerId, false);
+        } elseif ($mineLegal) {
+            $this->setForcedCheatinHand($otherPlayerId, false);
+        }
+
+        if ($lowball) {
+            $this->syncGamblinHandLegality();
+        } else {
+            // WHY: reveal traits such as Tommy (_24067) already resolved. A later
+            // EventCheatinHand must not grant that raise after the swap.
+            $this->globals->set(Game::SHOOTOUT_DRAW_HANDS_EXCHANGED, 1);
+        }
+
+        $this->world->queueEvent(
+            EventFactory::createDrawHandsExchangedEvent($playerId, $otherPlayerId, $sourceCardId, $lowball)
+        );
+        $this->world->runEvents(true);
+    }
+
+    /**
+     * Refresh the Lowball legality snapshots from the live draw hands.
+     * WHY: Coachwhip! _24224 and Philip _24066 read these lists.
+     */
+    public function syncGamblinHandLegality(): void
+    {
+        $cheatin = [];
+        foreach ($this->getJsonIntList(Game::GAMBLIN_CHEATIN_PLAYERS) as $playerId) {
+            $hand = $this->evaluateGamblingHand($playerId, true);
+            if ($hand === null || $hand->isCheatin()) {
+                $cheatin[] = $playerId;
+            }
+        }
+        $legal = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $playerId = (int) $playerId;
+            $hand = $this->evaluateGamblingHand($playerId, true);
+            $isLegal = $hand !== null ? !$hand->isCheatin() : $this->isGamblinHandLegal($playerId);
+            if ($isLegal) {
+                $legal[] = $playerId;
+            } elseif ($hand !== null && !in_array($playerId, $cheatin, true)) {
+                $cheatin[] = $playerId;
+            }
+        }
+        $this->globals->set(Game::GAMBLIN_CHEATIN_PLAYERS, json_encode($cheatin));
+        $this->globals->set(Game::GAMBLIN_HAND_LEGAL, json_encode($legal));
     }
 
     /**
@@ -2367,6 +2469,12 @@ trait ShootoutTrait
     {
         $this->globals->set(Game::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(Game::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
+        $this->globals->set(Game::SHOOTOUT_DRAW_HANDS_EXCHANGED, 0);
+    }
+
+    public function shootoutDrawHandsWereExchanged(): bool
+    {
+        return (int) $this->globals->get(Game::SHOOTOUT_DRAW_HANDS_EXCHANGED, 0) === 1;
     }
 
     public function clearShootoutCheatinResolutions(): void

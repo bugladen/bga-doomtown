@@ -873,6 +873,13 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24162Cheatin', {});
     }
 
+    onConfirm24165() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24165', {});
+    }
+
     onConfirm24162() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

@@ -143,6 +143,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootoutResolution24162':
                 this.refreshShootoutResolution24162Buttons();
                 break;
+            case 'cheatinResolution24165':
+                this.refreshCheatinResolution24165Buttons();
+                break;
             case 'cheatinResolution24224':
                 this.refreshCheatinResolution24224Buttons();
                 break;
@@ -494,6 +497,22 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24085(), {
             id: 'actConfirm24085-btn',
+        });
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-resolution-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshCheatinResolution24165Buttons() {
+        ['actConfirm24165-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24165(), {
+            id: 'actConfirm24165-btn',
         });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-resolution-btn',

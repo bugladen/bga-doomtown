@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace Bga\Games\doomtown\cards\dt2;
 
+use Bga\Games\doomtown\cards\ActionTrait;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24165;
 
-class _24165 extends Goods
+class _24165 extends Goods implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
@@ -45,6 +50,10 @@ class _24165 extends Goods
         $this->Bullets = 1;
         $this->Influence = null;
         $this->Shooter = clienttranslate('Bonus');
+
+        $this->Actions = [
+            new Action_24165(),
+        ];
 
         $this->resetCard();
     }

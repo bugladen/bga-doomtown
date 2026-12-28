@@ -137,6 +137,7 @@ export class Notifications extends Utilities {
             ['shootoutShooterChosen', 500],
             ['shootoutHandReveal', 800],
             ['shootoutHandRankChanged', 500],
+            ['drawHandsExchanged', null],
             ['shootoutRoundResult', 800],
             // Panel-only Stud/Draw reminder — covers pulse-then-swap (~0.55s)
             ['shootoutPanelBulletTypes', 650],
@@ -3107,6 +3108,36 @@ export class Notifications extends Utilities {
         }
         if (typeof this.showShootoutPanel === 'function') {
             this.showShootoutPanel(this.gamedatas.shootout);
+        }
+    }
+
+    /**
+     * Two players swapped draw hands — repaint the local draw-hand row.
+     *
+     * @param {{ args: object }} notif
+     */
+    async notif_drawHandsExchanged(notif) {
+        debug('notif_drawHandsExchanged', notif);
+        const args = notif.args || {};
+        const hands = Array.isArray(args.hands) ? args.hands : [];
+        const currentId = Number(this.bga.players.getCurrentPlayerId());
+        try {
+            for (const entry of hands) {
+                const hand = Array.isArray(entry?.hand) ? entry.hand : [];
+                if (args.lowball) {
+                    this.gamedatas.lowballReveals = this.gamedatas.lowballReveals || {};
+                    this.gamedatas.lowballReveals[entry.player_id] = {
+                        cards: entry.cards,
+                        handRank: entry.hand_rank,
+                        hand,
+                    };
+                }
+                if (Number(entry?.player_id) === currentId && typeof this.showGamblingHand === 'function') {
+                    await this.showGamblingHand(hand);
+                }
+            }
+        } finally {
+            this.releaseNotifQueue(600);
         }
     }
 

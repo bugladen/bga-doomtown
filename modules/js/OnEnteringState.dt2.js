@@ -137,6 +137,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootoutResolution24162':
                 this.showShootoutResolution24162(stateArgs);
                 break;
+            case 'cheatinResolution24165':
+                this.showCheatinResolution24165(stateArgs);
+                break;
             case 'cheatinResolution24224':
                 this.showCheatinResolution24224(stateArgs);
                 break;
@@ -2015,6 +2018,24 @@ export class OnEnteringState extends OnEnteringStateCore {
      *
      * @param {object} args
      */
+    showCheatinResolution24165(args) {
+        this.clearActinDudeUi();
+        if (args?.mode === 'shootout' && args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.refreshCheatinResolution24165Buttons();
+    }
+
+    clearCheatinResolution24165() {
+        this.clearActinDudeUi();
+        ['actConfirm24165-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
     showCheatinResolution24224(args) {
         this.clearCheatinResolution24224();
         this._cheatin24224Mode = String(args?.mode || '');

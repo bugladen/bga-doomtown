@@ -11,8 +11,8 @@ Canonical Shootout Goods Action: **Faithful Hound `_24153`** (`Action_24153` + `
 | `<b>Shootout, Boot:</b>` / `<b>Shootout:</b>` | Shootout plays — `isShootoutAction() === true`; choose via `actShootoutPlayChosen` |
 | *"You may attach this card … as a Shootout play"* | Shootout plays — play the **Goods from hand**. Not an in-play ability. Canonical: `_24149` |
 | `<b>Noon, Boot:</b>` / `<b>Noon:</b>` | High Noon Actin' — default `CardAction` (not shootout/resolution); mirror create-deed / create-outfit |
-| `<b>Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true`; mirror Baker (`_24085`) or LeMat (`_24162`) |
-| `<b>Cheatin' Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true` **and** `isCheatinResolutionAction() === true`; max 1 per cheatin' opponent per round (`_24162`) |
+| `<b>Resolution…</b>` | Shootout Resolution — `isResolutionAction() === true`; mirror Baker (`_24085`) or LeMat (`_24162`). Gamblin' has no plain Resolution window |
+| `<b>Cheatin' Resolution…</b>` | Both `isResolutionAction()` and `isCheatinResolutionAction()`; max 1 per cheatin' opponent per hand (`_24162`). If the text does **not** require a shootout, posse, or shooter, also offer it on `GAMBLIN_CHEATIN_RESOLUTION` (`_24165`) |
 | `<b>React…</b>` | **Not** an Action — own `React_NNNNN` (`IHasReacts` + `ReactTrait`). Any-phase: shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)); `getReactDescription` uses `parent::getReactDescription` (`{Title} > React:` / `Play Hand > {Title} > React:`). |
 
 ### Good card shell
@@ -45,8 +45,10 @@ Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks contro
 3. Timing/location gate:
    - **Shootout (standard)**: `$game->isDudeInPlayerPosse($host->Id, $playerId)` (rulebook: attachment's host Dude must be in your posse).
    - **Shootout (joins posse, DT2e p. 24 — canonical `_24145`)**: if the ability moves/joins the host Dude into your posse, allow use from **anywhere in play** when the host is not yet in your posse. If the host is **already** in your posse, require at least one legal target for any secondary effect (e.g. an unbooted opposing posse dude) so it never offers a no-op.
+   - **Shootout Resolution on a Good**: host Dude must be in your posse. DT2e: Resolutions can only affect dudes in the shootout unless the ability brings a dude into the posse.
+   - **Gamblin' Cheatin' Resolution**: no posse gate. The host only has to be controlled and in play. A Cheatin' Resolution that says "during a shootout", "in a posse", or "shooter" stays out of Gamblin' (DT2e Cheatin' While Gamblin').
    - **Noon**: follow printed location / nearby / control gates.
-4. At least one real legal target exists (never offer an Action that can only reject).
+4. At least one real legal target exists (never offer an Action that can only reject). A draw-hand Cheatin' Resolution whose own condition fails (Quickdraw: own hand must already be legal) is a no-op and must not be offered. DT2e: if no part of an ability changes the game state, it cannot be used.
 
 ### Attach this Goods from hand as a Shootout play (`_24149`)
 
@@ -78,19 +80,55 @@ When a Good's Shootout ability joins its host Dude to your posse (e.g. **La Quem
 - **No secondary effect (`_24163`)**: gate `isAvailableToPlayer` on `!$game->isDudeInPlayerPosse($host->Id, $playerId)` (never offer when host is already in posse), allow booted hosts, and use a confirm-only state (`actConfirmNNNNN` + `actBack`) with `CHOSEN_ACTION`-first lookup.
 - **Reload owner before `setUsed`**: after multiple `runEvents(true)` steps (`EventCardBooted`, `joinDudeToPosseByAbility`, optional target boot), reload `$owner = $game->getCardObjectFromDb($owner->Id)`, add it to `world`, call `setUsed($game, true)` on the fresh action instance, and drain `runEvents(true)` so `Used` and `notif_actionUsed` persist reliably.
 
-### Cheatin' Resolution & Resolution abilities (`_24162`)
+### Cheatin' Resolution & Resolution abilities (`_24162`, `_24165`)
 
 When a Good prints `<b>Cheatin' Resolution…</b>` or `<b>Resolution…</b>` (or both, as two separate `CardAction` subclasses in `$this->Actions`):
 
 - **Cheatin' Resolution (`Action_24162Cheatin`)**:
   - Override both `isResolutionAction(): bool` and `isCheatinResolutionAction(): bool` to return `true`.
-  - Gate on `$opponentId = $game->getShootoutOpponentId($playerId)` having `$oppHand->isCheatin()` **and** `!$game->hasCheatinResolutionBeenUsedAgainst($opponentId)` (DT2e: max 1 Cheatin' Resolution per cheatin' opponent per round, never on yourself).
-  - On resolve, call `$game->markCheatinResolutionUsedAgainst($opponentId)` (cleared automatically in `stShootoutReveal()`).
+  - Gate on the cheatin' opponent's hand currently being cheatin' **and** `!$game->hasCheatinResolutionBeenUsedAgainst($opponentId)` (DT2e: max 1 Cheatin' Resolution per cheatin' opponent per hand, never on yourself).
+  - Shootout opponent: `$game->getShootoutOpponentId($playerId)`.
+  - On resolve, call `$game->markCheatinResolutionUsedAgainst($opponentId)`. Shootout clears this in `stShootoutReveal()`; Gamblin' clears it in `finishGamblinResolution()`.
 - **Shooter / Stud / Discard-pile checks (`Action_24162`)**:
   - Shooter check: `$game->getShootoutShooterIdForPlayer($playerId) === $host->Id`.
   - Stud check: `$game->getEffectiveBulletType($host) === 'Stud'` (respects Dave `_24086` all-Draw and Stud overrides).
   - Top of discard pile: `$game->getTopCardInPlayerDiscard($playerId)` (`DeckTrait`), combined with `$hand->faces` (`PokerHand::$faces`, which already holds resolved Joker ranks).
 - **Hand rank changes**: call `$game->raiseShootoutHandRank($playerId, $delta)`, emit `shootoutHandRankChanged` (with `card_inject_code`, `hand_rank`, `handRank`, `delta`), and finish with `$game->advanceShootoutResolutionAfterPlay()`.
+
+LeMat's Cheatin' Resolution is shootout-only today. Do **not** copy that availability onto a card whose text never mentions a shootout.
+
+### Draw-hand Cheatin' Resolution in Gamblin' (`_24165`)
+
+DT2e Gamblin': each player "draws a five card hand from their deck (a draw hand)" and they "Reveal your draw hands". A Cheatin' Resolution that talks about a draw hand, and does not require a shootout, is legal during Lowball. Plain `Resolution:` is not: the Dealer-order list says play a Resolution during a Shootout, and Gamblin' only opens a Cheatin' Resolution window.
+
+- **Availability mode** (`Action_24165::getMode`): `shootout` when `SHOOTOUT_ACTIVE` or `SHOOTOUT_LOCATION` is set; `gamblin` when `GAMBLIN_LOWBALL_PENDING` is 1; otherwise unavailable. Evaluate Lowball hands with `evaluateGamblingHand($playerId, true)`.
+- **One shared GameState** (`State_cheatinResolution24165`, `4024165`) on both `SHOOTOUT_RESOLUTION` and `GAMBLIN_CHEATIN_RESOLUTION`. Transitions: `back` / `next` for shootout, `back_gamblin` / `next_gamblin` for Gamblin'. Shootout Back uses `actBack()`; Gamblin' Back clears `CHOSEN_ACTION` and takes `back_gamblin` directly, because `actBack` returns to whatever window `states.inc.php` names for the current state. Coachwhip `_24224` is the other shared Cheatin' Resolution state.
+- **Finish** with `advanceShootoutResolutionAfterPlay()` or `advanceGamblinCheatinResolutionAfterPlay()` according to mode.
+- **Booted host is legal.** The printed Boot cost is on the Good. Do not require `!$host->Booted` unless the text says so.
+- Wire `transitionToChosenResolutionAction` and **both** hub transition maps.
+
+### Live Lowball hands while Cheatin' Resolutions are open
+
+Quickdraw cannot swap hands that were already discarded. Whenever **any** Lowball hand is cheatin', `finishGamblinResolution` sets `GAMBLIN_LOWBALL_PENDING` and holds the hands. The Dealer is chosen later in `stGamblinPhaseEnd` → `settlePendingLowball()`. Legal-only Lowball still crowns the Dealer and discards immediately.
+
+Do **not** hold hands only when Quickdraw is available. Future hand-changing Cheatin' Resolutions (`_24214`, `_24184`, `_24144`) need the same live hands, and a reveal trait can change what is available after the check. Because the new Dealer is not set until phase end, the Gamblin' Cheatin' window still starts with the **previous** Dealer (`DEALER` has not moved yet).
+
+A tie broken after that window redraws without reopening Cheatin' Resolutions. In the current 2-player table a Quickdraw swap cannot create a new identical-hand tie.
+
+### Exchange draw hands and "considered legal" (`_24165`)
+
+Call `$game->exchangeDrawHands($playerId, $opponentId, $sourceCardId, $lowball, true)`.
+
+- **Move the cards** between `GamblingHand-{id}` locations. Leave `OwnerId` alone. Every later reader (compare, LeMat faces, reconnect) then sees the new hand.
+- **Discard to the owner.** `discardGamblingHand` sends each card to `Discard-{OwnerId}`, and a Joker to that owner's Boot Hill. Collect discard-pile props in a **second** pass after both hands are discarded, because exchanged cards land in the other player's pile.
+- **Hand-rank deltas stay with the player.** `SHOOTOUT_HAND_RANK_DELTAS` is keyed by player id. Leave it alone so an earlier raise applies to the new hand. Use the current DT2e rulebook for rules questions; the Reloaded compendium is not the authority here.
+- **"Considered legal"** is `DRAW_HANDS_CONSIDERED_LEGAL`, a player-id list. `evaluateGamblingHand` ranks the cards normally, then `applyDrawHandLegalityOverrides` calls `withCheatin(false)`. Rank and faces stay as dealt.
+- Apply that flag **after** Studio debug overrides so the printed effect wins. When the exchange marks a hand considered legal, `exchangeDrawHands` also clears `DEBUG_FORCE_CHEATIN_HANDS` for the receiver and the other player. That Studio flag is keyed to the player, so after a swap it would otherwise keep the cheatin' player's new hand cheatin'. Leave sticky `DEBUG_FORCE_LEGAL_HANDS` alone. Clear the force flag in `exchangeDrawHands`, not in `DeckTrait::setDrawHandConsideredLegal` — `DeckTraitHost` has no `ShootoutTrait`.
+- **Clear the flag when the hand ends.** `discardGamblingHand` drops that player. Shootout compare, Lowball settle, and redraws all discard through that method. `stShootoutReveal`, `stGamblinResolution`, and `clearShootoutState` also call `clearDrawHandsConsideredLegal()`.
+- After a Lowball exchange, call `syncGamblinHandLegality()` so `GAMBLIN_CHEATIN_PLAYERS` and `GAMBLIN_HAND_LEGAL` match the live hands. Coachwhip and Philip read those snapshots.
+- A shootout exchange sets `SHOOTOUT_DRAW_HANDS_EXCHANGED`. Reveal traits such as Tommy `_24067` must ignore a later `EventCheatinHand`: the swap is not a new reveal, and a raise that already fired stays.
+- Raise `EventDrawHandsExchanged`. The hub sends `drawHandsExchanged` and logs both new hands. The client repaints only the local draw-hand row.
+- Lowball's first reveal pass still calls `applyDebugGamblingHandOverrides` only. That is fine while no card marks a hand legal **before** reveal. A future such card must use `applyDrawHandLegalityOverrides` on that first pass too.
 
 ### Noon Move via card effect (`_24155`)
 
@@ -144,6 +182,7 @@ Follow `.cursor/rules/pull-pre-log.mdc` on **every** pull:
 | Step | Constant pattern | Example |
 |---|---|---|
 | Choose target / confirm | `40` + card code → `4024153` | `SHOOTOUT_24153` |
+| Shared shootout + Gamblin' Cheatin' Resolution | `40` + card code → `4024165` | `CHEATIN_RESOLUTION_24165` |
 | Joker value | `50` + card code → `5024153` | `SHOOTOUT_24153_JOKER` |
 | Post-pull choice | `60` + card code → `6024153` | `SHOOTOUT_24153_CHOICE` |
 
@@ -157,3 +196,8 @@ Always grep `States.php` for the numeric literal before adding (`.cursor/rules/u
 - Allow Back after the Good is already booted or the pull is revealed.
 - Call raw `pullTopCardFromPlayerDeck()` without logging the pull description + target value immediately before it.
 - Highlight board `#card-{id}` seats during a shootout — panel nodes only.
+- Treat every Good Cheatin' Resolution as shootout-only. Read the printed text: a draw-hand Cheatin' Resolution with no shootout requirement also belongs on the Gamblin' hub.
+- Discard an exchanged draw hand into the current holder's pile. Cards return to their owner.
+- Leave `DRAW_HANDS_CONSIDERED_LEGAL` set after the hand is discarded.
+- Clear Studio force-cheatin' from `DeckTrait`. Do it in `exchangeDrawHands`.
+- Hold Lowball hands only when Quickdraw happens to be available. Hold them whenever any Lowball hand is cheatin'.

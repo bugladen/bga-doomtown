@@ -65,6 +65,9 @@ class _24067 extends Dude
      * a single raise of 2.
      * WHY raise even when own hand is cheatin': unlike Bass, the legal-hand clause
      * only upgrades the amount.
+     * WHY reveal only: Quickdraw Handgun (_24165) swaps after reveal. A later swap
+     * must not grant this raise, and must not take back a raise that already fired
+     * because the opponent revealed a cheatin' hand.
      */
     public function handleEvent(Event $event): void
     {
@@ -75,6 +78,12 @@ class _24067 extends Dude
         }
 
         $game = $event->world->game;
+        // WHY: Quickdraw swaps after reveal. Tommy's cheatin' hand moving to the
+        // opponent is not a new reveal, and the swapped-in hand is considered legal.
+        if ($game->shootoutDrawHandsWereExchanged()) {
+            return;
+        }
+
         $playerId = (int) $this->ControllerId;
         if ((int) $event->playerId === $playerId) {
             return;

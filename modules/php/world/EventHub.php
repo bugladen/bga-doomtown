@@ -42,6 +42,7 @@ use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
+use Bga\Games\doomtown\world\events\EventDrawHandsExchanged;
 use Bga\Games\doomtown\world\events\EventShootoutStarted;
 use Bga\Games\doomtown\cards\Goods;
 
@@ -131,6 +132,10 @@ trait EventHub
 
             case $event instanceof EventShootoutHandRankChanged:
                 $this->handleShootoutHandRankChanged($event);
+                break;
+
+            case $event instanceof EventDrawHandsExchanged:
+                $this->handleDrawHandsExchanged($event);
                 break;
 
             case $event instanceof EventShootoutStarted:
@@ -667,5 +672,56 @@ trait EventHub
         }
 
         $this->game->notifyAllPlayers('shootoutHandRankChanged', $message, $args);
+    }
+
+    private function handleDrawHandsExchanged(EventDrawHandsExchanged $event): void
+    {
+        $sourceCard = $event->sourceCardId > 0 ? $this->getCardById($event->sourceCardId) : null;
+        $hands = [];
+        foreach ([$event->playerId, $event->otherPlayerId] as $playerId) {
+            $hand = $event->lowball
+                ? $this->game->evaluateGamblingHand($playerId, true)
+                : $this->game->evaluateGamblingHandWithMods($playerId);
+            $hands[$playerId] = [
+                'player_id' => $playerId,
+                'cards' => $hand?->formatCards() ?? '',
+                'hand_rank' => $hand?->rankLabel() ?? '',
+                'handRank' => $hand?->handRank ?? 0,
+                'cheatin' => $hand?->isCheatin() ?? false,
+                'hand' => $this->game->getCardPropertiesInGamblingHand($playerId),
+            ];
+        }
+
+        $args = [
+            'player_id' => $event->playerId,
+            'player_name' => $this->game->getPlayerNameById($event->playerId),
+            'other_player_id' => $event->otherPlayerId,
+            'player_name2' => $this->game->getPlayerNameById($event->otherPlayerId),
+            'lowball' => $event->lowball,
+            'hands' => array_values($hands),
+        ];
+        if ($sourceCard !== null) {
+            $args['card_inject_code'] = $sourceCard->getInjectCode();
+            $message = clienttranslate('${player_name} exchanges draw hands with ${player_name2} using ${card_inject_code}');
+        } else {
+            $message = clienttranslate('${player_name} exchanges draw hands with ${player_name2}');
+        }
+        $this->game->notifyAllPlayers('drawHandsExchanged', $message, $args);
+
+        foreach ($hands as $playerId => $entry) {
+            $this->game->notifyAllPlayers(
+                'message',
+                $entry['cheatin']
+                    ? clienttranslate('${player_name}\'s new draw hand is ${cards} (${hand_rank}) — Cheatin\'!')
+                    : clienttranslate('${player_name}\'s new draw hand is ${cards} (${hand_rank}) — legal'),
+                [
+                    'i18n' => ['hand_rank'],
+                    'player_id' => $playerId,
+                    'player_name' => $this->game->getPlayerNameById($playerId),
+                    'cards' => $entry['cards'],
+                    'hand_rank' => $entry['hand_rank'],
+                ]
+            );
+        }
     }
 }

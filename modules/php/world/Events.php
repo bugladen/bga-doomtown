@@ -70,4 +70,5 @@ class Events
     public const ShootoutStarted = 'EventShootoutStarted';
     public const ShootoutEnded = 'EventShootoutEnded';
     public const ShootoutHandRankChanged = 'EventShootoutHandRankChanged';
+    public const DrawHandsExchanged = 'EventDrawHandsExchanged';
 }

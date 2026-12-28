@@ -45,6 +45,7 @@ use Bga\Games\doomtown\world\events\EventJobAnnounced;
 use Bga\Games\doomtown\world\events\EventJobSucceeded;
 use Bga\Games\doomtown\world\events\EventShootoutEnded;
 use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
+use Bga\Games\doomtown\world\events\EventDrawHandsExchanged;
 use Bga\Games\doomtown\world\events\EventShootoutStarted;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
 use Bga\Games\doomtown\world\events\EventCheatinHand;
@@ -752,6 +753,23 @@ class EventFactory
             $event->newRank = $newRank;
             $event->delta = $delta;
             $event->sourceCardId = $sourceCardId;
+        }
+
+        return $event;
+    }
+
+    public static function createDrawHandsExchangedEvent(
+        int $playerId,
+        int $otherPlayerId,
+        int $sourceCardId = 0,
+        bool $lowball = false
+    ): EventDrawHandsExchanged {
+        $event = self::createEvent(Events::DrawHandsExchanged);
+        if ($event instanceof EventDrawHandsExchanged) {
+            $event->playerId = $playerId;
+            $event->otherPlayerId = $otherPlayerId;
+            $event->sourceCardId = $sourceCardId;
+            $event->lowball = $lowball;
         }
 
         return $event;

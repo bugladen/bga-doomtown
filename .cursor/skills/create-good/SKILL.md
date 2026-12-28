@@ -12,7 +12,8 @@ description: >-
   play, attach & trade rules, Shootout/Noon/React Actions on attached Goods, pulls
   & Jokers with pre-pull target logging, shootout panel attachment selection with
   auto-splay, discarding attached Goods + host stat refresh, and regression tests
-  under tests/regression/<expansion>/.
+  draw-hand Cheatin' Resolutions that also work in Gamblin' (Quickdraw Handgun),
+  and regression tests under tests/regression/<expansion>/.
 ---
 
 # Creating a Good
@@ -34,8 +35,8 @@ Goods are player-deck attachments (`extends Goods`) with a **Cost**, a poker fac
 |---|---|
 | [keywords.md](keywords.md) | `Weapon` / `Horse` / `Attire` / `Sidekick` / `Gadget N` / `Mystical` / `Improvement` / `Unique`; copy limits, Trade Goods, Inventing |
 | [pattern-a.md](pattern-a.md) | Printed combat stats (`Stud`/`Bonus`/`Draw`, `Bullets`/`Influence`/`Control`), conditional Stud / bullet shutoff (`_24149`), `canBeTraded()`, passive/forced `handleEvent` traits, immunities / `eventCheck` vetoes (`_24179`) |
-| [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` player-choice abilities on Goods, attach-from-hand as a Shootout play (`_24149`), pulls & Jokers, boot-vs-discard choices (canonical `_24153`) |
-| [wiring.md](wiring.md) | Shootout & Noon hubs, `Dude-{id}` scanner, `World::buildWorld` attachment load, influence-reduction `eventCheck`, hand-Goods Shootout scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach / dude selection, discard cleanup, FakeGame, tests |
+| [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` / `<b>Resolution…</b>` / `<b>Cheatin' Resolution…</b>` player-choice abilities on Goods, attach-from-hand as a Shootout play (`_24149`), pulls & Jokers, boot-vs-discard choices (canonical `_24153`), draw-hand exchange / "considered legal" (`_24165`) |
+| [wiring.md](wiring.md) | Shootout, Resolution, Gamblin' Cheatin', & Noon hubs, `Dude-{id}` scanner, `World::buildWorld` attachment load, influence-reduction `eventCheck`, hand-Goods Shootout scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach / dude selection, discard cleanup, FakeGame, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
 
@@ -130,7 +131,10 @@ Field notes:
 | **"This dude's influence cannot be reduced by other players' abilities"** (immunity / veto) | [pattern-a.md](pattern-a.md) — `eventCheck` on a typed *Reducing* event; do **not** undo `EventCardInfluenceChanged` after the fact. Canonical: `_24179`. |
 | **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Canonical: `_24153`. |
 | **"You may attach this card … as a Shootout play"** | [pattern-b.md](pattern-b.md) — play the Goods **from hand**, not an in-play ability. Narrow `getHandGoodsWithActionsForPlayer` scanner; do **not** widen `getHandCardsWithActionsForPlayer` (Action cards only). Do **not** mark Used. Canonical: `_24149`. |
-| **`<b>Cheatin' Resolution…</b>` / `<b>Resolution…</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `isResolutionAction() === true` (plus `isCheatinResolutionAction() === true` for Cheatin' Resolution with `SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST`), `SHOOTOUT_RESOLUTION` transition, `advanceShootoutResolutionAfterPlay`. Canonical: `_24162`. |
+| **`<b>Resolution…</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `isResolutionAction() === true`; shootout Resolution hub only. Canonical: `_24162`. |
+| **`<b>Cheatin' Resolution…</b>` that requires a shootout / posse / shooter** | Same Resolution hub and one-per-cheatin'-opponent limit. Canonical: `_24162`. |
+| **`<b>Cheatin' Resolution…</b>` whose text works on any draw hand** (Lowball included) | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — also offer it on the Gamblin' Cheatin' Resolution hub. Host need not be in a posse. Canonical: `_24165`. |
+| **"exchange draw hands"** / **"Your new hand is considered legal"** | [pattern-b.md](pattern-b.md) — `exchangeDrawHands()`; leave player-keyed hand-rank deltas alone; discard returns cards to their **owner**. Canonical: `_24165`. |
 | **"This dude joins your posse *(moving if necessary)*"** | [pattern-b.md](pattern-b.md) — available from **anywhere in play** (DT2e p. 24) when host not in posse; use `ShootoutTrait::joinDudeToPosseByAbility()`. Canonical: `_24145`. |
 | **`<b>Noon, Boot:</b>` / `<b>Noon:</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `IHasActions` + `Action_NNNNN` on Actin' hub (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`). Canonical: `_24155`. |
 | **"Move this dude *(without booting)*"** (via card effect) | [pattern-b.md](pattern-b.md) — DT2e p. 21 Example 1: works **even if host Dude is already booted**, never boots an unbooted host, preserves booted state, calls `refreshDeedControlAfterMove`. Canonical: `_24155`. |

@@ -1,4 +1,4 @@
-> Part of **create-good**. Open from [SKILL.md](SKILL.md) when wiring hubs, `CHOSEN_ACTION`, shootout panel JS, FakeGame, or regression tests.
+> Part of **create-good**. Open from [SKILL.md](SKILL.md) when wiring hubs, `CHOSEN_ACTION`, shootout panel JS, Gamblin' Cheatin' Resolutions, FakeGame, or regression tests.
 
 ## Shootout Action hub
 
@@ -51,13 +51,49 @@ if ($chosenId !== '') {
 }
 ```
 
+## Resolution & Gamblin' Cheatin' hubs
+
+```
+shootoutResolution (args.actions)
+  → actShootoutResolutionChosen(actionId)   // sets Game::CHOSEN_ACTION
+  → transitionToChosenResolutionAction      // instanceof Action_NNNNN → nextState('NNNNN')
+  → State_shootoutResolutionNNNNN           // or a shared State_cheatinResolutionNNNNN
+  → advanceShootoutResolutionAfterPlay      // pass streak clear / next / compare
+```
+
+```
+gamblinCheatinResolution (args.actions)
+  → actGamblinCheatinResolutionChosen(actionId)
+  → transitionToChosenResolutionAction($action, 'gamblin')
+  → shared State_cheatinResolutionNNNNN
+  → advanceGamblinCheatinResolutionAfterPlay
+```
+
+| Piece | Where |
+|---|---|
+| Resolution flag | `CardAction::isResolutionAction()` — Noon and Shootout Plays scanners skip |
+| Cheatin' flag | `CardAction::isCheatinResolutionAction()` — Gamblin' scanner lists only these |
+| Shootout scanner | `getAvailableResolutionActionsForPlayer` (in-play cards with Actions, plus hand `HandAction`s) |
+| Gamblin' scanner | `getAvailableGamblinCheatinResolutionActionsForPlayer` |
+| Transition map | `FrameworkActionsTrait::transitionToChosenResolutionAction` |
+| Shootout hub | `states.inc.php` `SHOOTOUT_RESOLUTION` `"NNNNN" => States::…` |
+| Gamblin' hub | `states.inc.php` `GAMBLIN_CHEATIN_RESOLUTION` `"NNNNN" => States::…` |
+| Entry gates | Shootout Resolution enters through `SHOOTOUT_RESOLUTION_CHECK`. Gamblin' enters through `GAMBLIN_CHEATIN_RESOLUTION_NEXT`. See `.cursor/rules/shootout-state-entry.mdc` |
+
+A Cheatin' Resolution that also works in Lowball needs **both** hub entries and a shared state whose `back` / `next` depend on mode (`_24165`, `_24224`). `findAction()` must search the shootout Resolution list or the Gamblin' list according to that mode, and still honor `CHOSEN_ACTION` first.
+
 ### Globals & FakeGame
 
 | Constant | Role |
 |---|---|
 | `Game::CHOSEN_ACTION` | Selected Action id |
 | `Game::SHOOTOUT_ABILITY_TARGET_ID` | Target Dude or Goods id during shootout ability |
-| `Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST` | JSON int list of opponent IDs who already had a Cheatin' Resolution used against them this round (cleared in `stShootoutReveal`) |
+| `Game::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST` | JSON int list of opponent IDs who already had a Cheatin' Resolution used against them this hand (cleared in `stShootoutReveal` and `finishGamblinResolution`) |
+| `Game::GAMBLIN_LOWBALL_PENDING` | 1 while Lowball hands stay out for Cheatin' Resolutions; winner is chosen in `stGamblinPhaseEnd` |
+| `Game::GAMBLIN_CHEATIN_PLAYERS` | JSON int list of players whose Lowball hand is currently cheatin' |
+| `Game::GAMBLIN_HAND_LEGAL` | JSON int list of players whose Lowball hand is legal |
+| `Game::DRAW_HANDS_CONSIDERED_LEGAL` | JSON int list of players whose current draw hand is legal by a card effect |
+| `Game::SHOOTOUT_DRAW_HANDS_EXCHANGED` | 1 after a shootout draw-hand swap this round; reveal traits must not treat the swap as a new cheatin' reveal |
 | `Game::PULL_CARD_ID` | Revealed pull awaiting `finishPull` |
 
 **Critical:** mirror any new `Game::` constant on [`tests/harness/FakeGame.php`](../../../tests/harness/FakeGame.php) — bootstrap loads `FakeGame` instead of `modules/php/Game.php`.
@@ -83,9 +119,16 @@ A test that attaches the hat and immediately resolves Mayor's Office can pass fr
 | `eventCheckAbilityInfluenceReduction($dude, $sourceId, $amount)` | `LocationTrait` | Raises `EventCardInfluenceReducing` through `World::eventCheck` so Fancy New Hat `_24179` can veto. Call before boot/mutate. Do not `queueEvent` the Reducing event |
 | `joinDudeToPosseByAbility($dude, $playerId)` | `ShootoutTrait` (`public`) | Moves host to `SHOOTOUT_LOCATION` without booting them, applies private shootout bounty, joins posse, notifies `posseJoined` + `notifyPosseSync()`, and fires `fireDudeJoinedPosse()` |
 | `getShootoutOpponentId($playerId)` / `getShootoutShooterIdForPlayer($playerId)` | `ShootoutTrait` (`public`) | Opposing shootout player ID / chosen shooter Dude ID for a shootout participant |
-| `hasCheatinResolutionBeenUsedAgainst($playerId)` / `markCheatinResolutionUsedAgainst($playerId)` | `ShootoutTrait` (`public`) | Enforces DT2e's 1-Cheatin'-Resolution-per-cheatin'-opponent-per-round rule |
+| `hasCheatinResolutionBeenUsedAgainst($playerId)` / `markCheatinResolutionUsedAgainst($playerId)` | `ShootoutTrait` (`public`) | Enforces DT2e's 1-Cheatin'-Resolution-per-cheatin'-opponent-per-hand rule |
+| `evaluateGamblingHand($playerId, $lowball)` | `ShootoutTrait` (`public`) | Ranks the live draw hand, then applies Studio overrides and `DRAW_HANDS_CONSIDERED_LEGAL` |
+| `exchangeDrawHands(...)` | `ShootoutTrait` (`public`) | Swaps `GamblingHand-{id}` cards, moves considered-legal flags with the cards, clears Studio force-cheatin' when a hand becomes considered legal, syncs Lowball snapshots, and raises `EventDrawHandsExchanged` |
+| `syncGamblinHandLegality()` | `ShootoutTrait` (`public`) | Rewrites `GAMBLIN_CHEATIN_PLAYERS` / `GAMBLIN_HAND_LEGAL` from the live Lowball hands |
+| `isDrawHandConsideredLegal` / `setDrawHandConsideredLegal` / `clearDrawHandsConsideredLegal` | `DeckTrait` (`public`) | Per-player "considered legal" for the current draw hand. Cleared by `discardGamblingHand` |
+| `shootoutDrawHandsWereExchanged()` | `ShootoutTrait` (`public`) | Reveal traits skip a post-swap `EventCheatinHand` |
 | `getTopCardInPlayerDiscard($playerId)` | `DeckTrait` (`public`) | Returns top `Card` of `Discard-{id}`, or `null` if empty |
 | `notifyPosseSync()` | `ShootoutTrait` (`public`) | Syncs shootout panel posse props & effective Stud/Draw bullet types |
+
+`discardGamblingHand` discards to each card's **owner** and clears that player's considered-legal flag. After both players discard, collect discard props in a second pass.
 
 ## Notifs / client (already wired for Goods)
 
@@ -95,6 +138,7 @@ A test that attaches the hat and immediately resolves Mayor's Office can pass fr
 | `cardDiscardedFromPlay` | `syncShootoutPanelAttachmentRemoved` destroys Tippy and removes `#dt-shootout-attach-{id}` without breaking panel handlers; EventHub also calls `refreshAllDeedAbilityProduction` |
 | `cardPulled` / `cardDiscardedFromDeck` / `cardAced` | Standard pull reveal + discard / Joker Boot Hill ace |
 | `posseFormed` (`notifyPosseSync`) | Refreshes panel dude props & Stud/Draw badges |
+| `drawHandsExchanged` | `notif_drawHandsExchanged` repaints the local draw-hand row from `args.hands`; Lowball also updates `gamedatas.lowballReveals`. Queue duration is dynamic (`null`) |
 
 ## JS file map (dt2)
 
@@ -123,6 +167,10 @@ When the Shootout play attaches a hand Goods to a dude already in a posse (`_241
 - `applyHandActionContextHighlight(cardId)` so the hand card stays locked-in while picking.
 - Confirm calls `actSelectNNNNN` with `dude_id`. Mirror `showShootout24149`.
 
+### Confirm-only Cheatin' Resolution (`_24165`)
+
+No board or panel target. `showCheatinResolution24165` shows the shootout panel only when `args.mode === 'shootout'`, then Confirm / Back. Gamblin' mode leaves the Lowball row visible so the player can see the hands being exchanged. Mirror that enter / leave / button refresh; do not highlight dudes.
+
 ## Noon Goods Actions
 
 For `<b>Noon…</b>` abilities on attached Goods, reuse Actin' wiring (`transitionToChosenNoonAction`, `HIGH_NOON_NNNNN`, `states.inc.php` `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE_ACTION` transitions). `getInPlayCardsWithActionsForPlayer` already includes `Dude-{id}` attachments, and `State_highNoonNNNNN::findAction()` should still check `Game::CHOSEN_ACTION` first so two non-Unique copies on different dudes resolve the exact copy clicked (canonical: `_24155`).
@@ -138,7 +186,7 @@ When a Noon Goods Action picks a destination to move its host Dude:
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. Draw-hand Cheatin' Resolution (`_24165`): own cheatin' hand unavailable; host outside the posse unavailable in a shootout and available in Gamblin'; exchange swaps ids; new hand is legal; rank bonus stays with the player; discarded cards and Jokers return to their owner; considered-legal clears after compare; Studio force-cheatin' clears on both players; Gamblin' exchange changes the Lowball winner; shared state Back returns to the matching hub; `CHOSEN_ACTION` boots the clicked copy. |
 | `tests/regression/framework/States_Integrity_Test.php` | Unique machinestate / GameState IDs & valid transitions |
 
 ```

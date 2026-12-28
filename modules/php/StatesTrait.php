@@ -407,6 +407,9 @@ trait StatesTrait
      */
     public function stGamblinPhaseEnd(): void
     {
+        if ((int) $this->globals->get(Game::GAMBLIN_LOWBALL_PENDING, 0) === 1) {
+            $this->settlePendingLowball();
+        }
         $this->world->queueEvent(EventFactory::createGamblinPhaseEndEvent());
         $this->gamestate->nextState('');
     }
@@ -1252,6 +1255,8 @@ trait StatesTrait
         $players = $this->loadPlayersBasicInfos();
         $allPlayerIds = array_map('intval', array_keys($players));
         $redrawIds = [];
+        $this->globals->set(Game::GAMBLIN_LOWBALL_PENDING, 0);
+        $this->clearDrawHandsConsideredLegal();
 
         for ($attempt = 1; $attempt <= 20; $attempt++) {
             if ($redrawIds !== []) {
@@ -1345,21 +1350,19 @@ trait StatesTrait
     }
 
     /**
-     * Set Dealer, discard Lowball hands, queue EventCheatinHand for each cheatin'
-     * reveal (Dealer order), then EventGamblinResolution for card Reacts.
+     * Queue EventCheatinHand for each cheatin' reveal (Dealer order). With no cheatin'
+     * hand, settle Lowball now; otherwise hold the hands until GAMBLIN_PHASE_END.
      *
      * @param array<int, array<string, mixed>> $players
      * @param array<int, PokerHand> $evaluated
      */
     private function finishGamblinResolution(int $dealerId, array $players, array $evaluated): void
     {
-        $this->notifyLowballTiebreakerIfNeeded($dealerId, $players, $evaluated);
         // WHY: Gamblin' cheatin' traits start with the previous turn's Dealer.
         $this->globals->set(
             Game::GAMBLIN_TRAIT_DEALER,
             (int) $this->globals->get(Game::DEALER, 0)
         );
-        $this->setDealerFromLowball($dealerId, $players);
 
         $legalPlayers = [];
         foreach ($evaluated as $playerId => $hand) {
@@ -1367,34 +1370,12 @@ trait StatesTrait
                 $legalPlayers[] = (int) $playerId;
             }
         }
-        // WHY: Lowball hands are discarded below, before EventCheatinHand drains.
         $this->globals->set(Game::GAMBLIN_HAND_LEGAL, json_encode(array_values($legalPlayers)));
         $this->globals->set(Game::CHEATIN_REVEAL_TRAIT_CONTEXT, 'gamblin');
         $this->clearCheatinRevealTraitQueue();
 
-        $handRanks = [];
-        foreach ($evaluated as $playerId => $hand) {
-            $handRanks[(int) $playerId] = $hand->handRank;
-        }
-
-        // WHY: DT2e — once Lowball is decided, everyone discards their draw hands.
-        $discards = [];
-        foreach (array_keys($players) as $playerId) {
-            $playerId = (int) $playerId;
-            $this->discardGamblingHand($playerId);
-            $discards[$playerId] = $this->getCardPropertiesInPlayerDiscard($playerId);
-        }
-        $this->notifyAllPlayers(
-            'gamblingHandsDiscarded',
-            // WHY silent: discardGamblingHand already logged each player's discarded cards.
-            '',
-            [
-                'discards' => $discards,
-            ]
-        );
-
         // WHY: DT2e Cheatin' While Gamblin' — traits / Cheatin' Resolutions fire per
-        // revealed cheatin' hand, starting with the Dealer and going clockwise.
+        // revealed cheatin' hand, starting with the previous Dealer and going clockwise.
         $cheatinPlayers = [];
         foreach ($this->getPlayersInDealerOrder() as $playerId) {
             $hand = $evaluated[$playerId] ?? null;
@@ -1409,10 +1390,130 @@ trait StatesTrait
         $this->globals->set(Game::GAMBLIN_CHEATIN_PLAYERS, json_encode($cheatinPlayers));
         $this->clearShootoutCheatinResolutions();
 
+        if ($cheatinPlayers !== []) {
+            // WHY hold: Cheatin' Resolutions such as Quickdraw Handgun _24165 change the
+            // draw hands, so the Lowball winner can only be chosen after that window.
+            $this->globals->set(Game::GAMBLIN_LOWBALL_PENDING, 1);
+            $this->gamestate->nextState('');
+            return;
+        }
+
+        $this->settleLowball($dealerId, $players, $evaluated);
+        $this->gamestate->nextState('');
+    }
+
+    /**
+     * Choose the Lowball winner from the hands left after Cheatin' Resolutions.
+     */
+    private function settlePendingLowball(): void
+    {
+        $this->globals->set(Game::GAMBLIN_LOWBALL_PENDING, 0);
+        $players = $this->loadPlayersBasicInfos();
+        $allPlayerIds = array_map('intval', array_keys($players));
+        $redrawIds = [];
+        $evaluated = [];
+
+        for ($attempt = 1; $attempt <= 20; $attempt++) {
+            foreach ($redrawIds as $playerId) {
+                $this->discardGamblingHand($playerId);
+                $drawn = $this->drawGamblingHand($playerId, 5);
+                $this->notifyPlayer(
+                    $playerId,
+                    'gamblingHand',
+                    clienttranslate('Identical Lowball hands — you draw a new hand'),
+                    [
+                        'hand' => array_map(fn($card): array => $card->getPropertyArray($this), $drawn),
+                        'deckCount' => (int) $this->cards->countCardsInLocation(
+                            $this->getPlayerDeckName($playerId)
+                        ),
+                    ]
+                );
+                $this->notifyPlayerDeckCount($playerId);
+            }
+
+            foreach ($allPlayerIds as $playerId) {
+                $cards = $this->getGamblingHandCards($playerId);
+                $hand = $this->applyDrawHandLegalityOverrides($playerId, PokerHand::fromCards($cards, true));
+                $evaluated[$playerId] = $hand;
+                if (!in_array($playerId, $redrawIds, true)) {
+                    continue;
+                }
+                $cheatin = $hand->isCheatin();
+                $this->notifyAllPlayers(
+                    'lowballHandReveal',
+                    $cheatin
+                        ? clienttranslate('${player_name} reveals ${cards} (${hand_rank}) — Cheatin\'!')
+                        : clienttranslate('${player_name} reveals ${cards} (${hand_rank})'),
+                    [
+                        'i18n' => ['hand_rank'],
+                        'player_id' => $playerId,
+                        'player_name' => $players[$playerId]['player_name'],
+                        'cards' => $hand->formatCards(),
+                        'hand_rank' => $hand->rankLabel(),
+                        'handRank' => $hand->handRank,
+                        'cheatin' => $cheatin,
+                        'hand' => array_map(fn($card): array => $card->getPropertyArray($this), $cards),
+                    ]
+                );
+            }
+
+            $lowestIds = $this->lowestLowballPlayerIds($evaluated);
+            if (count($lowestIds) === 1) {
+                $this->settleLowball($lowestIds[0], $players, $evaluated);
+                return;
+            }
+
+            $this->notifyAllPlayers(
+                'lowballTie',
+                clienttranslate('Identical Lowball hands — drawing again'),
+                []
+            );
+            $redrawIds = $lowestIds;
+        }
+
+        $winnerId = $redrawIds[bga_rand(0, count($redrawIds) - 1)];
+        $this->settleLowball($winnerId, $players, $evaluated);
+    }
+
+    /**
+     * Set Dealer, discard Lowball hands, and queue EventGamblinResolution.
+     *
+     * @param array<int, array<string, mixed>> $players
+     * @param array<int, PokerHand> $evaluated
+     */
+    private function settleLowball(int $dealerId, array $players, array $evaluated): void
+    {
+        $this->notifyLowballTiebreakerIfNeeded($dealerId, $players, $evaluated);
+        $this->setDealerFromLowball($dealerId, $players);
+
+        $handRanks = [];
+        foreach ($evaluated as $playerId => $hand) {
+            $handRanks[(int) $playerId] = $hand->handRank;
+        }
+
+        // WHY: DT2e — once Lowball is decided, everyone discards their draw hands.
+        $discards = [];
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $this->discardGamblingHand($playerId);
+        }
+        // WHY second pass: exchanged cards land in their owner's discard pile.
+        foreach (array_keys($players) as $playerId) {
+            $playerId = (int) $playerId;
+            $discards[$playerId] = $this->getCardPropertiesInPlayerDiscard($playerId);
+        }
+        $this->notifyAllPlayers(
+            'gamblingHandsDiscarded',
+            // WHY silent: discardGamblingHand already logged each player's discarded cards.
+            '',
+            [
+                'discards' => $discards,
+            ]
+        );
+
         $this->world->queueEvent(
             EventFactory::createGamblinResolutionEvent($dealerId, $handRanks)
         );
-        $this->gamestate->nextState('');
     }
 
     /**

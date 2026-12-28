@@ -263,10 +263,14 @@ class Game extends Table
     /** JSON list of player ids who revealed a cheatin' hand during Gamblin' Lowball. */
     final const GAMBLIN_CHEATIN_PLAYERS = 'gamblin_cheatin_players';
     /**
-     * JSON list of player ids whose Lowball hand was legal at Gamblin' reveal.
-     * WHY snapshot: Lowball hands are discarded before EventCheatinHand drains.
+     * JSON list of player ids whose Lowball hand is legal.
+     * WHY snapshot: kept after Lowball hands are discarded for legality checks.
      */
     final const GAMBLIN_HAND_LEGAL = 'gamblin_hand_legal';
+    /** 1 while Lowball hands are held for Cheatin' Resolutions before the winner is chosen. */
+    final const GAMBLIN_LOWBALL_PENDING = 'gamblin_lowball_pending';
+    /** JSON list of player ids whose current draw hand is considered legal by a card effect. */
+    final const DRAW_HANDS_CONSIDERED_LEGAL = 'draw_hands_considered_legal';
     /** Dealer id before Lowball set the new Dealer — Gamblin' trait order starts here. */
     final const GAMBLIN_TRAIT_DEALER = 'gamblin_trait_dealer';
     /** JSON list of pending optional cheatin'-reveal trait offers. */
@@ -284,6 +288,11 @@ class Game extends Table
     final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
     /** JSON list of player ids whose hand rank was modified this round. */
     final const SHOOTOUT_HAND_RANK_MODIFIED = 'shootout_hand_rank_modified';
+    /**
+     * 1 after a shootout draw-hand exchange this round (Quickdraw Handgun _24165).
+     * WHY: Tommy (_24067) raises only on reveal. A later swap must not grant it.
+     */
+    final const SHOOTOUT_DRAW_HANDS_EXCHANGED = 'shootout_draw_hands_exchanged';
     /** JSON list of sides that already chose flee/fight this window (leader|mark). */
     final const SHOOTOUT_FLEE_DONE = 'shootout_flee_done';
     /**
@@ -531,6 +540,8 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_CHEATIN_RESOLUTION_USED_AGAINST, '[]');
         $this->globals->set(self::GAMBLIN_CHEATIN_PLAYERS, '[]');
         $this->globals->set(self::GAMBLIN_HAND_LEGAL, '[]');
+        $this->globals->set(self::GAMBLIN_LOWBALL_PENDING, 0);
+        $this->globals->set(self::DRAW_HANDS_CONSIDERED_LEGAL, '[]');
         $this->globals->set(self::GAMBLIN_TRAIT_DEALER, 0);
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
@@ -538,6 +549,7 @@ class Game extends Table
         $this->globals->set(self::CHEATIN_RESOLUTION_CONTEXT, '');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
+        $this->globals->set(self::SHOOTOUT_DRAW_HANDS_EXCHANGED, 0);
         $this->globals->set(self::SHOOTOUT_FLEE_DONE, '[]');
         $this->globals->set(self::DEBUG_FORCE_CHEATIN_HANDS, '[]');
         $this->globals->set(self::DEBUG_FORCE_LEGAL_HANDS, '[]');

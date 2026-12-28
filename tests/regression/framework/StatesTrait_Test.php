@@ -1385,12 +1385,44 @@ class StatesTrait_Test extends TestCase
                 foreach ($game->eventRows as $row) {
                     $events[] = unserialize($row['event_serialized']);
                 }
-                Assert::count(2, $events, 'cheatin\' then resolution');
+                Assert::count(1, $events, 'only cheatin\' until Lowball settles');
                 Assert::instanceOf(EventCheatinHand::class, $events[0], 'cheatin\' first');
                 Assert::same(2, $events[0]->playerId, 'cheatin\' player');
                 Assert::same(PokerHand::RANK_FOUR_OF_A_KIND, $events[0]->handRank, 'cheatin\' rank');
-                Assert::instanceOf(EventGamblinResolution::class, $events[1], 'resolution second');
-                Assert::same(1, $events[1]->dealerId, 'dealer after Lowball');
+                Assert::same(1, (int) $game->globals->get(Game::GAMBLIN_LOWBALL_PENDING), 'Lowball held');
+                Assert::same(5, $game->cards->countCardsInLocation('GamblingHand-1'), 'hands stay for Cheatin\' Resolutions');
+                Assert::count(0, $game->notifsOfType('dealer'), 'no Dealer yet');
+
+                $game->eventRows = [];
+                $game->stGamblinPhaseEnd();
+
+                $events = [];
+                foreach ($game->eventRows as $row) {
+                    $events[] = unserialize($row['event_serialized']);
+                }
+                Assert::count(2, $events, 'resolution then phase end');
+                Assert::instanceOf(EventGamblinResolution::class, $events[0], 'resolution at phase end');
+                Assert::same(1, $events[0]->dealerId, 'dealer after Lowball');
+                Assert::same(1, (int) $game->globals->get(Game::DEALER), 'alice wins Lowball');
+                Assert::same(0, (int) $game->globals->get(Game::GAMBLIN_LOWBALL_PENDING), 'Lowball settled');
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-1'), 'hands discarded');
+            },
+
+            'stGamblinPhaseEnd redraws identical held Lowball hands' => function () {
+                $game = $this->gameWithBuiltDecks();
+                $game->stGamblin();
+                $faces = [[1, 'Clubs'], [3, 'Diams'], [7, 'Spades'], [11, 'Clubs'], [13, 'Spades']];
+                $this->forceGamblingHandFaces($game, 1, $faces);
+                $this->forceGamblingHandFaces($game, 2, $faces);
+                $game->globals->set(Game::GAMBLIN_LOWBALL_PENDING, 1);
+                $game->notify->messages = [];
+
+                $game->stGamblinPhaseEnd();
+
+                Assert::true(count($game->notifsOfType('lowballTie')) >= 1, 'tie announced');
+                Assert::true(count($game->notifsOfType('lowballHandReveal')) >= 2, 'redrawn hands revealed');
+                Assert::count(1, $game->notifsOfType('dealer'), 'one Dealer chosen');
+                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-2'), 'hands discarded');
             },
 
             'stGamblinResolution honors forced cheatin\' hand and opens Cheatin\' Resolution window' => function () {
@@ -1421,7 +1453,7 @@ class StatesTrait_Test extends TestCase
                 foreach ($game->eventRows as $row) {
                     $events[] = unserialize($row['event_serialized']);
                 }
-                Assert::count(2, $events, 'cheatin\' then resolution');
+                Assert::count(1, $events, 'cheatin\' only while Lowball is held');
                 Assert::instanceOf(EventCheatinHand::class, $events[0], 'cheatin\' event queued');
                 Assert::same(2, $events[0]->playerId, 'forced cheatin\' player');
 

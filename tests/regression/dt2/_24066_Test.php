@@ -292,7 +292,7 @@ class _24066_Test extends TestCase
                 $game->stGamblinResolution();
                 Assert::true($game->isGamblinHandLegal(1), 'alice legal snapshot');
                 Assert::false($game->isGamblinHandLegal(2), 'bob cheatin snapshot');
-                Assert::same(0, $game->cards->countCardsInLocation('GamblingHand-1'), 'Lowball discarded');
+                Assert::same(5, $game->cards->countCardsInLocation('GamblingHand-1'), 'Lowball held for Cheatin\' Resolutions');
 
                 $game->world->runEvents(true);
                 $queue = $game->getCheatinRevealTraitQueue();

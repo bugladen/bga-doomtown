@@ -524,6 +524,12 @@ class States
      * Coachwhip! (_24224) Cheatin' Resolution — choose a dude to boot (Gamblin') or ace (Shootout).
      */
     const CHEATIN_RESOLUTION_24224 = 4024224;
+
+    /**
+     * Quickdraw Handgun (_24165) Cheatin' Resolution — boot to exchange draw hands (Shootout or Gamblin').
+     * Defined by GameState class State_cheatinResolution24165.
+     */
+    const CHEATIN_RESOLUTION_24165 = 4024165;
     /** Shootout: compare ranks and set casualties. */
     const SHOOTOUT_COMPARE = 260;
     /** Shootout: suffer casualties (discard / ace). */

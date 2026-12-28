@@ -382,6 +382,7 @@ $machinestates = [
             "next" => States::GAMBLIN_CHEATIN_RESOLUTION_NEXT,
             "done" => States::GAMBLIN_PHASE_END,
             "24224" => States::CHEATIN_RESOLUTION_24224,
+            "24165" => States::CHEATIN_RESOLUTION_24165,
         ],
     ],
 
@@ -1057,6 +1058,7 @@ $machinestates = [
             "24085" => States::SHOOTOUT_RESOLUTION_24085,
             "24162_cheatin" => States::SHOOTOUT_RESOLUTION_24162_CHEATIN,
             "24162" => States::SHOOTOUT_RESOLUTION_24162,
+            "24165" => States::CHEATIN_RESOLUTION_24165,
             "24224" => States::CHEATIN_RESOLUTION_24224,
         ],
     ],

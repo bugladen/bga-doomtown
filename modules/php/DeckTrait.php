@@ -967,14 +967,13 @@ trait DeckTrait
     /**
      * Move GamblingHand-{id} cards out of the draw hand after resolution:
      * Jokers are aced to Boot Hill ("Ace the joker after use"); other cards
-     * move into Discard-{id} and are announced in the log.
+     * move into their owner's Discard-{id} and are announced in the log.
      *
      * @return list<Card>
      */
     public function discardGamblingHand(int $playerId): array
     {
         $from = $this->getPlayerGamblingHandName($playerId);
-        $to = $this->getPlayerDiscardName($playerId);
         $discarded = [];
         $removed = [];
         foreach ($this->cards->getCardsInLocation($from) as $row) {
@@ -984,15 +983,56 @@ trait DeckTrait
                 $removed[] = $card;
                 continue;
             }
-            $this->moveCard($card->Id, $to, $playerId, $card);
+            // WHY owner: an exchanged draw hand (Quickdraw Handgun _24165) holds the
+            // opponent's cards, which still belong in their owner's discard pile.
+            $ownerId = (int) $card->OwnerId > 0 ? (int) $card->OwnerId : $playerId;
+            $this->moveCard($card->Id, $this->getPlayerDiscardName($ownerId), $ownerId, $card);
             $discarded[] = $card;
             $removed[] = $card;
         }
+        $this->setDrawHandConsideredLegal($playerId, false);
         // WHY here: all four callers (Lowball resolve/redraw, shootout draw, shootout
         // round end) funnel through this method, so one log line covers every path.
         $this->notifyCardsDiscarded($playerId, $discarded);
 
         return $removed;
+    }
+
+    /** Whether a card effect makes this player's current draw hand legal. */
+    public function isDrawHandConsideredLegal(int $playerId): bool
+    {
+        return in_array($playerId, $this->getDrawHandsConsideredLegal(), true);
+    }
+
+    public function setDrawHandConsideredLegal(int $playerId, bool $legal): void
+    {
+        $ids = $this->getDrawHandsConsideredLegal();
+        $has = in_array($playerId, $ids, true);
+        if ($legal === $has) {
+            return;
+        }
+        if ($legal) {
+            $ids[] = $playerId;
+        } else {
+            $ids = array_values(array_filter($ids, static fn(int $id): bool => $id !== $playerId));
+        }
+        $this->globals->set(Game::DRAW_HANDS_CONSIDERED_LEGAL, json_encode($ids));
+    }
+
+    public function clearDrawHandsConsideredLegal(): void
+    {
+        $this->globals->set(Game::DRAW_HANDS_CONSIDERED_LEGAL, '[]');
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function getDrawHandsConsideredLegal(): array
+    {
+        $raw = $this->globals->get(Game::DRAW_HANDS_CONSIDERED_LEGAL, '[]');
+        $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+
+        return is_array($decoded) ? array_values(array_map('intval', $decoded)) : [];
     }
 
     /**

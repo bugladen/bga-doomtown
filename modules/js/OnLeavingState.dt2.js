@@ -132,6 +132,9 @@ export class OnLeavingState extends OnLeavingStateCore {
             case 'shootoutResolution24162':
                 this.clearShootoutResolution24162();
                 break;
+            case 'cheatinResolution24165':
+                this.clearCheatinResolution24165();
+                break;
             case 'cheatinResolution24224':
                 this.clearCheatinResolution24224();
                 break;

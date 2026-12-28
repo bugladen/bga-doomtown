@@ -292,6 +292,84 @@ class _24067_Test extends TestCase
 
                 Assert::same(0, $game->getShootoutHandRankDelta(1), 'no shootout: no raise');
             },
+
+            'hand rank: reveal raise stays after Quickdraw when the opponent revealed cheatin' => function () {
+                $game = $this->game();
+                $tommy = $this->putTommy($game, Game::LOCATION_TOWN_SQUARE);
+                $gun = $this->putQuickdraw($game, $tommy);
+                $opp = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE);
+                $this->setupShootoutPosses($game, [$tommy->Id], [$opp->Id]);
+                $game->globals->set(Game::SHOOTOUT_LOCATION, Game::LOCATION_TOWN_SQUARE);
+                $this->seedGamblingHand($game, 1, $this->legalFaces());
+                $this->seedGamblingHand($game, 2, $this->cheatinFaces());
+
+                $game->stShootoutReveal();
+                Assert::same(2, $game->getShootoutHandRankDelta(1), 'reveal raise');
+
+                $gun->getActions()[0]->resolveResolution($game);
+
+                Assert::true($game->shootoutDrawHandsWereExchanged(), 'swap recorded');
+                Assert::true($game->isDrawHandConsideredLegal(1), 'swapped hand considered legal');
+                Assert::same(2, $game->getShootoutHandRankDelta(1), 'reveal bonus stays after swap');
+                Assert::same(
+                    $game->evaluateGamblingHand(1)->handRank + 2,
+                    $game->evaluateGamblingHandWithMods(1)->handRank,
+                    'compare still includes the reveal raise'
+                );
+            },
+
+            'hand rank: cheatin-side Tommy stays unraised after opponent Quickdraw' => function () {
+                $game = $this->game();
+                $tommy = $this->putTommy($game, Game::LOCATION_TOWN_SQUARE);
+                $opp = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE);
+                $gun = $this->putQuickdraw($game, $opp, 2);
+                $this->setupShootoutPosses($game, [$tommy->Id], [$opp->Id]);
+                $game->globals->set(Game::SHOOTOUT_LOCATION, Game::LOCATION_TOWN_SQUARE);
+                $this->seedGamblingHand($game, 1, $this->cheatinFaces());
+                $this->seedGamblingHand($game, 2, $this->legalFaces());
+
+                $game->stShootoutReveal();
+                Assert::same(0, $game->getShootoutHandRankDelta(1), 'legal opponent: no raise');
+
+                $game->activePlayerId = 2;
+                $game->currentPlayerId = 2;
+                $gun->getActions()[0]->resolveResolution($game);
+
+                Assert::true($game->isDrawHandConsideredLegal(2), 'Quickdraw hand considered legal');
+                Assert::false($game->evaluateGamblingHand(2)->isCheatin(), 'swapped-in hand considered legal');
+                Assert::same(0, $game->getShootoutHandRankDelta(1), 'Tommy still unraised after swap');
+                Assert::same(0, $game->getShootoutHandRankDelta(2), 'Quickdraw player unraised');
+            },
+
+            'hand rank: EventCheatinHand after Quickdraw does not grant Tommy a raise' => function () {
+                $game = $this->game();
+                $tommy = $this->putTommy($game, Game::LOCATION_TOWN_SQUARE);
+                $opp = $this->putDude($game, 2, Game::LOCATION_TOWN_SQUARE);
+                $gun = $this->putQuickdraw($game, $opp, 2);
+                $this->setupShootoutPosses($game, [$tommy->Id], [$opp->Id]);
+                $game->globals->set(Game::SHOOTOUT_LOCATION, Game::LOCATION_TOWN_SQUARE);
+                $this->seedGamblingHand($game, 1, $this->cheatinFaces());
+                $this->seedGamblingHand($game, 2, $this->legalFaces());
+
+                $game->stShootoutReveal();
+                $game->activePlayerId = 2;
+                $game->currentPlayerId = 2;
+                $gun->getActions()[0]->resolveResolution($game);
+
+                $game->world->queueEvent(EventFactory::createCheatinHandEvent(2, 8));
+                $game->world->runEvents(true);
+
+                Assert::same(0, $game->getShootoutHandRankDelta(1), 'post-swap cheatin event ignored');
+            },
         ];
+    }
+
+    private function putQuickdraw(FrameworkActionsGame $game, Dude $host, int $playerId = 1)
+    {
+        $gun = $game->createCardInLocation('24165', 'Dude-' . $host->Id, $playerId, $playerId);
+        $game->refreshDudeAttachmentBonuses($host);
+        $game->world->addCardToWorld($gun);
+
+        return $gun;
     }
 }
