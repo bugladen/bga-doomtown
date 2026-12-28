@@ -34,11 +34,11 @@ export class OnUpdateActionButtons extends OnLeavingState {
         if (stateName === 'deckPicker') {
             if (this.bga.players.isCurrentPlayerActive()) {
                 this.showDeckPicker(args || {});
-                (args?.availableDecks || []).forEach((deck) => {
-                    this.bga.statusBar.addActionButton(_(deck.gang), () => this.onPickDeck(deck.id), {
-                        id: 'actPickDeck-' + deck.id + '-btn',
-                    });
+                // WHY: Keep Confirm visible; greys out until a picker button is pressed.
+                this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirmDeckPick(), {
+                    id: 'actConfirmDeckPick-btn',
                 });
+                this.syncDeckPickerConfirmButton();
             } else {
                 this.hideDeckPicker();
             }

@@ -23,6 +23,16 @@ export class PlayerActions extends OnUpdateActionButtons {
     //// Player's action
 
     /**
+     * Lock in the starter chosen on the deck picker.
+     */
+    onConfirmDeckPick() {
+        if (!this._deckPickerSelectedId) {
+            return;
+        }
+        this.onPickDeck(this._deckPickerSelectedId);
+    }
+
+    /**
      * @param {string} deckId
      */
     onPickDeck(deckId) {

@@ -715,6 +715,7 @@ export class Setup extends Notifications {
         if (panel) {
             panel.style.display = 'none';
         }
+        this._deckPickerSelectedId = null;
         this.setBoardLocationsVisible(true);
     }
 
@@ -784,16 +785,30 @@ export class Setup extends Notifications {
         const availableIds = (args.availableDecks || []).map((d) => d.id);
         const isActive = this.bga.players.isCurrentPlayerActive();
 
+        // WHY: Multi-active updates rebuild this list. Drop a stale id if that
+        // starter is no longer pickable; otherwise restore the chosen look.
+        if (
+            this._deckPickerSelectedId &&
+            availableIds.indexOf(this._deckPickerSelectedId) === -1
+        ) {
+            this._deckPickerSelectedId = null;
+        }
+
         container.innerHTML = '';
 
         catalog.forEach((deck) => {
             const canPick = isActive && availableIds.indexOf(deck.id) !== -1;
+            const isSelected = canPick && this._deckPickerSelectedId === deck.id;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.id = 'deck-' + deck.id;
             btn.className = 'deck-button ' + this.gangCssClass(deck.gang);
+            if (isSelected) {
+                btn.classList.add('deck-button-selected');
+            }
             btn.dataset.deckId = deck.id;
             btn.disabled = !canPick;
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
             btn.innerHTML =
                 '<span class="deck-button-gang"></span>' +
                 '<span class="deck-button-name"></span>' +
@@ -801,9 +816,42 @@ export class Setup extends Notifications {
             btn.querySelector('.deck-button-gang').textContent = _(deck.gang);
             btn.querySelector('.deck-button-name').textContent = _(deck.name);
             btn.querySelector('.deck-button-flavor').textContent = this.gangFlavor(deck.gang);
-            btn.addEventListener('click', () => this.onPickDeck(deck.id));
+            btn.addEventListener('click', () => this.onSelectDeck(deck.id));
             container.appendChild(btn);
         });
+    }
+
+    /**
+     * Highlight a starter deck without locking it in. Confirm on the status bar
+     * is what calls actPickDeck.
+     *
+     * @param {string} deckId
+     */
+    onSelectDeck(deckId) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this._deckPickerSelectedId = deckId;
+        const container = document.getElementById('deck-picker-buttons');
+        if (container) {
+            container.querySelectorAll('.deck-button').forEach((btn) => {
+                const selected = btn.dataset.deckId === deckId;
+                btn.classList.toggle('deck-button-selected', selected);
+                btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+        }
+        this.syncDeckPickerConfirmButton();
+    }
+
+    /**
+     * Keep Confirm visible; BGA `disabled` greys it out until a deck is selected.
+     */
+    syncDeckPickerConfirmButton() {
+        const btn = document.getElementById('actConfirmDeckPick-btn');
+        if (!btn) {
+            return;
+        }
+        btn.classList.toggle('disabled', !this._deckPickerSelectedId);
     }
 
     ///////////////////////////////////////////////////

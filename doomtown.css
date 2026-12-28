@@ -2324,6 +2324,16 @@ html[data-theme='dark'] .dt-log-suit-red {
     box-shadow: 0 6px 14px rgba(58, 36, 20, 0.35);
 }
 
+.deck-button.deck-button-selected,
+.deck-button.deck-button-selected:hover {
+    transform: translateY(-2px);
+    outline: 3px solid var(--dt-select-chosen);
+    outline-offset: 2px;
+    box-shadow:
+        0 6px 14px rgba(58, 36, 20, 0.35),
+        0 0 12px 3px rgba(255, 230, 0, 0.55);
+}
+
 .deck-button:disabled {
     cursor: not-allowed;
     filter: grayscale(0.55) brightness(0.85);
