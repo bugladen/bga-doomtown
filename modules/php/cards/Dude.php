@@ -415,12 +415,14 @@ abstract class Dude extends Card
         $properties['turnControl'] = $this->TurnControl;
         $properties['upkeep'] = $this->Upkeep;
         $properties['modifiedUpkeep'] = $this->ModifiedUpkeep;
-        // WHY: Board seats and Dude hover reflect permanent Goods Stud/Draw
-        // (e.g. Pearl-Handled Revolver _24156); temporary shootout overrides
-        // stay on shootout panelBulletTypes.
-        $properties['shooter'] = is_callable([$game, 'getDudeAttachmentBulletType'])
-            ? $game->getDudeAttachmentBulletType($this)
-            : $this->Shooter;
+        // WHY: Board seats and Dude hover show the current Stud/Draw, including
+        // shootout overrides (Winchester Stud, Dave all-Draw). ModifiedShooter
+        // stays the permanent attachment type.
+        $properties['shooter'] = is_callable([$game, 'getDudeCurrentBulletType'])
+            ? $game->getDudeCurrentBulletType($this)
+            : (is_callable([$game, 'getDudeAttachmentBulletType'])
+                ? $game->getDudeAttachmentBulletType($this)
+                : $this->Shooter);
         $properties['bounty'] = $this->Bounty;
         // WHY pass $game: refresh ModifiedValue so hover shows Cattle Market (+3) at that seat.
         $properties['inPlayValue'] = $this->getInPlayValue($game);

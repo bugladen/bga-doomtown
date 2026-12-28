@@ -114,7 +114,7 @@ class Action_24094 extends CardAction
 
         // WHY Jacqueline helper: Shootout ability duration = end of shootout (rulebook),
         // not Dave's this-round Draw flag. Panel badges only — board seats stay printed.
-        $game->markDudeStudUntilShootoutEnd($owner->Id);
+        $game->markDudeStudUntilShootoutEnd($owner->Id, $owner->Id);
 
         $action = $owner->getActionById($this->Id);
         if ($action instanceof self) {

@@ -8,8 +8,13 @@
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
  *
- * A card's effective bullet type (Stud / Draw) changed — Dudes today
- * (printed Shooter plus attached Goods such as Pearl-Handled Revolver _24156).
+ * A card's bullet type (Stud / Draw) changed — Dudes today.
+ *
+ * Permanent / board: printed Shooter plus attached Goods such as Pearl-Handled
+ * Revolver _24156 (`shootoutOnly` false; previous/new are ModifiedShooter).
+ * Shootout override: Jacqueline / Rattler / Nabbe / Winchester Stud-until-end,
+ * Dave all-Draw this round (`shootoutOnly` true; previous/new are
+ * getEffectiveBulletType). Board seats follow getDudeCurrentBulletType().
  *
  * WHY Card (not Dude-only): matches EventCardBulletsChanged / EventCardInfluenceChanged
  * naming.
@@ -30,6 +35,12 @@ class EventCardBulletTypeChanged extends Event
     public string $bulletType = '';
     /** Card that caused it, or 0 for a framework rule / Studio. */
     public int $sourceId = 0;
+    /**
+     * True when only shootout math changed (Stud-until-end, all-Draw round).
+     * Board ModifiedShooter is unchanged. False for a permanent attachment /
+     * ability type change.
+     */
+    public bool $shootoutOnly = false;
 
     public function __construct()
     {

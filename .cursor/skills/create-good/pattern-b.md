@@ -2,7 +2,7 @@
 
 ## Pattern B — Player-choice Actions on a Good
 
-Canonical Shootout Goods Action with a pull: **Faithful Hound `_24153`** (`Action_24153` + `State_shootout24153` + `State_shootout24153Joker` + `State_shootout24153Choice`). Canonical no-pull Shootout Boot that targets an opposing Dude: **Shotgun `_24151`** (`Action_24151` + `State_shootout24151` only — no Joker, no choice).
+Canonical Shootout Goods Action with a pull: **Faithful Hound `_24153`** (`Action_24153` + `State_shootout24153` + `State_shootout24153Joker` + `State_shootout24153Choice`). Canonical no-pull Shootout Boot that targets an opposing Dude: **Shotgun `_24151`** (`Action_24151` + `State_shootout24151` only — no Joker, no choice). Canonical confirm-only Shootout Boot that buffs the host: **Winchester Model 1873 `_24160`** (`Action_24160` + `State_shootout24160`).
 
 ### Classify the timing word
 
@@ -40,7 +40,7 @@ class _NNNNN extends Goods implements IHasActions
 
 Always call `parent::isAvailableToPlayer($playerId, $game)` first (checks controller, `!$this->Used`, and `$owner->isInPlay()` — `.cursor/rules/actions-in-play.mdc`). **Exception:** a printed attach-from-hand Shootout play (`_24149`) skips that parent gate — see below.
 
-1. `$owner instanceof _NNNNN` and (`!$owner->Booted` when `Boot` is a printed cost). The printed Boot is on the **Good**. Do **not** require `!$host->Booted` unless the text says the dude must be unbooted (`_24151`, `_24153`).
+1. `$owner instanceof _NNNNN` and (`!$owner->Booted` when `Boot` is a printed cost). The printed Boot is on the **Good**. Do **not** require `!$host->Booted` unless the text boots the dude (`_24151`, `_24153` leave a booted host legal). *"Boot this dude"* is a second boot cost — a booted host cannot pay it (`_24160`).
 2. Host Dude from `Location` `Dude-{id}` (`getHostDude`), controlled by `$playerId`.
 3. Timing/location gate:
    - **Shootout (standard)**: `$game->isDudeInPlayerPosse($host->Id, $playerId)` (rulebook: attachment's host Dude must be in your posse).
@@ -151,6 +151,19 @@ Classify "opposing" per `.cursor/rules/opposing-keyword.mdc` (in a shootout = op
 - **Opposing posse Dudes** (`_24151`): walk `$game->getOpposingPosseDudeIds($playerId)`, keep `$card instanceof Dude`, and filter each candidate through `$game->canOpposingShootoutAbilityAffectDude($dude, $playerId)` (Hiding in the Shadows `_24226`). Re-run that same list on confirm so a Condition that appeared after the target list was built still rejects.
 - **Already-booted targets**: unless card text says "unbooted goods/dude", allow targeting an already-booted card (e.g. Faithful Hound can still choose Discard instead). When the Boot branch resolves against an already-booted target, log `${target_inject_code} is already booted` instead of queueing a duplicate `EventCardBooted`.
 
+### Shootout host +N bullets and Stud (`_24160`)
+
+Winchester: *"Shootout, Boot: Boot this dude to give them +1 bullets and make them a stud."*
+
+- **Two boot costs.** `Shootout, Boot:` boots the Winchester. *"Boot this dude"* boots the host. Rulebook: if you cannot boot a card, you cannot use that boot ability. Gate `!$owner->Booted` **and** `!$host->Booted`. Do not copy Shotgun `_24151`.
+- **Confirm-only.** *"This dude"* is the host already in the posse. No target state pick. Mirror Pinto `_24163` / `showShootout24160` (Confirm / Back only).
+- **Duration = end of the shootout** (DT2e Shootout Plays: Shootout abilities last until the shootout ends). `addShootoutBulletsToDude($host, +1, $owner->Id)` and `markDudeStudUntilShootoutEnd($host->Id, $owner->Id)`. Do **not** use `TurnBullets` / `NextNoonBullets`.
+- **Already Stud is still legal.** +1 bullets still changes the game. A Draw host becomes Stud in shootout math and on the board (`getDudeCurrentBulletType()`).
+- **Reload the host after both boots** before `addShootoutBulletsToDude`. `persistDudeBooted` writes Booted; a stale host object writes `Booted = false` back.
+- **Events.** Bullet delta → `EventCardBulletsChanged` (via `addShootoutBulletsToDude`). Type edge → `markDudeStudUntilShootoutEnd` raises `EventCardBulletTypeChanged` with `shootoutOnly` true and **drains** it. Already-Stud host: bullets event only. EventHub sends `dudeBulletTypeChanged` so the **board** badge updates. Panel pulse-then-swap stays on `shootoutPanelBulletTypes`. Future Reacts listen in `handleEvent` and can ignore or require `shootoutOnly`. Do **not** write the Stud grant into `ModifiedShooter`. Reuse this helper; do not invent a second Stud-until-end path.
+- Pay both boots **before** the +1 / Stud. Then reload `$owner`, `setUsed`, `advanceShootoutPlaysAfterPlay()`.
+- Shootout end (`clearShootoutState`) clears `ShootoutBullets` and Stud-until-end and restores board type. Used stays until Nightfall (once per turn, not once per shootout).
+
 ### Value vs bullet rating (`_24151`)
 
 Shotgun: *"Ace an opposing dude with value lower than this dude's bullet rating."*
@@ -199,7 +212,7 @@ Follow `.cursor/rules/pull-pre-log.mdc` on **every** pull:
 
 | Step | Constant pattern | Example |
 |---|---|---|
-| Choose target / confirm | `40` + card code → `4024153` / `4024151` | `SHOOTOUT_24153` / `SHOOTOUT_24151` |
+| Choose target / confirm | `40` + card code → `4024153` / `4024151` / `4024160` | `SHOOTOUT_24153` / `SHOOTOUT_24151` / `SHOOTOUT_24160` |
 | Shared shootout + Gamblin' Cheatin' Resolution | `40` + card code → `4024165` | `CHEATIN_RESOLUTION_24165` |
 | Joker value | `50` + card code → `5024153` | `SHOOTOUT_24153_JOKER` |
 | Post-pull choice | `60` + card code → `6024153` | `SHOOTOUT_24153_CHOICE` |
@@ -222,5 +235,8 @@ Always grep `States.php` for the numeric literal before adding (`.cursor/rules/u
 - Copy Faithful Hound's pull / Joker / choice states onto a no-pull Shootout ability. Shotgun `_24151` is one `40NNNNN` target state.
 - Read raw Dude `ModifiedValue` / `Rank` when the ability compares an opposing dude's value. Use `getValueForCardEffect`.
 - Compare against printed `Bullets` when the text says "this dude's bullet rating". Use host `ModifiedBullets`.
-- Require an unbooted host when the printed Boot is on the Good.
+- Require an unbooted host when the printed Boot is on the Good **and** the text does not boot the dude. *"Boot this dude"* **does** require an unbooted host (`_24160`).
+- Copy Shotgun's "booted host is legal" onto a Good whose text boots the dude.
+- Persist a shootout Stud grant into `ModifiedShooter`. Use `markDudeStudUntilShootoutEnd`.
+- Use `TurnBullets` for a Shootout +N bullets grant. Use `addShootoutBulletsToDude`.
 - Ace a shootout Dude with `aceDudeFromPlayByEffect`. That helper is for Jobs after posses are gone. Use `aceOpposingDudeByAbility` and pass the empty-posse flag into `advanceShootoutPlaysAfterPlay`.

@@ -707,6 +707,13 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onConfirm24160() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24160', {});
+    }
+
     onConfirm24236() {
         if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
             return;

@@ -662,9 +662,9 @@ trait LocationTrait
      * Effective board-seat bullet type for a Dude: printed Shooter plus any
      * attached Goods that explicitly grant Stud or Draw (ignoring Bonus / empty).
      *
-     * WHY: Separate from ShootoutTrait::getEffectiveBulletType() so board seats
-     * and Dude hover reflect permanent attachment Stud/Draw (e.g. Pearl-Handled
-     * Revolver _24156) without leaking temporary shootout-only overrides.
+     * WHY: Permanent attachment type for ModifiedShooter persistence. Board
+     * seats and hover read getDudeCurrentBulletType(), which also applies
+     * shootout overrides.
      */
     public function getDudeAttachmentBulletType(Dude $dude): string
     {

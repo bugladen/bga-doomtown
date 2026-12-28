@@ -182,6 +182,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24151':
                 this.refreshShootout24151Buttons();
                 break;
+            case 'shootout24160':
+                this.refreshShootout24160Buttons();
+                break;
             case 'shootout24236':
                 this.refreshShootout24236Buttons();
                 break;
@@ -343,6 +346,22 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
                 id: 'actConfirm24151-btn',
             });
         }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-shootout-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootout24160Buttons() {
+        ['actConfirm24160-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24160(), {
+            id: 'actConfirm24160-btn',
+        });
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-shootout-btn',
             color: 'alert',

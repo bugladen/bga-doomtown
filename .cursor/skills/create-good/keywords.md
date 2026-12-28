@@ -14,7 +14,7 @@ All keywords live in `$this->Keywords` wrapped in `clienttranslate(...)` and are
 | `Mystical` | Keyword match for cards that reference Mystical goods | Constructor keyword only unless card adds a trait |
 | `Melee` | Sub-keyword alongside `Weapon` (e.g. "Melee Weapon") | Constructor keyword only. Cards that say "non-Melee Weapon" ignore Melee Weapons (`_24149`, `_24174`) |
 | `Improvement` | Blocked from Dude attach/trade (`FrameworkActionsTrait` / `LocationTrait` reject attaching Improvements to Dudes — they attach to deeds) | Verify deed-attach support before implementing an Improvement |
-| `Unique` | Enforced across play (cannot bring a second copy of a Unique title into play) | Goods are non-Unique by default — multiple copies of Faithful Hound, Shotgun, etc. can be in play at once |
+| `Unique` | Enforced across play (cannot bring a second copy of a Unique title into play) | Goods are non-Unique by default — multiple copies of Faithful Hound, Shotgun, Winchester, etc. can be in play at once (`CHOSEN_ACTION`) |
 
 ## Rulebook reminders (DT2e)
 

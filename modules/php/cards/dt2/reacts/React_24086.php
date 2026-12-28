@@ -121,7 +121,7 @@ class React_24086 extends CardReact
         );
         $game->world->runEvents(true);
 
-        $game->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 1);
+        $game->setShootoutAllDrawRound(true, $owner->Id);
         $game->clearHexCastReactPending();
 
         // WHY: Discard notif already logged the Hex; this announces the round effect.
@@ -130,8 +130,6 @@ class React_24086 extends CardReact
             clienttranslate('All dudes in the shootout become a draw this round'),
             []
         );
-        // WHY: Panel badges only — board seats keep printed Stud/Draw.
-        $game->notifyShootoutPanelBulletTypes();
 
         // WHY: Once-per-turn (DT2e §6) — setUsed queues actionUsed so hover strikethrough
         // updates; Nightfall EventNightfallRefresh clears it (CardReact::handleEvent).

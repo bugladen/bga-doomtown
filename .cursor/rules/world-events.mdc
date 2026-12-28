@@ -24,6 +24,7 @@ Whenever a game-state change is something **cards or framework code may need to 
 | Card control (ModifiedControl) changes | `EventCardControlChanged` (any delta; via `commitCardControlChange` — Dude Bonus|Turn helpers today, Deeds when needed) |
 | Card influence (ModifiedInfluence) changes | `EventCardInfluenceChanged` (any delta; via `refreshDudeAttachmentBonuses` — goods + continuous ability bonuses) |
 | Card value (ModifiedValue) changes | `EventCardValueChanged` (any delta; via `commitCardValueChange` / `refreshDudeLocationValue` — Cattle Market location ±3; hub sends `cardValueChanged` for hover) |
+| Dude Stud/Draw changes | `EventCardBulletTypeChanged` (edge only). Permanent attach/ability: `shootoutOnly` false. Shootout override (Stud-until-end, Dave all-Draw): `shootoutOnly` true. Hub sends `dudeBulletTypeChanged`; board/hover read `getDudeCurrentBulletType()` |
 | Dude joins a posse | `EventDudeJoinedPosse` |
 | Hex cast finishes | `EventHexCastResolved` |
 | Ability marked Used | `EventActionUsed` |

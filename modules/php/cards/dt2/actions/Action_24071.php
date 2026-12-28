@@ -119,7 +119,7 @@ class Action_24071 extends CardAction
         $game->addShootoutBulletsToDude($owner, $bullets, $owner->Id);
 
         // WHY Jacqueline helper: duration = end of shootout (rulebook § Shootout Plays).
-        $game->markDudeStudUntilShootoutEnd($owner->Id);
+        $game->markDudeStudUntilShootoutEnd($owner->Id, $owner->Id);
 
         // WHY message: addShootoutBulletsToDude drains EventCardBulletsChanged and EventHub
         // sends dudeBulletsChanged for the badge. This line is the play log.

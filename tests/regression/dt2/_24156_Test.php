@@ -196,9 +196,11 @@ class _24156_Test extends TestCase
         Assert::same('Stud', $dude->getPropertyArray($game)['shooter'], 'Board prop is Stud with revolver');
         Assert::same('Stud', $game->getEffectiveBulletType($dude), 'Host is Stud with revolver');
 
+        $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
+        $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, json_encode([$dude->Id]));
         $game->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 1);
         Assert::same('Draw', $game->getEffectiveBulletType($dude), 'All-draw round overrides revolver in shootout');
-        Assert::same('Stud', $dude->getPropertyArray($game)['shooter'], 'Board prop stays Stud during all-draw round');
+        Assert::same('Draw', $dude->getPropertyArray($game)['shooter'], 'Board prop follows current Draw during all-draw round');
     }
 
     private function drainBulletTypeEvents(FrameworkActionsGame $game): array

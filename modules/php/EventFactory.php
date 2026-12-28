@@ -530,7 +530,8 @@ class EventFactory
         int $controllerId,
         string $previousBulletType,
         string $bulletType,
-        int $sourceId = 0
+        int $sourceId = 0,
+        bool $shootoutOnly = false
     ): EventCardBulletTypeChanged {
         $event = self::createEvent(Events::CardBulletTypeChanged);
         if ($event instanceof EventCardBulletTypeChanged) {
@@ -539,6 +540,7 @@ class EventFactory
             $event->previousBulletType = $previousBulletType;
             $event->bulletType = $bulletType;
             $event->sourceId = $sourceId;
+            $event->shootoutOnly = $shootoutOnly;
         }
 
         return $event;

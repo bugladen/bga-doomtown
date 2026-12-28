@@ -5,13 +5,15 @@ description: >-
   extending Goods — Weapon, Horse, Attire, Sidekick, Gadget, Mystical, Improvement).
   Use when the user asks to implement, finish, scaffold, or wire up a Good / Goods
   card, or references a stub whose class extends Goods (e.g. "finish _24153",
-  "implement Faithful Hound", "implement Shotgun", "wire this Shootout Boot goods").
+  "implement Faithful Hound", "implement Shotgun", "implement Winchester",
+  "wire this Shootout Boot goods").
   Covers combat stat bonuses (Stud/Bonus/Draw, Bullets/Influence/Control),
   conditional Stud / bullet shutoff (Bowie Knife), influence-reduction immunity
   via eventCheck (Fancy New Hat), attach-from-hand as a Shootout
   play, attach & trade rules, Shootout/Noon/React Actions on attached Goods, pulls
   & Jokers with pre-pull target logging, Shootout Boot ace by value vs bullet
-  rating (Shotgun), shootout panel attachment / opposing-dude selection,
+  rating (Shotgun), Shootout Boot host +1 / Stud until shootout end (Winchester),
+  shootout panel attachment / opposing-dude selection,
   discarding attached Goods + host stat refresh, draw-hand Cheatin' Resolutions
   that also work in Gamblin' (Quickdraw Handgun), and regression tests under
   tests/regression/<expansion>/.
@@ -36,7 +38,7 @@ Goods are player-deck attachments (`extends Goods`) with a **Cost**, a poker fac
 |---|---|
 | [keywords.md](keywords.md) | `Weapon` / `Horse` / `Attire` / `Sidekick` / `Gadget N` / `Mystical` / `Improvement` / `Unique`; copy limits, Trade Goods, Inventing |
 | [pattern-a.md](pattern-a.md) | Printed combat stats (`Stud`/`Bonus`/`Draw`, `Bullets`/`Influence`/`Control`), conditional Stud / bullet shutoff (`_24149`), `canBeTraded()`, passive/forced `handleEvent` traits, immunities / `eventCheck` vetoes (`_24179`) |
-| [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` / `<b>Resolution…</b>` / `<b>Cheatin' Resolution…</b>` player-choice abilities on Goods, attach-from-hand as a Shootout play (`_24149`), pulls & Jokers, boot-vs-discard choices (canonical `_24153`), Shootout Boot ace by value vs bullet rating (`_24151`), draw-hand exchange / "considered legal" (`_24165`) |
+| [pattern-b.md](pattern-b.md) | `<b>Shootout…</b>` / `<b>Noon…</b>` / `<b>React…</b>` / `<b>Resolution…</b>` / `<b>Cheatin' Resolution…</b>` player-choice abilities on Goods, attach-from-hand as a Shootout play (`_24149`), pulls & Jokers, boot-vs-discard choices (canonical `_24153`), Shootout Boot ace by value vs bullet rating (`_24151`), Shootout Boot host +1 / Stud (`_24160`), draw-hand exchange / "considered legal" (`_24165`) |
 | [wiring.md](wiring.md) | Shootout, Resolution, Gamblin' Cheatin', & Noon hubs, `Dude-{id}` scanner, `World::buildWorld` attachment load, influence-reduction `eventCheck`, hand-Goods Shootout scanner, `CHOSEN_ACTION` multi-copy lookup, shootout panel attach / dude selection, discard cleanup, FakeGame, tests |
 | [references.md](references.md) | card id → what it demonstrates |
 | [checklist.md](checklist.md) | full finish / regression checklist |
@@ -104,7 +106,7 @@ class _NNNNN extends Goods
 
 Field notes:
 
-- **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`. `LocationTrait::refreshDudeAttachmentBonuses` folds **effective** attach stats (`getEffectiveBullets` / default printed `Bullets`) onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0) and persists `ModifiedShooter` (queuing `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions). `LocationTrait::getDudeAttachmentBulletType()` computes printed `Shooter` + attached Goods whose **effective** shooter is `Stud`/`Draw` (ignoring `Bonus`/empty), which both `Dude::getPropertyArray()` (for board-seat badges, hover, and `updateDudeInPlayStats` pulse) and `ShootoutTrait::getEffectiveBulletType()` use. Hover still shows printed stats.
+- **`Bullets` / `Influence` / `Control` / `Shooter`** — `Goods::getPropertyArray` re-reads printed stats via `printedCombatStats()`. `LocationTrait::refreshDudeAttachmentBonuses` folds **effective** attach stats (`getEffectiveBullets` / default printed `Bullets`) onto the host Dude (`ModifiedBullets`, `ModifiedInfluence`, `ModifiedControl`, floored at 0) and persists `ModifiedShooter` (queuing `EventCardBulletTypeChanged` on `Draw` ↔ `Stud` transitions, `shootoutOnly` false). `LocationTrait::getDudeAttachmentBulletType()` computes printed `Shooter` + attached Goods whose **effective** shooter is `Stud`/`Draw` (ignoring `Bonus`/empty). Board seats and Dude hover read `Dude::getPropertyArray()['shooter']` = `ShootoutTrait::getDudeCurrentBulletType()` (posse all-Draw, Stud-until-end, else attachment type). Do **not** persist a shootout Stud/Draw override into `ModifiedShooter`.
 - **`Rank` / `ModifiedValue`** — poker face value (A=1…K=13). Gameplay value checks on **Goods** (e.g. Faithful Hound comparing pull vs target goods value) read `$goods->ModifiedValue > 0 ? (int) $goods->ModifiedValue : (int) ($goods->Rank ?? 0)`. Gameplay value checks on **Dudes** for an opposing card effect read `$dude->getValueForCardEffect($game, $effectControllerId)` so Tusk `_24154` applies.
 - **`ModifiedBullets`** — a Dude's current bullet rating ("number of bullets", DT2e grit). After attach, this already includes the Good's own `+N`. Shotgun `_24151` compares target value to host `ModifiedBullets`, not printed `Bullets`.
 - **`Location` in play** — attached to a Dude under `Dude-{dudeId}` (same stack as non-Totem Spells). Improvements attach to deeds. `World::buildWorld()` loads those `Dude-{id}` stacks so `eventCheck` / NightfallRefresh see attached Goods on a fresh BGA request.
@@ -131,7 +133,8 @@ Field notes:
 | **"This card cannot be traded"** | Override `canBeTraded(): bool { return false; }` — [pattern-a.md](pattern-a.md). |
 | **Passive / Forced / "While attached…"** | [pattern-a.md](pattern-a.md) — `handleEvent` or framework hook. |
 | **"This dude's influence cannot be reduced by other players' abilities"** (immunity / veto) | [pattern-a.md](pattern-a.md) — `eventCheck` on a typed *Reducing* event; do **not** undo `EventCardInfluenceChanged` after the fact. Canonical: `_24179`. |
-| **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Pull / opposing Goods: canonical `_24153`. No-pull opposing Dude: canonical `_24151`. |
+| **`<b>Shootout, Boot:</b>` / `<b>Shootout:</b>`** | [pattern-b.md](pattern-b.md) — `IHasActions` + `Action_NNNNN` (`isShootoutAction() === true`), `SHOOTOUT_PLAYS` transition, `advanceShootoutPlaysAfterPlay`. Pull / opposing Goods: canonical `_24153`. No-pull opposing Dude: canonical `_24151`. Confirm-only host +1 / Stud: canonical `_24160`. |
+| **"Boot this dude to give them +N bullets and make them a stud"** | [pattern-b.md](pattern-b.md) — second boot cost on the host (booted host illegal); `addShootoutBulletsToDude` + `markDudeStudUntilShootoutEnd`; duration = end of shootout. Canonical: `_24160`. |
 | **"You may attach this card … as a Shootout play"** | [pattern-b.md](pattern-b.md) — play the Goods **from hand**, not an in-play ability. Narrow `getHandGoodsWithActionsForPlayer` scanner; do **not** widen `getHandCardsWithActionsForPlayer` (Action cards only). Do **not** mark Used. Canonical: `_24149`. |
 | **`<b>Resolution…</b>`** | [pattern-b.md](pattern-b.md) + [wiring.md](wiring.md) — `isResolutionAction() === true`; shootout Resolution hub only. Canonical: `_24162`. |
 | **`<b>Cheatin' Resolution…</b>` that requires a shootout / posse / shooter** | Same Resolution hub and one-per-cheatin'-opponent limit. Canonical: `_24162`. |
@@ -152,7 +155,7 @@ When in doubt: **rulebook first**, then mirror [references.md](references.md).
 
 1. Each Text clause → exactly one pattern.
 2. Constructor: Code/Number/Image/Cost/Rank/Stats/Keywords verified against **card JPG**; `resetCard()`.
-3. Actions: in-play Shootout/Noon abilities call `parent::isAvailableToPlayer($playerId, $game)` (in-play gate), check the Good unbooted when Boot is a printed cost, host Dude + posse/location + legal targets; unique state IDs (`40`/`50`/`60`+code). A printed Boot on the Good does **not** require an unbooted host (`_24151`, `_24153`). A printed **attach-from-hand Shootout play** skips that parent gate, requires the Goods in `Hand-{id}`, and stays unavailable once attached.
+3. Actions: in-play Shootout/Noon abilities call `parent::isAvailableToPlayer($playerId, $game)` (in-play gate), check the Good unbooted when Boot is a printed cost, host Dude + posse/location + legal targets; unique state IDs (`40`/`50`/`60`+code). A printed Boot on the Good does **not** require an unbooted host (`_24151`, `_24153`). If the text also says **"Boot this dude"**, the host **must** be unbooted (`_24160`). A printed **attach-from-hand Shootout play** skips that parent gate, requires the Goods in `Hand-{id}`, and stays unavailable once attached.
 4. Pulls: log description + target value **immediately before** `startPull()` / `startSkillPull()` (`.cursor/rules/pull-pre-log.mdc`); handle Joker state; `finishPull`.
 5. Mark Used via `setUsed($game, true)` + `runEvents(true)` on success and fail (unless the Goods itself left play). Playing a Goods from hand as a Shootout play is not a once-per-turn in-play ability — do not mark Used.
 6. Discarding attached Goods: `EventCardDiscardedFromPlay` + `refreshDudeAttachmentBonuses` on former host Dude(s) + `notifyPosseSync()` in shootouts.

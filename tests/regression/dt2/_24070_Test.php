@@ -320,9 +320,11 @@ class _24070_Test extends TestCase
         $fresh = $game->getCardObjectFromDb($dude->Id);
         Assert::same('Stud', $fresh->getPropertyArray($game)['shooter'], 'board Stud');
 
+        $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
+        $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, json_encode([$dude->Id]));
         $game->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 1);
         Assert::same('Draw', $game->getEffectiveBulletType($fresh), 'all-draw round');
-        Assert::same('Stud', $fresh->getPropertyArray($game)['shooter'], 'board stays Stud');
+        Assert::same('Draw', $fresh->getPropertyArray($game)['shooter'], 'board follows current Draw');
     }
 
     private function testBlessedZeroCanAttachMiracle(): void

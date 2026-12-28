@@ -1423,9 +1423,7 @@ trait ShootoutTrait
             $this->globals->set(Game::SHOOTOUT_LEADER_SHOOTER_ID, 0);
             $this->globals->set(Game::SHOOTOUT_MARK_SHOOTER_ID, 0);
             // WHY: Dave all-Draw is per round — clear before the next chamber.
-            $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
-            // WHY: Panel badges must revert to printed Stud/Draw for the new round.
-            $this->notifyShootoutPanelBulletTypes();
+            $this->setShootoutAllDrawRound(false);
             $dealerId = (int) $this->globals->get(Game::DEALER, 0);
             if ($dealerId > 0) {
                 $this->gamestate->changeActivePlayer($dealerId);
@@ -2005,7 +2003,9 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_ABILITY_TARGET_ID, 0);
         $this->globals->set(Game::PULL_CARD_ID, 0);
         $this->clearHexCastReactPending();
-        $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
+        // WHY: Restore all-Draw first so Stud-until-end dudes can fire Draw→Stud
+        // before the shootout-end Stud flags drop them back.
+        $this->setShootoutAllDrawRound(false);
         // WHY: Jacqueline-style Stud lasts the whole shootout — clear only here, not on chamber.
         $this->clearStudUntilShootoutEnd();
         $this->clearPinnedDownDudes();
@@ -2740,14 +2740,49 @@ trait ShootoutTrait
     }
 
     /**
+     * Stud/Draw shown on the board seat and Dude hover.
+     *
+     * WHY: Players asked the board copy to follow the current type. Dave
+     * all-Draw is posse-only (printed text). Stud-until-end still applies
+     * during Job formation, before a shootout panel exists.
+     */
+    public function getDudeCurrentBulletType(Dude $dude): string
+    {
+        if (
+            (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1
+            && $this->isDudeInAnyShootoutPosse($dude->Id)
+        ) {
+            return 'Draw';
+        }
+        if ($this->isDudeStudUntilShootoutEnd($dude->Id)) {
+            return 'Stud';
+        }
+
+        return $this->normalizeBulletType($this->getDudeAttachmentBulletType($dude));
+    }
+
+    public function isDudeInAnyShootoutPosse(int $dudeId): bool
+    {
+        if ($dudeId <= 0) {
+            return false;
+        }
+
+        return in_array($dudeId, $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE), true)
+            || in_array($dudeId, $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE), true);
+    }
+
+    /**
      * Mark a Dude as Stud until clearShootoutState (survives rounds).
      * Panel notify is a no-op when the shootout is not active yet (job form).
      */
-    public function markDudeStudUntilShootoutEnd(int $dudeId): void
+    public function markDudeStudUntilShootoutEnd(int $dudeId, int $sourceId = 0): void
     {
         if ($dudeId <= 0) {
             return;
         }
+
+        $dude = $this->getCardObjectFromDb($dudeId);
+        $previous = $dude instanceof Dude ? $this->getEffectiveBulletType($dude) : '';
 
         $ids = $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END);
         if (!in_array($dudeId, $ids, true)) {
@@ -2755,8 +2790,13 @@ trait ShootoutTrait
             $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, json_encode(array_values($ids)));
         }
 
+        if ($dude instanceof Dude) {
+            $this->raiseShootoutBulletTypeChangedIfNeeded($dude, $previous, $sourceId);
+        }
+
         // WHY: Panel badges only — board seats keep printed Stud/Draw.
         $this->notifyShootoutPanelBulletTypes();
+        $this->drainShootoutBulletTypeEvents();
     }
 
     /**
@@ -2767,7 +2807,7 @@ trait ShootoutTrait
      * the join before any shootout exists must undo it (unlike join-time mills, which
      * already happened and are not rolled back).
      */
-    public function unmarkDudeStudUntilShootoutEnd(int $dudeId): void
+    public function unmarkDudeStudUntilShootoutEnd(int $dudeId, int $sourceId = 0): void
     {
         if ($dudeId <= 0) {
             return;
@@ -2776,10 +2816,16 @@ trait ShootoutTrait
         if (!in_array($dudeId, $ids, true)) {
             return;
         }
+        $dude = $this->getCardObjectFromDb($dudeId);
+        $previous = $dude instanceof Dude ? $this->getEffectiveBulletType($dude) : '';
         $ids = array_values(array_filter($ids, static fn(int $id) => $id !== $dudeId));
         $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, json_encode($ids));
         \Bga\Games\doomtown\cards\dt2\_24103::clearCondition24103ByDudeId($this, $dudeId);
+        if ($dude instanceof Dude) {
+            $this->raiseShootoutBulletTypeChangedIfNeeded($dude, $previous, $sourceId);
+        }
         $this->notifyShootoutPanelBulletTypes();
+        $this->drainShootoutBulletTypeEvents();
     }
 
     /**
@@ -2789,10 +2835,89 @@ trait ShootoutTrait
     public function clearStudUntilShootoutEnd(): void
     {
         $ids = $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END);
+        $previousById = [];
+        foreach ($ids as $id) {
+            $dude = $this->getCardObjectFromDb($id);
+            if ($dude instanceof Dude) {
+                $previousById[$id] = $this->getEffectiveBulletType($dude);
+            }
+        }
         $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, '[]');
         foreach ($ids as $id) {
             \Bga\Games\doomtown\cards\dt2\_24103::clearCondition24103ByDudeId($this, $id);
+            $dude = $this->getCardObjectFromDb($id);
+            if ($dude instanceof Dude && isset($previousById[$id])) {
+                $this->raiseShootoutBulletTypeChangedIfNeeded($dude, $previousById[$id], 0);
+            }
         }
+        $this->drainShootoutBulletTypeEvents();
+    }
+
+    /**
+     * Dave (_24086) all-Draw this round. Fires shootout-only type events for
+     * every in-play Dude whose effective Stud/Draw actually changes.
+     */
+    public function setShootoutAllDrawRound(bool $on, int $sourceId = 0): void
+    {
+        $want = $on ? 1 : 0;
+        if ((int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === $want) {
+            return;
+        }
+
+        $previousById = [];
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $previousById[$dude->Id] = $this->getEffectiveBulletType($dude);
+        }
+
+        $this->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, $want);
+
+        foreach ($this->getAllInPlayDudes() as $dude) {
+            $previous = $previousById[$dude->Id] ?? $this->getEffectiveBulletType($dude);
+            $this->raiseShootoutBulletTypeChangedIfNeeded($dude, $previous, $sourceId);
+        }
+
+        // WHY: Panel badges only — board seats keep printed Stud/Draw.
+        $this->notifyShootoutPanelBulletTypes();
+        $this->drainShootoutBulletTypeEvents();
+    }
+
+    /**
+     * Queue EventCardBulletTypeChanged when shootout math actually flips Stud/Draw.
+     * WHY shootoutOnly: board ModifiedShooter stays printed; Reacts still need the edge.
+     */
+    private function raiseShootoutBulletTypeChangedIfNeeded(
+        Dude $dude,
+        string $previousBulletType,
+        int $sourceId
+    ): void {
+        if (!isset($this->world) || $previousBulletType === '') {
+            return;
+        }
+        $bulletType = $this->getEffectiveBulletType($dude);
+        if ($previousBulletType === $bulletType) {
+            return;
+        }
+
+        $this->world->queueEvent(EventFactory::createCardBulletTypeChangedEvent(
+            $dude->Id,
+            (int) $dude->ControllerId,
+            $previousBulletType,
+            $bulletType,
+            $sourceId,
+            true
+        ));
+    }
+
+    /**
+     * Drain so card handleEvent sees shootout type changes immediately.
+     * Nested skipTransitions drains (Jacqueline join) leave the queue for the outer loop.
+     */
+    private function drainShootoutBulletTypeEvents(): void
+    {
+        if (!isset($this->world)) {
+            return;
+        }
+        $this->world->runEvents(true);
     }
 
     public function isDudeStudUntilShootoutEnd(int $dudeId): bool

@@ -176,6 +176,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24151':
                 this.showShootout24151(stateArgs);
                 break;
+            case 'shootout24160':
+                this.showShootout24160(stateArgs);
+                break;
             case 'shootout24236':
                 this.showShootout24236(stateArgs);
                 break;
@@ -1569,6 +1572,29 @@ export class OnEnteringState extends OnEnteringStateCore {
     clearShootout24151() {
         this.clearActinDudeUi();
         ['actConfirm24151-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Winchester Model 1873 (_24160) — confirm-only boot host for +1 bullets and Stud.
+     *
+     * @param {object} args
+     */
+    showShootout24160(args) {
+        this.clearShootout24160();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        // WHY: Confirm/Back only — "this dude" is the host already in the panel.
+        this.refreshShootout24160Buttons();
+    }
+
+    clearShootout24160() {
+        ['actConfirm24160-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

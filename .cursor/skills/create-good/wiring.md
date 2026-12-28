@@ -128,6 +128,8 @@ A test that attaches the hat and immediately resolves Mayor's Office can pass fr
 | `shootoutDrawHandsWereExchanged()` | `ShootoutTrait` (`public`) | Reveal traits skip a post-swap `EventCheatinHand` |
 | `getTopCardInPlayerDiscard($playerId)` | `DeckTrait` (`public`) | Returns top `Card` of `Discard-{id}`, or `null` if empty |
 | `notifyPosseSync()` | `ShootoutTrait` (`public`) | Syncs shootout panel posse props & effective Stud/Draw bullet types |
+| `addShootoutBulletsToDude` / `markDudeStudUntilShootoutEnd` | `LocationTrait` / `ShootoutTrait` | Shootout-duration +N bullets and Stud (`_24160`). Stud helper raises `EventCardBulletTypeChanged` (`shootoutOnly` true) on a real type edge |
+| `getDudeCurrentBulletType($dude)` | `ShootoutTrait` | Board/hover shooter: posse all-Draw, else Stud-until-end, else attachment type |
 
 `discardGamblingHand` discards to each card's **owner** and clears that player's considered-legal flag. After both players discard, collect discard props in a second pass.
 
@@ -139,6 +141,8 @@ A test that attaches the hat and immediately resolves Mayor's Office can pass fr
 | `cardDiscardedFromPlay` | `syncShootoutPanelAttachmentRemoved` destroys Tippy and removes `#dt-shootout-attach-{id}` without breaking panel handlers; EventHub also calls `refreshAllDeedAbilityProduction` |
 | `cardPulled` / `cardDiscardedFromDeck` / `cardAced` | Standard pull reveal + discard / Joker Boot Hill ace |
 | `posseFormed` (`notifyPosseSync`) | Refreshes panel dude props & Stud/Draw badges |
+| `dudeBulletTypeChanged` | EventHub on `EventCardBulletTypeChanged`: board badge + hover follow `args.dude.shooter`. Panel pulse-then-swap stays on `shootoutPanelBulletTypes` |
+| `shootoutPanelBulletTypes` | Panel-only Stud/Draw pulse-then-swap (`all_draw_round` + `bullet_types`) |
 | `drawHandsExchanged` | `notif_drawHandsExchanged` repaints the local draw-hand row from `args.hands`; Lowball also updates `gamedatas.lowballReveals`. Queue duration is dynamic (`null`) |
 
 ## JS file map (dt2)
@@ -176,6 +180,10 @@ When an in-play Shootout ability targets a Dude already in a posse (`_24151`, So
 - Reuse `.dt-actin-selectable` / `.dt-actin-selected`, `clearActinDudeUi()`, and `applyShootout24181Highlights()`.
 - Confirm calls `actConfirmNNNNN` with `dude_id`. Mirror `showShootout24151`. Do **not** auto-splay goods stacks for a dude pick.
 
+### Confirm-only Shootout host buff (`_24160`)
+
+No board or panel target. *"This dude"* is the host. `showShootout24160` shows the shootout panel, then Confirm / Back. Mirror Pinto `_24163` / Rattler `_24094`; do not highlight dudes.
+
 ### Confirm-only Cheatin' Resolution (`_24165`)
 
 No board or panel target. `showCheatinResolution24165` shows the shootout panel only when `args.mode === 'shootout'`, then Confirm / Back. Gamblin' mode leaves the Lowball row visible so the player can see the hands being exchanged. Mirror that enter / leave / button refresh; do not highlight dudes.
@@ -195,7 +203,7 @@ When a Noon Goods Action picks a destination to move its host Dude:
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. Draw-hand Cheatin' Resolution (`_24165`): own cheatin' hand unavailable; host outside the posse unavailable in a shootout and available in Gamblin'; exchange swaps ids; new hand is legal; rank bonus stays with the player; discarded cards and Jokers return to their owner; considered-legal clears after compare; Studio force-cheatin' clears on both players; Gamblin' exchange changes the Lowball winner; shared state Back returns to the matching hub; `CHOSEN_ACTION` boots the clicked copy. Shotgun (`_24151`): booted host still available; equal value is not listed; Tusk `_24154` +5 pushes a target out of range; Hiding in the Shadows excludes the dude; confirm aces to Boot Hill and discards attachments to the owner; last opposing dude ends the shootout (`end`); Nightfall clears Used (do not require `EventNightfallRefresh` to unboot the Good). |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Metadata/keywords, availability gates (incl. in-play/hand, Spells excluded, out-of-posse excluded), happy & fail paths, Joker + Boot Hill ace, pre-pull log order before `cardPulled`, Nightfall refresh, multi-copy `CHOSEN_ACTION`, stat refresh on discard. Conditional Goods: shutoff on, restore when the opposing gun boots (`EventCardBooted`). Hand-attach: booted host legal, Weapon limit, Noon Actin' does not list it, two hand copies honor `CHOSEN_ACTION`. Immunity (`_24179`): opposing ability −1 rejected before boot; own −1 and opposing +1 still apply; Hustings trait still applies; hat is not retroactive; Nightfall still expires a temporary +1; hand copy does not veto; **fresh World** rebuild still rejects opposing −1. Draw-hand Cheatin' Resolution (`_24165`): own cheatin' hand unavailable; host outside the posse unavailable in a shootout and available in Gamblin'; exchange swaps ids; new hand is legal; rank bonus stays with the player; discarded cards and Jokers return to their owner; considered-legal clears after compare; Studio force-cheatin' clears on both players; Gamblin' exchange changes the Lowball winner; shared state Back returns to the matching hub; `CHOSEN_ACTION` boots the clicked copy. Shotgun (`_24151`): booted host still available; equal value is not listed; Tusk `_24154` +5 pushes a target out of range; Hiding in the Shadows excludes the dude; confirm aces to Boot Hill and discards attachments to the owner; last opposing dude ends the shootout (`end`); Nightfall clears Used (do not require `EventNightfallRefresh` to unboot the Good). Winchester (`_24160`): booted host unavailable; already-Stud host still available; confirm boots the Winchester **and** the host, `ShootoutBullets +1`, Stud-until-end, board `shooter` Stud, `EventCardBulletTypeChanged` `shootoutOnly`, `dudeBulletTypeChanged`; already-Stud host raises no type event; shootout end clears bonus and Stud but Used stays until Nightfall; `CHOSEN_ACTION` boots the clicked copy and its host. Noon Actin' assertion: the Shootout Action is absent — do not require the whole Noon list to be empty if the host has a Noon ability. |
 | `tests/regression/framework/States_Integrity_Test.php` | Unique machinestate / GameState IDs & valid transitions |
 
 ```

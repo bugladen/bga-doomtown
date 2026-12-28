@@ -155,6 +155,14 @@ class Game
     /** @var array<int, array{event_id:int,event_priority:int,event_serialized:string}> */
     public array $eventRows = [];
 
+    /**
+     * Every event INSERT, including those later drained by runEvents.
+     * Tests that need a drained EventCardBulletTypeChanged read this list.
+     *
+     * @var list<string>
+     */
+    public array $eventHistory = [];
+
     private int $nextCardId = 1000;
     private int $nextEventId = 1;
     private int $lastInsertId = 0;
@@ -449,11 +457,13 @@ class Game
             }
             $id = $this->nextEventId++;
             $this->lastInsertId = $id;
+            $serialized = stripslashes($m[2]);
             $this->eventRows[$id] = [
                 'event_id' => $id,
                 'event_priority' => (int) $m[1],
-                'event_serialized' => stripslashes($m[2]),
+                'event_serialized' => $serialized,
             ];
+            $this->eventHistory[] = $serialized;
             return;
         }
 

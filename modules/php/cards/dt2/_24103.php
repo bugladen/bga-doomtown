@@ -82,7 +82,7 @@ class _24103 extends Dude
             ]
         );
 
-        $game->markDudeStudUntilShootoutEnd($this->Id);
+        $game->markDudeStudUntilShootoutEnd($this->Id, $this->Id);
 
         // WHY: Job posse formation has no Shootout panel, so the panel badge swap can't
         // show she is a stud yet — stamp a hover Condition (cleared when the flag clears).

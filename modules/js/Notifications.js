@@ -105,6 +105,8 @@ export class Notifications extends Utilities {
             ['dudeInfluenceChanged', 650],
             // Covers bullet badge pulse (~0.55s) on Charlie's Place ±2 and Nightfall expiry
             ['dudeBulletsChanged', 650],
+            // Board Stud/Draw badge pulse after EventCardBulletTypeChanged
+            ['dudeBulletTypeChanged', 650],
             ['sundownCheck', 500],
             ['victoryPoints', 500],
             ['victory', 500],
@@ -3147,7 +3149,46 @@ export class Notifications extends Utilities {
     }
 
     /**
-     * Temporary Stud/Draw for Shootout panel posse clones only — never board seats.
+     * Current Stud/Draw on the board seat and hover (EventCardBulletTypeChanged).
+     * Panel pulse-then-swap stays on notif_shootoutPanelBulletTypes.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_dudeBulletTypeChanged(notif) {
+        debug('notif_dudeBulletTypeChanged', notif);
+        const args = notif.args || {};
+        const dude = args.dude;
+        const dudeId = Number(dude?.id || args.card_id || 0);
+        if (!dudeId) {
+            return;
+        }
+        const merged = {
+            ...(this.cardProperties?.[dudeId] || {}),
+            ...(dude || {}),
+            id: dudeId,
+            type: 'dude',
+        };
+        this.cardProperties[dudeId] = merged;
+        if (typeof this.syncDudePropsInGamedatas === 'function') {
+            this.syncDudePropsInGamedatas(merged);
+        }
+        const boardHost = document.getElementById('card-' + dudeId);
+        if (boardHost && typeof this.paintDudeStatBadges === 'function') {
+            this.paintDudeStatBadges(boardHost, merged);
+        }
+        if (typeof this.refreshTooltipForCard === 'function') {
+            this.refreshTooltipForCard(merged);
+        }
+        const boardBadge = document.querySelector(`#card-${dudeId} > .dt-card-bullets`);
+        if (boardBadge && typeof this.pulseShootoutPanelBulletBadge === 'function') {
+            this.pulseShootoutPanelBulletBadge(boardBadge);
+        } else if (boardBadge && typeof this.pulseBadge === 'function') {
+            this.pulseBadge(boardBadge);
+        }
+    }
+
+    /**
+     * Temporary Stud/Draw for Shootout panel posse clones.
      * Server: ShootoutTrait::notifyShootoutPanelBulletTypes after effective-type changes.
      *
      * Sequence: pulse the *current* icon, then swap type (visual hold during pulse).

@@ -1627,10 +1627,10 @@ export class Utilities {
     createDudeBulletsBadgeHtml(card) {
         const bullets = Number(card.modifiedBullets ?? card.bullets ?? 0);
         const shooterRaw = String(card.shooter || '');
-        // WHY: Jacqueline (_24103) is a stud while joined to a mark's / job-opposing posse.
-        // That can start during Job posse formation (no Shootout panel yet), so the board
-        // seat itself shows it — an explicit exception to "board seats stay printed".
-        // Panel overrides (Dave all-Draw etc.) set _bulletTypeOverridden and win.
+        // WHY: Jacqueline (_24103) Stud-until-end can start during Job posse formation.
+        // Board shooter now follows getDudeCurrentBulletType; the Condition is a backup
+        // if a stale client prop still has printed Draw. Panel overrides set
+        // _bulletTypeOverridden and win.
         const condStud =
             !card._bulletTypeOverridden &&
             Array.isArray(card.conditions) &&
@@ -2025,11 +2025,10 @@ export class Utilities {
     }
 
     /**
-     * Apply temporary shootout Stud/Draw overrides for *panel* badges only.
-     * Board seats always keep printed/goods shooter from card props.
+     * Apply temporary shootout Stud/Draw overrides for panel badges.
+     * Board seats read card.shooter from getDudeCurrentBulletType (same live type).
      *
-     * WHY: Abilities like Dave (_24086) change effective bullet type for the
-     * round without mutating the Dude on the street — panel reminders only.
+     * WHY: Panel pulse-then-swap still keys off allDrawRound / panelBulletTypes.
      * While `_shootoutPanelBulletVisualHold` is set, keep the *previous* icon
      * on screen so the pulse plays before the Stud/Draw swap.
      *
@@ -2081,7 +2080,7 @@ export class Utilities {
         }
         const boardHost = document.getElementById('card-' + card.id);
         if (boardHost) {
-            // Board always uses printed/goods shooter — never panel overrides.
+            // Board uses current shooter from card props (includes shootout overrides).
             this.paintDudeStatBadges(boardHost, card);
         }
         const shootoutArt = document.querySelector(

@@ -35,6 +35,7 @@ use Bga\Games\doomtown\world\events\EventCardControlChanged;
 use Bga\Games\doomtown\world\events\EventCardProductionChanged;
 use Bga\Games\doomtown\world\events\EventCardInfluenceChanged;
 use Bga\Games\doomtown\world\events\EventCardBulletsChanged;
+use Bga\Games\doomtown\world\events\EventCardBulletTypeChanged;
 use Bga\Games\doomtown\world\events\EventCardValueChanged;
 use Bga\Games\doomtown\world\events\EventDudeDiscarded;
 use Bga\Games\doomtown\world\events\EventDudeNoLongerWanted;
@@ -108,6 +109,12 @@ trait EventHub
                 // every ModifiedBullets delta (Bobo Huckster bonus, goods, continuous
                 // abilities). Callers keep their own log line as a message notify.
                 $this->handleCardBulletsChanged($event);
+                break;
+
+            case $event instanceof EventCardBulletTypeChanged:
+                // WHY hub owns dudeBulletTypeChanged: board badge + hover must show
+                // the current Stud/Draw, including shootout-only overrides.
+                $this->handleCardBulletTypeChanged($event);
                 break;
 
             case $event instanceof EventCardValueChanged:
@@ -498,6 +505,36 @@ trait EventHub
                 'card_id' => $card->Id,
                 'previous_bullets' => $event->previousBullets,
                 'bullets' => $event->bullets,
+                'dude' => $card->getPropertyArray($this->game),
+            ]
+        );
+    }
+
+    /**
+     * Sync the Dude board Stud/Draw badge and hover after a type edge.
+     */
+    private function handleCardBulletTypeChanged(EventCardBulletTypeChanged $event): void
+    {
+        $card = $this->getCardById($event->cardId);
+        if ($card === null) {
+            $card = $this->game->getCardObjectFromDb($event->cardId);
+        }
+        if (!$card instanceof Dude) {
+            return;
+        }
+
+        $controllerId = (int) $card->ControllerId;
+        $this->game->notifyAllPlayers(
+            'dudeBulletTypeChanged',
+            '',
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->game->getPlayerNameById($controllerId),
+                'dude_inject_code' => $card->getInjectCode(),
+                'card_id' => $card->Id,
+                'previous_bullet_type' => $event->previousBulletType,
+                'bullet_type' => $event->bulletType,
+                'shootout_only' => $event->shootoutOnly,
                 'dude' => $card->getPropertyArray($this->game),
             ]
         );

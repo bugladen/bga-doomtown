@@ -23,9 +23,12 @@ When a player chooses a **Dude already in a posse** during a shootout (Shootout 
 
 When a shootout ability changes effective bullet type for posse dudes (e.g. Dave `_24086` all-Draw this round):
 
-- Update **panel** badges only via `ShootoutTrait::notifyShootoutPanelBulletTypes()` + client `notif_shootoutPanelBulletTypes` / `withShootoutPanelBulletType`
-- Do **not** mutate board-seat `shooter` / call `updateDudeInPlayStats` for that temporary effect
-- **Sole exception (user-approved):** an effect that begins during Job posse formation, before any panel exists (Jacqueline `_24103` Stud), shows on the board seat via a Condition-driven icon in `createDudeBulletsBadgeHtml` — never by mutating `shooter`. Panel overrides still win (`_bulletTypeOverridden`).
+- Board seats and Dude hover follow `Dude::getPropertyArray()['shooter']` = `getDudeCurrentBulletType()` (posse all-Draw, Stud-until-end, else attachment type)
+- Raise `EventCardBulletTypeChanged` (`shootoutOnly` true) and let EventHub send `dudeBulletTypeChanged` so the board badge updates live
+- Keep panel pulse-then-swap via `ShootoutTrait::notifyShootoutPanelBulletTypes()` + client `notif_shootoutPanelBulletTypes` / `withShootoutPanelBulletType`
+- Do **not** persist shootout overrides into `ModifiedShooter`
+- Dave all-Draw flips board type only for dudes in a posse
+- Jacqueline `_24103` Stud-until-end still shows on the board during Job formation (`getDudeCurrentBulletType`); the Condition remains a hover reminder
 - Include `allDrawRound` / `panelBulletTypes` in `getShootoutClientState` so reconnect + state args stay consistent
 - Clear / re-notify when the effect ends (next round / shootout end)
 
