@@ -6,8 +6,9 @@ description: >-
   scaffold, or wire up an Action card, or references a stub whose class extends Action
   (e.g. "finish _24216", "implement Mugging", "wire this Noon Job", "hand Action from
   Actin'"). Covers HandAction, Actin' merge (4.7+4.8), JobTrait posse form/oppose/resolve,
-  mark/pre-job effects, success effects, shootout-as-job UX, and regression tests under
-  tests/regression/<expansion>/. Canonical exemplar: Mugging _24216.
+  mark/pre-job effects, success effects, shootout-as-job UX, Noon card-effect callouts
+  (including Gunslinger tokens), and regression tests under tests/regression/<expansion>/.
+  Canonical exemplar: Mugging _24216.
 ---
 
 # Creating an Action
@@ -118,12 +119,13 @@ Field notes:
 | **Boot / ace attachments …** (before or after success) | Card-local multi-select GameState(s); then call JobTrait entry/exit helpers. |
 | **If the job is successful…** | `resolveJobSuccess` (or JobTrait dispatch) after unopposed success or leader wins shootout. |
 | **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — `RequiresLeaderSelected = false`, skips chooseLeader; multi-ability + `getTotalGhostRockCost` exemplar: `_24223`. |
+| **`<b>Noon:</b>` … calls out … (hand Action)** | [pattern-hand.md](pattern-hand.md) card-effect callout section. Reuse `CALL_OUT_*` + `announceCallOutIssued`. Canonical cannot-refuse + Gunslinger spawn: `_24238`. If the printed text makes **one of your dudes** the caller, that dude is the leader — do not copy `_24238`'s no-leader flag. |
 | **`<b>Cheatin' Resolution:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` + `isCheatinResolutionAction()`; works in both `GAMBLIN_CHEATIN_RESOLUTION` and `SHOOTOUT_RESOLUTION` via one shared target-select GameState. Canonical: `_24224`. |
 | **`<b>Shootout:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isShootoutAction() => true`; scanned by `getAvailableShootoutActionsForPlayer()`, routed via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (with `actBack()` before commit/discard), panel-only selection, shootout-end cleanup in `clearShootoutState()`. Canonical: `_24236`. |
 | **`<b>React…</b>` on an Action card** | Printed React, not a Noon Job. `IHasReacts` + `React_NNNNN` on the shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)). Hand Reacts inherit `Play Hand > {Title} > React:` from `CardReact`. Do not invent a parallel hub. Job/Noon GameState bars stay `Title: ${you}…` (Mugging). |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
-When in doubt: **rulebook Jobs / 4.8 / Shootout / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24236` (hand Shootout Actions), or `_24224` (hand Cheatin' Resolutions).
+When in doubt: **rulebook Jobs / 4.8 / 4.9 Callouts / Shootout / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24238` (hand Noon callout / Gunslinger token), `_24236` (hand Shootout Actions), or `_24224` (hand Cheatin' Resolutions).
 
 ## Finish (short)
 

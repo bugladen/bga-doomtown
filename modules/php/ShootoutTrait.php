@@ -4251,6 +4251,43 @@ trait ShootoutTrait
     }
 
     /**
+     * Spawn a 2-stud Gunslinger token (_24261) at a play location, unbooted, not yet in a posse.
+     *
+     * WHY a Noon entry: spawnGunslingerTokenInPosse requires an active shootout side, and
+     * spawnGunslingerTokenInJobLeaderPosse requires a forming job. Bounty Hunter (_24238)
+     * enters the token at a wanted dude's location, then issues a callout; stShootoutBegin
+     * seeds the posse from CALL_OUT_LEADER_ID.
+     */
+    public function spawnGunslingerTokenAtLocation(int $playerId, string $location): Dude
+    {
+        if (!$this->isValidPlayLocation($location)) {
+            throw new UserException(clienttranslate('That Action is not available'));
+        }
+
+        $token = $this->createCardInLocation('24261', $location, $playerId, $playerId);
+        if (!$token instanceof Dude) {
+            throw new UserException(clienttranslate('Unable to create Gunslinger token'));
+        }
+        $this->world->addCardToWorld($token);
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'tokenEnteredPlay',
+            clienttranslate('${player_name} brings ${card_inject_code} into play'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? '',
+                'card_id' => $token->Id,
+                'card_inject_code' => $token->getInjectCode(),
+                'location' => $location,
+                'dude' => $token->getPropertyArray($this),
+            ]
+        );
+
+        return $token;
+    }
+
+    /**
      * Spawn a 2-stud Gunslinger token into the forming job leader posse (Harry _24073).
      *
      * WHY a separate entry: spawnGunslingerTokenInPosse requires an active shootout side.

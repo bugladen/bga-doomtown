@@ -41,8 +41,9 @@
 | Kidnappin' mark (`HIGH_NOON_24235`) | `4024235` |
 | Pinned Down target select (`SHOOTOUT_24236`) | `4024236` |
 | Pistol Whip dual target select (`SHOOTOUT_24228`) | `4024228` |
+| Bounty Hunter target select (`HIGH_NOON_24238`) | `4024238` |
 
-Pick free ids — grep `States.php` for the literal (unique-state-ids rule). For no-leader hand Actions, add transition keys (`'NNNNN'` / `'NNNNN_1'`) on both `HIGH_NOON` (210) and `HIGH_NOON_ACTIN_CHOOSE_ACTION` (225) in `states.inc.php`. For hand Shootout Actions, add `'NNNNN' => States::SHOOTOUT_NNNNN` on `SHOOTOUT_PLAYS` (253), wire `transitionToChosenShootoutAction()` in `FrameworkActionsTrait`, and mirror any new shootout globals/conditions on `FakeGame`. For hand Cheatin' Resolutions, add `'NNNNN'` on both `SHOOTOUT_RESOLUTION` (259) and `GAMBLIN_CHEATIN_RESOLUTION` (126) and mirror `GAMBLIN_CHEATIN_PLAYERS`, `GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT`, `CHEATIN_RESOLUTION_CONTEXT` on `FakeGame`.
+Pick free ids — grep `States.php` for the literal (unique-state-ids rule). For no-leader hand Actions, add transition keys (`'NNNNN'` / `'NNNNN_1'`) on both `HIGH_NOON` (210) and `HIGH_NOON_ACTIN_CHOOSE_ACTION` (225) in `states.inc.php`. A Noon callout GameState also needs `'callOutAccept' => States::SHOOTOUT_BEGIN` (and `'callOutRespond'` when the mark may refuse). For hand Shootout Actions, add `'NNNNN' => States::SHOOTOUT_NNNNN` on `SHOOTOUT_PLAYS` (253), wire `transitionToChosenShootoutAction()` in `FrameworkActionsTrait`, and mirror any new shootout globals/conditions on `FakeGame`. For hand Cheatin' Resolutions, add `'NNNNN'` on both `SHOOTOUT_RESOLUTION` (259) and `GAMBLIN_CHEATIN_RESOLUTION` (126) and mirror `GAMBLIN_CHEATIN_PLAYERS`, `GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT`, `CHEATIN_RESOLUTION_CONTEXT` on `FakeGame`.
 
 ## Client UX checklist (lessons from 24216 group)
 
@@ -68,7 +69,8 @@ Harness tips:
 
 - Put Action in `Hand-{playerId}`; seed unbooted leader + opposing mark.
 - Stash must be readable via array-row `getObjectFromDB` (not only `getUniqueValueFromDB`) or Cost>0 always fails.
-- Assert discard location after success/fail; assert card still in hand mid-job.
+- Assert discard location **on pay+announce** (card is not still in hand during later picks). Assert `actionUsed` `[true, false]` after announce — discard clears Used.
+- Callout cards: after the target pick, assert `CALL_OUT_LEADER_ID` / `CALL_OUT_MARK_ID`, the skip-or-respond transition, then `stShootoutBegin` posse seed. Gunslinger Noon spawn: token at the mark location, removed after `stShootoutEnd`.
 - Read actions via `$card->getActions()[0]` (`$Actions` is protected), pass only `string $actionId` to `actHighNoonActinChosen($actionId)`, and mirror any new `Game::*_CONDITION` constant on `FakeGame`.
 - Seed `'Town Square'` (with a space, matching `getAllPlayLocations()`), not `'TownSquare'`, whenever a test exercises `getAllInPlayDudes()` / `clearAllShootoutBullets()`.
 

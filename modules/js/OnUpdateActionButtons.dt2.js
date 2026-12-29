@@ -66,6 +66,7 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'highNoon24223_1':
             case 'highNoon24223_2':
             case 'highNoon24226':
+            case 'highNoon24238':
                 this.refreshHighNoon24223Buttons();
                 break;
             case 'highNoon24123':

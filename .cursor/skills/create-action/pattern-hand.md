@@ -105,6 +105,21 @@ Still `HandAction` + Actin', with `RequiresLeaderSelected = false` so `actHighNo
 - **"Until Noon next turn" bonuses**: do **not** use `TurnBullets`/`TurnInfluence` (those clear on `EventNightfallRefresh`). Use `LocationTrait::addNextNoonBulletsToDude()` / `addNextNoonInfluenceToDude()`, which fold into `refreshDudeAttachmentBonuses()` and sweep-clear on `EventHighNoonBegin` via `EventHub` → `endNextNoonBonusesForAllPlayers()`.
 - **Turn-long Conditions from discarded hand Actions (`_24226`)**: because hand Actions are discarded on announce, any turn-long effect stamped on a Dude must be cleared by `EventHub` on `EventNightfallRefresh` (never rely on the Action card still being in play). Mirror `Game::*_CONDITION` in `tests/harness/FakeGame.php` and `modules/js/Game.js`, emit `conditionNNNNNStarted` / `conditionNNNNNEnded` in `Notifications.js`, and reuse `showHighNoon24223` / `clearHighNoon24223` / `refreshHighNoon24223Buttons` for any post-pay single-dude-select state (`actinDudeIds` + `actSelectActinDude`).
 - **Wanted & Event gotchas**: check wanted dudes via `$dude->Bounty > 0` (there is no `Dude::isWanted()`), and import `Bga\Games\doomtown\world\events\Event` (not `world\Event`).
+- **Post-pay zombie**: do **not** call `isAvailableToPlayer` after announce. `HandAction` requires the card still in hand, so that check fails and the zombie would skip the effect. Pick the first remaining eligible target, or `advanceHighNoonAfterPlay` if none (`State_highNoon24223_1`, `State_highNoon24226`, `State_highNoon24238`).
+- **Used after discard**: `payAndTriggerInHandAction` calls `setUsed(true)`, then `moveCard` to discard clears Used so a reshuffled copy is not permanently Used. Assert `actionUsed` notify flags `[true, false]`, not `$discardedCard->getActions()[0]->Used === true`.
+
+### Hand Noon card-effect callouts (canonical: `_24238` Bounty Hunter)
+
+`<b>Noon:</b>` text that **calls out** a dude is still a non-Job hand Action (`RequiresLeaderSelected` depends on who the caller is), then leaves High Noon through the shared callout machine.
+
+- **Reuse, do not fork**: stage `Game::CALL_OUT_LEADER_ID` + `Game::CALL_OUT_MARK_ID`, call `ShootoutTrait::announceCallOutIssued($leader, $mark, $playerId)`, then transition. Same globals / `stShootoutBegin` as Noon 4.9 and Bass Reeves `_24077`. Card GameState needs `'callOutAccept' => States::SHOOTOUT_BEGIN`. If the mark **may refuse**, also add `'callOutRespond' => States::HIGH_NOON_CALL_OUT_RESPOND`, `changeActivePlayer($markController)`, and `giveExtraTime` (Bass pattern).
+- **"Who cannot refuse" (`_24238`)**: skip the respond window even when the mark is unbooted or at home — same `callOutAccept` hop as a booted mark. Log that the mark cannot refuse. Default card-effect callouts **can** still be refused (rulebook 4.9); only skip respond when the card says cannot refuse, or the mark is booted.
+- **Who is the leader**:
+  - Token / spawned caller (`_24238`): `RequiresLeaderSelected = false`. The playing player does not need a dude in play. Spawn first, then the token is `CALL_OUT_LEADER_ID`.
+  - "One of your dudes calls out …" (future `_24218`): that dude **is** the leader. Do not copy `_24238`'s no-leader flag.
+- **Marks**: callouts require an **opposing** dude (`ControllerId !== acting player`), even if the printed text omits "opposing" (create-dude pattern-b; `stShootoutBegin` needs two controllers). Card-effect callouts **may** target a dude at their home (rulebook 4.9). Booted marks stay legal.
+- **Gunslinger tokens at Noon**: call `ShootoutTrait::spawnGunslingerTokenAtLocation($playerId, $location)` — unbooted, not yet in a posse. Do **not** call `spawnGunslingerTokenInPosse` (needs an active shootout side) or `spawnGunslingerTokenInJobLeaderPosse` (needs a forming job). `stShootoutBegin` seeds the posse from `CALL_OUT_LEADER_ID`. Removal stays on `_24261::handleEvent(EventShootoutEnded)`. Log the token enter with `getInjectCode()` before the callout line.
+- **JS**: post-pay single-dude pick reuses `showHighNoon24223` / `clearHighNoon24223` / `refreshHighNoon24223Buttons` (`actinDudeIds` + `actSelectActinDude`). No `actBack()`.
 
 ### Hand Cheatin' Resolution Actions (canonical: `_24224` Coachwhip!)
 

@@ -60,6 +60,7 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'highNoon24223_1':
             case 'highNoon24223_2':
             case 'highNoon24226':
+            case 'highNoon24238':
                 this.showHighNoon24223(stateArgs);
                 break;
             case 'highNoon24113':

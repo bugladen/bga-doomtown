@@ -379,6 +379,11 @@ class States
      * Defined by GameState class State_highNoon24235.
      */
     const HIGH_NOON_24235 = 4024235;
+    /**
+     * Bounty Hunter (_24238) Noon — choose an opposing wanted Dude; a Gunslinger token calls them out.
+     * Defined by GameState class State_highNoon24238.
+     */
+    const HIGH_NOON_24238 = 4024238;
 
     /**
      * Jessica Patchett (_24090) Noon Job — tie-break pick among the highest-bullets opposing

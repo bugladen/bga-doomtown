@@ -5,7 +5,8 @@
 1. **Card type** — stub `extends Action`; `TypeCode` action; Code/Number/Image/Cost/Suit/Rank match art.
 2. **Shape** — Noon Job → [pattern-job.md](pattern-job.md) + [pattern-hand.md](pattern-hand.md); no parallel Play-Action hub.
 3. **`HandAction`** — availability: not Used, in hand, OwnerId, stash ≥ `getTotalGhostRockCost($game)` (override when ability prints extra `Pay N Ghost Rock`), leaders (if Job), legal marks/targets.
-4. **`isJob()` / `RequiresLeaderSelected` / timing flags** — Jobs true (branch to chooseLeader); non-Job hand Noon Actions set `RequiresLeaderSelected = false` and enter target GameState directly from `HIGH_NOON_ACTIN_CHOOSE_ACTION` (no `actBack()` since already paid/discarded; `findAction()` reads `JOB_CARD_ID`/`JOB_ACTION_ID`). Hand Shootout Actions set `isShootoutAction() => true`, route via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (`actBack()` allowed before commit/discard, white hand highlight, `advanceShootoutPlaysAfterPlay()`, shootout-end cleanup in `clearShootoutState()`, and `Dude::$ShootoutBullets` for shootout bullet modifiers). Hand Cheatin' Resolutions set `isResolutionAction()` + `isCheatinResolutionAction()`, use `beginResolution($game, $mode)`, mark `markCheatinResolutionUsedAgainst`, and restore active player to caster if opponent chose.
+4. **`isJob()` / `RequiresLeaderSelected` / timing flags** — Jobs true (branch to chooseLeader); non-Job hand Noon Actions set `RequiresLeaderSelected = false` and enter target GameState directly from `HIGH_NOON_ACTIN_CHOOSE_ACTION` (no `actBack()` since already paid/discarded; `findAction()` reads `JOB_CARD_ID`/`JOB_ACTION_ID`). Hand Noon **callouts** reuse `CALL_OUT_*` + `announceCallOutIssued`; spawned-token callers (`_24238`) stay no-leader; "one of your dudes calls out" still needs that dude as leader. Hand Shootout Actions set `isShootoutAction() => true`, route via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (`actBack()` allowed before commit/discard, white hand highlight, `advanceShootoutPlaysAfterPlay()`, shootout-end cleanup in `clearShootoutState()`, and `Dude::$ShootoutBullets` for shootout bullet modifiers). Hand Cheatin' Resolutions set `isResolutionAction()` + `isCheatinResolutionAction()`, use `beginResolution($game, $mode)`, mark `markCheatinResolutionUsedAgainst`, and restore active player to caster if opponent chose.
+4b. **Card-effect callout** (if printed) — opposing mark; home legal; booted mark legal. `'callOutAccept' => SHOOTOUT_BEGIN`. If the mark may refuse, also `'callOutRespond'`. Printed "cannot refuse" skips respond even when unbooted/at home. Gunslinger at Noon: `spawnGunslingerTokenAtLocation`, not the shootout/job spawners. Post-pay zombie must not call `isAvailableToPlayer`.
 5. **Pay** — atomic via `payAndTriggerInHandAction`; no pay GameState; Confirm labels GR when Cost > 0.
 6. **World / Used** — `addCardToWorld` then `setUsed` on the World Action; `EventActionTriggered` → card `handleEvent` → `EventTransition('NNNNN')`.
 7. **Mark + pre-job** — printed order; eligible-set before DB load; then `beginJobAfterMarkEffects` (or equivalent).
@@ -16,11 +17,11 @@
 11. **Success text** — card `resolveJobSuccess`; framework sends leader posse home booted; then `finishJobAfterSuccessEffects`.
 12. **Discard** — `discardPlayedHandAction` at pay+announce (not resolve). **White hand-card highlight** (`--dt-select-context`) while choices are made before the discard.
 12b. **Status bars** — Job / Noon GameState titles stay `Title: ${you}…`. Do **not** rewrite them as React breadcrumbs (`{Title} > React:`). Mugging `_24216` is a Noon Job, not a React.
-13. **Used** — `setUsed(true)` at pay/trigger; Nightfall refresh via `CardAction` if the card somehow stayed in play — hand discards normally. `.cursor/rules/ability-used.mdc`.
+13. **Used** — `setUsed(true)` at pay/trigger; Nightfall refresh via `CardAction` if the card somehow stayed in play — hand discards normally. After discard, Used is cleared; regression asserts `actionUsed` `[true, false]`. `.cursor/rules/ability-used.mdc`.
 14. **State ids** — unique; integrity test green. `.cursor/rules/unique-state-ids.mdc`.
 15. **i18n / inject** — `clienttranslate` / `_()`; log names via `getInjectCode`.
 16. **No `__wakeup`** unless live-table migration is explicitly required.
-17. **Regression** — `_NNNNN_Test.php`: Actin' lists hand Action; reject no-mark/no-leader/unaffordable; unopposed success; discard; opposed job client args if relevant; `php tests/run.php`.
+17. **Regression** — `_NNNNN_Test.php`: Actin' lists hand Action; reject no-mark/no-leader/unaffordable; unopposed success; discard on announce; opposed job client args if relevant. Callout cards: opposing/home mark, cannot-refuse or respond hop, shootout seed, token removal if a Gunslinger entered. `php tests/run.php`.
 18. **Journal** — WHYs (Actin' merge, EventTransition, discard timing, UX decisions).
 19. **Card-number identifiers** — actions/notifs/states use `NNNNN`, not titles.
 20. **Pascal Case** — framework Pascal; printed file stays `_NNNNN.php`.
@@ -33,3 +34,4 @@
 - Unopposed → success effects → Action in discard → High Noon continues.
 - Opposed → panel title Job Shootout; subtitle Tippy shows the Action card; location is “Alice's home” style, not “an opponent's home”.
 - Fail shootout → Action discarded; no success text.
+- Noon callout Action (`_24238`): Actin' shows Cost 2 when an opposing wanted dude exists; pick mark; Gunslinger appears at that location; mark cannot refuse; shootout starts; token leaves after the shootout.

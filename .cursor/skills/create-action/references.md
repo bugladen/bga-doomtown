@@ -24,6 +24,9 @@
 | `modules/php/cards/dt2/_24235.php` + `Action_24235.php` + `State_highNoon24235.php` | **Canonical `Noon Job, Boot:` hand Action** — Kidnappin' (`bootsLeaderToStart`, `isJobLeaderPosseValid` bullet check, `onDudeJoinedLeaderJobPosse` / `onDudeLeftLeaderJobPosse` +1 bounty, `discardDudeFromPlayByEffect`). |
 | `modules/php/cards/dt2/_24236.php` + `Action_24236.php` + `State_shootout24236.php` | **Canonical hand Shootout Action** — Pinned Down (`isShootoutAction`, `getAvailableShootoutActionsForPlayer`, `actBack` before commit/discard, `Dude::$ShootoutBullets` / `addShootoutBulletsToDude`, stackable `SHOOTOUT_PINNED_DOWN_DUDES`, `clearShootoutState` cleanup). |
 | `modules/php/cards/dt2/_24228.php` + `Action_24228.php` + `State_shootout24228.php` | **Dual-pick hand Shootout Action** — Pistol Whip (unbooted own posse dude + opposing posse dude in one GameState, reload after `EventCardBooted` before `addShootoutBulletsToDude`, `sendOpposingDudeHomeBootedByAbility` → `'end'` on empty posse, `clearAllShootoutBullets`). |
+| `modules/php/cards/dt2/_24238.php` + `Action_24238.php` + `State_highNoon24238.php` | **Canonical hand Noon card-effect callout** — Bounty Hunter (`RequiresLeaderSelected = false`, opposing wanted mark including home, `spawnGunslingerTokenAtLocation`, `CALL_OUT_*`, cannot-refuse `callOutAccept` → `SHOOTOUT_BEGIN`). |
+| `modules/php/ShootoutTrait.php` `spawnGunslingerTokenAtLocation` | Noon Gunslinger enter at a play location (not posse / not job). Shootout spawn: `spawnGunslingerTokenInPosse`. Job spawn: `spawnGunslingerTokenInJobLeaderPosse`. |
+| `modules/php/cards/dt2/actions/Action_24077.php` | Dude Noon callout reuse of `CALL_OUT_*` / respond vs booted accept (Bass Reeves). Hand Actions that **may** be refused should follow this hop, not `_24238`'s forced accept. |
 | `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
 | `tests/regression/dt2/_24223_Test.php` | Non-Job multi-ability availability, extra GR cost, Nightfall persistence + High Noon expiry, bounty+unboot. |
 | `tests/regression/dt2/_24224_Test.php` | Gamblin' legal/cheatin' chooser, Shootout ace + posse removal, one-per-cheatin'-player & skip gates. |
@@ -31,6 +34,7 @@
 | `tests/regression/dt2/_24235_Test.php` | Hand `Noon Job, Boot:` leader boot, join/leave bounty, bullet-requirement pass/fail, discard mark + bounty award. |
 | `tests/regression/dt2/_24236_Test.php` | Hand Shootout Action availability, opposing protection, `actBack`, first-casualty enforcement, stacking `-3` `ModifiedBullets` on shooter, shootout-end cleanup. |
 | `tests/regression/dt2/_24228_Test.php` | Dual-pick hand Shootout Action availability (unbooted own posse + opposing protection), boot + `-1` `ShootoutBullets`, send opposing dude home booted, empty-posse `'end'` transition, `clearAllShootoutBullets`. |
+| `tests/regression/dt2/_24238_Test.php` | Hand Noon callout: Cost 2 + opposing wanted availability, discard on announce, `actionUsed` true then false, home mark cannot refuse, token leader seed, shootout-end token removal. |
 
 ## Stub Action cards (Text only — wire next Jobs from here)
 
@@ -51,6 +55,8 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | Hand Cheatin' Resolution (Gamblin' + Shootout) | `_24224` (`Action_24224`, `State_cheatinResolution24224`, `GAMBLIN_CHEATIN_RESOLUTION`, `CHEATIN_RESOLUTION_CONTEXT`) |
 | Hand Shootout Action (panel target, shootout-scoped stat/condition) | `_24236` (`Action_24236`, `State_shootout24236`, `isShootoutAction`, `Dude::$ShootoutBullets`, `clearShootoutState`) |
 | Hand Shootout Action (dual panel pick: own posse + opposing posse, send home booted) | `_24228` (`Action_24228`, `State_shootout24228`, `sendOpposingDudeHomeBootedByAbility`, `clearAllShootoutBullets`) |
+| Hand Noon card-effect callout / Gunslinger token enters and calls out / cannot refuse | `_24238` (`Action_24238`, `State_highNoon24238`, `spawnGunslingerTokenAtLocation`, `CALL_OUT_*`, `callOutAccept`) |
+| Hand Noon callout that **may** be refused | Stage `CALL_OUT_*` like `_24238`, but hop to `HIGH_NOON_CALL_OUT_RESPOND` unless the mark is booted (Bass `_24077`) |
 | Job shootout panel / public location | `getShootoutClientState` job fields + `describePublicPlayLocation` |
 
 ## Related journals (WHYs)
@@ -64,6 +70,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | `.cursor/journal/2026-12-23-07-action-24235-kidnappin.md` | Hand `Noon Job, Boot:`, `isJobLeaderPosseValid`, join/leave bounty hooks, `discardDudeFromPlayByEffect` |
 | `.cursor/journal/2026-12-23-13-action-24236-pinned-down.md` | First hand Shootout Action, `actBack` before commit/discard, `Dude::$ShootoutBullets`, stackable shootout globals |
 | `.cursor/journal/2026-12-23-15-action-24228-pistol-whip.md` | Dual-pick hand Shootout Action, reload after `EventCardBooted`, `sendOpposingDudeHomeBootedByAbility` → `'end'`, `clearAllShootoutBullets` sweep |
+| `.cursor/journal/2026-12-29-01-action-24238-bounty-hunter.md` | Hand Noon callout, Gunslinger Noon spawn, cannot-refuse skip, opposing wanted + home, Used cleared on discard |
 
 ## 7s structure-only (do not copy recipes)
 

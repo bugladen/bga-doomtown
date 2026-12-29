@@ -690,6 +690,7 @@ $machinestates = [
             "24223_2" => States::HIGH_NOON_24223_2,
             "24226" => States::HIGH_NOON_24226,
             "24235" => States::HIGH_NOON_24235,
+            "24238" => States::HIGH_NOON_24238,
             "next" => States::HIGH_NOON,
             "done" => States::HIGH_NOON_END,
         ],
@@ -731,6 +732,7 @@ $machinestates = [
             "24223_2" => States::HIGH_NOON_24223_2,
             "24226" => States::HIGH_NOON_24226,
             "24235" => States::HIGH_NOON_24235,
+            "24238" => States::HIGH_NOON_24238,
             // In-play Dude Job (Jessica Patchett): startInPlayJob runs from this seat, so it
             // needs the tie-break state plus the same exits beginJobAfterMarkEffects uses.
             "24090" => States::HIGH_NOON_24090,
