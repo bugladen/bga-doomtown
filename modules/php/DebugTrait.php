@@ -594,4 +594,63 @@ trait DebugTrait
             $this->notifyPosseSync();
         }
     }
+
+    /**
+     * Grant a keyword to a card currently in play (Studio only).
+     *
+     * Pass the DB card id (same as debug_BootCard) and the full label
+     * ("Deputy", "Huckster 2"). Dudes route through grantKeywordToDude so
+     * EventDudeKeywordChanged still fires (Bobo Huckster bonus). Other in-play
+     * types persist GrantedKeywords; printed Keywords stay the constructor list.
+     */
+    #[Debug]
+    public function debug_AddKeywordToCard(int $cardId, string $keyword): void
+    {
+        $keyword = trim($keyword);
+        if ($keyword === '') {
+            throw new UserException(clienttranslate('Keyword cannot be empty'));
+        }
+
+        $this->world->buildWorld();
+        $card = $this->world->getCardById($cardId);
+        if ($card === null) {
+            throw new UserException(clienttranslate('Card not found'));
+        }
+        if (!$card->isInPlay()) {
+            throw new UserException(clienttranslate('Card is not in play'));
+        }
+
+        if ($card instanceof Dude) {
+            // WHY grantKeywordToDude: printed Keywords stay; rating changes queue
+            // EventDudeKeywordChanged so in-play listeners (Bobo) still refresh.
+            $this->grantKeywordToDude($card, $keyword, 0);
+            // WHY skipTransitions: debug runs mid-state; do not advance the game machine.
+            $this->world->runEvents(true);
+            $card = $this->getCardObjectFromDb($cardId);
+            if ($card === null) {
+                throw new UserException(clienttranslate('Card not found'));
+            }
+        } elseif (!in_array($keyword, $card->GrantedKeywords, true)) {
+            // WHY GrantedKeywords: same leave-play reset as Dude grants; no
+            // EventDudeKeywordChanged — that event is Dude-keyed.
+            $card->GrantedKeywords[] = $keyword;
+            $card->IsUpdated = true;
+            $this->updateCardObjectInDb($card);
+            $this->world->addCardToWorld($card);
+        }
+
+        $controllerId = (int) $card->ControllerId;
+        $this->notifyAllPlayers(
+            'cardKeywordsChanged',
+            clienttranslate('DEBUG: ${card_inject_code} gained ${keyword}'),
+            [
+                'player_id' => $controllerId,
+                'player_name' => $this->getPlayerNameById($controllerId),
+                'card_id' => $card->Id,
+                'card_inject_code' => $card->getInjectCode(),
+                'keyword' => $keyword,
+                'card' => $card->getPropertyArray($this),
+            ]
+        );
+    }
 }

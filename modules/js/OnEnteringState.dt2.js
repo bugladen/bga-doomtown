@@ -186,6 +186,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24228':
                 this.showShootout24228(stateArgs);
                 break;
+            case 'shootout24231':
+                this.showShootout24231(stateArgs);
+                break;
             case 'shootout24153':
                 this.showShootout24153(stateArgs);
                 break;
@@ -1114,6 +1117,79 @@ export class OnEnteringState extends OnEnteringStateCore {
             this.clearHandActionContextHighlight();
         }
         ['actConfirm24228-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootout24231(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (typeof this.applyHandActionContextHighlight === 'function') {
+            this.applyHandActionContextHighlight(args?.cardId);
+        }
+        const ownIds = Array.isArray(args?.ownDudeIds)
+            ? args.ownDudeIds.map((id) => Number(id))
+            : [];
+        const opposingIds = Array.isArray(args?.opposingDudeIds)
+            ? args.opposingDudeIds.map((id) => Number(id))
+            : [];
+        const ownSet = new Set(ownIds);
+        const opposingSet = new Set(opposingIds);
+        this._shootout24231OwnDudeId = null;
+        this._shootout24231TargetDudeId = null;
+        this._actinDudeSelectableIds = new Set([...ownIds, ...opposingIds]);
+
+        const panel = document.getElementById('dt-shootout-overlay');
+        if (panel) {
+            const bindGroup = (idSet, isOwn) => {
+                idSet.forEach((id) => {
+                    const target = panel.querySelector(`.dt-shootout-dude[data-card-id="${id}"]`);
+                    if (!target) {
+                        return;
+                    }
+                    target.classList.add('dt-actin-selectable');
+                    const handler = (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (isOwn) {
+                            this._shootout24231OwnDudeId = id;
+                        } else {
+                            this._shootout24231TargetDudeId = id;
+                        }
+                        idSet.forEach((otherId) => {
+                            const node = panel.querySelector(
+                                `.dt-shootout-dude[data-card-id="${otherId}"]`
+                            );
+                            if (node) {
+                                node.classList.toggle('dt-actin-selected', otherId === id);
+                            }
+                        });
+                        this.refreshShootout24231Buttons();
+                    };
+                    target._dtActinClick = handler;
+                    target.addEventListener('click', handler);
+                });
+            };
+            bindGroup(ownSet, true);
+            bindGroup(opposingSet, false);
+        }
+
+        this.refreshShootout24231Buttons();
+    }
+
+    clearShootout24231() {
+        this._shootout24231OwnDudeId = null;
+        this._shootout24231TargetDudeId = null;
+        this.clearActinDudeUi();
+        if (typeof this.clearHandActionContextHighlight === 'function') {
+            this.clearHandActionContextHighlight();
+        }
+        ['actConfirm24231-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

@@ -506,6 +506,11 @@ class States
 
     const SHOOTOUT_24236 = 4024236;
     const SHOOTOUT_24228 = 4024228;
+    /**
+     * Faster on the Draw (_24231) Shootout — choose your dude and an opposing dude.
+     * Defined by GameState class State_shootout24231.
+     */
+    const SHOOTOUT_24231 = 4024231;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

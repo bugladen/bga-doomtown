@@ -133,6 +133,8 @@ export class Notifications extends Utilities {
             ['tokenEnteredPlay', 400],
             ['tokenRemovedFromGame', 400],
             ['dudeBountyChanged', 650],
+            // Hover keywords after a grant (Studio debug_AddKeywordToCard)
+            ['cardKeywordsChanged', 1],
             // UI-only status edges (empty log): wanted flag + private hand-cost sync
             ['dudeWantedChanged', 1],
             ['handCostsChanged', 1],
@@ -3321,6 +3323,39 @@ export class Notifications extends Utilities {
                 }
             }
         });
+    }
+
+    /**
+     * In-play card gained a keyword (GrantedKeywords). Merge shipped props and
+     * rebuild Tippy so hover shows the new label without a hard refresh.
+     *
+     * @param {{ args: object }} notif
+     */
+    notif_cardKeywordsChanged(notif) {
+        debug('notif_cardKeywordsChanged', notif);
+        const args = notif.args || {};
+        const cardId = Number(args.card_id || args.card?.id || 0);
+        if (!cardId) {
+            return;
+        }
+        const incoming = args.card && typeof args.card === 'object' ? args.card : null;
+        if (incoming) {
+            const prev = this.cardProperties?.[cardId] || {};
+            this.cardProperties[cardId] = {
+                ...prev,
+                ...incoming,
+                id: cardId,
+            };
+            if (incoming.type === 'dude' && typeof this.updateDudeInPlayStats === 'function') {
+                this.updateDudeInPlayStats(this.cardProperties[cardId]);
+            }
+        } else if (this.cardProperties?.[cardId] && Array.isArray(args.keywords)) {
+            this.cardProperties[cardId].keywords = [...args.keywords];
+        }
+        const card = this.cardProperties?.[cardId];
+        if (card && typeof this.refreshTooltipForCard === 'function') {
+            this.refreshTooltipForCard(card);
+        }
     }
 
     notif_dudeBountyChanged(notif) {

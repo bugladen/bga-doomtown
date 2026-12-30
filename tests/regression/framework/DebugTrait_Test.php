@@ -878,6 +878,116 @@ class DebugTrait_Test extends TestCase
                 Assert::same('Hand-1', $game->getCardObjectFromDb($inHand->Id)->Location, 'hand untouched');
                 Assert::count(0, $game->notifsOfType('cardDiscardedFromPlay'), 'no discard');
             },
+
+            'debug_AddKeywordToCard grants a Dude keyword and notifies hover props' => function () {
+                $game = new DebugTraitHost();
+                $game->seedPlayers([1 => ['player_name' => 'A']]);
+                $dude = $game->createCardInLocation('24078', 'Home-1', 1, 1);
+                $printed = $dude->Keywords;
+
+                $game->notify->messages = [];
+                $game->eventRows = [];
+                $game->gamestate->transitions = [];
+
+                $game->debug_AddKeywordToCard($dude->Id, 'Deputy');
+
+                $fresh = $game->getCardObjectFromDb($dude->Id);
+                Assert::true($fresh instanceof Dude, 'still a Dude');
+                Assert::same($printed, $fresh->Keywords, 'printed keywords unchanged');
+                Assert::same(['Deputy'], $fresh->GrantedKeywords, 'grant stored');
+                Assert::true($fresh->hasKeyword('Deputy'), 'hasKeyword');
+                Assert::true(in_array('Deputy', $fresh->getPropertyArray($game)['keywords'], true), 'hover labels');
+                Assert::same([], $game->eventRows, 'event queue fully drained');
+                Assert::same([], $game->gamestate->transitions, 'skipTransitions');
+
+                $notifs = $game->notifsOfType('cardKeywordsChanged');
+                Assert::count(1, $notifs, 'one keyword notif');
+                Assert::same('all', $notifs[0]['channel'], 'public');
+                Assert::same((int) $dude->Id, (int) $notifs[0]['args']['card_id'], 'card_id');
+                Assert::same($fresh->getInjectCode(), $notifs[0]['args']['card_inject_code'], 'inject');
+                Assert::same('Deputy', $notifs[0]['args']['keyword'], 'keyword arg');
+                Assert::true(in_array('Deputy', $notifs[0]['args']['card']['keywords'], true), 'card payload keywords');
+            },
+
+            'debug_AddKeywordToCard Huckster grant drains Bobo bullet refresh' => function () {
+                $game = new DebugTraitHost();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'A'],
+                    2 => ['player_name' => 'B'],
+                ]);
+                $bobo = $game->createCardInLocation('24045', Game::LOCATION_TOWN_SQUARE, 1, 1);
+                $plain = $game->createCardInLocation('24078', Game::LOCATION_TOWN_SQUARE, 2, 2);
+                $game->world->addCardToWorld($bobo);
+                $game->refreshDudeAttachmentBonuses($bobo);
+                Assert::same(1, $game->getCardObjectFromDb($bobo->Id)->ModifiedBullets, 'printed until grant');
+
+                $game->notify->messages = [];
+                $game->debug_AddKeywordToCard($plain->Id, 'Huckster 2');
+
+                Assert::true($game->getCardObjectFromDb($plain->Id)->hasKeyword('Huckster'), 'grant stuck');
+                Assert::same(3, $game->getCardObjectFromDb($bobo->Id)->ModifiedBullets, 'Bobo +2 after drain');
+                Assert::count(1, $game->notifsOfType('dudeBulletsChanged'), 'bullet badge notify');
+                Assert::count(1, $game->notifsOfType('cardKeywordsChanged'), 'keyword hover notify');
+            },
+
+            'debug_AddKeywordToCard grants a keyword on a non-Dude in play' => function () {
+                $game = new DebugTraitHost();
+                $game->seedPlayers([1 => ['player_name' => 'A']]);
+                $deed = $game->createCardInLocation('24113', 'StreetLeft-1', 1, 1);
+                $printed = $deed->Keywords;
+
+                $game->notify->messages = [];
+                $game->debug_AddKeywordToCard($deed->Id, '  Rowdy  ');
+
+                $fresh = $game->getCardObjectFromDb($deed->Id);
+                Assert::same($printed, $fresh->Keywords, 'printed unchanged');
+                Assert::same(['Rowdy'], $fresh->GrantedKeywords, 'trimmed grant');
+                Assert::true($fresh->hasKeyword('Rowdy'), 'hasKeyword');
+                $notifs = $game->notifsOfType('cardKeywordsChanged');
+                Assert::count(1, $notifs, 'notif');
+                Assert::true(in_array('Rowdy', $notifs[0]['args']['card']['keywords'], true), 'hover');
+            },
+
+            'debug_AddKeywordToCard grants a keyword on attached Goods' => function () {
+                $game = new DebugTraitHost();
+                $dude = $this->seatDudeAtHome($game);
+                $revolver = $this->attachRevolver($game, $dude);
+
+                $game->notify->messages = [];
+                $game->debug_AddKeywordToCard($revolver->Id, 'Mystical');
+
+                $fresh = $game->getCardObjectFromDb($revolver->Id);
+                Assert::same(['Mystical'], $fresh->GrantedKeywords, 'goods grant');
+                Assert::true($fresh->hasKeyword('Mystical'), 'hasKeyword');
+                Assert::count(1, $game->notifsOfType('cardKeywordsChanged'), 'notif');
+            },
+
+            'debug_AddKeywordToCard rejects missing, out-of-play, and empty keyword' => function () {
+                $game = new DebugTraitHost();
+                $game->seedPlayers([1 => ['player_name' => 'A']]);
+                $inHand = $game->createCardInLocation('24078', $game->getPlayerHandName(1), 1, 1);
+                $dude = $game->createCardInLocation('24078', 'Home-1', 1, 1);
+                $game->world->getAllCards();
+
+                foreach (
+                    [
+                        [999999, 'Deputy', 'Card not found'],
+                        [(int) $inHand->Id, 'Deputy', 'not in play'],
+                        [(int) $dude->Id, '   ', 'cannot be empty'],
+                    ] as [$id, $keyword, $msg]
+                ) {
+                    try {
+                        $game->debug_AddKeywordToCard($id, $keyword);
+                        Assert::true(false, 'expected UserException');
+                    } catch (UserException $e) {
+                        Assert::contains($msg, $e->getMessage(), 'message');
+                    }
+                }
+
+                Assert::same([], $game->getCardObjectFromDb($dude->Id)->GrantedKeywords, 'in-play untouched');
+                Assert::same([], $game->getCardObjectFromDb($inHand->Id)->GrantedKeywords, 'hand untouched');
+                Assert::count(0, $game->notifsOfType('cardKeywordsChanged'), 'no notif');
+            },
         ];
     }
 

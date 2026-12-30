@@ -904,7 +904,12 @@
 .dt-location-stack.dt-location-stack-splayed
     > .dt-location-occupant
     > .dt-goods-anchor,
-.town-square-cards > .dt-town-square-dude > .dt-goods-anchor {
+.town-square-cards > .dt-town-square-dude > .dt-goods-anchor,
+/* WHY: Same affordance in the Shootout panel — a dimmed bare posse dude
+ * must look clickable so the player can close the open fan. */
+.dt-shootout-posse:has(> .dt-goods-stack-splayed)
+    > .dt-goods-stack:not(.dt-goods-stack-has-occupants)
+    > .dt-goods-anchor {
     cursor: pointer;
 }
 

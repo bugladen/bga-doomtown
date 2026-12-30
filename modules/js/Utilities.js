@@ -1103,11 +1103,10 @@ export class Utilities {
     /**
      * Click the Dude (goods anchor) to toggle attachment splay.
      *
-     * Board seats (deed / Outfit / Town Square) also accept a click on a Dude
-     * with no attachments: close any sibling goods fan so this Dude undims.
-     * Sibling dudes stay full opacity — dimming is only for an open goods fan.
-     * Shootout panel stacks still require occupants; collapsing auto-splayed
-     * posse goods on a bare-dude click would hide selectable attachments.
+     * Board seats (deed / Outfit / Town Square) and Shootout posse stacks also
+     * accept a click on a Dude with no attachments: close any sibling goods fan
+     * so this Dude undims. Sibling dudes stay full opacity — dimming is only
+     * for an open goods fan.
      *
      * @param {HTMLElement} stack
      */
@@ -1133,7 +1132,8 @@ export class Utilities {
                 const onBoardLocation =
                     !!stack.closest('.dt-location-stack') ||
                     !!stack.closest('#town-square-cards, .town-square-cards');
-                if (!onBoardLocation) {
+                const onShootoutPosse = !!stack.closest('.dt-shootout-posse');
+                if (!onBoardLocation && !onShootoutPosse) {
                     return;
                 }
                 // WHY: a bare Dude is not a fan focus. Closing the other splay
@@ -1154,12 +1154,47 @@ export class Utilities {
     releaseBareDudeLocationFocus(stack) {
         stack.classList.remove('dt-goods-stack-splayed');
         this.closeOtherGoodsSplaysAtLocation(stack);
+        this.closeOtherGoodsSplaysInShootoutPosse(stack);
         const parentStack = stack.closest('.dt-location-stack');
         if (parentStack) {
             this.refreshLocationStackMetrics(parentStack);
         } else {
             this.refreshGoodsStackMetrics(stack);
         }
+        // WHY: Faithful Hound auto-splays opposing goods for the pick. A bare
+        // posse click closes those fans too; restore them so the attachments
+        // stay visible and clickable. Other shootout picks select dudes, not
+        // goods, so they have no attach nodes and the posse stays undimmed.
+        this.restoreShootout24153AutoSplay();
+    }
+
+    /**
+     * Re-open Faithful Hound auto-splay after a bare posse click closed it.
+     */
+    restoreShootout24153AutoSplay() {
+        if (typeof this.applyShootout24153Highlights !== 'function') {
+            return;
+        }
+        const panel = document.getElementById('dt-shootout-overlay');
+        const selectable = this._actinDudeSelectableIds;
+        if (!panel || !(selectable instanceof Set) || selectable.size === 0) {
+            return;
+        }
+        const hasHoundGoods = [...selectable].some((id) =>
+            panel.querySelector(`#dt-shootout-attach-${id}`)
+        );
+        if (!hasHoundGoods) {
+            return;
+        }
+        // applyShootout24153Highlights adds click listeners; strip the old
+        // ones first so a restore does not stack handlers.
+        panel.querySelectorAll('.dt-shootout-attach').forEach((el) => {
+            if (el._dtActinClick) {
+                el.removeEventListener('click', el._dtActinClick);
+                delete el._dtActinClick;
+            }
+        });
+        this.applyShootout24153Highlights();
     }
 
     /**
@@ -1169,6 +1204,8 @@ export class Utilities {
      * WHY: One goods splay per location keeps the board readable — two fans
      * at the same seat cover each other and neighboring peeks. Mirrors
      * openLocationStackSplay collapsing sibling location fans on a street.
+     * Shootout posse fans are closed separately on a bare-dude click so
+     * occupied-dude toggle still leaves sibling posse fans as they were.
      *
      * @param {HTMLElement} stack
      */
@@ -1193,6 +1230,31 @@ export class Utilities {
                 if (!location) {
                     this.refreshGoodsStackMetrics(other);
                 }
+            });
+    }
+
+    /**
+     * Collapse open attachment fans that share this Dude's Shootout posse.
+     *
+     * WHY: Bare-dude clicks in the panel must close the fan that dimmed the
+     * posse. Occupied-dude toggle still does not close sibling posse fans
+     * (panel layout was left on its own "one fan" rule).
+     *
+     * @param {HTMLElement} stack
+     */
+    closeOtherGoodsSplaysInShootoutPosse(stack) {
+        const posse = stack.closest('.dt-shootout-posse');
+        if (!posse) {
+            return;
+        }
+        posse
+            .querySelectorAll('.dt-goods-stack.dt-goods-stack-splayed')
+            .forEach((other) => {
+                if (other === stack) {
+                    return;
+                }
+                other.classList.remove('dt-goods-stack-splayed');
+                this.refreshGoodsStackMetrics(other);
             });
     }
 
