@@ -2141,6 +2141,7 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_MARK_CASUALTIES, 0);
         $this->globals->set(Game::SHOOTOUT_ACTIVE_SIDE, '');
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+        $this->globals->set(Game::POINT_BLANK_CONTEXT, '');
         $this->clearShootoutHandRankMods();
         $this->clearDrawHandsConsideredLegal();
         $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');

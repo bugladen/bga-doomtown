@@ -920,6 +920,24 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actConfirm24085', {});
     }
 
+    onConfirm24257() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24257', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
+    onSelect24257Ace(dudeId) {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actSelect24257Ace', {
+            dude_id: Number(dudeId),
+        });
+    }
+
     onConfirm24162Cheatin() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

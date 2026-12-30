@@ -8,7 +8,8 @@ description: >-
   Actin'"). Covers HandAction, Actin' merge (4.7+4.8), JobTrait posse form/oppose/resolve,
   mark/pre-job effects, success effects, shootout-as-job UX, Noon card-effect callouts
   (including Gunslinger tokens), hand Shootout Actions (panel picks, ShootoutBullets,
-  Stud until shootout end), and regression tests under tests/regression/<expansion>/.
+  Stud until shootout end), hand Resolution Actions (Shootout Resolution only, opponent
+  follow-up choice), and regression tests under tests/regression/<expansion>/.
   Canonical exemplar: Mugging _24216.
 ---
 
@@ -27,7 +28,7 @@ Most Action cards print **`<b>Noon Job:</b>`**. Jobs are Noon abilities (ruleboo
 ## How to use this skill (progressive disclosure)
 
 1. Confirm the stub `extends Action` (not `Dude` / `Outfit` / `Deed` / `Goods` / `Spell`).
-2. Read the printed **Text** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (Jobs § + 4.7/4.8; Shootout Plays presence + duration for `<b>Shootout:</b>` cards). Verify Cost / Suit / Rank against the card JPG under `misc/Assets/…`.
+2. Read the printed **Text** against [`misc/Assets/rulebook.txt`](../../../misc/Assets/rulebook.txt) first (Jobs § + 4.7/4.8; Shootout Plays presence + duration for `<b>Shootout:</b>` cards; Resolution § + “dudes in the shootout” for `<b>Resolution:</b>` cards). Verify Cost / Suit / Rank against the card JPG under `misc/Assets/…`.
 3. Classify each Text clause with **Pick the Right Ability Shape** below.
 4. **Read only the companion files that match** — do not load every pattern file.
 5. Mirror **`_24216` Mugging** from [references.md](references.md) rather than inventing a second Job pipeline.
@@ -122,17 +123,18 @@ Field notes:
 | **`<b>Noon:</b>` hand Action (not a Job)** | [pattern-hand.md](pattern-hand.md) — `RequiresLeaderSelected = false`, skips chooseLeader; multi-ability + `getTotalGhostRockCost` exemplar: `_24223`. |
 | **`<b>Noon:</b>` … calls out … (hand Action)** | [pattern-hand.md](pattern-hand.md) card-effect callout section. Reuse `CALL_OUT_*` + `announceCallOutIssued`. Canonical cannot-refuse + Gunslinger spawn: `_24238`. If the printed text makes **one of your dudes** the caller, that dude is the leader — do not copy `_24238`'s no-leader flag. |
 | **`<b>Cheatin' Resolution:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` + `isCheatinResolutionAction()`; works in both `GAMBLIN_CHEATIN_RESOLUTION` and `SHOOTOUT_RESOLUTION` via one shared target-select GameState. Canonical: `_24224`. |
+| **`<b>Resolution:</b>` hand Action (not Cheatin')** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` only; listed by `getAvailableResolutionActionsForPlayer()`, **not** Gamblin'. Route via `transitionToChosenResolutionAction()` → `State_shootoutResolutionNNNNN` (`actBack()` before commit/discard). Canonical: `_24257`. If the printed text makes the **opponent** choose, open a second GameState after the caster confirms. |
 | **`<b>Shootout:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isShootoutAction() => true`; scanned by `getAvailableShootoutActionsForPlayer()`, routed via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (with `actBack()` before commit/discard), panel-only selection, shootout-end cleanup in `clearShootoutState()`. Canonical single target: `_24236`. Dual pick own posse + opposing posse: `_24228` (boots own dude / send home) or `_24231` (no boot; `+N` / `-N` bullets; Deputy → `markDudeStudUntilShootoutEnd`). |
 | **`<b>React…</b>` on an Action card** | Printed React, not a Noon Job. `IHasReacts` + `React_NNNNN` on the shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)). Hand Reacts inherit `Play Hand > {Title} > React:` from `CardReact`. Do not invent a parallel hub. Job/Noon GameState bars stay `Title: ${you}…` (Mugging). |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
-When in doubt: **rulebook Jobs / 4.8 / 4.9 Callouts / Shootout / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24238` (hand Noon callout / Gunslinger token), `_24236` (single-target hand Shootout Actions), `_24228` (dual-pick Shootout that boots / sends home), `_24231` (dual-pick Shootout that buffs your dude, including Deputy → stud), or `_24224` (hand Cheatin' Resolutions).
+When in doubt: **rulebook Jobs / 4.8 / 4.9 Callouts / Shootout / Resolution / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24238` (hand Noon callout / Gunslinger token), `_24236` (single-target hand Shootout Actions), `_24228` (dual-pick Shootout that boots / sends home), `_24231` (dual-pick Shootout that buffs your dude, including Deputy → stud), `_24224` (hand Cheatin' Resolutions), or `_24257` (hand Resolution that is not Cheatin', including an opponent follow-up ace).
 
 ## Finish (short)
 
 1. Each Text clause → hand wiring + Job or target-select steps mapped; no parallel “Play Action” hub.
 2. `HandAction` + `isJob()` / `getTotalGhostRockCost()` / availability on real leaders & targets.
-3. Unique state ids; `EventActionTriggered` → `EventTransition` into card GameState (wire transitions on `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE_ACTION`, plus `chooseLeader` if leader-gated).
-4. Discard Action card **on pay+announce** (`discardPlayedHandAction`), not at resolve.
+3. Unique state ids. Noon hand Actions: `EventActionTriggered` → `EventTransition` into card GameState (wire transitions on `HIGH_NOON` + `HIGH_NOON_ACTIN_CHOOSE_ACTION`, plus `chooseLeader` if leader-gated). Shootout / Resolution hand Actions: hub chosen → card GameState (`transitionToChosenShootoutAction` / `transitionToChosenResolutionAction`).
+4. Discard Action card **on pay+announce** (`discardPlayedHandAction`), not at resolve. Hand Shootout and hand Resolution keep the card in hand until confirm — discard on confirm, same as `_24236` / `_24257`.
 5. Regression + journal WHYs; Job Shootout panel shows job when opposed.
 6. Run [checklist.md](checklist.md).

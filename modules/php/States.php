@@ -556,6 +556,18 @@ class States
     const CHEATIN_RESOLUTION_24224 = 4024224;
 
     /**
+     * Point Blank (_24257) Resolution — choose a non-token stud dude in this posse to boot.
+     * Defined by GameState class State_shootoutResolution24257.
+     */
+    const SHOOTOUT_RESOLUTION_24257 = 4024257;
+
+    /**
+     * Point Blank (_24257) Resolution — opponent aces a posse dude with lower bullets.
+     * Defined by GameState class State_shootoutResolution24257Ace.
+     */
+    const SHOOTOUT_RESOLUTION_24257_ACE = 5024257;
+
+    /**
      * Quickdraw Handgun (_24165) Cheatin' Resolution — boot to exchange draw hands (Shootout or Gamblin').
      * Defined by GameState class State_cheatinResolution24165.
      */

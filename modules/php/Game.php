@@ -294,6 +294,8 @@ class Game extends Table
     final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
     /** JSON context for an in-progress Cheatin' Resolution card target selection. */
     final const CHEATIN_RESOLUTION_CONTEXT = 'cheatin_resolution_context';
+    /** JSON context for an in-progress Point Blank (_24257) ace choice. */
+    final const POINT_BLANK_CONTEXT = 'point_blank_context';
     /**
      * JSON map playerId => hand-rank delta applied this shootout round
      * (Resolution abilities). Cleared each reveal / shootout end.
@@ -562,6 +564,7 @@ class Game extends Table
         $this->globals->set(self::JOIN_POSSE_24093_RESUME, '');
         $this->globals->set(self::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
         $this->globals->set(self::CHEATIN_RESOLUTION_CONTEXT, '');
+        $this->globals->set(self::POINT_BLANK_CONTEXT, '');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_MODIFIED, '[]');
         $this->globals->set(self::SHOOTOUT_DRAW_HANDS_EXCHANGED, 0);

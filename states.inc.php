@@ -1074,6 +1074,7 @@ $machinestates = [
             "24162" => States::SHOOTOUT_RESOLUTION_24162,
             "24165" => States::CHEATIN_RESOLUTION_24165,
             "24224" => States::CHEATIN_RESOLUTION_24224,
+            "24257" => States::SHOOTOUT_RESOLUTION_24257,
         ],
     ],
 

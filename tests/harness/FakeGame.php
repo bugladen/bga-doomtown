@@ -136,6 +136,7 @@ class Game
     final const RESUME_24093_SHOOTOUT_PLAYS = 'shootoutPlays';
     final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
     final const CHEATIN_RESOLUTION_CONTEXT = 'cheatin_resolution_context';
+    final const POINT_BLANK_CONTEXT = 'point_blank_context';
     final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
     final const SHOOTOUT_HAND_RANK_MODIFIED = 'shootout_hand_rank_modified';
     final const SHOOTOUT_DRAW_HANDS_EXCHANGED = 'shootout_draw_hands_exchanged';
@@ -257,6 +258,7 @@ class Game
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
         $this->globals->set(self::JOIN_POSSE_PAY_24093, '');
         $this->globals->set(self::JOIN_POSSE_24093_RESUME, '');
+        $this->globals->set(self::POINT_BLANK_CONTEXT, '');
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

@@ -150,6 +150,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'cheatinResolution24224':
                 this.refreshCheatinResolution24224Buttons();
                 break;
+            case 'shootoutResolution24257':
+                this.refreshShootoutResolution24257Buttons();
+                break;
+            case 'shootoutResolution24257Ace':
+                this.refreshShootoutResolution24257AceButtons();
+                break;
             case 'shootout24181':
                 this.refreshShootout24181Buttons();
                 break;
@@ -1280,5 +1286,35 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         this.bga.statusBar.addActionButton(label, () => this.onSelect24224Dude(selectedId), {
             id: 'actSelect24224Dude-confirm-btn',
         });
+    }
+
+    refreshShootoutResolution24257Buttons() {
+        ['actConfirm24257-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Boot dude'), () => this.onConfirm24257(), {
+                id: 'actConfirm24257-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-resolution-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootoutResolution24257AceButtons() {
+        document.getElementById('actSelect24257Ace-btn')?.remove();
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._actinDudeSelectedId) {
+            this.bga.statusBar.addActionButton(_('Ace dude'), () => this.onSelect24257Ace(this._actinDudeSelectedId), {
+                id: 'actSelect24257Ace-btn',
+            });
+        }
     }
 }

@@ -144,6 +144,12 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'cheatinResolution24224':
                 this.showCheatinResolution24224(stateArgs);
                 break;
+            case 'shootoutResolution24257':
+                this.showShootoutResolution24257(stateArgs);
+                break;
+            case 'shootoutResolution24257Ace':
+                this.showShootoutResolution24257Ace(stateArgs);
+                break;
             case 'shootout24181':
                 this.showShootout24181(stateArgs);
                 break;
@@ -2263,5 +2269,65 @@ export class OnEnteringState extends OnEnteringStateCore {
         this._selected24224DudeId = null;
         this._cheatin24224Mode = '';
         document.getElementById('actSelect24224Dude-confirm-btn')?.remove();
+    }
+
+    /**
+     * Point Blank (_24257) — choose a non-token stud in this posse to boot.
+     *
+     * @param {object} args
+     */
+    showShootoutResolution24257(args) {
+        this.clearShootoutResolution24257();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (typeof this.applyHandActionContextHighlight === 'function') {
+            this.applyHandActionContextHighlight(args?.cardId);
+        }
+        const ids = Array.isArray(args?.dudeIds) ? args.dudeIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootoutResolution24257Buttons();
+        this.applyShootout24181Highlights();
+        this.refreshShootoutResolution24257Buttons();
+    }
+
+    clearShootoutResolution24257() {
+        this.clearActinDudeUi();
+        if (typeof this.clearHandActionContextHighlight === 'function') {
+            this.clearHandActionContextHighlight();
+        }
+        ['actConfirm24257-btn', 'actBack-resolution-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    /**
+     * Point Blank (_24257) — opponent aces a posse dude with lower bullets.
+     *
+     * @param {object} args
+     */
+    showShootoutResolution24257Ace(args) {
+        this.clearShootoutResolution24257Ace();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const ids = Array.isArray(args?.dudeIds) ? args.dudeIds.map((id) => Number(id)) : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootoutResolution24257AceButtons();
+        this.applyShootout24181Highlights();
+        this.refreshShootoutResolution24257AceButtons();
+    }
+
+    clearShootoutResolution24257Ace() {
+        this.clearActinDudeUi();
+        document.getElementById('actSelect24257Ace-btn')?.remove();
     }
 }
