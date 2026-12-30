@@ -185,6 +185,23 @@ class ZombieTrait_Test extends TestCase
                 );
             },
 
+            'shootoutChooseShooter zombie ends the shootout when a posse is empty' => function () {
+                $game = new ZombieTraitGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
+                $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, '[]');
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([99]));
+                $game->globals->set(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, 'leader');
+                $game->gamestate->transitions = [];
+
+                $game->runZombieTurn(['type' => 'activeplayer', 'name' => 'shootoutChooseShooter'], 1);
+
+                Assert::same(['end'], $game->gamestate->transitions, 'empty posse ends instead of draw');
+            },
+
             'shootoutCasualties zombie discards a lone Harrowed dude facing 2 (ace would be excess)' => function () {
                 $game = new ZombieTraitGame();
                 $dude = $game->createCardInLocation('24048', Game::LOCATION_TOWN_SQUARE, 2, 2);

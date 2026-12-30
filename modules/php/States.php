@@ -423,6 +423,15 @@ class States
      */
     const SHOOTOUT_24086 = 4024086;
     /**
+     * Ramiro Mendoza (_24093) — pay 1 ghost rock or discard him after joining a posse.
+     * Defined by GameState class State_24093.
+     */
+    const JOIN_POSSE_24093 = 4024093;
+    /**
+     * Resume after the Ramiro (_24093) pay-or-discard window.
+     */
+    const JOIN_POSSE_24093_RESUME = 5024093;
+    /**
      * Rattler Young 'Un (_24094) Shootout — confirm become a stud (opposing posse size 1).
      * Defined by GameState class State_shootout24094.
      */

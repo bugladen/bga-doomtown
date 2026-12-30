@@ -133,6 +133,9 @@ trait StatesTrait
             return;
         }
         if ($resume === Game::REACT_RESUME_SHOOTOUT_BEGIN) {
+            if ($this->endShootoutIfAnyPosseEmpty('shootoutEnd')) {
+                return;
+            }
             $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
             if ($leaderPlayerId > 0) {
                 $this->gamestate->changeActivePlayer($leaderPlayerId);
@@ -142,6 +145,9 @@ trait StatesTrait
             return;
         }
         if ($resume === Game::REACT_RESUME_JOB_SHOOTOUT_BEGIN) {
+            if ($this->endShootoutIfAnyPosseEmpty('shootoutEnd')) {
+                return;
+            }
             $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
             if ($leaderPlayerId > 0) {
                 $this->gamestate->changeActivePlayer($leaderPlayerId);
@@ -151,6 +157,9 @@ trait StatesTrait
             return;
         }
         if ($resume === Game::REACT_RESUME_SHOOTOUT_FORM_POSSE) {
+            if ($this->endShootoutIfAnyPosseEmpty('shootoutEnd')) {
+                return;
+            }
             $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, 'leader');
             $this->gamestate->nextState($side === 'mark' ? 'shootoutFormMark' : 'shootoutFormLeader');
             return;

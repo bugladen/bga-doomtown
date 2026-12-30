@@ -277,6 +277,19 @@ class Game extends Table
     final const CHEATIN_REVEAL_TRAIT_QUEUE = 'cheatin_reveal_trait_queue';
     /** 'gamblin' | 'shootout' — where the trait window must resume. */
     final const CHEATIN_REVEAL_TRAIT_CONTEXT = 'cheatin_reveal_trait_context';
+    /**
+     * JSON {dudeId, playerId} pending Ramiro (_24093) pay-or-discard after a posse join.
+     * Empty string = none.
+     */
+    final const JOIN_POSSE_PAY_24093 = 'join_posse_pay_24093';
+    /** Where play resumes after the Ramiro (_24093) choice window. */
+    final const JOIN_POSSE_24093_RESUME = 'join_posse_24093_resume';
+    final const RESUME_24093_SHOOTOUT_BEGIN_AFTER_LEADER = 'shootoutBeginAfterLeader';
+    final const RESUME_24093_SHOOTOUT_BEGIN_AFTER_MARK = 'shootoutBeginAfterMark';
+    final const RESUME_24093_SHOOTOUT_FORM_POSSE = 'shootoutFormPosse';
+    final const RESUME_24093_JOB_BEGIN = 'jobBegin';
+    final const RESUME_24093_JOB_FORM_POSSE = 'jobFormPosse';
+    final const RESUME_24093_SHOOTOUT_PLAYS = 'shootoutPlays';
     /** Consecutive passes during Gamblin' Cheatin' Resolution window. */
     final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
     /** JSON context for an in-progress Cheatin' Resolution card target selection. */
@@ -545,6 +558,8 @@ class Game extends Table
         $this->globals->set(self::GAMBLIN_TRAIT_DEALER, 0);
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
+        $this->globals->set(self::JOIN_POSSE_PAY_24093, '');
+        $this->globals->set(self::JOIN_POSSE_24093_RESUME, '');
         $this->globals->set(self::GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT, 0);
         $this->globals->set(self::CHEATIN_RESOLUTION_CONTEXT, '');
         $this->globals->set(self::SHOOTOUT_HAND_RANK_DELTAS, '{}');

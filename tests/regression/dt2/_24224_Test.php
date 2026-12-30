@@ -102,6 +102,7 @@ final class _24224_Test extends TestCase
                 $p1Dude = $this->seedDude($game, $p1, Game::LOCATION_TOWN_SQUARE, false);
                 $p2Dude = $this->seedDude($game, $p2, Game::LOCATION_TOWN_SQUARE, false);
 
+                $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
                 $game->globals->set(Game::SHOOTOUT_LOCATION, Game::LOCATION_TOWN_SQUARE);
                 $game->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, $p1);
                 $game->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, $p2);
@@ -132,6 +133,44 @@ final class _24224_Test extends TestCase
                 $acedDude = $game->getCardObjectFromDb($p2Dude->Id);
                 Assert::same($game->getPlayerBootHillName($p2), $acedDude->Location, 'target dude aced to Boot Hill');
                 Assert::same('[]', (string) $game->globals->get(Game::SHOOTOUT_MARK_POSSE, '[]'), 'aced dude removed from shootout posse');
+                Assert::same('end', end($game->gamestate->transitions), 'empty posse ends the shootout');
+            },
+
+            'Shootout Coachwhip with a remaining opposing dude returns to Resolution' => function () {
+                $game = $this->makeGame();
+                $p1 = 1;
+                $p2 = 2;
+
+                $this->seedHandCoachwhip($game, $p1);
+                $p1Dude = $this->seedDude($game, $p1, Game::LOCATION_TOWN_SQUARE, false);
+                $p2Dude = $this->seedDude($game, $p2, Game::LOCATION_TOWN_SQUARE, false);
+                $p2Backup = $this->seedDude($game, $p2, Game::LOCATION_TOWN_SQUARE, false);
+
+                $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
+                $game->globals->set(Game::SHOOTOUT_LOCATION, Game::LOCATION_TOWN_SQUARE);
+                $game->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, $p1);
+                $game->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, $p2);
+                $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, json_encode([$p1Dude->Id]));
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$p2Dude->Id, $p2Backup->Id]));
+                $game->clearShootoutCheatinResolutions();
+
+                $this->seedLegalDrawHand($game, $p1);
+                $this->seedCheatinDrawHand($game, $p2);
+
+                $game->activePlayerId = $p1;
+                $game->currentPlayerId = $p1;
+
+                $actions = $game->getAvailableResolutionActionsForPlayer($p1);
+                $game->actShootoutResolutionChosen($actions[0]['action']->Id);
+
+                $state = new State_cheatinResolution24224($game);
+                $state->actSelect24224Dude($p2Dude->Id);
+
+                Assert::same(
+                    [$p2Backup->Id],
+                    $game->getPosseIds(Game::SHOOTOUT_MARK_POSSE),
+                    'backup remains in the posse'
+                );
                 Assert::same('next', end($game->gamestate->transitions), 'returns to Shootout Resolution');
             },
 

@@ -201,6 +201,9 @@ trait ZombieTrait
 
                 case 'shootoutFormLeaderPosse':
                 case 'shootoutFormMarkPosse':
+                    if ($this->endShootoutIfAnyPosseEmpty()) {
+                        break;
+                    }
                     // Finish with whoever already joined (leader/mark auto-joined).
                     $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, '');
                     if ($side === 'leader') {
@@ -220,6 +223,9 @@ trait ZombieTrait
                     break;
 
                 case 'shootoutPlays':
+                    if ($this->endShootoutIfAnyPosseEmpty()) {
+                        break;
+                    }
                     $passCount = (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0) + 1;
                     $this->globals->set(Game::SHOOTOUT_PASS_COUNT, $passCount);
                     $playerCount = count($this->loadPlayersBasicInfos());
@@ -233,6 +239,9 @@ trait ZombieTrait
                     break;
 
                 case 'shootoutChooseShooter':
+                    if ($this->endShootoutIfAnyPosseEmpty()) {
+                        break;
+                    }
                     $side = (string) $this->globals->get(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
                     $posse = $this->getPosseIds(
                         $side === 'mark' ? Game::SHOOTOUT_MARK_POSSE : Game::SHOOTOUT_LEADER_POSSE
@@ -272,11 +281,14 @@ trait ZombieTrait
                             $this->gamestate->nextState('draw');
                         }
                     } else {
-                        $this->gamestate->nextState('draw');
+                        $this->endShootoutIfAnyPosseEmpty();
                     }
                     break;
 
                 case 'shootoutResolution':
+                    if ($this->endShootoutIfAnyPosseEmpty()) {
+                        break;
+                    }
                     $passCount = (int) $this->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0) + 1;
                     $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, $passCount);
                     $playerCount = count($this->loadPlayersBasicInfos());

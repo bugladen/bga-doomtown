@@ -51,6 +51,11 @@ class _24162_Test extends TestCase
         $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
         $game->globals->set(Game::SHOOTOUT_LEADER_PLAYER_ID, 1);
         $game->globals->set(Game::SHOOTOUT_MARK_PLAYER_ID, 2);
+        // WHY: empty-posse end is real; a shootout fixture needs both sides occupied.
+        $leaderDude = $game->createCardInLocation('24070', $game->getPlayerBootHillName(1), 1, 1);
+        $markDude = $game->createCardInLocation('24071', $game->getPlayerBootHillName(2), 2, 2);
+        $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, json_encode([$leaderDude->Id]));
+        $game->globals->set(Game::SHOOTOUT_MARK_POSSE, json_encode([$markDude->Id]));
         $game->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
         $game->globals->set(Game::SHOOTOUT_HAND_RANK_DELTAS, '{}');
         $game->globals->set(Game::SHOOTOUT_HAND_RANK_MODIFIED, '[]');

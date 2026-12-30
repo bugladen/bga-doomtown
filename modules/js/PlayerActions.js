@@ -528,6 +528,20 @@ export class PlayerActions extends OnUpdateActionButtons {
         this.bga.actions.performAction('actGainGhostRock24012', {});
     }
 
+    onPay24093() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actPay24093', {});
+    }
+
+    onDiscard24093() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actDiscard24093', {});
+    }
+
     onGainControlPoint24012() {
         this.bga.actions.performAction('actGainControlPoint24012', {});
     }

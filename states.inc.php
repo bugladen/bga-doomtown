@@ -813,6 +813,7 @@ $machinestates = [
         "transitions" => [
             "resolve" => States::JOB_RESOLVE,
             "shootoutPlays" => States::SHOOTOUT_PLAYS_CHECK,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -893,6 +894,8 @@ $machinestates = [
         "updateGameProgression" => true,
         "transitions" => [
             "" => States::SHOOTOUT_FORM_LEADER_POSSE,
+            "shootoutFormLeader" => States::SHOOTOUT_FORM_LEADER_POSSE,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -911,6 +914,7 @@ $machinestates = [
         "transitions" => [
             "join" => States::SHOOTOUT_FORM_LEADER_POSSE,
             "markPosse" => States::SHOOTOUT_FORM_MARK_POSSE,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -929,6 +933,7 @@ $machinestates = [
         "transitions" => [
             "join" => States::SHOOTOUT_FORM_MARK_POSSE,
             "plays" => States::SHOOTOUT_PLAYS_CHECK,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -941,6 +946,7 @@ $machinestates = [
         "transitions" => [
             "play" => States::SHOOTOUT_PLAYS,
             "done" => States::SHOOTOUT_CHOOSE_SHOOTER,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -989,6 +995,7 @@ $machinestates = [
         "transitions" => [
             "next" => States::SHOOTOUT_CHOOSE_SHOOTER,
             "draw" => States::SHOOTOUT_DRAW,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -1043,6 +1050,7 @@ $machinestates = [
         "transitions" => [
             "play" => States::SHOOTOUT_RESOLUTION,
             "done" => States::SHOOTOUT_COMPARE,
+            "end" => States::SHOOTOUT_END,
         ],
     ],
 
@@ -1060,6 +1068,7 @@ $machinestates = [
         "transitions" => [
             "next" => States::SHOOTOUT_RESOLUTION_CHECK,
             "done" => States::SHOOTOUT_COMPARE,
+            "end" => States::SHOOTOUT_END,
             "24085" => States::SHOOTOUT_RESOLUTION_24085,
             "24162_cheatin" => States::SHOOTOUT_RESOLUTION_24162_CHEATIN,
             "24162" => States::SHOOTOUT_RESOLUTION_24162,
@@ -1699,6 +1708,27 @@ $machinestates = [
             "jobFormMark" => States::JOB_FORM_MARK_POSSE,
             "shootoutPlaysCheck" => States::SHOOTOUT_PLAYS_CHECK,
             "shootoutResolutionCheck" => States::SHOOTOUT_RESOLUTION_CHECK,
+            "shootoutEnd" => States::SHOOTOUT_END,
+        ],
+    ],
+
+    // Resume after Ramiro (_24093) pay-or-discard. Jump-in from join / begin / plays.
+    States::JOIN_POSSE_24093_RESUME => [
+        "name" => "joinPosse24093Resume",
+        "description" => clienttranslate('Resuming play...'),
+        "type" => "game",
+        "action" => "st24093Resume",
+        "transitions" => [
+            "highNoon" => States::HIGH_NOON,
+            "next" => States::HIGH_NOON,
+            "shootoutFormLeader" => States::SHOOTOUT_FORM_LEADER_POSSE,
+            "shootoutFormMark" => States::SHOOTOUT_FORM_MARK_POSSE,
+            "jobFormLeader" => States::JOB_FORM_LEADER_POSSE,
+            "jobFormMark" => States::JOB_FORM_MARK_POSSE,
+            "formLeaderPosse" => States::JOB_FORM_LEADER_POSSE,
+            "formMarkPosse" => States::JOB_FORM_MARK_POSSE,
+            "checkOpposition" => States::JOB_CHECK_OPPOSITION,
+            "shootoutPlaysCheck" => States::SHOOTOUT_PLAYS_CHECK,
             "shootoutEnd" => States::SHOOTOUT_END,
         ],
     ],

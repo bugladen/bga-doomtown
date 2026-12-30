@@ -213,6 +213,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'nightfallBegin24012':
                 this.showNightfallBegin24012(stateArgs);
                 break;
+            case 'joinPosse24093':
+                this.showJoinPosse24093(stateArgs);
+                break;
         }
     }
 
@@ -1925,6 +1928,36 @@ export class OnEnteringState extends OnEnteringStateCore {
             return;
         }
         this.refreshNightfallBegin24012Buttons(args || {});
+    }
+
+    /**
+     * Ramiro Mendoza (_24093): pay 1 Ghost Rock or discard him after a posse join.
+     *
+     * @param {object} args
+     */
+    showJoinPosse24093(args) {
+        if (args?.shootout?.active && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        const dudeId = Number(args?.dudeId || 0);
+        if (args?.shootout?.active) {
+            const panelNode = document.querySelector(
+                `#dt-shootout-overlay .dt-shootout-dude[data-card-id="${dudeId}"]`
+            );
+            panelNode?.classList.add('dt-actin-selected');
+        } else if (dudeId > 0) {
+            this.getDudeHighlightElement?.(dudeId)?.classList.add('dt-actin-selected');
+        }
+        this.refreshJoinPosse24093Buttons(args || {});
+    }
+
+    clearJoinPosse24093() {
+        document.querySelectorAll('.dt-actin-selected').forEach((node) => {
+            node.classList.remove('dt-actin-selected');
+        });
+        ['actPay24093-btn', 'actDiscard24093-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
     }
 
     clearNightfallBegin24012() {

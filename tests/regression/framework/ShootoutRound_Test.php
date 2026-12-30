@@ -823,6 +823,93 @@ class ShootoutRound_Test extends TestCase
                 Assert::same(2, (int) $game->globals->get(Game::SHOOTOUT_PASS_COUNT, 0), 'both players auto-passed');
             },
 
+            'stShootoutPlaysCheck ends the shootout when a posse is empty' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader);
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, '[]');
+                $game->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+                $game->notify->messages = [];
+
+                $game->stShootoutPlaysCheck();
+
+                Assert::same(['end'], $game->gamestate->transitions, 'empty posse ends instead of choose shooters');
+                $logged = false;
+                foreach ($game->notifsOfType('message') as $notif) {
+                    if (str_contains((string) $notif['message'], 'posse is empty')) {
+                        $logged = true;
+                        break;
+                    }
+                }
+                Assert::true($logged, 'logs why the shootout ended');
+                unset($mark);
+            },
+
+            'sequential Shootout passes end the shootout when a posse is empty' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, '[]');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->globals->set(Game::SHOOTOUT_PASS_COUNT, 0);
+                $game->gamestate->transitions = [];
+
+                $game->actShootoutPass();
+                Assert::same(['next'], $game->gamestate->transitions, 'first pass');
+                $game->gamestate->transitions = [];
+                $game->activePlayerId = 2;
+                $game->currentPlayerId = 2;
+                $game->actShootoutPass();
+                Assert::same(['end'], $game->gamestate->transitions, 'empty posse ends instead of choose shooters');
+            },
+
+            'actChooseShooter ends the shootout when a posse is empty' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($mark);
+                $game->beginChooseShooters();
+                $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, '[]');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->actChooseShooter($leader->Id);
+
+                Assert::same(['end'], $game->gamestate->transitions, 'empty posse ends instead of requiring a shooter');
+            },
+
+            'actDoneFormingPosse ends the shootout when a posse is empty' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, '[]');
+                $game->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'leader');
+                $game->activePlayerId = 1;
+                $game->currentPlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->actDoneFormingPosse();
+
+                Assert::same(['end'], $game->gamestate->transitions, 'empty posse ends during form');
+            },
+
+            'stShootoutResolutionCheck ends the shootout when a posse is empty' => function () {
+                $game = $this->highNoonGame();
+                [$leader, $mark] = $this->beginShootout($game);
+                unset($leader, $mark);
+                $game->globals->set(Game::SHOOTOUT_MARK_POSSE, '[]');
+                $game->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+                $game->activePlayerId = 1;
+                $game->gamestate->transitions = [];
+
+                $game->stShootoutResolutionCheck();
+
+                Assert::same(['end'], $game->gamestate->transitions, 'empty posse ends instead of compare');
+            },
+
             'stShootoutPlaysCheck skips player with no plays and stops on player with an available play' => function () {
                 $game = $this->highNoonGame();
                 [$leader, $mark] = $this->beginShootout($game);

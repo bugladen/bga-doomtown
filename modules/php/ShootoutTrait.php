@@ -22,6 +22,7 @@ use Bga\Games\doomtown\cards\Card;
 use Bga\Games\doomtown\cards\Deed;
 use Bga\Games\doomtown\cards\Dude;
 use Bga\Games\doomtown\cards\Goods;
+use Bga\Games\doomtown\cards\dt2\_24093;
 
 trait ShootoutTrait
 {
@@ -294,7 +295,64 @@ trait ShootoutTrait
         // WHY: Leader + mark auto-join their posses (DT2e) — fire before the panel so
         // join-triggered mills (Mahogany) land in the log ahead of "shootout begins".
         $this->fireDudeJoinedPosse($leader->Id, $leaderPlayerId, 'leader');
+        if ($this->openPending24093Window(Game::RESUME_24093_SHOOTOUT_BEGIN_AFTER_LEADER)) {
+            return;
+        }
+        if ($this->endShootoutIfAnyPosseEmpty()) {
+            return;
+        }
+
+        $this->continueShootoutBeginAfterLeaderJoin();
+    }
+
+    /**
+     * After the leader auto-join (and any Ramiro choice), auto-join the mark.
+     *
+     * @param 'end'|'shootoutEnd' $endTransition Resume hubs use shootoutEnd.
+     */
+    public function continueShootoutBeginAfterLeaderJoin(string $endTransition = 'end'): void
+    {
+        if ($this->endShootoutIfAnyPosseEmpty($endTransition)) {
+            return;
+        }
+
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_DUDE_ID, 0);
+        $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
+        if (!$mark instanceof Dude) {
+            throw new \Bga\GameFramework\SystemException('Shootout begin missing mark');
+        }
+        $markPlayerId = (int) $mark->ControllerId;
+
         $this->fireDudeJoinedPosse($mark->Id, $markPlayerId, 'mark');
+        if ($this->openPending24093Window(Game::RESUME_24093_SHOOTOUT_BEGIN_AFTER_MARK)) {
+            return;
+        }
+
+        $this->finishShootoutBeginAfterMarkJoin($endTransition);
+    }
+
+    /**
+     * After both auto-joins, open the shootout panel and form-posse window.
+     *
+     * @param 'end'|'shootoutEnd' $endTransition Resume hubs use shootoutEnd.
+     */
+    public function finishShootoutBeginAfterMarkJoin(string $endTransition = 'end'): void
+    {
+        if ($this->endShootoutIfAnyPosseEmpty($endTransition)) {
+            return;
+        }
+
+        $leaderId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_DUDE_ID, 0);
+        $markId = (int) $this->globals->get(Game::SHOOTOUT_MARK_DUDE_ID, 0);
+        $leader = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+        $mark = $markId > 0 ? $this->getCardObjectFromDb($markId) : null;
+        if (!$leader instanceof Dude || !$mark instanceof Dude) {
+            throw new \Bga\GameFramework\SystemException('Shootout begin missing leader or mark');
+        }
+
+        $leaderPlayerId = (int) $this->globals->get(Game::SHOOTOUT_LEADER_PLAYER_ID, 0);
+        $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
+        $location = (string) $this->globals->get(Game::SHOOTOUT_LOCATION, '');
 
         $players = $this->loadPlayersBasicInfos();
         $locDesc = $this->describePublicPlayLocation($location);
@@ -314,8 +372,12 @@ trait ShootoutTrait
                 'mark_dude_id' => $mark->Id,
                 'leader_player_name' => $players[$leaderPlayerId]['player_name'] ?? '',
                 'mark_player_name' => $players[$markPlayerId]['player_name'] ?? '',
-                'leader_posse' => $this->getPossePropertyArrays([$leader->Id]),
-                'mark_posse' => $this->getPossePropertyArrays([$mark->Id]),
+                'leader_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE)
+                ),
+                'mark_posse' => $this->getPossePropertyArrays(
+                    $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE)
+                ),
                 'leader' => $leader->getPropertyArray($this),
                 'mark' => $mark->getPropertyArray($this),
                 'job' => false,
@@ -339,11 +401,16 @@ trait ShootoutTrait
         if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_BEGIN)) {
             return;
         }
+        if ($this->endShootoutIfAnyPosseEmpty($endTransition)) {
+            return;
+        }
 
         $this->gamestate->changeActivePlayer($leaderPlayerId);
         // WHY: Forming posse opens a major shootout decision window for the leader.
         $this->giveExtraTime($leaderPlayerId);
-        $this->gamestate->nextState('');
+        // WHY named: this finish also runs from JOIN_POSSE_24093_RESUME after a
+        // Ramiro choice, and that hub cannot use the SHOOTOUT_BEGIN empty transition.
+        $this->gamestate->nextState('shootoutFormLeader');
     }
 
     /**
@@ -473,7 +540,14 @@ trait ShootoutTrait
         // the posse list + public join notif so clients see the join first.
         $this->fireDudeJoinedPosse($dude->Id, $playerId, $side);
 
+        if ($this->openPending24093Window(Game::RESUME_24093_SHOOTOUT_FORM_POSSE)) {
+            return;
+        }
+
         if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_FORM_POSSE)) {
+            return;
+        }
+        if ($this->endShootoutIfAnyPosseEmpty()) {
             return;
         }
 
@@ -603,6 +677,10 @@ trait ShootoutTrait
         // WHY: 7s stDuelNextPlayer pattern — bank for the player finishing this posse step.
         $this->giveExtraTime($playerId);
 
+        if ($this->endShootoutIfAnyPosseEmpty()) {
+            return;
+        }
+
         if ($side === 'leader') {
             $markPlayerId = (int) $this->globals->get(Game::SHOOTOUT_MARK_PLAYER_ID, 0);
             $this->globals->set(Game::SHOOTOUT_FORMING_SIDE, 'mark');
@@ -629,8 +707,15 @@ trait ShootoutTrait
      */
     public function stShootoutPlaysCheck(): void
     {
+        if ($this->endShootoutIfAnyPosseEmpty()) {
+            return;
+        }
+
         $playerCount = count($this->loadPlayersBasicInfos());
         if ($playerCount <= 0) {
+            if ($this->endShootoutIfAnyPosseEmpty()) {
+                return;
+            }
             $this->beginChooseShooters();
             $this->gamestate->nextState('done');
             return;
@@ -646,6 +731,9 @@ trait ShootoutTrait
             $passCount = (int) $this->globals->get(Game::SHOOTOUT_PASS_COUNT, 0) + 1;
             $this->globals->set(Game::SHOOTOUT_PASS_COUNT, $passCount);
             if ($passCount >= $playerCount) {
+                if ($this->endShootoutIfAnyPosseEmpty()) {
+                    return;
+                }
                 $this->beginChooseShooters();
                 $this->gamestate->nextState('done');
                 return;
@@ -680,6 +768,9 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_PASS_COUNT, $passCount);
         $playerCount = count($this->loadPlayersBasicInfos());
         if ($passCount >= $playerCount) {
+            if ($this->endShootoutIfAnyPosseEmpty()) {
+                return;
+            }
             $this->beginChooseShooters();
             $this->gamestate->nextState('done');
             return;
@@ -701,6 +792,10 @@ trait ShootoutTrait
         $playerId = (int) $this->getActivePlayerId();
         if ((int) $this->getCurrentPlayerId() !== $playerId) {
             throw new UserException(clienttranslate('It is not your turn'));
+        }
+
+        if ($this->endShootoutIfAnyPosseEmpty()) {
+            return;
         }
 
         $side = (string) $this->globals->get(Game::SHOOTOUT_CHOOSING_SHOOTER_SIDE, '');
@@ -1085,6 +1180,10 @@ trait ShootoutTrait
      */
     public function stShootoutResolutionCheck(): void
     {
+        if ($this->endShootoutIfAnyPosseEmpty()) {
+            return;
+        }
+
         $playerCount = count($this->loadPlayersBasicInfos());
         if ($playerCount <= 0) {
             $this->gamestate->nextState('done');
@@ -1101,6 +1200,9 @@ trait ShootoutTrait
             $passCount = (int) $this->globals->get(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0) + 1;
             $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, $passCount);
             if ($passCount >= $playerCount) {
+                if ($this->endShootoutIfAnyPosseEmpty()) {
+                    return;
+                }
                 $this->gamestate->nextState('done');
                 return;
             }
@@ -1134,6 +1236,9 @@ trait ShootoutTrait
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, $passCount);
         $playerCount = count($this->loadPlayersBasicInfos());
         if ($passCount >= $playerCount) {
+            if ($this->endShootoutIfAnyPosseEmpty()) {
+                return;
+            }
             $this->gamestate->nextState('done');
             return;
         }
@@ -1181,6 +1286,11 @@ trait ShootoutTrait
 
         $this->giveExtraTime((int) $this->getActivePlayerId());
         $this->globals->set(Game::SHOOTOUT_RESOLUTION_PASS_COUNT, 0);
+
+        if ($this->endShootoutIfAnyPosseEmpty($fromReactResume ? 'shootoutEnd' : 'end')) {
+            return;
+        }
+
         $this->activeNextPlayer();
         // WHY: PLAY_REACT_RESUME has no 'next' — Resolution plays use 'next' → RESOLUTION_CHECK.
         $this->gamestate->nextState($fromReactResume ? 'shootoutResolutionCheck' : 'next');
@@ -2035,6 +2145,8 @@ trait ShootoutTrait
         $this->clearDrawHandsConsideredLegal();
         $this->globals->set(Game::SHOOTOUT_FLEE_DONE, '[]');
         $this->clearCheatinRevealTraitQueue();
+        $this->clearJoinPossePay24093();
+        $this->globals->set(Game::JOIN_POSSE_24093_RESUME, '');
         // WHY after clearing SHOOTOUT_ACTIVE: Bowie Knife Stud / +1 returns when there
         // is no opposing posse.
         $this->refreshConditionalGoodsAttachmentBonuses();
@@ -2641,6 +2753,138 @@ trait ShootoutTrait
                 }
             }
         }
+    }
+
+    public function queueJoinPossePay24093(int $dudeId, int $playerId): void
+    {
+        $this->globals->set(Game::JOIN_POSSE_PAY_24093, json_encode([
+            'dudeId' => $dudeId,
+            'playerId' => $playerId,
+        ]));
+    }
+
+    /**
+     * @return array{dudeId: int, playerId: int}|null
+     */
+    public function peekJoinPossePay24093(): ?array
+    {
+        $raw = (string) $this->globals->get(Game::JOIN_POSSE_PAY_24093, '');
+        if ($raw === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+        $dudeId = (int) ($decoded['dudeId'] ?? 0);
+        $playerId = (int) ($decoded['playerId'] ?? 0);
+        if ($dudeId <= 0 || $playerId <= 0) {
+            return null;
+        }
+
+        return ['dudeId' => $dudeId, 'playerId' => $playerId];
+    }
+
+    public function clearJoinPossePay24093(): void
+    {
+        $this->globals->set(Game::JOIN_POSSE_PAY_24093, '');
+    }
+
+    /**
+     * If Ramiro (_24093) needs a pay-or-discard choice, jump to that window.
+     *
+     * WHY jumpToState: join / job-begin callers sit on many GameStates that do not
+     * share a '24093' transition. WHY before Reacts: traits resolve first.
+     *
+     * @return bool true when the caller must stop and wait for the choice
+     */
+    public function openPending24093Window(string $resume): bool
+    {
+        $offer = $this->peekJoinPossePay24093();
+        if ($offer === null) {
+            return false;
+        }
+
+        $dude = $this->getCardObjectFromDb((int) $offer['dudeId']);
+        if (!$dude instanceof _24093
+            || !$dude->isInPlay()
+            || (int) $dude->ControllerId !== (int) $offer['playerId']
+        ) {
+            $this->clearJoinPossePay24093();
+            return false;
+        }
+
+        $this->globals->set(Game::JOIN_POSSE_24093_RESUME, $resume);
+        $this->gamestate->changeActivePlayer((int) $offer['playerId']);
+        $this->gamestate->jumpToState(States::JOIN_POSSE_24093);
+
+        return true;
+    }
+
+    /**
+     * After the Ramiro choice, continue the interrupted join / begin / play flow.
+     */
+    public function st24093Resume(): void
+    {
+        $resume = (string) $this->globals->get(Game::JOIN_POSSE_24093_RESUME, '');
+        $this->globals->set(Game::JOIN_POSSE_24093_RESUME, '');
+
+        if ($resume === Game::RESUME_24093_SHOOTOUT_BEGIN_AFTER_LEADER) {
+            $this->continueShootoutBeginAfterLeaderJoin('shootoutEnd');
+            return;
+        }
+        if ($resume === Game::RESUME_24093_SHOOTOUT_BEGIN_AFTER_MARK) {
+            $this->finishShootoutBeginAfterMarkJoin('shootoutEnd');
+            return;
+        }
+        if ($resume === Game::RESUME_24093_SHOOTOUT_FORM_POSSE) {
+            if ($this->openPendingReactWindow(Game::REACT_RESUME_SHOOTOUT_FORM_POSSE)) {
+                return;
+            }
+            if ($this->endShootoutIfAnyPosseEmpty('shootoutEnd')) {
+                return;
+            }
+            $side = (string) $this->globals->get(Game::SHOOTOUT_FORMING_SIDE, 'leader');
+            $this->gamestate->nextState($side === 'mark' ? 'shootoutFormMark' : 'shootoutFormLeader');
+            return;
+        }
+        if ($resume === Game::RESUME_24093_JOB_BEGIN) {
+            $this->continueJobBeginAfterLeaderJoin();
+            return;
+        }
+        if ($resume === Game::RESUME_24093_JOB_FORM_POSSE) {
+            if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_FORM_POSSE)) {
+                return;
+            }
+            $side = (string) $this->globals->get(Game::JOB_FORMING_SIDE, 'leader');
+            $this->gamestate->nextState($side === 'mark' ? 'jobFormMark' : 'jobFormLeader');
+            return;
+        }
+        if ($resume === Game::RESUME_24093_SHOOTOUT_PLAYS) {
+            $ended = $this->isAnyPosseEmpty();
+            $this->advanceShootoutPlaysAfterPlay($ended, true);
+            return;
+        }
+
+        $this->gamestate->nextState('highNoon');
+    }
+
+    public function removeDudeFromJobPosseIfPresent(int $dudeId): bool
+    {
+        $removed = false;
+        foreach ([Game::JOB_LEADER_POSSE, Game::JOB_MARK_POSSE] as $key) {
+            $posse = $this->getJobPosseIds($key);
+            if (!in_array($dudeId, $posse, true)) {
+                continue;
+            }
+            $this->setJobPosseIds(
+                $key,
+                array_values(array_filter($posse, static fn(int $id): bool => $id !== $dudeId))
+            );
+            $removed = true;
+        }
+
+        return $removed;
     }
 
     /**
@@ -3631,6 +3875,29 @@ trait ShootoutTrait
     {
         return $this->getPosseIds(Game::SHOOTOUT_LEADER_POSSE) === []
             || $this->getPosseIds(Game::SHOOTOUT_MARK_POSSE) === [];
+    }
+
+    /**
+     * DT2e: a shootout ends as soon as either posse is empty (no flee window
+     * unless casualties emptied it). Resume hubs pass 'shootoutEnd'; windows pass 'end'.
+     */
+    protected function endShootoutIfAnyPosseEmpty(string $transition = 'end'): bool
+    {
+        if ((int) $this->globals->get(Game::SHOOTOUT_ACTIVE, 0) !== 1) {
+            return false;
+        }
+        if (!$this->isAnyPosseEmpty()) {
+            return false;
+        }
+
+        $this->notifyAllPlayers(
+            'message',
+            clienttranslate('The shootout ends because a posse is empty'),
+            []
+        );
+        $this->gamestate->nextState($transition);
+
+        return true;
     }
 
     /**

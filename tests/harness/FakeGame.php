@@ -126,6 +126,14 @@ class Game
     final const GAMBLIN_TRAIT_DEALER = 'gamblin_trait_dealer';
     final const CHEATIN_REVEAL_TRAIT_QUEUE = 'cheatin_reveal_trait_queue';
     final const CHEATIN_REVEAL_TRAIT_CONTEXT = 'cheatin_reveal_trait_context';
+    final const JOIN_POSSE_PAY_24093 = 'join_posse_pay_24093';
+    final const JOIN_POSSE_24093_RESUME = 'join_posse_24093_resume';
+    final const RESUME_24093_SHOOTOUT_BEGIN_AFTER_LEADER = 'shootoutBeginAfterLeader';
+    final const RESUME_24093_SHOOTOUT_BEGIN_AFTER_MARK = 'shootoutBeginAfterMark';
+    final const RESUME_24093_SHOOTOUT_FORM_POSSE = 'shootoutFormPosse';
+    final const RESUME_24093_JOB_BEGIN = 'jobBegin';
+    final const RESUME_24093_JOB_FORM_POSSE = 'jobFormPosse';
+    final const RESUME_24093_SHOOTOUT_PLAYS = 'shootoutPlays';
     final const GAMBLIN_CHEATIN_RESOLUTION_PASS_COUNT = 'gamblin_cheatin_resolution_pass_count';
     final const CHEATIN_RESOLUTION_CONTEXT = 'cheatin_resolution_context';
     final const SHOOTOUT_HAND_RANK_DELTAS = 'shootout_hand_rank_deltas';
@@ -247,6 +255,8 @@ class Game
         $this->globals->set(self::GAMBLIN_TRAIT_DEALER, 0);
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_QUEUE, '[]');
         $this->globals->set(self::CHEATIN_REVEAL_TRAIT_CONTEXT, '');
+        $this->globals->set(self::JOIN_POSSE_PAY_24093, '');
+        $this->globals->set(self::JOIN_POSSE_24093_RESUME, '');
         $this->seedPlayers([
             1 => ['player_name' => 'Player One', 'player_color' => 'ff0000'],
             2 => ['player_name' => 'Player Two', 'player_color' => '0000ff'],

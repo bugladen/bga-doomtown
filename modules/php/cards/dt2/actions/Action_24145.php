@@ -174,6 +174,9 @@ class Action_24145 extends CardAction
             }
             $game->world->runEvents(true);
         }
+        if ($game->openPending24093Window(Game::RESUME_24093_SHOOTOUT_PLAYS)) {
+            return;
+        }
         $game->advanceShootoutPlaysAfterPlay(false);
     }
 

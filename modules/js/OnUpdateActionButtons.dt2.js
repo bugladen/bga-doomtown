@@ -219,6 +219,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'nightfallBegin24012':
                 this.refreshNightfallBegin24012Buttons(args || {});
                 break;
+            case 'joinPosse24093':
+                this.refreshJoinPosse24093Buttons(args || {});
+                break;
         }
     }
 
@@ -1041,6 +1044,24 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
     /**
      * @param {object} args
      */
+    refreshJoinPosse24093Buttons(args) {
+        ['actPay24093-btn', 'actDiscard24093-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (args?.canPay === true || args?.canPay === 1) {
+            this.bga.statusBar.addActionButton(_('Pay 1 Ghost Rock'), () => this.onPay24093(), {
+                id: 'actPay24093-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Discard Ramiro'), () => this.onDiscard24093(), {
+            id: 'actDiscard24093-btn',
+            color: 'alert',
+        });
+    }
+
     refreshNightfallBegin24012Buttons(args) {
         this.clearNightfallBegin24012();
         if (!this.bga.players.isCurrentPlayerActive()) {

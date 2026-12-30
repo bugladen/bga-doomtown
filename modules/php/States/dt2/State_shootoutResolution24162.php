@@ -39,6 +39,7 @@ class State_shootoutResolution24162 extends GameState
                 'back' => States::SHOOTOUT_RESOLUTION,
                 'next' => States::SHOOTOUT_RESOLUTION_CHECK,
                 'done' => States::SHOOTOUT_COMPARE,
+                'end' => States::SHOOTOUT_END,
             ],
             updateGameProgression: false,
             initialPrivate: null,

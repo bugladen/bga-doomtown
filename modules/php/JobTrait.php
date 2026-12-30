@@ -312,6 +312,25 @@ trait JobTrait
 
         // WHY: Leader joins without optional boot when the Job has no Boot cost (Mugging).
         $this->fireDudeJoinedPosse($leader->Id, $leaderPlayerId, 'leader', 'job');
+        if ($this->openPending24093Window(Game::RESUME_24093_JOB_BEGIN)) {
+            return;
+        }
+
+        $this->continueJobBeginAfterLeaderJoin();
+    }
+
+    /**
+     * After the job leader auto-join (and any Ramiro choice), open formation.
+     */
+    public function continueJobBeginAfterLeaderJoin(): void
+    {
+        $leaderId = (int) $this->globals->get(Game::JOB_LEADER_ID, 0);
+        $leader = $leaderId > 0 ? $this->getCardObjectFromDb($leaderId) : null;
+        if (!$leader instanceof Dude || !$leader->isInPlay()) {
+            $this->failJobAndAdvance();
+            return;
+        }
+        $leaderPlayerId = (int) $leader->ControllerId;
 
         // WHY after the posse reset: card effects that add a forced member (Harry _24073
         // Gunslinger) must land in the list before empty join windows move the posse.
@@ -678,6 +697,10 @@ trait JobTrait
             ]
         );
 
+        if ($this->openPending24093Window(Game::RESUME_24093_JOB_FORM_POSSE)) {
+            return;
+        }
+
         if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_FORM_POSSE)) {
             return;
         }
@@ -760,6 +783,10 @@ trait JobTrait
                 'mark_posse' => $this->getJobPosseIds(Game::JOB_MARK_POSSE),
             ]
         );
+
+        if ($this->openPending24093Window(Game::RESUME_24093_JOB_FORM_POSSE)) {
+            return;
+        }
 
         if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_FORM_POSSE)) {
             return;
@@ -989,6 +1016,10 @@ trait JobTrait
         $this->world->runEvents(true);
 
         if ($this->openPendingReactWindow(Game::REACT_RESUME_JOB_SHOOTOUT_BEGIN)) {
+            return;
+        }
+
+        if ($this->endShootoutIfAnyPosseEmpty()) {
             return;
         }
 

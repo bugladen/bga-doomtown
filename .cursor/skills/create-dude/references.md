@@ -35,7 +35,7 @@
 | `modules/php/cards/dt2/_24095.php` | **Canonical Dude Pattern A.** Posse-join mill; Kung Fu 1; Corncob-shaped announce + `discardTopCardsFromPlayerDeck`. |
 | `modules/php/world/events/EventDudeJoinedPosse.php` | Shared join trigger (`dudeId`, `playerId`, `side`, `context`). |
 | `modules/php/EventFactory.php` (`createDudeJoinedPosseEvent`) | Typed constructor. |
-| `modules/php/ShootoutTrait.php` (`fireDudeJoinedPosse`, `stShootoutBegin`, `actJoinPosse`) | Fire sites for shootout joins. |
+| `modules/php/ShootoutTrait.php` (`fireDudeJoinedPosse`, `stShootoutBegin`, `actJoinPosse`, `joinDudeToPosseByAbility`) | Fire sites for shootout joins, including ability joins. |
 | `modules/php/DeckTrait.php` (`discardTopCardsFromPlayerDeck`) | Top-N deck mill + reshuffle + notifs. |
 | `modules/js/Notifications.js` (`notif_cardDiscardedFromDeck`) | Discard chrome for mills (not hand discard). |
 | `tests/regression/dt2/_24095_Test.php` | Event mill, wrong-dude no-op, auto-join, `actJoinPosse`. |
@@ -87,7 +87,11 @@
 | `modules/js/Setup.js` (`applyHandCostOverlay`, `syncHandCostOverlays`) + `Notifications.js` (`notif_handCostsChanged`, `notif_cardAced`) | Hand cost badge, live updates, ace-to-Boot-Hill with splay refresh. |
 | `tests/regression/framework/DudeWanted_Test.php` | Wanted events: 0→positive edge, loss on ace/discard, hub notifs. |
 | `modules/php/cards/dt2/_24026.php` | Stub — *When Irving joins a posse, gain 1 GR* (same event; Pattern A next). |
-| `modules/php/cards/dt2/_24093.php` | Stub — *Whenever Ramiro joins… pay 1 or discard* (Pattern A + choice GameState). |
+| `modules/php/cards/dt2/_24093.php` + `States/dt2/State_24093.php` | **Canonical posse-join pay-or-discard.** Enqueue when stash can pay; 0 GR auto-discards; `openPending24093Window` after every join drain; resume hub `5024093`. JPG flavor (Jessica), not classic dtdb. |
+| `modules/php/ShootoutTrait.php` (`queueJoinPossePay24093`, `openPending24093Window`, `st24093Resume`, `endShootoutIfAnyPosseEmpty`, `removeDudeFromJobPosseIfPresent`) | Pending offer, jumpToState hop, resume tokens, empty-posse end. |
+| `modules/js/OnEnteringState.dt2.js` (`showJoinPosse24093`) + `OnUpdateActionButtons.dt2.js` (`refreshJoinPosse24093Buttons`) + `PlayerActions.js` (`onPay24093` / `onDiscard24093`) | Pay only when `canPay`; Discard always; panel highlight in a shootout. |
+| `modules/php/cards/dt2/actions/Action_24163.php` / `Action_24145.php` | Ability-join callers: `setUsed` **then** `openPending24093Window(RESUME_24093_SHOOTOUT_PLAYS)`. |
+| `tests/regression/dt2/_24093_Test.php` | Offer vs 0 GR, Pay/Discard, leader auto-join before panel, empty leader posse ends shootout, job begin waits, zombie pays. |
 | `modules/php/cards/dt2/_24103.php` | **Canonical side-gated join + shootout-lifetime Stud.** `side === 'mark'` only; `markDudeStudUntilShootoutEnd`; static `placeCondition24103` / `clearCondition24103(+ByDudeId)` (hover Condition + board icon). |
 | `modules/php/ShootoutTrait.php` (`markDude…` / `unmarkDude…` / `clearStudUntilShootoutEnd`, `getEffectiveBulletType`, `getShootoutPanelBulletTypeOverrides`) | Per-dude Stud-until-end source of truth + panel merge. |
 | `modules/php/JobTrait.php` (`actLeaveJobPosse`, `clearJobState`, `stJobCheckOpposition` payload) | Unjoin undo (mark side, after unboot refund), no-shootout leak guard, override in `shootoutStarted`. |
@@ -116,6 +120,7 @@ When Pattern B or Conditions are needed, mirror create-outfit — do not reinven
 | "While has a Mystical goods → +influence" / "While has a Melee Weapon, he is a stud" | `_24070` + `getAbilityInfluenceBonus` / `getAbilityShooterOverride` ([pattern-a.md](pattern-a.md) § Erik) |
 | "bullet bonus equal to the highest skill rating in play" | `_24045` + `getAbilityBulletBonus($game)` + `moveCard` refresh + `EventDudeKeywordChanged` ([pattern-a.md](pattern-a.md) § Bobo) |
 | Whenever/When joins a posse (mill / GR / stud) | `_24095` + `EventDudeJoinedPosse` |
+| Whenever joins a posse, pay N or discard him | `_24093` + pending offer / resume hub — [pattern-a.md](pattern-a.md) § Ramiro. **Not** Nightfall `EventTransition`. |
 | Join with side/context gate ("mark's posse", "opposing a job") | `_24103` (`side === 'mark'`) — [pattern-a.md](pattern-a.md) § Jacqueline |
 | Noon Job printed on a Dude / "ace the mark" | `_24090` + `Action_24090` + [pattern-c.md](pattern-c.md) (hand Jobs: `create-action` `_24216`) |
 | "Costs N less …" | `_24090` `getEffectiveCost` + hand overlay ([pattern-c.md](pattern-c.md)) |

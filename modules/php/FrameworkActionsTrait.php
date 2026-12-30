@@ -2198,6 +2198,40 @@ trait FrameworkActionsTrait
     }
 
     /**
+     * Remove Ghost Rock from a player's stash. Throws if the stash cannot cover $amount.
+     */
+    public function removeGhostRockFromPlayerStash(int $playerId, int $amount): int
+    {
+        if ($amount <= 0) {
+            return $this->getPlayerStash($playerId);
+        }
+
+        $stash = $this->getPlayerStash($playerId);
+        if ($stash < $amount) {
+            throw new UserException(clienttranslate('You do not have enough Ghost Rock'));
+        }
+
+        $remaining = $stash - $amount;
+        $this->DbQuery(
+            "UPDATE player SET player_stash = {$remaining} WHERE player_id = {$playerId}"
+        );
+
+        $players = $this->loadPlayersBasicInfos();
+        $this->notifyAllPlayers(
+            'stash',
+            clienttranslate('${player_name} pays ${amount} Ghost Rock (Stash: ${stash})'),
+            [
+                'player_id' => $playerId,
+                'player_name' => $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId),
+                'amount' => $amount,
+                'stash' => $remaining,
+            ]
+        );
+
+        return $remaining;
+    }
+
+    /**
      * High Noon Actin': open the list of available in-play Noon Actions (7s pattern).
      */
     public function actActin(): void

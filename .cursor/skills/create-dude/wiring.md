@@ -16,10 +16,16 @@ ShootoutTrait (setPosseIds)
 | Event class | `modules/php/world/events/EventDudeJoinedPosse.php` |
 | Factory | `EventFactory::createDudeJoinedPosseEvent` |
 | Fire helper | `ShootoutTrait::fireDudeJoinedPosse` |
-| Auto-join | `stShootoutBegin` (leader + mark) |
+| Auto-join | `stShootoutBegin` (leader, then mark — sequential so a hop after the leader does not skip the mark) |
 | Voluntary join | `actJoinPosse` (after posse list + `posseJoined` notif) |
+| Ability join | `joinDudeToPosseByAbility` (event only; Pinto / La Quema hop after `setUsed`) |
+| Gunslinger token | `spawnGunslingerTokenInPosse` / `spawnGunslingerTokenInJobLeaderPosse` (event; no 24093 hop today) |
 
 **Job posse formation (live):** `JobTrait` calls the same helper with `context: 'job'` (`beginJobAfterMarkEffects` leader, `joinLeaderJobPosse` → `leader`, `joinMarkJobPosse` → `mark` = opposing posse). Mahogany ignores `context`; Jacqueline gates on `side === 'mark'`. Removing a Dude from a forming job posse is `actLeaveJobPosse` — no event fires, so join-granted state needs an explicit undo there ([pattern-a.md](pattern-a.md) § Jacqueline).
+
+**Ability joins:** `joinDudeToPosseByAbility` (Pinto `_24163`, La Quema `_24145`) fires the same event. After the play is Used, hop if a join-choice offer is pending (`RESUME_24093_SHOOTOUT_PLAYS`). Do not hop inside the helper.
+
+**After every join drain:** if a pay-or-discard offer is pending, `openPending24093Window($resume)` **before** `openPendingReactWindow`. Call-out begin is split so a hop after the leader join still fires the mark join on resume.
 
 ### Adding a *new* trigger event
 
@@ -84,12 +90,12 @@ Client: `Notifications.js` → `notif_cardDiscardedFromDeck` updates discard chr
 
 | Path | Role |
 |---|---|
-| `tests/regression/<expansion>/_NNNNN_Test.php` | Card behavior (join → mill, Hex-cast React, wrong dude, auto-join, actJoin) |
+| `tests/regression/<expansion>/_NNNNN_Test.php` | Card behavior (join → mill, join → pay/discard choice, Hex-cast React, wrong dude, auto-join, actJoin) |
 | `tests/regression/framework/EventFactory_Test.php` | New factory methods |
 | `tests/regression/framework/DeckTrait_Draw_Test.php` | Mill / reshuffle helpers |
 | `tests/regression/framework/Card_Base_Test.php` | Keyword rating / `inPlayValue` when changing Dude/Card |
 
-Harness: `FrameworkActionsGame` + `world->addCardToWorld` for event delivery; seed deck with `createCardInLocation` into `Deck-{id}`. Mirror new `Game::` shootout globals on `FakeGame`.
+Harness: `FrameworkActionsGame` + `world->addCardToWorld` for event delivery; seed deck with `createCardInLocation` into `Deck-{id}`. Mirror new `Game::` shootout globals on `FakeGame`. Pay-or-discard tests must seed stash (`seedPlayers` starts at 0 GR).
 
 Run:
 
@@ -113,6 +119,22 @@ When a Dude gains Noon Actions, follow [`../create-outfit/wiring.md`](../create-
 | Multi-mode JS | `showHighNoon24077` highlights `actinDudeIds` (union) and stores `_24077CallOutIds` / `_24077BootIds`; `refreshHighNoon24077Buttons` shows only legal mode button(s) → `actConfirm24077(dudeId, mode)` |
 | Reveal cheatin' event | `ShootoutTrait::stShootoutReveal()` queues `EventFactory::createCheatinHandEvent($revealedPlayerId, …)` per cheatin' hand **after** `clearShootoutHandRankMods()` and `clearShootoutCheatinResolutions()`, then `runEvents(true)`, then always `'traits'` → `CHEATIN_REVEAL_TRAITS_CHECK`. `$revealedPlayerId` is the cheater, not the Dude's controller. |
 | Hand-rank raise | `raiseShootoutHandRank($playerId, $delta, $sourceCardId)` — hub `shootoutHandRankChanged`. Tommy `_24067`: `$delta` 1 or 2 from the controller's legality **after** opponent-trigger gates. |
+
+### Posse-join pay-or-discard (`_24093` Ramiro Mendoza)
+
+| Piece | Where |
+|---|---|
+| Event | Same `EventDudeJoinedPosse` as Mahogany / Jacqueline |
+| Enqueue | `_24093::handleEvent` → `queueJoinPossePay24093` when stash can pay; 0 GR → `resolveDiscard` immediately |
+| Hop | `openPending24093Window($resume)` after **every** join fire site, before Reacts |
+| Choice state | `State_24093` (`4024093`) `actPay24093` / `actDiscard24093`; `'resume'` → `5024093` |
+| Resume | `st24093Resume` continues begin / form / job / plays from `JOIN_POSSE_24093_RESUME` |
+| Pay | `removeGhostRockFromPlayerStash` |
+| Discard | `removeDudeFromShootoutPosseIfPresent` + `removeDudeFromJobPosseIfPresent`, then `discardDudeFromPlayByEffect` |
+| Empty posse | `endShootoutIfAnyPosseEmpty` — resume hubs `'shootoutEnd'`; do not open Choose Shooters |
+| Job leader gone | `continueJobBeginAfterLeaderJoin` → `failJobAndAdvance` |
+| Globals | `JOIN_POSSE_PAY_24093`, `JOIN_POSSE_24093_RESUME` (+ `FakeGame` mirror); cleared in `clearShootoutState` |
+| JS | `joinPosse24093`: `showJoinPosse24093` / `refreshJoinPosse24093Buttons` / `onPay24093` / `onDiscard24093`. Pay only when `canPay`. Highlight the panel node in a shootout; board seat during job form. |
 
 ### Optional cheatin'-reveal trait (`_24066` Philip Swinford)
 

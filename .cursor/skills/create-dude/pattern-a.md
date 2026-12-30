@@ -2,9 +2,11 @@
 
 ## Pattern A — Passive / Forced (`handleEvent` **or** Dude hooks)
 
-For Dude text with **no Actin' / Shootout-play menu choice** ("Whenever … joins a posse", "While …", "When …"), prefer `handleEvent` on the Dude class. Always call `parent::handleEvent($event)` first (forwards to Actions when the card also has Pattern B).
+For Dude text with **no printed Actin' / Shootout / Resolution Action** ("Whenever … joins a posse", "While …", "When …"), prefer `handleEvent` on the Dude class. Always call `parent::handleEvent($event)` first (forwards to Actions when the card also has Pattern B).
 
 **Exception — framework-math hooks:** some printed forced traits must be known *before* a click is legal (casualty cover, deed-control metric, continuous While bonuses). Those override a `Dude::` method folded into ShootoutTrait / LocationTrait / refresh — **not** `handleEvent` on a leave-play event. Exemplars: `_24042` casualty ace, `_24094` bullets-for-control, `_24082` ability Inf/Bullet bonuses, `_24070` attachment While Inf / Stud.
+
+**Exception — forced join choice:** *"pay N ghost rock or discard him"* still starts in `handleEvent`, then opens a Pay / Discard GameState after the join drain. That menu is the trait resolving, not Pattern B. Canonical: `_24093` § Ramiro.
 
 ```php
 public function handleEvent(Event $event): void
@@ -54,12 +56,16 @@ Fire sites today (`ShootoutTrait::fireDudeJoinedPosse`):
 
 | Site | When |
 |---|---|
-| `stShootoutBegin` | Leader + mark **auto-join** (rulebook) — two events |
+| `stShootoutBegin` | Leader + mark **auto-join** (rulebook) — two events, sequential |
 | `actJoinPosse` | After `setPosseIds` + `posseJoined` notif |
+| `joinDudeToPosseByAbility` | Pinto `_24163` / La Quema `_24145` fire the event inside the helper. The **Action caller** hops after `setUsed` (resume `shootoutPlays`). Do **not** hop inside the helper — Used would still be pending. |
+| Gunslinger tokens | `spawnGunslingerTokenInPosse` / `spawnGunslingerTokenInJobLeaderPosse` fire the same event. Printed text keyed to **this** Dude's id ignores tokens. Those spawn sites do **not** hop today — add a hop if a later join-choice Dude can be a token. |
 
 **Jobs (live):** `JobTrait` fires the **same** helper with `context: 'job'` — leader auto-join + `joinLeaderJobPosse` → `side: 'leader'`; `joinMarkJobPosse` → `side: 'mark'` (the **opposing** posse). Do not invent a second join event. A Dude can also **leave** a job posse while it is still forming (`actLeaveJobPosse`) — there is no "left posse" event, so any join-granted *state* needs an explicit undo there (see Jacqueline below).
 
-`runEvents(true)` (skipTransitions) — join fires mid form-posse / begin; stay in the current state.
+**Job shootouts do not re-fire joins.** `stJobCheckOpposition` copies job posses into the shootout lists. A "whenever joins a posse" trait already resolved during job form — do not charge Ramiro a second time when the opposed job becomes a shootout.
+
+`runEvents(true)` (skipTransitions) — join fires mid form-posse / begin; stay in the current state **unless** a join trait queued a player choice. Then the **caller** hops after the drain ([§ Ramiro](#forced-choice-pay-1-gr-or-discard-him-canonical--ramiro-mendoza-_24093)).
 
 ### Posse-join gated by side — "mark's posse / opposing a job" (canonical — Jacqueline Isham `_24103`)
 
@@ -214,9 +220,66 @@ Abomination keyword on this card is targeting-only — see [keywords.md](keyword
 
 **Harness gotcha:** empty posse clears shortfall to 0 (existing Take Your Lumps behavior). To assert "leaves 2 remaining" after a plain ace, keep a **second** posse dude so remaining stays visible.
 
-### Forced choice ("pay 1 GR or discard him")
+### Forced choice ("pay 1 GR or discard him") (canonical — Ramiro Mendoza `_24093`)
 
-Do **not** put player menus inside `handleEvent`. Queue `EventFactory::createTransitionEvent` into a short GameState (Outfit Nightfall choice pattern) so `stRunEvents` can re-enter an activeplayer state.
+Printed: *Whenever Ramiro joins a posse, pay 1 ghost rock or discard him.* Ship JPG stats and flavor (DT2e Jessica Patchett). Classic dtdb flavor is a different quote — do not paste that line.
+
+This is a **forced trait** with a player choice, not a React and not Pattern B. Traits cannot be ignored. **"Or"** is a real choice when both sides are legal: the player may discard even with GR in stash. Traits are **not** once-per-turn — each join asks again. Do **not** mark Used.
+
+**WHY not Nightfall `EventTransition`:** Pattern A used to say queue `createTransitionEvent` like Sloane `_24012`. Nightfall already drains with `runEvents(false)`, so that hop works there. Posse join drains with `runEvents(true)`, and `World` **consumes** a non-reaction `EventTransition` without hopping (`World_Test`: skipTransitions still consumes `'24216'`). A `'24093'` transition from `handleEvent` would vanish and the player would never see Pay / Discard. Philip `_24066` already solved the same mid-drain problem with a pending global + caller hop. Mirror Philip, not Nightfall.
+
+**WHY enqueue, not resolve in `handleEvent` when the stash can pay:** the choice cannot auto-pay. After the join drain, the fire-site caller calls `openPending24093Window($resume)` and `jumpToState`. `jumpToState` because join / job-begin / ability-join callers sit on many GameStates that do not share a `'24093'` transition.
+
+**WHY 0 GR auto-discards inside `handleEvent`:** paying is impossible, so the "or" collapses. Do not open a window whose only legal button is Discard. Callers then see an empty pending offer and continue.
+
+**WHY traits before Reacts:** rulebook resolves traits first. After `fireDudeJoinedPosse`, hop for Ramiro **before** `openPendingReactWindow`.
+
+#### Resume
+
+A hop mid-`stShootoutBegin` must not skip the mark auto-join or `shootoutStarted`. Split begin into leader-join / mark-join / panel finish, stash a resume token, and continue from the matching step after the choice. Same for `beginJobAfterMarkEffects` after the leader auto-join (`jobStarted` waits). Ability joins (Pinto / La Quema) finish the play (`setUsed`) **first**, then hop; resume calls `advanceShootoutPlaysAfterPlay`, which ends the fight when a posse is empty. After 0 GR auto-discard (no window), begin / form callers still run `endShootoutIfAnyPosseEmpty` before continuing.
+
+| Resume token | Continues |
+|---|---|
+| `shootoutBeginAfterLeader` | Mark auto-join, then panel |
+| `shootoutBeginAfterMark` | `shootoutStarted` + form leader |
+| `shootoutFormPosse` | Re-enter form leader/mark |
+| `jobBegin` | `continueJobBeginAfterLeaderJoin` |
+| `jobFormPosse` | Re-enter job form leader/mark |
+| `shootoutPlays` | Advance Shootout Plays (end if a posse emptied) |
+
+Resume hub `JOIN_POSSE_24093_RESUME` (`5024093`) needs every named hop those continuations use, including `'shootoutEnd'`. Choice state is `State_24093` (`4024093`). Pay `actPay24093` / discard `actDiscard24093`. No Back — the join already happened.
+
+#### Discard
+
+Remove him from **shootout and job** posse lists **before** `discardDudeFromPlayByEffect`. `EventDudeDiscarded` does not pull posse ids. Self-discard does **not** award bounty (`awardBountyToPlayer` skips when the collector is the controller). Opponent discard/ace of a wanted dude still claims bounty (rulebook).
+
+If the discard empties a shootout posse, the fight ends **as soon as** that happens (rulebook § Ending a Shootout). Do not continue form into Shootout Plays or Choose Your Shooters. `endShootoutIfAnyPosseEmpty`: windows pass `'end'`; resume hubs pass `'shootoutEnd'`. No flee window — flee-after-empty is for casualties only.
+
+If the discarded Dude was the **job leader** and is no longer in play, `continueJobBeginAfterLeaderJoin` fails the job. Backups discarding during job form just leave that posse list.
+
+Zombie: pay if the stash can cover the cost (rulebook AI always pays required GR when possible).
+
+Pay uses `removeGhostRockFromPlayerStash`. Seed stash in tests — `FakeGame::seedPlayers` starts at **0**, so an unseeded Ramiro join auto-discards and looks like the choice never opened.
+
+#### Tests (`_24093_Test`)
+
+| Case | Expect |
+|---|---|
+| Join with stash | Offer queued; stash unchanged until Pay |
+| Wrong dude joining | No offer |
+| 0 GR join | Auto-discard; left posse; no window |
+| Pay | Stash −1; stays in play; `'resume'` |
+| Discard choice | Discard pile; left posse; stash unchanged |
+| Pay with 0 GR | Rejected |
+| Leader auto-join with stash | Choice before `shootoutStarted`; mark join has not fired |
+| Pay after leader auto-join | Panel opens; form leader |
+| 0 GR leader auto-join | Leader posse empty; panel never opens; `'end'` |
+| Discard leader after the choice | Resume `'shootoutEnd'`; no Choose Shooters |
+| `actJoinPosse` backup | Choice window; already in posse |
+| Job leader join with stash | Choice before `jobStarted` |
+| Zombie with stash | Pays |
+
+Also test mark auto-join, job-form join, and Pinto/La Quema ability join if you add those fire sites to a later card with the same shape.
 
 ### Shootout reveal cheatin' hand (canonical — Bass Reeves `_24077`)
 
@@ -383,3 +446,13 @@ Hex GameStates that call `finishShootoutHexCast` need a `'NNNNN' => States::SHOO
 - Ask `evaluateGamblingHand` for "yours is legal" after Lowball hands are discarded — use `GAMBLIN_HAND_LEGAL`.
 - Discard from / select the poker draw hand when the text says **play hand**.
 - Undim or remount an opponent's private hand when opening the play-hand discard window.
+- Queue a Nightfall-style `EventTransition` from a posse-join `handleEvent` — join drains `runEvents(true)` and **swallow** non-reaction transitions. Enqueue a pending offer and hop from the fire-site caller (`_24093`).
+- Auto-pay a "pay N or discard" join trait, or force Discard when the player can still pay. "Or" is a choice. Auto-discard only when the stash cannot pay.
+- Open the join-choice window **after** `openPendingReactWindow`. Traits resolve before Reacts.
+- Return from `stShootoutBegin` / `beginJobAfterMarkEffects` after hopping on the leader join without a resume that still fires the mark join / `jobStarted`.
+- Discard a posse Dude without removing him from shootout **and** job posse lists — `EventDudeDiscarded` does not.
+- Award bounty to the controller who discarded their own Ramiro.
+- Let formation continue into Shootout Plays / Choose Your Shooters after a join-trait discard emptied a posse. End the shootout as soon as a posse is empty.
+- Hop for a join choice **inside** `joinDudeToPosseByAbility`. The Pinto / La Quema caller hops after `setUsed`.
+- Re-fire `EventDudeJoinedPosse` when an opposed job copies posses into the shootout.
+- Leave `seedPlayers` stash at 0 in a pay-or-discard test and then wonder why the choice never opened.

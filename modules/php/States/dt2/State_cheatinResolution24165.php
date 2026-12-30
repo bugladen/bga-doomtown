@@ -40,6 +40,7 @@ class State_cheatinResolution24165 extends GameState
                 'back' => States::SHOOTOUT_RESOLUTION,
                 'back_gamblin' => States::GAMBLIN_CHEATIN_RESOLUTION,
                 'next' => States::SHOOTOUT_RESOLUTION_CHECK,
+                'end' => States::SHOOTOUT_END,
                 'next_gamblin' => States::GAMBLIN_CHEATIN_RESOLUTION_NEXT,
             ],
             updateGameProgression: false,

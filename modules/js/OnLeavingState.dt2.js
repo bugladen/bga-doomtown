@@ -208,6 +208,9 @@ export class OnLeavingState extends OnLeavingStateCore {
             case 'nightfallBegin24012':
                 this.clearNightfallBegin24012();
                 break;
+            case 'joinPosse24093':
+                this.clearJoinPosse24093();
+                break;
         }
     }
 }
