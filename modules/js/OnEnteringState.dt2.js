@@ -198,6 +198,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24221':
                 this.showShootout24221(stateArgs);
                 break;
+            case 'shootout24220':
+                this.showShootout24220(stateArgs);
+                break;
             case 'shootout24153':
                 this.showShootout24153(stateArgs);
                 break;
@@ -1240,6 +1243,38 @@ export class OnEnteringState extends OnEnteringStateCore {
             'act24221Both-btn',
             'actBack-shootout-btn',
         ].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootout24220(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (typeof this.applyHandActionContextHighlight === 'function') {
+            this.applyHandActionContextHighlight(args?.cardId);
+        }
+        const ids = Array.isArray(args?.targetDudeIds)
+            ? args.targetDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._actinDudeRefreshButtons = () => this.refreshShootout24220Buttons();
+        // WHY board seats: the chosen dude is not yet a panel posse member.
+        this.applyActinDudeHighlights();
+        this.refreshShootout24220Buttons();
+    }
+
+    clearShootout24220() {
+        this.clearActinDudeUi();
+        if (typeof this.clearHandActionContextHighlight === 'function') {
+            this.clearHandActionContextHighlight();
+        }
+        ['actConfirm24220-btn', 'actBack-shootout-btn'].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

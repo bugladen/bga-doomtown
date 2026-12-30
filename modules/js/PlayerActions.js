@@ -775,6 +775,15 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onConfirm24220() {
+        if (!this.bga.players.isCurrentPlayerActive() || !this._actinDudeSelectedId) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24220', {
+            dude_id: Number(this._actinDudeSelectedId),
+        });
+    }
+
     /**
      * @param {number} value
      */

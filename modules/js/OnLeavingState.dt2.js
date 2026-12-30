@@ -193,6 +193,9 @@ export class OnLeavingState extends OnLeavingStateCore {
             case 'shootout24221':
                 this.clearShootout24221();
                 break;
+            case 'shootout24220':
+                this.clearShootout24220();
+                break;
             case 'shootout24153':
                 this.clearShootout24153();
                 break;

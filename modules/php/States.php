@@ -525,6 +525,11 @@ class States
      * Defined by GameState class State_shootout24221.
      */
     const SHOOTOUT_24221 = 4024221;
+    /**
+     * The Stakes Just Rose (_24220) Shootout — choose one of your dudes to join the posse.
+     * Defined by GameState class State_shootout24220.
+     */
+    const SHOOTOUT_24220 = 4024220;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */
