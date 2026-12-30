@@ -31,6 +31,9 @@ class ShootoutBulletTypeChanged_Test extends TestCase
             'clear at shootout end restores printed type' => fn() => $this->testClearShootoutStateRaisesRestore(),
             'all-Draw round flips Stud dudes and restores next round' => fn() => $this->testAllDrawRoundEvents(),
             'marking Stud during all-Draw does not raise a type event' => fn() => $this->testMarkDuringAllDrawNoEvent(),
+            'Draw-until-end Stud dude raises shootoutOnly Stud to Draw' => fn() => $this->testMarkDrawRaisesEvent(),
+            'later Stud-until-end beats Draw-until-end' => fn() => $this->testLaterStudBeatsDraw(),
+            'Draw-until-end clear at shootout end restores printed type' => fn() => $this->testClearDrawUntilShootoutEndRestores(),
         ];
     }
 
@@ -46,6 +49,7 @@ class ShootoutBulletTypeChanged_Test extends TestCase
         $game->globals->set(Game::SHOOTOUT_ACTIVE, 1);
         $game->globals->set(Game::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $game->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, '[]');
+        $game->globals->set(Game::SHOOTOUT_DRAW_UNTIL_END, '[]');
         $game->globals->set(Game::SHOOTOUT_LEADER_POSSE, '[]');
         $game->globals->set(Game::SHOOTOUT_MARK_POSSE, '[]');
         $game->eventHistory = [];
@@ -192,5 +196,57 @@ class ShootoutBulletTypeChanged_Test extends TestCase
         Assert::same('Draw', $game->getEffectiveBulletType($dude), 'all-Draw still wins');
         Assert::same([], $this->typeEvents($game), 'effective type did not change');
         Assert::true($game->isDudeStudUntilShootoutEnd($dude->Id), 'flag set for after the round');
+    }
+
+    public function testMarkDrawRaisesEvent(): void
+    {
+        $game = $this->game();
+        $dude = $this->putDude($game, '24077', 1);
+        Assert::same('Stud', $game->getEffectiveBulletType($dude), 'printed Stud');
+
+        $game->markDudeDrawUntilShootoutEnd($dude->Id, $dude->Id);
+
+        $events = $this->typeEvents($game);
+        Assert::count(1, $events, 'one type event');
+        Assert::same($dude->Id, $events[0]->cardId, 'card');
+        Assert::same('Stud', $events[0]->previousBulletType, 'previous');
+        Assert::same('Draw', $events[0]->bulletType, 'new');
+        Assert::true($events[0]->shootoutOnly, 'shootout only');
+        Assert::same('Stud', $game->getDudeAttachmentBulletType($dude), 'attachment type stays Stud');
+        Assert::same('Draw', $dude->getPropertyArray($game)['shooter'], 'board seat shows current Draw');
+    }
+
+    public function testLaterStudBeatsDraw(): void
+    {
+        $game = $this->game();
+        $dude = $this->putDude($game, '24077', 1);
+        $game->markDudeDrawUntilShootoutEnd($dude->Id, $dude->Id);
+        $game->eventHistory = [];
+
+        $game->markDudeStudUntilShootoutEnd($dude->Id, $dude->Id);
+
+        Assert::false($game->isDudeDrawUntilShootoutEnd($dude->Id), 'Draw flag dropped');
+        Assert::true($game->isDudeStudUntilShootoutEnd($dude->Id), 'Stud flag set');
+        Assert::same('Stud', $game->getEffectiveBulletType($dude), 'later Stud wins');
+        $events = $this->typeEvents($game);
+        Assert::count(1, $events, 'Draw to Stud event');
+        Assert::same('Draw', $events[0]->previousBulletType, 'previous');
+        Assert::same('Stud', $events[0]->bulletType, 'new');
+    }
+
+    public function testClearDrawUntilShootoutEndRestores(): void
+    {
+        $game = $this->game();
+        $dude = $this->putDude($game, '24077', 1);
+        $game->markDudeDrawUntilShootoutEnd($dude->Id, $dude->Id);
+        $game->eventHistory = [];
+
+        $game->clearShootoutState();
+
+        $events = $this->typeEvents($game);
+        Assert::count(1, $events, 'shootout end restore');
+        Assert::same('Draw', $events[0]->previousBulletType, 'previous');
+        Assert::same('Stud', $events[0]->bulletType, 'printed Stud');
+        Assert::false($game->isDudeDrawUntilShootoutEnd($dude->Id), 'flag cleared');
     }
 }

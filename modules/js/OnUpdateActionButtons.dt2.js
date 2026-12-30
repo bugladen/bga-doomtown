@@ -201,6 +201,9 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'shootout24231':
                 this.refreshShootout24231Buttons();
                 break;
+            case 'shootout24221':
+                this.refreshShootout24221Buttons();
+                break;
             case 'shootout24153':
                 this.refreshShootout24153Buttons();
                 break;
@@ -446,6 +449,43 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             this.bga.statusBar.addActionButton(_('Confirm'), () => this.onConfirm24231(), {
                 id: 'actConfirm24231-btn',
             });
+        }
+        this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
+            id: 'actBack-shootout-btn',
+            color: 'alert',
+        });
+    }
+
+    refreshShootout24221Buttons() {
+        [
+            'act24221Bullets-btn',
+            'act24221Draw-btn',
+            'act24221Both-btn',
+            'actBack-shootout-btn',
+        ].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selectedId = this._actinDudeSelectedId;
+        if (selectedId) {
+            const modes = this._shootout24221ModesByDudeId?.[String(selectedId)] || [];
+            if (modes.includes('bullets')) {
+                this.bga.statusBar.addActionButton(_('-2 bullets'), () => this.onConfirm24221('bullets'), {
+                    id: 'act24221Bullets-btn',
+                });
+            }
+            if (modes.includes('draw')) {
+                this.bga.statusBar.addActionButton(_('Become a draw'), () => this.onConfirm24221('draw'), {
+                    id: 'act24221Draw-btn',
+                });
+            }
+            if (modes.includes('both')) {
+                this.bga.statusBar.addActionButton(_('Both (1 Ghost Rock)'), () => this.onConfirm24221('both'), {
+                    id: 'act24221Both-btn',
+                });
+            }
         }
         this.bga.statusBar.addActionButton(_('Back'), () => this.onCancelActin(), {
             id: 'actBack-shootout-btn',

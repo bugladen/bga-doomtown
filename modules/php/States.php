@@ -520,6 +520,11 @@ class States
      * Defined by GameState class State_shootout24231.
      */
     const SHOOTOUT_24231 = 4024231;
+    /**
+     * Sun in Yer Eyes (_24221) Shootout — choose a dude in the shootout and an effect.
+     * Defined by GameState class State_shootout24221.
+     */
+    const SHOOTOUT_24221 = 4024221;
     /** Shootout: leader/mark choose a shooter (Dealer first). */
     const SHOOTOUT_CHOOSE_SHOOTER = 254;
     /** Shootout: draw 5 + stud bonus into the Lowball gambling hand. */

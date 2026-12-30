@@ -42,6 +42,7 @@
 | Pinned Down target select (`SHOOTOUT_24236`) | `4024236` |
 | Pistol Whip dual target select (`SHOOTOUT_24228`) | `4024228` |
 | Faster on the Draw dual target select (`SHOOTOUT_24231`) | `4024231` |
+| Sun in Yer Eyes dude + mode (`SHOOTOUT_24221`) | `4024221` |
 | Bounty Hunter target select (`HIGH_NOON_24238`) | `4024238` |
 | Point Blank stud pick (`SHOOTOUT_RESOLUTION_24257`) | `4024257` |
 | Point Blank opponent ace (`SHOOTOUT_RESOLUTION_24257_ACE`) | `5024257` |
@@ -76,7 +77,7 @@ Harness tips:
 - Callout cards: after the target pick, assert `CALL_OUT_LEADER_ID` / `CALL_OUT_MARK_ID`, the skip-or-respond transition, then `stShootoutBegin` posse seed. Gunslinger Noon spawn: token at the mark location, removed after `stShootoutEnd`.
 - Read actions via `$card->getActions()[0]` (`$Actions` is protected), pass only `string $actionId` to `actHighNoonActinChosen($actionId)`, and mirror any new `Game::*_CONDITION` constant on `FakeGame`.
 - Seed `'Town Square'` (with a space, matching `getAllPlayLocations()`), not `'TownSquare'`, whenever a test exercises `getAllInPlayDudes()` / `clearAllShootoutBullets()`.
-- Hand **Shootout** Actions: put the card in `Hand-{playerId}`; seed `SHOOTOUT_LOCATION` plus leader/mark player ids and posse JSON lists. They are **not** listed by Actin' (`getAvailableNoonActionsForPlayer`). Assert `getAvailableShootoutActionsForPlayer`. Dual-pick states confirm with `own_dude_id` + `target_dude_id`. If the card does not boot "your dude", assert a **booted** own-posse dude stays legal (`_24231`). Keyword-gated Stud: assert printed Deputy Draw becomes Stud, and a Draw dude with granted Deputy also becomes Stud.
+- Hand **Shootout** Actions: put the card in `Hand-{playerId}`; seed `SHOOTOUT_LOCATION` plus leader/mark player ids and posse JSON lists. They are **not** listed by Actin' (`getAvailableNoonActionsForPlayer`). Assert `getAvailableShootoutActionsForPlayer`. Dual-pick states confirm with `own_dude_id` + `target_dude_id`. If the card does not boot "your dude", assert a **booted** own-posse dude stays legal (`_24231`). Keyword-gated Stud: assert printed Deputy Draw becomes Stud, and a Draw dude with granted Deputy also becomes Stud. Modal Shootout (`_24221`): confirm with `dude_id` + `mode`; assert Both hidden when stash is 0 or when only one effect is legal; assert Draw-until-end restores at shootout end and last-applied beats Stud-until-end. Mirror `SHOOTOUT_DRAW_UNTIL_END` on `FakeGame`.
 - Hand **Resolution** Actions (not Cheatin'): same posse seed, plus `SHOOTOUT_ACTIVE = 1` if the test aces a dude (empty-posse end is real). Assert `getAvailableResolutionActionsForPlayer`, and assert the card is absent from Actin', Shootout Plays, and Gamblin' Cheatin' Resolution. Back before confirm must leave the card in hand. Confirm discards and asserts `actionUsed` `[true, false]`. If Boot is a cost, a booted stud is illegal. If the follow-up is an opponent ace, switch `activePlayerId` / `currentPlayerId` to the opponent before calling the ace action; after restore + `advanceShootoutResolutionAfterPlay()`, a 2-player table's active player is the opponent, not the caster. Hiding in the Shadows must **not** drop a Resolution ace target.
 
 Run:

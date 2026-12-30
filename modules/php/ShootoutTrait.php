@@ -2116,6 +2116,9 @@ trait ShootoutTrait
         // WHY: Restore all-Draw first so Stud-until-end dudes can fire Draw→Stud
         // before the shootout-end Stud flags drop them back.
         $this->setShootoutAllDrawRound(false);
+        // WHY: Draw-until-end can override Stud-until-end; drop Draw first so a
+        // remaining Stud flag can restore, then Stud clear restores printed type.
+        $this->clearDrawUntilShootoutEnd();
         // WHY: Jacqueline-style Stud lasts the whole shootout — clear only here, not on chamber.
         $this->clearStudUntilShootoutEnd();
         $this->clearPinnedDownDudes();
@@ -2976,6 +2979,12 @@ trait ShootoutTrait
             return 'Draw';
         }
 
+        // WHY: Sun in Yer Eyes (_24221) — per-dude Draw until shootout end.
+        // Checked before Stud-until-end so a later "becomes a draw" wins.
+        if ($this->isDudeDrawUntilShootoutEnd($dude->Id)) {
+            return 'Draw';
+        }
+
         // WHY: Jacqueline (_24103) — per-dude Stud until shootout end (not printed Shooter).
         if ($this->isDudeStudUntilShootoutEnd($dude->Id)) {
             return 'Stud';
@@ -2997,6 +3006,9 @@ trait ShootoutTrait
             (int) $this->globals->get(Game::SHOOTOUT_ALL_DRAW_ROUND, 0) === 1
             && $this->isDudeInAnyShootoutPosse($dude->Id)
         ) {
+            return 'Draw';
+        }
+        if ($this->isDudeDrawUntilShootoutEnd($dude->Id)) {
             return 'Draw';
         }
         if ($this->isDudeStudUntilShootoutEnd($dude->Id)) {
@@ -3028,6 +3040,9 @@ trait ShootoutTrait
 
         $dude = $this->getCardObjectFromDb($dudeId);
         $previous = $dude instanceof Dude ? $this->getEffectiveBulletType($dude) : '';
+
+        // WHY last-applied: a later "becomes a stud" must beat Draw-until-end.
+        $this->removeDudeIdFromJsonList(Game::SHOOTOUT_DRAW_UNTIL_END, $dudeId);
 
         $ids = $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END);
         if (!in_array($dudeId, $ids, true)) {
@@ -3169,6 +3184,87 @@ trait ShootoutTrait
     {
         return $dudeId > 0
             && in_array($dudeId, $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END), true);
+    }
+
+    /**
+     * Mark a Dude as Draw until clearShootoutState (survives rounds).
+     * Panel notify is a no-op when the shootout is not active yet.
+     */
+    public function markDudeDrawUntilShootoutEnd(int $dudeId, int $sourceId = 0): void
+    {
+        if ($dudeId <= 0) {
+            return;
+        }
+
+        $dude = $this->getCardObjectFromDb($dudeId);
+        $previous = $dude instanceof Dude ? $this->getEffectiveBulletType($dude) : '';
+
+        // WHY last-applied: "becomes a draw" must beat Stud-until-end, including
+        // Jacqueline's hover Condition (board badge backup paints Stud while present).
+        if ($this->isDudeStudUntilShootoutEnd($dudeId)) {
+            $studIds = array_values(array_filter(
+                $this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END),
+                static fn(int $id) => $id !== $dudeId
+            ));
+            $this->globals->set(Game::SHOOTOUT_STUD_UNTIL_END, json_encode($studIds));
+            \Bga\Games\doomtown\cards\dt2\_24103::clearCondition24103ByDudeId($this, $dudeId);
+        }
+
+        $ids = $this->getJsonIntList(Game::SHOOTOUT_DRAW_UNTIL_END);
+        if (!in_array($dudeId, $ids, true)) {
+            $ids[] = $dudeId;
+            $this->globals->set(Game::SHOOTOUT_DRAW_UNTIL_END, json_encode(array_values($ids)));
+        }
+
+        if ($dude instanceof Dude) {
+            $this->raiseShootoutBulletTypeChangedIfNeeded($dude, $previous, $sourceId);
+        }
+
+        // WHY: Panel badges only — board seats follow getDudeCurrentBulletType().
+        $this->notifyShootoutPanelBulletTypes();
+        $this->drainShootoutBulletTypeEvents();
+    }
+
+    /**
+     * Drop every Draw-until-end flag (idempotent). Cleared only in clearShootoutState.
+     */
+    public function clearDrawUntilShootoutEnd(): void
+    {
+        $ids = $this->getJsonIntList(Game::SHOOTOUT_DRAW_UNTIL_END);
+        $previousById = [];
+        foreach ($ids as $id) {
+            $dude = $this->getCardObjectFromDb($id);
+            if ($dude instanceof Dude) {
+                $previousById[$id] = $this->getEffectiveBulletType($dude);
+            }
+        }
+        $this->globals->set(Game::SHOOTOUT_DRAW_UNTIL_END, '[]');
+        foreach ($ids as $id) {
+            $dude = $this->getCardObjectFromDb($id);
+            if ($dude instanceof Dude && isset($previousById[$id])) {
+                $this->raiseShootoutBulletTypeChangedIfNeeded($dude, $previousById[$id], 0);
+            }
+        }
+        $this->drainShootoutBulletTypeEvents();
+    }
+
+    public function isDudeDrawUntilShootoutEnd(int $dudeId): bool
+    {
+        return $dudeId > 0
+            && in_array($dudeId, $this->getJsonIntList(Game::SHOOTOUT_DRAW_UNTIL_END), true);
+    }
+
+    /**
+     * Drop one id from a JSON int-list global. Idempotent.
+     */
+    private function removeDudeIdFromJsonList(string $globalKey, int $dudeId): void
+    {
+        $ids = $this->getJsonIntList($globalKey);
+        if (!in_array($dudeId, $ids, true)) {
+            return;
+        }
+        $ids = array_values(array_filter($ids, static fn(int $id) => $id !== $dudeId));
+        $this->globals->set($globalKey, json_encode($ids));
     }
 
     /**
@@ -3404,10 +3500,16 @@ trait ShootoutTrait
         ];
         $overrides = [];
 
-        // Per-dude Stud until shootout end (Jacqueline) — then blanket Draw can override.
+        // Per-dude Stud until shootout end (Jacqueline) — then Draw-until-end, then blanket Draw.
         foreach ($this->getJsonIntList(Game::SHOOTOUT_STUD_UNTIL_END) as $id) {
             if (in_array($id, $posseIds, true)) {
                 $overrides[(string) $id] = 'Stud';
+            }
+        }
+
+        foreach ($this->getJsonIntList(Game::SHOOTOUT_DRAW_UNTIL_END) as $id) {
+            if (in_array($id, $posseIds, true)) {
+                $overrides[(string) $id] = 'Draw';
             }
         }
 

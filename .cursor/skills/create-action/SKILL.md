@@ -8,8 +8,8 @@ description: >-
   Actin'"). Covers HandAction, Actin' merge (4.7+4.8), JobTrait posse form/oppose/resolve,
   mark/pre-job effects, success effects, shootout-as-job UX, Noon card-effect callouts
   (including Gunslinger tokens), hand Shootout Actions (panel picks, ShootoutBullets,
-  Stud until shootout end), hand Resolution Actions (Shootout Resolution only, opponent
-  follow-up choice), and regression tests under tests/regression/<expansion>/.
+  Stud/Draw until shootout end, caster modal modes), hand Resolution Actions (Shootout
+  Resolution only, opponent follow-up choice), and regression tests under tests/regression/<expansion>/.
   Canonical exemplar: Mugging _24216.
 ---
 
@@ -124,11 +124,11 @@ Field notes:
 | **`<b>Noon:</b>` … calls out … (hand Action)** | [pattern-hand.md](pattern-hand.md) card-effect callout section. Reuse `CALL_OUT_*` + `announceCallOutIssued`. Canonical cannot-refuse + Gunslinger spawn: `_24238`. If the printed text makes **one of your dudes** the caller, that dude is the leader — do not copy `_24238`'s no-leader flag. |
 | **`<b>Cheatin' Resolution:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` + `isCheatinResolutionAction()`; works in both `GAMBLIN_CHEATIN_RESOLUTION` and `SHOOTOUT_RESOLUTION` via one shared target-select GameState. Canonical: `_24224`. |
 | **`<b>Resolution:</b>` hand Action (not Cheatin')** | [pattern-hand.md](pattern-hand.md) — `isResolutionAction()` only; listed by `getAvailableResolutionActionsForPlayer()`, **not** Gamblin'. Route via `transitionToChosenResolutionAction()` → `State_shootoutResolutionNNNNN` (`actBack()` before commit/discard). Canonical: `_24257`. If the printed text makes the **opponent** choose, open a second GameState after the caster confirms. |
-| **`<b>Shootout:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isShootoutAction() => true`; scanned by `getAvailableShootoutActionsForPlayer()`, routed via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (with `actBack()` before commit/discard), panel-only selection, shootout-end cleanup in `clearShootoutState()`. Canonical single target: `_24236`. Dual pick own posse + opposing posse: `_24228` (boots own dude / send home) or `_24231` (no boot; `+N` / `-N` bullets; Deputy → `markDudeStudUntilShootoutEnd`). |
+| **`<b>Shootout:</b>` hand Action** | [pattern-hand.md](pattern-hand.md) — `isShootoutAction() => true`; scanned by `getAvailableShootoutActionsForPlayer()`, routed via `transitionToChosenShootoutAction()` into `State_shootoutNNNNN` (with `actBack()` before commit/discard), panel-only selection, shootout-end cleanup in `clearShootoutState()`. Canonical single target: `_24236`. Dual pick own posse + opposing posse: `_24228` (boots own dude / send home) or `_24231` (no boot; `+N` / `-N` bullets; Deputy → `markDudeStudUntilShootoutEnd`). Caster modal after the pick (`-2` or become a draw; optional GR for both): `_24221` (`markDudeDrawUntilShootoutEnd`). |
 | **`<b>React…</b>` on an Action card** | Printed React, not a Noon Job. `IHasReacts` + `React_NNNNN` on the shared `playerReaction` hub ([create-deed pattern-react](../create-deed/pattern-react.md)). Hand Reacts inherit `Play Hand > {Title} > React:` from `CardReact`. Do not invent a parallel hub. Job/Noon GameState bars stay `Title: ${you}…` (Mugging). |
 | **Job printed on Dude / Deed / Outfit** | Still a Job — reuse `JobTrait` + `isJob()`; leader may be forced to that dude (rulebook). Hand path differs; see pattern-job “in-play Jobs”. |
 
-When in doubt: **rulebook Jobs / 4.8 / 4.9 Callouts / Shootout / Resolution / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24238` (hand Noon callout / Gunslinger token), `_24236` (single-target hand Shootout Actions), `_24228` (dual-pick Shootout that boots / sends home), `_24231` (dual-pick Shootout that buffs your dude, including Deputy → stud), `_24224` (hand Cheatin' Resolutions), or `_24257` (hand Resolution that is not Cheatin', including an opponent follow-up ace).
+When in doubt: **rulebook Jobs / 4.8 / 4.9 Callouts / Shootout / Resolution / Cheatin' Resolution sequence first**, then mirror `_24216` (Jobs), `_24223` (non-Job / multi-ability hand Noon Actions), `_24238` (hand Noon callout / Gunslinger token), `_24236` (single-target hand Shootout Actions), `_24228` (dual-pick Shootout that boots / sends home), `_24231` (dual-pick Shootout that buffs your dude, including Deputy → stud), `_24221` (hand Shootout modal: `-N` or become a draw; optional GR for both), `_24224` (hand Cheatin' Resolutions), or `_24257` (hand Resolution that is not Cheatin', including an opponent follow-up ace).
 
 ## Finish (short)
 

@@ -195,6 +195,9 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'shootout24231':
                 this.showShootout24231(stateArgs);
                 break;
+            case 'shootout24221':
+                this.showShootout24221(stateArgs);
+                break;
             case 'shootout24153':
                 this.showShootout24153(stateArgs);
                 break;
@@ -1199,6 +1202,44 @@ export class OnEnteringState extends OnEnteringStateCore {
             this.clearHandActionContextHighlight();
         }
         ['actConfirm24231-btn', 'actBack-shootout-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+    }
+
+    showShootout24221(args) {
+        this.clearActinDudeUi();
+        if (args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (typeof this.applyHandActionContextHighlight === 'function') {
+            this.applyHandActionContextHighlight(args?.cardId);
+        }
+        const ids = Array.isArray(args?.targetDudeIds)
+            ? args.targetDudeIds.map((id) => Number(id))
+            : [];
+        this._actinDudeSelectableIds = new Set(ids);
+        this._actinDudeSelectedId = null;
+        this._shootout24221ModesByDudeId = args?.modesByDudeId || {};
+        this._actinDudeRefreshButtons = () => this.refreshShootout24221Buttons();
+        this.applyShootout24181Highlights();
+        this.refreshShootout24221Buttons();
+    }
+
+    clearShootout24221() {
+        this._shootout24221ModesByDudeId = {};
+        this.clearActinDudeUi();
+        if (typeof this.clearHandActionContextHighlight === 'function') {
+            this.clearHandActionContextHighlight();
+        }
+        [
+            'act24221Bullets-btn',
+            'act24221Draw-btn',
+            'act24221Both-btn',
+            'actBack-shootout-btn',
+        ].forEach((id) => {
             document.getElementById(id)?.remove();
         });
     }

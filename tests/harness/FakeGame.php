@@ -97,6 +97,7 @@ class Game
     final const SHOOTOUT_HEX_CAST_REACT_HEX_ID = 'shootout_hex_cast_react_hex_id';
     final const SHOOTOUT_ALL_DRAW_ROUND = 'shootout_all_draw_round';
     final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
+    final const SHOOTOUT_DRAW_UNTIL_END = 'shootout_draw_until_end';
     final const SHOOTOUT_PINNED_DOWN_DUDES = 'shootout_pinned_down_dudes';
     final const SHOOTOUT_REPEAT_SPENT = 'shootout_repeat_spent';
     final const SHOOTOUT_LEADER_POSSE = 'shootout_leader_posse';
@@ -216,6 +217,8 @@ class Game
         $this->globals->set(self::CALL_OUT_LEADER_ID, 0);
         $this->globals->set(self::CALL_OUT_MARK_ID, 0);
         $this->globals->set(self::SHOOTOUT_ACTIVE, 0);
+        $this->globals->set(self::SHOOTOUT_STUD_UNTIL_END, '[]');
+        $this->globals->set(self::SHOOTOUT_DRAW_UNTIL_END, '[]');
         $this->globals->set(self::SHOOTOUT_LOCATION, '');
         $this->globals->set(self::SHOOTOUT_LEADER_PLAYER_ID, 0);
         $this->globals->set(self::SHOOTOUT_MARK_PLAYER_ID, 0);

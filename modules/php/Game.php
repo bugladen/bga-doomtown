@@ -218,6 +218,12 @@ class Game extends Table
      * (e.g. Jacqueline _24103). Survives rounds; cleared in clearShootoutState.
      */
     final const SHOOTOUT_STUD_UNTIL_END = 'shootout_stud_until_end';
+    /**
+     * JSON list of Dude ids that count as Draw until the end of this shootout
+     * (e.g. Sun in Yer Eyes _24221). Survives rounds; cleared in clearShootoutState.
+     * Last-applied vs STUD_UNTIL_END: marking one drops the other.
+     */
+    final const SHOOTOUT_DRAW_UNTIL_END = 'shootout_draw_until_end';
     final const SHOOTOUT_PINNED_DOWN_DUDES = 'shootout_pinned_down_dudes';
     /** JSON list of CardAction ids spent this shootout (Repeat, once per shootout). Cleared at shootout end. */
     final const SHOOTOUT_REPEAT_SPENT = 'shootout_repeat_spent';
@@ -531,6 +537,7 @@ class Game extends Table
         $this->globals->set(self::SHOOTOUT_HEX_CAST_REACT_HEX_ID, 0);
         $this->globals->set(self::SHOOTOUT_ALL_DRAW_ROUND, 0);
         $this->globals->set(self::SHOOTOUT_STUD_UNTIL_END, '[]');
+        $this->globals->set(self::SHOOTOUT_DRAW_UNTIL_END, '[]');
         $this->globals->set(self::SHOOTOUT_PINNED_DOWN_DUDES, '[]');
         $this->globals->set(self::SHOOTOUT_REPEAT_SPENT, '[]');
         $this->globals->set(self::SHOOTOUT_LEADER_POSSE, '[]');

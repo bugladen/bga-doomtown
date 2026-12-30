@@ -28,6 +28,7 @@
 | `modules/php/cards/dt2/_24236.php` + `Action_24236.php` + `State_shootout24236.php` | **Canonical hand Shootout Action** — Pinned Down (`isShootoutAction`, `getAvailableShootoutActionsForPlayer`, `actBack` before commit/discard, `Dude::$ShootoutBullets` / `addShootoutBulletsToDude`, stackable `SHOOTOUT_PINNED_DOWN_DUDES`, `clearShootoutState` cleanup). |
 | `modules/php/cards/dt2/_24228.php` + `Action_24228.php` + `State_shootout24228.php` | **Dual-pick hand Shootout Action** — Pistol Whip (unbooted own posse dude + opposing posse dude in one GameState, reload after `EventCardBooted` before `addShootoutBulletsToDude`, `sendOpposingDudeHomeBootedByAbility` → `'end'` on empty posse, `clearAllShootoutBullets`). |
 | `modules/php/cards/dt2/_24231.php` + `Action_24231.php` + `State_shootout24231.php` | **Dual-pick hand Shootout Action (no boot)** — Faster on the Draw (`ownDudeIds` includes booted posse dudes; `+1` / `-2` `ShootoutBullets`; `hasKeyword('Deputy')` → `markDudeStudUntilShootoutEnd`; no send-home `'end'` hop). |
+| `modules/php/cards/dt2/_24221.php` + `Action_24221.php` + `State_shootout24221.php` | **Hand Shootout modal (caster chooses effect)** — Sun in Yer Eyes (panel pick any dude in the shootout; `-2` or `markDudeDrawUntilShootoutEnd`; optional 1 GR Both only when both effects are legal; skip no-op modes). |
 | `modules/php/cards/dt2/_24238.php` + `Action_24238.php` + `State_highNoon24238.php` | **Canonical hand Noon card-effect callout** — Bounty Hunter (`RequiresLeaderSelected = false`, opposing wanted mark including home, `spawnGunslingerTokenAtLocation`, `CALL_OUT_*`, cannot-refuse `callOutAccept` → `SHOOTOUT_BEGIN`). |
 | `modules/php/ShootoutTrait.php` `spawnGunslingerTokenAtLocation` | Noon Gunslinger enter at a play location (not posse / not job). Shootout spawn: `spawnGunslingerTokenInPosse`. Job spawn: `spawnGunslingerTokenInJobLeaderPosse`. |
 | `modules/php/cards/dt2/actions/Action_24077.php` | Dude Noon callout reuse of `CALL_OUT_*` / respond vs booted accept (Bass Reeves). Hand Actions that **may** be refused should follow this hop, not `_24238`'s forced accept. |
@@ -40,6 +41,7 @@
 | `tests/regression/dt2/_24236_Test.php` | Hand Shootout Action availability, opposing protection, `actBack`, first-casualty enforcement, stacking `-3` `ModifiedBullets` on shooter, shootout-end cleanup. |
 | `tests/regression/dt2/_24228_Test.php` | Dual-pick hand Shootout Action availability (unbooted own posse + opposing protection), boot + `-1` `ShootoutBullets`, send opposing dude home booted, empty-posse `'end'` transition, `clearAllShootoutBullets`. |
 | `tests/regression/dt2/_24231_Test.php` | Dual-pick Shootout Action: booted own dude still legal, opposing protection, non-Deputy `+1`/`-2` without Stud, printed Deputy Draw → Stud, granted Deputy → Stud, `-2` clamp at 0, shootout-end restore, `actionUsed` `[true, false]`. |
+| `tests/regression/dt2/_24221_Test.php` | Modal Shootout Action: own + opposing targets, Hiding protection, each mode, Both pays 1 GR, Both hidden at 0 stash or when only one effect is legal, no-op modes rejected, Back leaves hand, Draw-until-end overrides Stud-until-end, shootout-end restore. |
 | `tests/regression/dt2/_24238_Test.php` | Hand Noon callout: Cost 2 + opposing wanted availability, discard on announce, `actionUsed` true then false, home mark cannot refuse, token leader seed, shootout-end token removal. |
 
 ## Stub Action cards (Text only — wire next Jobs from here)
@@ -63,6 +65,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | Hand Shootout Action (panel target, shootout-scoped stat/condition) | `_24236` (`Action_24236`, `State_shootout24236`, `isShootoutAction`, `Dude::$ShootoutBullets`, `clearShootoutState`) |
 | Hand Shootout Action (dual panel pick: own posse + opposing posse, send home booted) | `_24228` (`Action_24228`, `State_shootout24228`, `sendOpposingDudeHomeBootedByAbility`, `clearAllShootoutBullets`) |
 | Hand Shootout Action (dual panel pick, no boot; your dude `+N` / opposing `-N`; Deputy becomes stud) | `_24231` (`Action_24231`, `State_shootout24231`, booted own posse dudes legal, `hasKeyword('Deputy')`, `markDudeStudUntilShootoutEnd`) |
+| Hand Shootout Action (caster modal: `-N` or become a draw; optional GR for both) | `_24221` (`Action_24221`, `State_shootout24221`, `modesByDudeId`, `markDudeDrawUntilShootoutEnd`, Both only when both effects are legal) |
 | Hand Noon card-effect callout / Gunslinger token enters and calls out / cannot refuse | `_24238` (`Action_24238`, `State_highNoon24238`, `spawnGunslingerTokenAtLocation`, `CALL_OUT_*`, `callOutAccept`) |
 | Hand Noon callout that **may** be refused | Stage `CALL_OUT_*` like `_24238`, but hop to `HIGH_NOON_CALL_OUT_RESPOND` unless the mark is booted (Bass `_24077`) |
 | Job shootout panel / public location | `getShootoutClientState` job fields + `describePublicPlayLocation` |
@@ -81,6 +84,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | `.cursor/journal/2026-12-29-01-action-24238-bounty-hunter.md` | Hand Noon callout, Gunslinger Noon spawn, cannot-refuse skip, opposing wanted + home, Used cleared on discard |
 | `.cursor/journal/2026-12-30-01-action-24231-faster-on-the-draw.md` | Dual-pick Shootout without boot; posse presence for "your dude"; Deputy `hasKeyword` + `markDudeStudUntilShootoutEnd` |
 | `.cursor/journal/2026-12-30-08-action-24257-point-blank.md` | Hand Resolution (not Cheatin'); pre-commit Back; opponent must-ace state; Hiding does not apply; restore caster before Resolution advance |
+| `.cursor/journal/2026-12-30-10-action-24221-sun-in-yer-eyes.md` | Hand Shootout modal; Draw-until-end last-applied vs Stud; skip no-op modes; optional GR is not card Cost; Both hidden when only one effect is legal |
 
 ## 7s structure-only (do not copy recipes)
 
