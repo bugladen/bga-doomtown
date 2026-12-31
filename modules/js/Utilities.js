@@ -2659,7 +2659,7 @@ export class Utilities {
     }
 
     /**
-     * Colored controller chip in the bottom-left of an in-play Dude, Deed, or Outfit
+     * Colored controller chip in the bottom-center of an in-play Dude, Deed, or Outfit
      * (7s5s character marker pattern / Doomtown control marker).
      *
      * @param {object} card
