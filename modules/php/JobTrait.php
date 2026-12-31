@@ -170,8 +170,11 @@ trait JobTrait
 
     /**
      * Ace a non-Dude card from play into its owner's Boot Hill.
+     *
+     * @param string|null $message Optional translated log line replacing the default.
+     * @param array<string, mixed> $extraArgs Substitution args used only by $message.
      */
-    public function aceCardFromPlay(Card $card, int $actingPlayerId): void
+    public function aceCardFromPlay(Card $card, int $actingPlayerId, ?string $message = null, array $extraArgs = []): void
     {
         $ownerId = $card->OwnerId > 0 ? $card->OwnerId : $actingPlayerId;
         $from = $card->Location;
@@ -195,21 +198,28 @@ trait JobTrait
             }
         }
 
+        $args = [
+            'player_id' => $actingPlayerId,
+            'player_name' => $playerName,
+            // WHY: acting player may not own the card (Mugging aces the mark's goods);
+            // client needs the Boot Hill owner to pick the pile icon and count.
+            'owner_id' => $ownerId,
+            'card_id' => $card->Id,
+            'card_inject_code' => $card->getInjectCode(),
+            'card' => $card->getPropertyArray($this),
+            'bootHill' => $this->getCardPropertiesInPlayerBootHill($ownerId),
+            'from_location' => $from,
+        ];
+        // WHY: _24240 aces a card already in discard; refresh that pile on clients.
+        if ($from === $this->getPlayerDiscardName($ownerId)) {
+            $args['discard'] = $this->getCardPropertiesInPlayerDiscard($ownerId);
+        }
+
         $this->notifyAllPlayers(
             'cardAced',
-            clienttranslate('${player_name} aces ${card_inject_code}'),
-            [
-                'player_id' => $actingPlayerId,
-                'player_name' => $playerName,
-                // WHY: acting player may not own the card (Mugging aces the mark's goods);
-                // client needs the Boot Hill owner to pick the pile icon and count.
-                'owner_id' => $ownerId,
-                'card_id' => $card->Id,
-                'card_inject_code' => $card->getInjectCode(),
-                'card' => $card->getPropertyArray($this),
-                'bootHill' => $this->getCardPropertiesInPlayerBootHill($ownerId),
-                'from_location' => $from,
-            ]
+            $message ?? clienttranslate('${player_name} aces ${card_inject_code}'),
+            // WHY +: extra log args must never override the payload the client relies on.
+            $args + $extraArgs
         );
     }
 

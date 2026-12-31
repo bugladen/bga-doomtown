@@ -1926,6 +1926,63 @@ html[data-theme='dark'] .dt-log-suit-red {
     display: none !important;
 }
 
+/* This'll Hurt in the Mornin' (_24240) picker. Sits above .gambling-hand-row,
+ * whose negative bottom margin would pull anything below it under that row. */
+.dt-24240-cheatin-hand {
+    /* WHY: The floating .starting-hand-wrapper is pointer-events: none, so
+     * children inherit it and clicks fall through unless they opt back in. */
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    max-width: 96vw;
+    margin: 0 0 12px;
+    padding: 8px 14px 14px;
+    position: relative;
+    z-index: 4;
+    background: linear-gradient(180deg, rgba(232, 208, 168, 0.97), rgba(196, 164, 118, 0.96));
+    border: 2px solid #6b4e2e;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(58, 36, 20, 0.45);
+}
+
+.dt-24240-cheatin-cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+}
+
+.dt-24240-cheatin-hand .dt-card {
+    width: 108px;
+    height: 147px;
+    transition: transform 0.15s ease;
+}
+
+.dt-24240-cheatin-hand .dt-card > .dt-card-face {
+    box-sizing: border-box;
+}
+
+.dt-24240-cheatin-hand .dt-card.dt-actin-selected {
+    transform: translateY(-4px);
+}
+
+/* Two cards chosen: the rest cannot be added until one is deselected. */
+.dt-24240-cheatin-hand .dt-card.dt-24240-capped {
+    cursor: default;
+    opacity: 0.6;
+}
+
+/* Three stacked rows would push the picker off the top of a short viewport. */
+@media (min-width: 769px) and (max-height: 640px) {
+    .dt-24240-cheatin-hand .dt-card {
+        width: 80px;
+        height: 109px;
+    }
+}
+
 #gambling-hand,
 .gambling-hand {
     --bga-cards_card-width: 108px;
@@ -2158,6 +2215,22 @@ html[data-theme='dark'] .dt-log-suit-red {
         -webkit-overflow-scrolling: touch;
         scrollbar-gutter: stable;
         box-sizing: border-box;
+    }
+
+    .dt-24240-cheatin-hand {
+        max-width: 100%;
+        margin: 0;
+        padding: 8px 8px 12px;
+    }
+
+    /* Three per row on a phone, so all five cards fit in two rows. */
+    .dt-24240-cheatin-cards {
+        gap: 10px;
+    }
+
+    .dt-24240-cheatin-hand .dt-card {
+        width: 90px;
+        height: 123px;
     }
 
     .gambling-hand-label,

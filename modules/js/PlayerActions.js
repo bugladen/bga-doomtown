@@ -932,6 +932,33 @@ export class PlayerActions extends OnUpdateActionButtons {
         });
     }
 
+    onConfirm24240() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        const selected = Array.isArray(this._selected24240CardIds) ? this._selected24240CardIds : [];
+        if (selected.length < 1 || selected.length > 2) {
+            return;
+        }
+        this.bga.actions.performAction('actConfirm24240', {
+            card_ids: selected.map((id) => Number(id)).join(','),
+        });
+    }
+
+    onPay24240() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actPay24240', {});
+    }
+
+    onAce24240() {
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        this.bga.actions.performAction('actAce24240', {});
+    }
+
     onConfirm24085() {
         if (!this.bga.players.isCurrentPlayerActive()) {
             return;

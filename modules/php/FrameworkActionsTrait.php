@@ -2199,8 +2199,12 @@ trait FrameworkActionsTrait
 
     /**
      * Remove Ghost Rock from a player's stash. Throws if the stash cannot cover $amount.
+     *
+     * @param string|null $message Optional translated log line replacing the default.
+     * @param array<string, mixed> $extraArgs Substitution args used only by $message.
+     *        Avoid 'card_id' / 'outfit_id': the client animates Ghost Rock from those.
      */
-    public function removeGhostRockFromPlayerStash(int $playerId, int $amount): int
+    public function removeGhostRockFromPlayerStash(int $playerId, int $amount, ?string $message = null, array $extraArgs = []): int
     {
         if ($amount <= 0) {
             return $this->getPlayerStash($playerId);
@@ -2219,13 +2223,13 @@ trait FrameworkActionsTrait
         $players = $this->loadPlayersBasicInfos();
         $this->notifyAllPlayers(
             'stash',
-            clienttranslate('${player_name} pays ${amount} Ghost Rock (Stash: ${stash})'),
+            $message ?? clienttranslate('${player_name} pays ${amount} Ghost Rock (Stash: ${stash})'),
             [
                 'player_id' => $playerId,
                 'player_name' => $players[$playerId]['player_name'] ?? $this->getPlayerNameById($playerId),
                 'amount' => $amount,
                 'stash' => $remaining,
-            ]
+            ] + $extraArgs
         );
 
         return $remaining;
@@ -2885,6 +2889,10 @@ trait FrameworkActionsTrait
             return;
         }
         if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24224) {
+            $action->beginResolution($this, $mode);
+            return;
+        }
+        if ($action instanceof \Bga\Games\doomtown\cards\dt2\actions\Action_24240) {
             $action->beginResolution($this, $mode);
             return;
         }

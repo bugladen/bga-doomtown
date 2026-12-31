@@ -20,6 +20,10 @@
 | `modules/php/States/dt2/State_highNoon24223_1.php` / `_2.php` | Post-pay target-select GameStates (no `actBack`, `findAction` via `JOB_CARD_ID`/`JOB_ACTION_ID`). |
 | `modules/php/cards/dt2/_24224.php` + `Action_24224.php` | **Canonical hand Cheatin' Resolution** — Coachwhip! (`isResolutionAction` + `isCheatinResolutionAction`, Gamblin' boot + Shootout ace, legal-hand chooser switch). |
 | `modules/php/States/dt2/State_cheatinResolution24224.php` | Shared target-select GameState (`4024224`) returning to `SHOOTOUT_RESOLUTION_CHECK` or `GAMBLIN_CHEATIN_RESOLUTION_NEXT` (not the play states directly). |
+| `modules/php/cards/dt2/_24240.php` + `Action_24240.php` | **Cheatin' Resolution that replaces draw-hand cards** — This'll Hurt in the Mornin' (`setUsed` on announce, live legality gate, owner-based discard and draw, all discards before draws, per-card pay-or-ace, reshuffle ruling, custom choice logs). |
+| `modules/php/States/dt2/State_cheatinResolution24240.php` / `…Pay.php` | Multi-card pick from a revealed draw hand (`4024240`) and looping opponent follow-up (`5024240`, `'stay'`). |
+| `modules/php/world/events/EventDrawHandCardsReplaced.php` | Draw-hand replacement sync; `EventHub::handleDrawHandCardsReplaced` refreshes the hand, deck counts, and owner discard piles. |
+| `modules/js/OnEnteringState.dt2.js` `mount24240Panel` | Panel above the local hands for showing or picking an opponent's revealed draw-hand cards. |
 | `modules/php/cards/dt2/_24257.php` + `Action_24257.php` | **Canonical hand Resolution (not Cheatin')** — Point Blank (`isResolutionAction` only; `actBack` before confirm/discard; boot non-token stud in posse; opponent aces a lower-bullet posse dude). |
 | `modules/php/States/dt2/State_shootoutResolution24257.php` | Caster stud pick (`4024257`) with Back to `SHOOTOUT_RESOLUTION`. |
 | `modules/php/States/dt2/State_shootoutResolution24257Ace.php` | Opponent ace pick (`5024257`); restore caster, then `advanceShootoutResolutionAfterPlay`; `'end'` on empty posse. |
@@ -37,6 +41,7 @@
 | `tests/regression/dt2/_24216_Test.php` | Hand Job happy path, Used, discard, job shootout args. |
 | `tests/regression/dt2/_24223_Test.php` | Non-Job multi-ability availability, extra GR cost, Nightfall persistence + High Noon expiry, bounty+unboot. |
 | `tests/regression/dt2/_24224_Test.php` | Gamblin' legal/cheatin' chooser, Shootout ace + posse removal, one-per-cheatin'-player & skip gates. |
+| `tests/regression/dt2/_24240_Test.php` | Draw-hand replacement in both windows, mixed pay/ace, 0 stash, cheatin' caster skip, invalid picks, owner-based pile sync, reshuffle cases, choice logs. |
 | `tests/regression/dt2/_24257_Test.php` | Hand Resolution scanner gates, token/Draw/booted/equal-bullet rejects, Hiding does not block, Back leaves hand, confirm boot + opponent ace, empty-posse `'end'`. |
 | `tests/regression/dt2/_24226_Test.php` | Own-dude target, Condition stamp + Nightfall clear, opposing Shootout ability & attached-goods protection. |
 | `tests/regression/dt2/_24235_Test.php` | Hand `Noon Job, Boot:` leader boot, join/leave bounty, bullet-requirement pass/fail, discard mark + bounty award. |
@@ -64,6 +69,8 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | Non-Job hand Noon Action / multi-ability / extra GR cost | `_24223` (`Action_24223_1`, `Action_24223_2`, `getTotalGhostRockCost`, `NextNoon*`, `State_highNoon24223_*`) |
 | Turn-long Condition / protection from a discarded hand Noon Action | `_24226` (`Action_24226`, `State_highNoon24226`, `EventHub` `EventNightfallRefresh` sweep, `condition24226Started`/`Ended`, `canOpposingShootoutAbilityAffectDude`) |
 | Hand Cheatin' Resolution (Gamblin' + Shootout) | `_24224` (`Action_24224`, `State_cheatinResolution24224`, `GAMBLIN_CHEATIN_RESOLUTION`, `CHEATIN_RESOLUTION_CONTEXT`) |
+| Cheatin' Resolution that discards / replaces draw-hand cards (e.g. `_24214`) | `_24240` (`Action_24240`, `EventDrawHandCardsReplaced`, `syncGamblinHandLegality`, `mount24240Panel`) |
+| Per-card "pay you N ghost rock or ace the card" | `_24240` (`pendingCardIds`, `State_cheatinResolution24240Pay`, `transferPayment`, `aceCardFromPlay` with custom log) |
 | Hand Resolution (Shootout only; opponent follow-up ace) | `_24257` (`Action_24257`, `State_shootoutResolution24257` + `_Ace`, `isResolutionAction` only, `actBack` before confirm, restore caster before advance) |
 | Hand Shootout Action (panel target, shootout-scoped stat/condition) | `_24236` (`Action_24236`, `State_shootout24236`, `isShootoutAction`, `Dude::$ShootoutBullets`, `clearShootoutState`) |
 | Hand Shootout Action (dual panel pick: own posse + opposing posse, send home booted) | `_24228` (`Action_24228`, `State_shootout24228`, `sendOpposingDudeHomeBootedByAbility`, `clearAllShootoutBullets`) |
@@ -91,6 +98,7 @@ Many `modules/php/cards/dt2/_242xx.php` already `extends Action` with printed No
 | `.cursor/journal/2026-12-30-10-action-24221-sun-in-yer-eyes.md` | Hand Shootout modal; Draw-until-end last-applied vs Stud; skip no-op modes; optional GR is not card Cost; Both hidden when only one effect is legal |
 | `.cursor/journal/2026-12-30-12-action-24220-stakes-just-rose.md` | First 24220 ship (nearby+boot guess — superseded) |
 | `.cursor/journal/2026-12-30-13-rules-ability-posse-join-boot.md` | Ability join is Cards Rule All: no Form Posses nearby/boot; `joinDudeToPosseByAbility`; board seats until in posse |
+| `.cursor/journal/2026-12-30-15-action-24240-hurt-in-the-mornin.md` | Draw-hand replacement; unclickable picker (`pointer-events`); discard pile sync; reshuffle ruling; explanatory pay/ace logs |
 
 ## 7s structure-only (do not copy recipes)
 

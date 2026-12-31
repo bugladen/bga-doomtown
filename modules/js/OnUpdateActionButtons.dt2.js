@@ -150,6 +150,12 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
             case 'cheatinResolution24224':
                 this.refreshCheatinResolution24224Buttons();
                 break;
+            case 'cheatinResolution24240':
+                this.refreshCheatinResolution24240Buttons();
+                break;
+            case 'cheatinResolution24240Pay':
+                this.refreshCheatinResolution24240PayButtons();
+                break;
             case 'shootoutResolution24257':
                 this.refreshShootoutResolution24257Buttons();
                 break;
@@ -1346,6 +1352,47 @@ export class OnUpdateActionButtons extends OnUpdateActionButtonsCore {
         const label = this._cheatin24224Mode === 'shootout' ? _('Ace dude') : _('Boot dude');
         this.bga.statusBar.addActionButton(label, () => this.onSelect24224Dude(selectedId), {
             id: 'actSelect24224Dude-confirm-btn',
+        });
+    }
+
+    refreshCheatinResolution24240Buttons() {
+        document.getElementById('actConfirm24240-btn')?.remove();
+        const canPick = !!this.bga.players.isCurrentPlayerActive();
+        const selected = Array.isArray(this._selected24240CardIds) ? this._selected24240CardIds : [];
+        // WHY painted here: onUpdateActionButtons also lands here, so the cards become
+        // selectable even if this player was not marked active yet on state entry.
+        (this._cheatin24240Nodes || []).forEach(({ node, cardId }) => {
+            const isSelected = selected.includes(cardId);
+            const capped = canPick && !isSelected && selected.length >= 2;
+            node.classList.toggle('dt-actin-selectable', canPick && !capped);
+            node.classList.toggle('dt-actin-selected', isSelected);
+            node.classList.toggle('dt-24240-capped', capped);
+        });
+        if (!canPick) {
+            return;
+        }
+        if (selected.length < 1 || selected.length > 2) {
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Discard selected'), () => this.onConfirm24240(), {
+            id: 'actConfirm24240-btn',
+        });
+    }
+
+    refreshCheatinResolution24240PayButtons() {
+        ['actPay24240-btn', 'actAce24240-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
+        if (!this.bga.players.isCurrentPlayerActive()) {
+            return;
+        }
+        if (this._cheatin24240CanPay) {
+            this.bga.statusBar.addActionButton(_('Pay 1 Ghost Rock'), () => this.onPay24240(), {
+                id: 'actPay24240-btn',
+            });
+        }
+        this.bga.statusBar.addActionButton(_('Ace the card'), () => this.onAce24240(), {
+            id: 'actAce24240-btn',
         });
     }
 

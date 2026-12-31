@@ -14,15 +14,20 @@ declare(strict_types=1);
 namespace Bga\Games\doomtown\cards\dt2;
 
 use Bga\Games\doomtown\cards\Action;
+use Bga\Games\doomtown\cards\ActionTrait;
+use Bga\Games\doomtown\cards\IHasActions;
+use Bga\Games\doomtown\cards\dt2\actions\Action_24240;
 
-class _24240 extends Action
+class _24240 extends Action implements IHasActions
 {
+    use ActionTrait;
+
     public function __construct()
     {
         parent::__construct();
 
         $this->Code = '24240';
-        $this->Title = clienttranslate('This\'ll Hurt in the Morning\'');
+        $this->Title = clienttranslate('This\'ll Hurt in the Mornin\'');
         $this->Gang = clienttranslate('Neutral');
         $this->GangCode = 'neutral';
         $this->GangLetter = '-';
@@ -40,6 +45,10 @@ class _24240 extends Action
         $this->Rank = 8;
         $this->Value = 'Clubs8';
         $this->Cost = 0;
+
+        $this->Actions = [
+            new Action_24240(),
+        ];
 
         $this->resetCard();
     }

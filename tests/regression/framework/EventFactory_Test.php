@@ -428,6 +428,17 @@ class EventFactory_Test extends TestCase
                 Assert::true($event->runEventHubAfterCards, 'hub after cards');
             },
 
+            'createDrawHandCardsReplacedEvent' => function () {
+                $event = EventFactory::createDrawHandCardsReplacedEvent(2, 55, true, [11, 12], [21, 22]);
+                Assert::instanceOf(\Bga\Games\doomtown\world\events\EventDrawHandCardsReplaced::class, $event, 'type');
+                Assert::same(2, $event->playerId, 'player');
+                Assert::same(55, $event->sourceCardId, 'sourceCardId');
+                Assert::true($event->lowball, 'lowball');
+                Assert::same([11, 12], $event->discardedCardIds, 'discarded');
+                Assert::same([21, 22], $event->drawnCardIds, 'drawn');
+                Assert::true($event->runEventHubAfterCards, 'hub after cards');
+            },
+
             'createShootoutHandRankChangedEvent' => function () {
                 $event = EventFactory::createShootoutHandRankChangedEvent(1, 2, 4, 2, 55);
                 Assert::instanceOf(\Bga\Games\doomtown\world\events\EventShootoutHandRankChanged::class, $event, 'type');

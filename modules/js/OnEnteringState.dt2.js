@@ -144,6 +144,12 @@ export class OnEnteringState extends OnEnteringStateCore {
             case 'cheatinResolution24224':
                 this.showCheatinResolution24224(stateArgs);
                 break;
+            case 'cheatinResolution24240':
+                this.showCheatinResolution24240(stateArgs);
+                break;
+            case 'cheatinResolution24240Pay':
+                this.showCheatinResolution24240Pay(stateArgs);
+                break;
             case 'shootoutResolution24257':
                 this.showShootoutResolution24257(stateArgs);
                 break;
@@ -2345,6 +2351,181 @@ export class OnEnteringState extends OnEnteringStateCore {
         this._selected24224DudeId = null;
         this._cheatin24224Mode = '';
         document.getElementById('actSelect24224Dude-confirm-btn')?.remove();
+    }
+
+    /**
+     * Open the _24240 panel above the local hands and mount the given cards in it.
+     * WHY a dedicated row: after reveal the opponent's cards are public in the log, but
+     * `#gambling-hand` is the local player's own draw hand.
+     *
+     * @param {string} label
+     * @param {object[]} cards
+     * @returns {{ node: HTMLElement, cardId: number }[]}
+     */
+    mount24240Panel(label, cards) {
+        const panel = document.getElementById('dt-24240-cheatin-hand');
+        if (!panel || cards.length === 0) {
+            return [];
+        }
+
+        // WHY: The hand placeholder is hidden when the local player has no play hand
+        // (refresh, or after the Lowball row closes), which would hide this panel too.
+        const placeholder = document.getElementById('starting-hand-placeholder');
+        if (placeholder && placeholder.style.display === 'none') {
+            this._24240OpenedPlaceholder = true;
+            placeholder.style.display = 'block';
+            this.updateStartingHandFloating();
+            const container = document.getElementById('starting-hand-container');
+            if (container) {
+                container.style.visibility = 'hidden';
+            }
+        }
+
+        const title = document.createElement('div');
+        title.className = 'gambling-hand-label';
+        title.textContent = label;
+        const row = document.createElement('div');
+        row.className = 'dt-24240-cheatin-cards';
+        panel.replaceChildren(title, row);
+        panel.style.display = 'flex';
+
+        const nodes = [];
+        cards.forEach((card) => {
+            const id = Number(card?.id || 0);
+            if (!id) {
+                return;
+            }
+            this.cardProperties[id] = card;
+            const el = document.createElement('div');
+            // WHY not `card-{id}`: board lookups and removeCardNode own that id.
+            el.id = `dt-24240-card-${id}`;
+            el.className = 'dt-card';
+            el.dataset.cardId = String(id);
+            const face = document.createElement('div');
+            face.className = 'dt-card-face';
+            const imageUrl = this.getCardImageUrl(card.image);
+            if (imageUrl) {
+                face.style.backgroundImage = `url('${imageUrl}')`;
+            } else {
+                const fallback = document.createElement('div');
+                fallback.className = 'dt-card-fallback';
+                const fallbackTitle = document.createElement('div');
+                fallbackTitle.className = 'dt-card-fallback-title';
+                fallbackTitle.textContent = _(card.title || '');
+                fallback.appendChild(fallbackTitle);
+                face.appendChild(fallback);
+            }
+            el.appendChild(face);
+            row.appendChild(el);
+            // Same delay as hand cards, so the tooltip does not cover neighbors mid-pick.
+            this.createTooltipForCard(card, el.id, 500);
+            nodes.push({ node: el, cardId: id });
+        });
+
+        if (this.isStartingHandMobile()) {
+            panel.scrollIntoView?.({ block: 'nearest' });
+        }
+
+        return nodes;
+    }
+
+    unmount24240Panel() {
+        const panel = document.getElementById('dt-24240-cheatin-hand');
+        if (panel) {
+            panel.querySelectorAll('.dt-card').forEach((node) => node._tippy?.destroy());
+            panel.replaceChildren();
+            panel.style.display = 'none';
+        }
+
+        if (!this._24240OpenedPlaceholder) {
+            return;
+        }
+        this._24240OpenedPlaceholder = false;
+        const container = document.getElementById('starting-hand-container');
+        if (container) {
+            container.style.visibility = '';
+        }
+        const placeholder = document.getElementById('starting-hand-placeholder');
+        const hasCards =
+            this.asCardList(this.gamedatas?.hand).length > 0 ||
+            this.asCardList(this.gamedatas?.gamblingHand).length > 0;
+        if (placeholder && !hasCards) {
+            placeholder.style.display = 'none';
+            this.updateStartingHandFloating();
+        }
+    }
+
+    /**
+     * This'll Hurt in the Mornin' (_24240) — pick 1–2 cards from the revealed cheatin' hand.
+     *
+     * @param {object} args
+     */
+    showCheatinResolution24240(args) {
+        this.clearCheatinResolution24240();
+
+        if (args?.mode === 'shootout' && args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+
+        const nodes = this.mount24240Panel(_("Cheatin' hand"), this.asCardList(args?.handCards));
+        this._cheatin24240Nodes = nodes.map(({ node, cardId }) => {
+            const handler = (ev) => {
+                if (!this.bga.players.isCurrentPlayerActive()) {
+                    return;
+                }
+                ev.stopPropagation();
+                const selected = this._selected24240CardIds;
+                const idx = selected.indexOf(cardId);
+                if (idx >= 0) {
+                    selected.splice(idx, 1);
+                } else if (selected.length < 2) {
+                    selected.push(cardId);
+                }
+                this.refreshCheatinResolution24240Buttons();
+            };
+            node.addEventListener('click', handler);
+            return { node, cardId, handler };
+        });
+
+        this.refreshCheatinResolution24240Buttons();
+    }
+
+    clearCheatinResolution24240() {
+        (this._cheatin24240Nodes || []).forEach(({ node, handler }) => {
+            node.removeEventListener('click', handler);
+        });
+        this._cheatin24240Nodes = [];
+        this._selected24240CardIds = [];
+        this.unmount24240Panel();
+        document.getElementById('actConfirm24240-btn')?.remove();
+    }
+
+    /**
+     * Opponent chooses pay 1 Ghost Rock or ace the discarded card.
+     *
+     * @param {object} args
+     */
+    showCheatinResolution24240Pay(args) {
+        this.clearCheatinResolution24240Pay();
+        this._cheatin24240CanPay = !!args?.canPay;
+
+        if (args?.mode === 'shootout' && args?.shootout && typeof this.showShootoutPanel === 'function') {
+            this.showShootoutPanel(args.shootout);
+        }
+
+        if (args?.card) {
+            this.mount24240Panel(_('Discarded card'), [args.card]);
+        }
+
+        this.refreshCheatinResolution24240PayButtons();
+    }
+
+    clearCheatinResolution24240Pay() {
+        this._cheatin24240CanPay = false;
+        this.unmount24240Panel();
+        ['actPay24240-btn', 'actAce24240-btn'].forEach((id) => {
+            document.getElementById(id)?.remove();
+        });
     }
 
     /**

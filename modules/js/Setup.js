@@ -62,6 +62,7 @@ export class Setup extends Notifications {
 
                 <div id="starting-hand-placeholder" class="starting-hand-placeholder" style="display: none;">
                     <div id="starting-hand-wrapper" class="starting-hand-wrapper starting-hand-not-floating">
+                        <div id="dt-24240-cheatin-hand" class="dt-24240-cheatin-hand" style="display: none;"></div>
                         <div id="gambling-hand-row" class="gambling-hand-row gambling-hand-row-hidden" style="display: none;">
                             <div class="gambling-hand-label" id="gambling-hand-label">${_("Lowball")}</div>
                             <div id="gambling-hand" class="gambling-hand"></div>

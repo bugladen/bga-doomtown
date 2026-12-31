@@ -142,6 +142,7 @@ export class Notifications extends Utilities {
             ['shootoutHandReveal', 800],
             ['shootoutHandRankChanged', 500],
             ['drawHandsExchanged', null],
+            ['drawHandCardsReplaced', 800],
             ['shootoutRoundResult', 800],
             // Panel-only Stud/Draw reminder — covers pulse-then-swap (~0.55s)
             ['shootoutPanelBulletTypes', 650],
@@ -2985,6 +2986,10 @@ export class Notifications extends Utilities {
                     this.gamedatas.players[pileOwnerId].bootHill = args.bootHill;
                 }
             }
+            // Only sent when the aced card came out of a discard pile.
+            if (Array.isArray(args.discard) && pileOwnerId) {
+                this.updateDiscardCountDisplay(pileOwnerId, args.discard);
+            }
 
             if (
                 card &&
@@ -3142,6 +3147,28 @@ export class Notifications extends Utilities {
             }
         } finally {
             this.releaseNotifQueue(600);
+        }
+    }
+
+    notif_drawHandCardsReplaced(notif) {
+        debug('notif_drawHandCardsReplaced', notif);
+        const args = notif.args || {};
+        const hand = Array.isArray(args.hand) ? args.hand : [];
+        if (args.lowball) {
+            this.gamedatas.lowballReveals = this.gamedatas.lowballReveals || {};
+            this.gamedatas.lowballReveals[args.player_id] = {
+                cards: args.cards,
+                handRank: args.hand_rank,
+                hand,
+            };
+        }
+        const discards = args.discards || {};
+        Object.keys(discards).forEach((playerId) => {
+            this.updateDiscardCountDisplay(playerId, discards[playerId] || []);
+        });
+        const currentId = Number(this.bga.players.getCurrentPlayerId());
+        if (Number(args.player_id) === currentId && typeof this.showGamblingHand === 'function') {
+            void this.showGamblingHand(hand);
         }
     }
 

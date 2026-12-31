@@ -582,6 +582,18 @@ class States
      * Defined by GameState class State_cheatinResolution24165.
      */
     const CHEATIN_RESOLUTION_24165 = 4024165;
+
+    /**
+     * This'll Hurt in the Mornin' (_24240) Cheatin' Resolution — discard 1–2 cards
+     * from the opponent's cheatin' hand and replace them.
+     */
+    const CHEATIN_RESOLUTION_24240 = 4024240;
+
+    /**
+     * This'll Hurt in the Mornin' (_24240) — opponent pays 1 Ghost Rock or aces
+     * each discarded card when the caster's hand was legal.
+     */
+    const CHEATIN_RESOLUTION_24240_PAY = 5024240;
     /** Shootout: compare ranks and set casualties. */
     const SHOOTOUT_COMPARE = 260;
     /** Shootout: suffer casualties (discard / ace). */

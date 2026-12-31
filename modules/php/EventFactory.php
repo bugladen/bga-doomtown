@@ -45,6 +45,7 @@ use Bga\Games\doomtown\world\events\EventJobAnnounced;
 use Bga\Games\doomtown\world\events\EventJobSucceeded;
 use Bga\Games\doomtown\world\events\EventShootoutEnded;
 use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
+use Bga\Games\doomtown\world\events\EventDrawHandCardsReplaced;
 use Bga\Games\doomtown\world\events\EventDrawHandsExchanged;
 use Bga\Games\doomtown\world\events\EventShootoutStarted;
 use Bga\Games\doomtown\world\events\EventChangeActivePlayer;
@@ -772,6 +773,29 @@ class EventFactory
             $event->otherPlayerId = $otherPlayerId;
             $event->sourceCardId = $sourceCardId;
             $event->lowball = $lowball;
+        }
+
+        return $event;
+    }
+
+    /**
+     * @param list<int> $discardedCardIds
+     * @param list<int> $drawnCardIds
+     */
+    public static function createDrawHandCardsReplacedEvent(
+        int $playerId,
+        int $sourceCardId = 0,
+        bool $lowball = false,
+        array $discardedCardIds = [],
+        array $drawnCardIds = []
+    ): EventDrawHandCardsReplaced {
+        $event = self::createEvent(Events::DrawHandCardsReplaced);
+        if ($event instanceof EventDrawHandCardsReplaced) {
+            $event->playerId = $playerId;
+            $event->sourceCardId = $sourceCardId;
+            $event->lowball = $lowball;
+            $event->discardedCardIds = array_values(array_map('intval', $discardedCardIds));
+            $event->drawnCardIds = array_values(array_map('intval', $drawnCardIds));
         }
 
         return $event;

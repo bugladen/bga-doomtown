@@ -43,6 +43,7 @@ use Bga\Games\doomtown\world\events\EventNightfallRefresh;
 use Bga\Games\doomtown\world\events\EventHighNoonBegin;
 use Bga\Games\doomtown\world\events\EventProductionPhaseEnd;
 use Bga\Games\doomtown\world\events\EventShootoutHandRankChanged;
+use Bga\Games\doomtown\world\events\EventDrawHandCardsReplaced;
 use Bga\Games\doomtown\world\events\EventDrawHandsExchanged;
 use Bga\Games\doomtown\world\events\EventShootoutStarted;
 use Bga\Games\doomtown\cards\Goods;
@@ -143,6 +144,10 @@ trait EventHub
 
             case $event instanceof EventDrawHandsExchanged:
                 $this->handleDrawHandsExchanged($event);
+                break;
+
+            case $event instanceof EventDrawHandCardsReplaced:
+                $this->handleDrawHandCardsReplaced($event);
                 break;
 
             case $event instanceof EventShootoutStarted:
@@ -760,5 +765,76 @@ trait EventHub
                 ]
             );
         }
+    }
+
+    private function handleDrawHandCardsReplaced(EventDrawHandCardsReplaced $event): void
+    {
+        $playerId = $event->playerId;
+        $hand = $event->lowball
+            ? $this->game->evaluateGamblingHand($playerId, true)
+            : $this->game->evaluateGamblingHandWithMods($playerId);
+        $handProps = $this->game->getCardPropertiesInGamblingHand($playerId);
+        $cheatin = $hand?->isCheatin() ?? false;
+        $sourceCard = $event->sourceCardId > 0 ? $this->getCardById($event->sourceCardId) : null;
+
+        $this->game->notifyPlayer(
+            $playerId,
+            'gamblingHand',
+            '',
+            [
+                'hand' => $handProps,
+            ]
+        );
+        $deckOwners = [];
+        foreach ($event->drawnCardIds as $drawnId) {
+            $drawn = $this->getCardById((int) $drawnId);
+            $ownerId = $drawn !== null && $drawn->OwnerId > 0 ? (int) $drawn->OwnerId : $playerId;
+            $deckOwners[$ownerId] = true;
+        }
+        if ($deckOwners === []) {
+            $deckOwners[$playerId] = true;
+        }
+        foreach (array_keys($deckOwners) as $ownerId) {
+            $this->game->notifyPlayerDeckCount((int) $ownerId);
+        }
+
+        // WHY here: cardsDiscarded is log-only, so this notify refreshes the piles.
+        // Keyed by owner because an exchanged draw hand holds another player's cards.
+        $discardOwners = $deckOwners;
+        foreach ($event->discardedCardIds as $discardedId) {
+            $discarded = $this->getCardById((int) $discardedId);
+            $ownerId = $discarded !== null && $discarded->OwnerId > 0 ? (int) $discarded->OwnerId : $playerId;
+            $discardOwners[$ownerId] = true;
+        }
+        $discards = [];
+        foreach (array_keys($discardOwners) as $ownerId) {
+            $discards[(int) $ownerId] = $this->game->getCardPropertiesInPlayerDiscard((int) $ownerId);
+        }
+
+        $args = [
+            'discards' => $discards,
+            'i18n' => ['hand_rank'],
+            'player_id' => $playerId,
+            'player_name' => $this->game->getPlayerNameById($playerId),
+            'lowball' => $event->lowball,
+            'cards' => $hand?->formatCards() ?? '',
+            'hand_rank' => $hand?->rankLabel() ?? '',
+            'handRank' => $hand?->handRank ?? 0,
+            'cheatin' => $cheatin,
+            'hand' => $handProps,
+            'discardedCardIds' => $event->discardedCardIds,
+            'drawnCardIds' => $event->drawnCardIds,
+        ];
+        if ($sourceCard !== null) {
+            $args['card_inject_code'] = $sourceCard->getInjectCode();
+        }
+
+        $this->game->notifyAllPlayers(
+            'drawHandCardsReplaced',
+            $cheatin
+                ? clienttranslate('${player_name}\'s new draw hand is ${cards} (${hand_rank}) — Cheatin\'!')
+                : clienttranslate('${player_name}\'s new draw hand is ${cards} (${hand_rank}) — legal'),
+            $args
+        );
     }
 }
