@@ -3368,26 +3368,34 @@ html.dt-debug .dt-shootout-dude-art:has(> .dt-card-upkeep)[data-card-id]::after 
         --dt-card-height: 118px;
     }
 
+    /* WHY: Card shrinks 100→84 (~0.84). The old 30px bullet was ~0.68 of desktop
+     * 44px, so it read smaller than influence/control. 37px matches the card
+     * (and the shootout panel, which already scales 44→34 on 78px art). */
     .dt-card-bullets {
-        width: 30px;
-        height: 30px;
-        line-height: 30px;
-        font-size: 13px;
+        left: -8px;
+        width: 37px;
+        height: 37px;
+        line-height: 39px;
+        font-size: 17px;
     }
 
+    /* WHY: Card shrinks 100→84 (~0.84). Old 8px rank / 14×22 pill was ~0.67 of
+     * desktop, so rank and suit read smaller than the rest of the face (and
+     * smaller than the shootout panel value on a 78px card). 10px / 15×24
+     * matches the card; suit stays 1.25em so it still tracks rank. */
     .dt-card-value {
-        min-width: 14px;
-        min-height: 22px;
-        padding: 1px 2px 1px;
-        font-size: 8px;
+        min-width: 15px;
+        min-height: 24px;
+        padding: 2px 2px 1px;
+        font-size: 10px;
     }
 
     .dt-card-bullets.dt-card-bonus {
-        font-size: 13px;
+        font-size: 14px;
     }
 
     .dt-card-influence {
-        top: 30px;
+        top: 37px; /* sits under 37px bullet like desktop top 44 under 44px */
         width: 24px;
         height: 24px;
         line-height: 24px;
@@ -3403,7 +3411,7 @@ html.dt-debug .dt-shootout-dude-art:has(> .dt-card-upkeep)[data-card-id]::after 
 
     .dt-card-dude > .dt-card-control,
     .dt-card-goods > .dt-card-control {
-        top: 54px; /* influence top 30px + 24px height */
+        top: 61px; /* influence top 37px + 24px height */
     }
 
     .dt-card-influence.dt-card-bonus,
