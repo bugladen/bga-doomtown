@@ -21,6 +21,8 @@ namespace Bga\Games\doomtown;
 class States
 {
     const GAME_SETUP = 1;
+    /** Setup: manual picker vs random unique assignment (gameoptions 101). */
+    const DECK_ASSIGNMENT = 2;
     const DECK_PICKER = 10;
 
     const BUILD_TABLE = 20;

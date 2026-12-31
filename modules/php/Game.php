@@ -38,6 +38,13 @@ class Game extends Table
     use ZombieTrait;
     use DebugTrait;
 
+    // Game options (must match gameoptions.json)
+    final const OPTIONS_PLAYER_DECKS = 101;
+    final const OPTIONS_PLAYER_DECKS_MANUAL = 0;
+    final const OPTIONS_PLAYER_DECKS_RANDOM_CORE = 1;
+    // WHY: option 101 value 1 startcondition maxplayers must equal the unique
+    // visible starter count. Raise it in gameoptions.json when more starters unhide.
+
     // Card locations (Deck component + Card->Location)
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
@@ -614,6 +621,28 @@ class Game extends Table
             $this->getStarterDeckCatalog(),
             static fn($deck) => empty($deck->hidden)
         ));
+    }
+
+    /**
+     * Visible starters eligible for random unique assignment.
+     * One entry per deck id so the same starter cannot be dealt twice.
+     *
+     * @return list<object>
+     */
+    public function getRandomAssignableStarterDeckCatalog(): array
+    {
+        $unique = [];
+        $seenIds = [];
+        foreach ($this->getVisibleStarterDeckCatalog() as $deck) {
+            $id = (string) ($deck->id ?? '');
+            if ($id === '' || isset($seenIds[$id])) {
+                continue;
+            }
+            $seenIds[$id] = true;
+            $unique[] = $deck;
+        }
+
+        return $unique;
     }
 
     public function findStarterDeckById(string $deckId): ?object

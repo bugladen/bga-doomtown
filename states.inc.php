@@ -119,7 +119,20 @@ $machinestates = [
         "description" => "",
         "type" => "manager",
         "action" => "stGameSetup",
-        "transitions" => ["" => States::DECK_PICKER],
+        "transitions" => ["" => States::DECK_ASSIGNMENT],
+    ],
+
+    // Resolve Player Decks table option: manual picker or random unique assignment.
+    States::DECK_ASSIGNMENT => [
+        "name" => "deckAssignment",
+        "description" => clienttranslate('Assigning starter decks...'),
+        "type" => "game",
+        "action" => "stDeckAssignment",
+        "updateGameProgression" => false,
+        "transitions" => [
+            "pickDecks" => States::DECK_PICKER,
+            "buildTable" => States::BUILD_TABLE,
+        ],
     ],
 
     // First playable state: each player picks a starter deck (duplicates allowed).

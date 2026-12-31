@@ -18,6 +18,10 @@ use Bga\Games\doomtown\world\World;
 
 class Game
 {
+    final const OPTIONS_PLAYER_DECKS = 101;
+    final const OPTIONS_PLAYER_DECKS_MANUAL = 0;
+    final const OPTIONS_PLAYER_DECKS_RANDOM_CORE = 1;
+
     final const LOCATION_TOWN_SQUARE = 'Town Square';
     final const LOCATION_HAND = 'hand';
     final const SLOANE_GANG_CONDITION = 'The Sloane Gang (Town Square at Nightfall)';
@@ -150,7 +154,7 @@ class Game
     public FakeGamestate $gamestate;
     public World $world;
     public object $cards;
-    /** @var object{playerScore: object} Minimal BGA counters stub for victory points. */
+    /** @var object{playerScore: object, tableOptions: object} Minimal BGA counters + table options. */
     public object $bga;
 
     /** @var array<string, array{id: string, name: string}> */
@@ -866,6 +870,25 @@ class Game
         ));
     }
 
+    /**
+     * @return list<object>
+     */
+    public function getRandomAssignableStarterDeckCatalog(): array
+    {
+        $unique = [];
+        $seenIds = [];
+        foreach ($this->getVisibleStarterDeckCatalog() as $deck) {
+            $id = (string) ($deck->id ?? '');
+            if ($id === '' || isset($seenIds[$id])) {
+                continue;
+            }
+            $seenIds[$id] = true;
+            $unique[] = $deck;
+        }
+
+        return $unique;
+    }
+
     public function findStarterDeckById(string $deckId): ?object
     {
         foreach ($this->getStarterDeckCatalog() as $deck) {
@@ -1273,7 +1296,8 @@ class Game
     }
 
     /**
-     * Minimal `$this->bga->playerScore` stub mirroring player_score in `$this->players`.
+     * Minimal `$this->bga->playerScore` / `tableOptions` stubs.
+     * tableOptions defaults to Player Chosen so existing setup tests keep the picker path.
      */
     private function makeFakeBga(): object
     {
@@ -1281,9 +1305,27 @@ class Game
 
         return new class($host) {
             public object $playerScore;
+            public object $tableOptions;
 
             public function __construct(Game $host)
             {
+                $this->tableOptions = new class {
+                    /** @var array<int, int|null> */
+                    public array $values = [
+                        Game::OPTIONS_PLAYER_DECKS => Game::OPTIONS_PLAYER_DECKS_MANUAL,
+                    ];
+
+                    public function get(int $optionId): ?int
+                    {
+                        return $this->values[$optionId] ?? null;
+                    }
+
+                    public function set(int $optionId, ?int $value): void
+                    {
+                        $this->values[$optionId] = $value;
+                    }
+                };
+
                 $this->playerScore = new class($host) {
                     public function __construct(private Game $host)
                     {

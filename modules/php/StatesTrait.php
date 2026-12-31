@@ -35,6 +35,79 @@ trait StatesTrait
     }
 
     /**
+     * Resolve Player Decks table option (gameoptions 101).
+     * Manual / missing option → picker. Random unique → assign then BUILD_TABLE.
+     */
+    public function stDeckAssignment(): void
+    {
+        // WHY: tables created before option 101 existed return null; keep the picker.
+        $choice = $this->bga->tableOptions->get(Game::OPTIONS_PLAYER_DECKS)
+            ?? Game::OPTIONS_PLAYER_DECKS_MANUAL;
+
+        if ((int) $choice === Game::OPTIONS_PLAYER_DECKS_MANUAL) {
+            $this->gamestate->nextState('pickDecks');
+            return;
+        }
+
+        $players = $this->loadPlayersBasicInfos();
+        // WHY: visible catalog only. Hidden starters are incomplete; catalog `set`
+        // is "Weird West Edition", so a 7s-style set === "Core" filter would empty the pool.
+        // Dedupe by deck id so uniqueness holds even if the catalog lists a starter twice.
+        $pool = $this->getRandomAssignableStarterDeckCatalog();
+
+        if (count($pool) < count($players)) {
+            throw new UserException(clienttranslate(
+                'Not enough unique starter decks to assign one to each player.'
+            ));
+        }
+
+        $assignedIds = [];
+        foreach ($players as $playerId => $player) {
+            unset($player);
+            $playerId = (int) $playerId;
+            if ($pool === []) {
+                throw new UserException(clienttranslate(
+                    'Not enough unique starter decks to assign one to each player.'
+                ));
+            }
+
+            $randomIndex = array_rand($pool);
+            $chosen = $pool[$randomIndex];
+            $chosenId = (string) ($chosen->id ?? '');
+            if ($chosenId === '' || isset($assignedIds[$chosenId])) {
+                throw new UserException(clienttranslate(
+                    'Not enough unique starter decks to assign one to each player.'
+                ));
+            }
+            $assignedIds[$chosenId] = true;
+            // WHY: drop by deck id, not index — leftover copies of the same starter must leave the pool.
+            $pool = array_values(array_filter(
+                $pool,
+                static fn($deck) => (string) ($deck->id ?? '') !== $chosenId
+            ));
+
+            $deckJson = addslashes(json_encode($chosen));
+            $safeOutfit = addslashes((string) $chosen->outfit);
+            self::DbQuery(
+                "UPDATE player SET deck_source = '{$deckJson}', player_outfit = '{$safeOutfit}' WHERE player_id = {$playerId}"
+            );
+
+            // WHY: Keep assignments private until buildDecks announces every pick together.
+            $this->notifyPlayer(
+                $playerId,
+                'message',
+                clienttranslate('Private: You have been randomly assigned ${deck_name} as your starter deck.'),
+                [
+                    'i18n' => ['deck_name'],
+                    'deck_name' => $chosen->name,
+                ]
+            );
+        }
+
+        $this->gamestate->nextState('buildTable');
+    }
+
+    /**
      * Make every player active so each can pick a starter deck.
      */
     public function stDeckPicker(): void

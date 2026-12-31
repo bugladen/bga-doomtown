@@ -58,6 +58,180 @@ class StatesTrait_Test extends TestCase
                 Assert::same(1, $game->gamestate->allMultiactiveCalls, 'multiactive');
             },
 
+            'stDeckAssignment manual goes to picker without writing decks' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->bga->tableOptions->set(
+                    Game::OPTIONS_PLAYER_DECKS,
+                    Game::OPTIONS_PLAYER_DECKS_MANUAL
+                );
+
+                $game->stDeckAssignment();
+
+                Assert::same(['pickDecks'], $game->gamestate->transitions, 'picker');
+                Assert::true(($game->players[1]['deck_source'] ?? null) === null, 'alice unset');
+                Assert::true(($game->players[2]['deck_source'] ?? null) === null, 'bob unset');
+            },
+
+            'stDeckAssignment missing option falls back to picker' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->bga->tableOptions->set(Game::OPTIONS_PLAYER_DECKS, null);
+
+                $game->stDeckAssignment();
+
+                Assert::same(['pickDecks'], $game->gamestate->transitions, 'picker');
+            },
+
+            'stDeckAssignment random unique writes visible starters and builds' => function () {
+                $game = new StatesTraitGame();
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice', 'player_color' => 'aa0000'],
+                    2 => ['player_name' => 'Bob', 'player_color' => '0000aa'],
+                ]);
+                $game->bga->tableOptions->set(
+                    Game::OPTIONS_PLAYER_DECKS,
+                    Game::OPTIONS_PLAYER_DECKS_RANDOM_CORE
+                );
+
+                $game->stDeckAssignment();
+
+                $visibleIds = array_map(
+                    static fn($deck) => $deck->id,
+                    $game->getVisibleStarterDeckCatalog()
+                );
+                $alice = json_decode((string) $game->players[1]['deck_source']);
+                $bob = json_decode((string) $game->players[2]['deck_source']);
+                Assert::true(in_array($alice->id, $visibleIds, true), 'alice visible');
+                Assert::true(in_array($bob->id, $visibleIds, true), 'bob visible');
+                Assert::true($alice->id !== $bob->id, 'unique');
+                Assert::same((string) $alice->outfit, $game->players[1]['player_outfit'], 'alice outfit');
+                Assert::same((string) $bob->outfit, $game->players[2]['player_outfit'], 'bob outfit');
+                Assert::same(['buildTable'], $game->gamestate->transitions, 'build');
+
+                $private = array_values(array_filter(
+                    $game->notify->messages,
+                    static fn(array $m) => $m['type'] === 'message'
+                        && str_starts_with($m['channel'], 'player:')
+                ));
+                Assert::count(2, $private, 'private assigns');
+                Assert::count(0, $game->notifsOfType('deckChosen'), 'no public announce yet');
+            },
+
+            'stDeckAssignment random unique rejects too few visible starters' => function () {
+                $game = new StatesTraitGame();
+                $visibleCount = count($game->getRandomAssignableStarterDeckCatalog());
+                $players = [];
+                for ($i = 1; $i <= $visibleCount + 1; $i++) {
+                    $players[$i] = ['player_name' => 'P' . $i];
+                }
+                $game->seedPlayers($players);
+                $game->bga->tableOptions->set(
+                    Game::OPTIONS_PLAYER_DECKS,
+                    Game::OPTIONS_PLAYER_DECKS_RANDOM_CORE
+                );
+
+                Assert::throws(
+                    fn() => $game->stDeckAssignment(),
+                    'Not enough unique starter decks',
+                    'pool smaller than player count'
+                );
+            },
+
+            'stDeckAssignment random unique never repeats a deck at 2-4 players' => function () {
+                $pool = [];
+                foreach (['A', 'B', 'C', 'D'] as $i => $letter) {
+                    $pool[] = (object) [
+                        'id' => 'SD' . $letter,
+                        'name' => 'Deck ' . $letter,
+                        'gang' => 'Gang' . $letter,
+                        'outfit' => (string) (24000 + $i),
+                    ];
+                }
+
+                foreach ([2, 3, 4] as $playerCount) {
+                    $game = new class extends StatesTraitGame {
+                        /** @var list<object> */
+                        public array $assignableDecks = [];
+
+                        public function getRandomAssignableStarterDeckCatalog(): array
+                        {
+                            return $this->assignableDecks !== []
+                                ? $this->assignableDecks
+                                : parent::getRandomAssignableStarterDeckCatalog();
+                        }
+                    };
+                    $game->assignableDecks = $pool;
+                    $players = [];
+                    for ($i = 1; $i <= $playerCount; $i++) {
+                        $players[$i] = ['player_name' => 'P' . $i];
+                    }
+                    $game->seedPlayers($players);
+                    $game->bga->tableOptions->set(
+                        Game::OPTIONS_PLAYER_DECKS,
+                        Game::OPTIONS_PLAYER_DECKS_RANDOM_CORE
+                    );
+
+                    $game->stDeckAssignment();
+
+                    $ids = [];
+                    foreach ($players as $playerId => $_info) {
+                        $deck = json_decode((string) $game->players[$playerId]['deck_source']);
+                        $ids[] = $deck->id;
+                    }
+                    Assert::same($playerCount, count(array_unique($ids)), "unique at {$playerCount}p");
+                    Assert::same(['buildTable'], $game->gamestate->transitions, "build at {$playerCount}p");
+                }
+            },
+
+            'stDeckAssignment random unique drops duplicate catalog ids' => function () {
+                $sloane = (object) [
+                    'id' => 'SDSloaneGang',
+                    'name' => 'Outlaws',
+                    'gang' => 'Outlaws',
+                    'outfit' => '24012',
+                ];
+                $lawDogs = (object) [
+                    'id' => 'SDLawDogs',
+                    'name' => 'Law Dogs',
+                    'gang' => 'Law Dogs',
+                    'outfit' => '24009',
+                ];
+                $game = new class extends StatesTraitGame {
+                    /** @var list<object> */
+                    public array $assignableDecks = [];
+
+                    public function getRandomAssignableStarterDeckCatalog(): array
+                    {
+                        return $this->assignableDecks !== []
+                            ? $this->assignableDecks
+                            : parent::getRandomAssignableStarterDeckCatalog();
+                    }
+                };
+                // Duplicate Sloane rows must not let both players receive Outlaws.
+                $game->assignableDecks = [$sloane, $sloane, $lawDogs];
+                $game->seedPlayers([
+                    1 => ['player_name' => 'Alice'],
+                    2 => ['player_name' => 'Bob'],
+                ]);
+                $game->bga->tableOptions->set(
+                    Game::OPTIONS_PLAYER_DECKS,
+                    Game::OPTIONS_PLAYER_DECKS_RANDOM_CORE
+                );
+
+                $game->stDeckAssignment();
+
+                $alice = json_decode((string) $game->players[1]['deck_source']);
+                $bob = json_decode((string) $game->players[2]['deck_source']);
+                Assert::true($alice->id !== $bob->id, 'duplicate catalog rows still unique');
+            },
+
             'stBuildDecks builds then transitions' => function () {
                 $game = new StatesTraitGame();
                 $game->seedPlayers([1 => ['player_name' => 'Alice']]);

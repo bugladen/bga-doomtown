@@ -114,6 +114,12 @@ class States_Integrity_Test extends TestCase
                 $machinestates = $this->loadMachineStates();
 
                 Assert::true(isset($machinestates[States::GAME_SETUP]), 'setup');
+                Assert::same(
+                    States::DECK_ASSIGNMENT,
+                    $machinestates[States::GAME_SETUP]['transitions'][''] ?? null,
+                    'setup enters deck assignment'
+                );
+                Assert::true(isset($machinestates[States::DECK_ASSIGNMENT]), 'deck assignment');
                 Assert::true(isset($machinestates[States::END_GAME]), 'end');
                 Assert::true(
                     isset($machinestates[States::HIGH_NOON_ACTIN_CHOOSE_ACTION]),

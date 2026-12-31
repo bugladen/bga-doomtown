@@ -31,6 +31,18 @@ class Game_Test extends TestCase
                 Assert::same('SDSpiritualSociety', $catalog[5]->id, 'sixth');
             },
 
+            'getRandomAssignableStarterDeckCatalog is unique visible starters' => function () {
+                $game = new Game();
+                $assignable = $game->getRandomAssignableStarterDeckCatalog();
+                $visible = $game->getVisibleStarterDeckCatalog();
+                Assert::same(count($visible), count($assignable), 'same size as visible');
+                $ids = array_map(static fn($deck) => $deck->id, $assignable);
+                Assert::same(count($ids), count(array_unique($ids)), 'unique ids');
+                foreach ($assignable as $deck) {
+                    Assert::true(empty($deck->hidden), 'not hidden');
+                }
+            },
+
             'findStarterDeckById hit and miss' => function () {
                 $game = new Game();
                 Assert::same('SDLawDogs', $game->findStarterDeckById('SDLawDogs')->id, 'hit');
