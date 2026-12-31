@@ -829,11 +829,9 @@ export class Notifications extends Utilities {
             this.cardProperties[args.card_id] = args.card;
         }
         if (args.stash !== undefined && args.player_id) {
-            this.scoreCtrl?.[args.player_id]?.toValue?.(Number(args.stash));
-            // Stash counter may live on player panel — refresh if helper exists.
-            if (typeof this.updatePlayerStash === 'function') {
-                this.updatePlayerStash(args.player_id, Number(args.stash));
-            }
+            // WHY: Noon Action costs are paid without a separate 'stash' notif, so this
+            // is the only client sync. The BGA score counter holds Victory Points.
+            this.updateStash(args.player_id, Number(args.stash));
         }
     }
 
@@ -1651,7 +1649,7 @@ export class Notifications extends Utilities {
             // (opponents, spectators, or reconnect between confirm and reveal).
             const fallbackEl =
                 document.getElementById(`${args.player_id}-deck-count`) ||
-                document.getElementById(`overall_player_board_${args.player_id}`);
+                this.bga.playerPanels.getElement(Number(args.player_id));
             const fallbackRaw = fallbackEl?.getBoundingClientRect?.();
             const fallbackRect =
                 fallbackRaw && fallbackRaw.width > 0 && fallbackRaw.height > 0
@@ -2519,9 +2517,8 @@ export class Notifications extends Utilities {
         if (playerId && this.gamedatas?.players?.[playerId]) {
             this.gamedatas.players[playerId].score = total;
         }
-        const scoreEl = document.getElementById('player_score_' + playerId);
-        if (scoreEl) {
-            scoreEl.textContent = String(total);
+        if (playerId) {
+            this.bga.playerPanels.getScoreCounter(Number(playerId))?.setValue(total);
         }
     }
 
@@ -3025,10 +3022,7 @@ export class Notifications extends Utilities {
         debug('notif_bountyCollected', notif);
         const args = notif.args || {};
         if (args.player_id != null && args.stash != null && this.gamedatas?.players?.[args.player_id]) {
-            this.gamedatas.players[args.player_id].stash = args.stash;
-            if (typeof this.updatePlayerStashDisplay === 'function') {
-                this.updatePlayerStashDisplay(args.player_id, args.stash);
-            }
+            this.updateStash(args.player_id, args.stash);
         }
     }
 
